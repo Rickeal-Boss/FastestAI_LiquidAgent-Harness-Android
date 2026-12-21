@@ -16,6 +16,7 @@ prev_final_evidence_tree = da00c266a9216d9ca8f36cc08d09ef3fcec19731ef6b2005c52e6
 | g4_apk.txt | debug APK 产物 | 69533498 B；sha256 2c01ddfd…；装机回读同值 |
 | g5_device.txt | 真机行使（F1 草稿重置 / 发送清空 / 回复渲染 / 打字帧耗时） | 闭环通过；p90 25ms |
 | ci_runs_w152.txt | 新仓 CI run 登记（Build / Secret scan） | 主批双绿 |
+| release_v1.0.0.txt | 正式版 v1.0.0 发布记录（资产摘要 / 签名 / 真机冒烟） | Release run success |
 | MANIFEST_w152.txt | 本波证据清单 | 见文件 |
 
 ## 说明

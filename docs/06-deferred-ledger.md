@@ -2826,7 +2826,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使**：debug APK 69533498 B sha256 `2c01ddfd…`（装机回读同值）；F1 闭环（键入 `w152draft` → 新对话 → 清空）；发送清空 + 回复上屏（思考块 / usage 2.4k in 296 out / 上下文 2.5K/127K）；打字 gfxinfo 46 帧 / p90 25ms / GPU p50 3ms；logcat 无崩溃。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行；旧仓历史隐私重写随新仓启用自然退出。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48058/49999（余 1941）**；`fulltest` **1401/0/0/0**；APK **69533498** B；verify-manifests 95 份全绿 rc=0。
-> **CI 实况**：新仓主批 `c3db73c3` Build `50812298361` 五 job 全 success（Assemble Debug (JDK 21) / Unit tests 1401 / Arch guard (29 guards + mutation selftest) / Secret scan / Lint (baseline gate)，`created` 2026-12-21T13:34:20Z） / Secret scan `50812298467` success；开荒种子 `da00c266` Secret scan `50807734171` success、诊断 dispatch Build `50808001660` failure（旧锚链不适用）。
+> **Release 实况**：正式版 `v1.0.0` tag（commit `5a76da52`）Release run `50814165823` success；Release 资产 `app-release.apk` 3896298 B sha256 `175f0105…` / `app-release.aab` 5308013 B / `mapping.txt`；真机安装正式包冒烟通过（F1 草稿重置）。
+> **CI 实况**：新仓主批 `c3db73c3` Build `50812298361` 五 job 全 success（Assemble Debug (JDK 21) / Unit tests 1401 / Arch guard (29 guards + mutation selftest) / Secret scan / Lint (baseline gate)，`created` 2026-12-21T13:34:20Z） / Secret scan `50812298467` success；证据批 `5a76da52` Build `50813855212` 五 job 全 success / Secret scan `50813855069` success；开荒种子 `da00c266` Secret scan `50807734171` success、诊断 dispatch Build `50808001660` failure（旧锚链不适用）。
 
 ### W151 段（2026-12-21）— core-data 全量深读 + 导入解析契约订正 + 密钥原子写（后期阶段第 10 波）
 

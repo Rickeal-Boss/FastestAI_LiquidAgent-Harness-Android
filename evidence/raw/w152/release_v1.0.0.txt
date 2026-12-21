@@ -1,0 +1,25 @@
+# W152 Release v1.0.0（正式版）发布记录（2026-12-21）
+wave = w152
+repo = Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android
+tag = v1.0.0
+commit = 5a76da5201bed8ded2c9d2dbb23aeb18427be423d5c9bc1cb56927ecf875c172
+release_run = 50814165823 | completed/success | published 2026-12-21T13:49:27Z
+（Release 工作流：tag 推送触发；四项签名 secrets 齐备；signing gate 硬门禁通过）
+
+## 资产（GitHub Release v1.0.0，prerelease=false / draft=false）
+
+- app-release.apk  3896298 B  sha256 175f01054fe8a5e1cd31aadf2b6b1389060bac790ab05743d847eccf42a8aab0
+  （API asset digest 同值；本地下载复算同值）
+- app-release.aab  5308013 B  sha256 1eecf4f47d0e55f0b854a81035134d9dfe73759e85f5dea954c675e8667d572e（API asset digest）
+- mapping.txt     47428196 B  sha256 df12c3fab6dd14b4391f9b9f78626681a5e90f8b584d2e864955f7132a20733c（API asset digest）
+
+## 签名与元数据核验
+
+- aapt2 badging：package com.rickeal.liquidharness | versionCode 1 | versionName 1.0.0 | minSdk 31 | targetSdk 36
+- apksigner verify --print-certs：Signer #1 证书 DN 非 CN=Android Debug（为发布密钥库证书；DN 不入仓）
+- Release 工作流内含签名校验 / applicationId 门禁 / AAB 签名校验步骤，均 success
+
+## 真机冒烟（正式包 com.rickeal.liquidharness）
+
+- 安装成功（versionName 1.0.0 / firstInstallTime 2026-12-21 21:55:41），冷启动进入对话页（未配置端点 → 「先配一个端点」空态，符合新 applicationId 数据面）。
+- F1 冒烟：输入框键入 reldraft → dump 命中 → 点「新对话」→ dump 「reldraft」消失；logcat 无 FATAL EXCEPTION。
