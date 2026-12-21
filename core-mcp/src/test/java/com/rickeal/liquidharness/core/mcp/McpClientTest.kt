@@ -13,9 +13,11 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -160,6 +162,28 @@ class McpClientTest {
         assertTrue(snapshot.ok)
         assertEquals(listOf("mcp__srv__alpha", "mcp__srv__beta"), snapshot.tools.map { it.name })
         assertEquals(2, transport.count("tools/list"))
+    }
+
+    @Test
+    fun pageLimitExceededFailsInsteadOfSilentTruncation() = runBlocking {
+        val transport = FakeTransport(route { method, body ->
+            when (method) {
+                "server/discover" -> result(body, "{}")
+                // 永远还有下一页：游标分页不收敛。
+                "tools/list" -> result(
+                    body,
+                    """{"tools":[{"name":"loop","description":"","inputSchema":{}}],"nextCursor":"more"}""",
+                )
+                else -> TransportResponse(202, "", "", null)
+            }
+        })
+        val snapshot = McpClient(config(), transport).load()
+
+        // W155：达页上限仍有游标 ⇒ 明确失败，不再静默截断（残缺清单无任何痕迹 = 不可排障）。
+        assertFalse(snapshot.ok)
+        assertEquals("page_limit_exceeded", snapshot.message)
+        assertTrue(snapshot.tools.isEmpty())
+        assertEquals(McpProtocol.MAX_PAGES, transport.count("tools/list"))
     }
 
     @Test
@@ -363,6 +387,33 @@ class McpClientTest {
 
         assertTrue(outcome.ok)
         assertEquals("sse", outcome.output)
+    }
+
+    // ------------------------------------------------------------ 跨线程可见性钉
+
+    /**
+     * W155：sessionId / era 的写点在 [McpClient.invoke]（任意工具调用协程），读点横跨
+     * syncMcpTools 与工具批 —— 必须 `@Volatile`（同类的 connected 有、requestId 用 AtomicLong）。
+     * 可见性本身无法在 JVM 单测可靠构造，按仓内源码钉惯例钉声明形态；删注解 = 本钉必红。
+     */
+    @Test
+    fun sessionFieldsAreVolatileForCrossThreadVisibility() {
+        val source = readSource()
+        for (field in listOf("era", "sessionId")) {
+            assertTrue(
+                source.contains("@Volatile\n    var $field:"),
+                "McpClient.$field 必须是 @Volatile（syncMcpTools 与工具批跨线程读写；删注解 = 必红）",
+            )
+        }
+    }
+
+    /** 跨模块源码读：候选含模块相对与仓根两种 cwd 口径（不因工作目录不同静默跳过）。 */
+    private fun readSource(): String {
+        val rel = "src/main/java/com/rickeal/liquidharness/core/mcp/McpClient.kt"
+        val candidates = listOf(rel, "core-mcp/$rel")
+        val source = candidates.map { File(it) }.firstOrNull { it.isFile }?.readText()
+        assertNotNull(source, "McpClient.kt 源码不可达（已试 $candidates）—— 本钉子不得静默跳过")
+        return source!!
     }
 
     // ------------------------------------------------------------ 测试替身

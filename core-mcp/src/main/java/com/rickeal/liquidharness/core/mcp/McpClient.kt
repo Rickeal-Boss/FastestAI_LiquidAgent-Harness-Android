@@ -51,10 +51,21 @@ class McpClient(
     override val displayName: String get() = config.alias
 
     /** 协商出的协议版本；未握手时为 [McpProtocol.ERA_AUTO]。 */
+    @Volatile
     var era: String = config.protocolEra.takeIf { it != McpProtocol.ERA_AUTO } ?: McpProtocol.ERA_AUTO
         private set
 
-    /** 服务端下发的 `Mcp-Session-Id`；legacy 与无状态 server 可能一直为 null。 */
+    /**
+     * 服务端下发的 `Mcp-Session-Id`；legacy 与无状态 server 可能一直为 null。
+     *
+     * W155 `@Volatile`：写点在 [invoke]（每次响应带 session 头都会刷新），而调用方不止
+     * 工具批 —— bootstrap / 新对话 / 逐出重建重放的 `syncMcpTools` 与 run 的工具调用跑在
+     * viewModelScope 的不同协程上，经 IO 调度器挂起恢复后落在不同线程。同类的
+     * `connected`（@Volatile）/ `requestId`（AtomicLong）/ `remoteNames`（ConcurrentHashMap）
+     * 都有跨线程防护，唯独这两个裸 var 漏了：无同步的读可能永远看不到写线程写入的
+     * 会话句柄（JMM 可见性），表现为「同一 server 有的请求带 session、有的不带」且不可复现。
+     */
+    @Volatile
     var sessionId: String? = null
         private set
 
@@ -168,6 +179,11 @@ class McpClient(
                 is Call.Bad -> return failure(call.detail)
             }
         }
+
+        // W155：页上限达顶仍有游标 ⇒ 清单不完整。静默截断会让模型看到残缺工具面、
+        // 设置页却显示「成功」，无任何排查痕迹 —— 违反「失败即数据」。明确失败给出原因码，
+        // 由 MCP 列表如实显示（单页工具数 × 10 页已是病态 server，正常分页一两页内收敛）。
+        if (cursor != null) return failure("page_limit_exceeded")
 
         // 同名去重：远端重复声明时保留第一条，保证两次 load 的清单逐字一致。
         val specs = ArrayList<ToolSpec>(descriptors.size)
