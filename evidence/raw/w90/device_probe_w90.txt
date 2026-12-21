@@ -1,0 +1,52 @@
+device_probe — W90 真机功能验证（Android 13 有线 adb；设备型号属隐私边界不复述）
+================================================================
+口径：唤醒三步法（KEYCODE_WAKEUP → KEYCODE_MENU → swipe 已行使；锁屏态补 KEYCODE_MENU 解锁）；
+      输入框/发送键均每次 dump 实时 bounds 再点（IME 打开时发送键 y≈1254-1328）；
+      判据以 journal / 设备侧落盘 / UI 逐字回读为准（不回灌截图，uiautomator 对 Compose bounds 仅作定位）。
+端点：端点 1 / 端点 2 / 端点 3（免费多模型池 40 rpm；密钥留设备未回灌）。
+
+P1 端点 2 严格逐字回声
+----------------------------------------------------------------
+题面：Reply_with_exactly_W90-PROBE-ALPHA_and_nothing_else（输入框 dump 逐字校验后发送）
+响应：逐字回读 W90-PROBE-ALPHA（UI 文本节点）
+usage：1.8k in / 316 out (0 cached, 0.0%)
+journal：runId=55a5419c… activeMs=7529 tools=0 cancelled=false
+判定：✅ 逐字回声 + 结算链完整
+
+P2 端点 1 严格逐字回声
+----------------------------------------------------------------
+切换：设置 → 端点管理 → 设为当前 → 确认切换（未验证窗口提示如实弹出并确认）
+新对话后题面：Reply_with_exactly_W90-PROBE-BRAVO_and_nothing_else（输入框逐字校验）
+响应：逐字回读 W90-PROBE-BRAVO
+usage：1.8k in / 121 out (0 cached, 0.0%)
+判定：✅ 第二模型逐字回声成立（端点切换 + 缓存重建路径行使）
+
+P3 端点 3 工具链 + 审批闸门
+----------------------------------------------------------------
+新对话题面：Use_file_write_to_create_w90bolt.txt_with_exact_content_W90-TOOL-BOLT_then_read_it_back…
+UI 轨迹：1/12 轮 → 工具「file_write」请求授权 → 点「允许一次」→ file_read 38ms → W90-TOOL-BOLT
+设备侧落盘：files/harness/workspace/w90bolt.txt = W90-TOOL-BOLT（13 B，run-as 实读）
+usage：1.5k in / 27 out (1504 cached, 97.7%)
+journal：runId=615c6f17… activeMs=39554 tools=2 cancelled=false
+判定：✅ 工具循环 + 审批闸门 + 设备侧落盘 + 回读全链成立（第三模型）
+
+P4 journal 结算对账
+----------------------------------------------------------------
+全量 234 行：started=117 / settled=117 / 未结算=0 / 孤儿 runId=0
+判定：✅ 零孤儿（连续波次维持）
+
+P5 deviceLogTail 三类脱敏判据（见 device_log_tail_w90.txt，已经 pre_send_gate 复扫 PASS）
+----------------------------------------------------------------
+① auto_compact=noop reason=below_trigger（字符维未越触发线，正确行为非缺陷）
+② prefix fp=<hex> changed=none / changed=HISTORY（提示前缀缓存指纹稳定/历史重建）
+③ cached=n/a-usage / cached=N(cumulative)（usage 四态）
+判定：✅ 三类判据均行使；不含账号字段/端点标识/凭据
+
+未美化判据（如实登记）
+----------------------------------------------------------------
+1. 停止三证未行使：本波 3 run 在 7.5s / 3.1s / 39.5s 内结算，未构造停止窗口；不冒充通过。
+2. MCP 未测：用户指令本波不测 ⇒ ⛔vacuous；仅理论推演（usesCleartextTraffic=false 否决未解、0 server），不推断「MCP 不可用」。
+3. 4B 模型未测：W86 判模型侧智商问题，恢复条件=用户显式要求。
+4. 1M 满窗真压（R4）：永久边界，档位闸 + RoundHeadGate 双阻断未解除，不写成通过。
+5. 端点 4 未测：端点列表存在但历史判不可用，本波只测 3 个免费池端点。
+6. 截图未回灌；整段 logcat / 凭据 / 未打码账号字段 / 端点标识零回灌。

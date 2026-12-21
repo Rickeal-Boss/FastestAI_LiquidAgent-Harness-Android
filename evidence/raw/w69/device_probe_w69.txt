@@ -1,0 +1,52 @@
+W69 真机探针记录（deviceLogTail 级：设备侧 journal 尾部，不附整段 logcat）
+=====================================================================
+
+设备：目标机 OPPO / Android 13，1080x2400，有线 adb（序列号不回灌）
+包名：com.rickeal.liquidharness.debug
+本波安装包：见 g1_assemble_deterministic.txt 的 INSTALLED_SHA（与 FINAL_SHA 同值）
+安装时间（lastUpdateTime）：2026-11-29 20:21:48
+冷启动：force-stop 后 am start，界面正常（非空白/非崩溃）
+
+## 一、逐格四态
+
+| 格 | 形态 | 判定 | 判据 / 证据文件 |
+|---|---|---|---|
+| D1 | 浅色主题发 `ping`，回 `Pong!`，usage `1.8k in / 33 out (0 cached, 0.0%)`，journal 落 `run_started`+`run_settled` | ✅ | `dev_w24_light_preview.png` |
+| D2 | 浅色 × 思考块预览（标题 + 2 行截断正文） | ✅ 米底 + 深字，逐字可读 | 同上 |
+| D3 | 深色 × 思考块预览 | ✅ 深底 + 浅字，无整块纯黑 | `dev_w24_dark_preview.png` |
+| D4 | 浅色 × 思考块全展开（多行推理） | ✅ 文字可辨、气泡边界可见 | `dev_w24_light_expanded.png` |
+| D5 | 深色 × 思考块全展开 | ✅ 文字可辨、无黑底黑字 | `dev_w24_dark_expanded.png` |
+| D6 | 展开动画中间帧（过渡期） | ✅ 面板内文字全程可读，底部按钮行淡出但无纯黑块 | `dev_w24_dark_midframe.png` |
+| D7 | 断流判 LENGTH（工具碎片吐一半） | ⛔vacuous | 真机无法稳定构造该断流；判据主力为 JVM `TerminationReasonTest` 必红 |
+| D8 | MCP 端到端 `tools/list` | ⛔vacuous | 用户指令本波不测，只作理论推演 |
+| D9 | journal 七形态 / 1M 满窗真压 | ⛔vacuous | 未行使；1M 永久不得写成通过 |
+
+**结论**：`W24-01` 四种缺陷形态（双层 THIN 叠加 / 展开首帧零尺寸进 AGSL / 浅色黑底黑字 / 长文整块黑）在浅/深 × 预览/全展开四态**均未复现**；状态仍 `OPEN`（销账权在用户）。
+
+## 二、截图脱敏方式
+
+- 工具：`evidence/raw/w69/mask_screens.py`（与 W67 同款，本波按实测调整打码带）
+- 打码带：`y=125..330` 全宽实心 `(24,24,28)` —— 实测应用栏 pill 占 `y125..295`，留 35px 余量；再往下会压到首个对话气泡
+- 像素自检（5 张全过）：带内 `(24,24,28)` 共 221050 px = 205×1080 − 文本像素，其余颜色仅 `[header redacted]` 标签的抗锯齿灰阶（93 色，全部 R=G=B）
+- 应用栏内的端点/模型名与图标文字随整条被打码；状态栏只保留时间/电量/信号，无标识
+
+## 三、deviceLogTail（设备侧 journal，`run-as` 读，仅尾部 6 行）
+
+```
+run_started runId=c2f6f944787347e287f1be7ad2e833a8 inputChars=91 at=1795948610025
+run_settled runId=c2f6f944787347e287f1be7ad2e833a8 activeMs=4942 frozenMs=0 tools=2 cancelled=false at=1795948614967
+run_started runId=1898ae4d4a554695a7147dabe493307a inputChars=4 at=1795953271152
+run_settled runId=1898ae4d4a554695a7147dabe493307a activeMs=1736 frozenMs=0 tools=0 cancelled=false at=1795953272887
+run_started runId=21760003686743da8903ce25e41b802b inputChars=4 at=1795954990263
+run_settled runId=21760003686743da8903ce25e41b802b activeMs=1275 frozenMs=0 tools=0 cancelled=false at=1795954991538
+```
+
+- 末两行为本波 D1 的那一次 run（`inputChars=4` = `ping`，`tools=0`，`cancelled=false`，`activeMs=1275`）。
+- 前四行为此前调试图（其中一条 `tools=2`，非本波）。
+- **未回灌整段 logcat**：`logcat` 里与本包相关的行只有一条系统耗电统计（无应用日志出口），应用侧证据以落盘 journal 为准。
+
+## 四、未行使与边界
+
+- D7 的「工具碎片吐一半断流」在真机上不可稳定构造 ⇒ 该格 `⛔vacuous`，**不得**读成「已真机验证」。
+- 本波代码改动不含 UI 变更（两处均为判据/裁决层），故真机面主要是**回归**（App 仍能正常收发）+ W24-01 四态**缺陷未复现**。
+- 端点密钥始终留设备，未回灌；端点标识在截图中整条打码。

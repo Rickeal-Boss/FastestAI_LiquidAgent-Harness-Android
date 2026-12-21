@@ -1,0 +1,11 @@
+# g3 — 全量 JVM 单测（scripts/fulltest.sh，独占）
+head = 100c3ec93381558a107a910abd60cc241617c048
+dirty = yes（W111 取证于工作树；与 selftest 串行独占，绝不并发）
+cmd = bash scripts/fulltest.sh（--continue 聚合 test，禁 fail-fast 残缺；汇总 TEST-*.xml 真实用例数）
+at = 2026-12-10T05:34Z
+note = tests=1093 = build.yml EXPECTED_TESTS '1093' 同笔（1091 + 2：唯一 IN_PROGRESS 写点判据 1 + persist 失败注入判据 1）。
+-------------------------------------------------------------------
+[fulltest] TEST-*.xml mtime 范围：最早 2026-12-10 13:34:03  最晚 2026-12-10 13:34:12
+[fulltest] 覆盖模块数：20（settings include 条目 = 22）
+[fulltest] 已豁免测试模块 2 个（见 scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+[fulltest] 通过：tests=1093 failures=0 errors=0 skipped=0（全部用例绿）

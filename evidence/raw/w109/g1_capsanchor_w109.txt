@@ -1,0 +1,10 @@
+head = 3532d06de0d9650da279071395a98602fb489491
+dirty = yes（W109 取证于提交前基线 3532d06）
+cmd  = bash scripts/gen-caps-baseline.sh（重生成）+ diff 前后基线
+at   = 2026-12-09T14:33Z
+note = caps 第三锚可复现性：重生成基线与现基线逐字节一致（同一份 LINE_CAPS ⇒ 同一 sha256）；
+       基线内容（脱敏：哈希值非敏感）：
+-------------------------------------------------------------------
+gen-caps-baseline: 写入 scripts/caps-baseline.sha256（22 条 cap，sha256 294e15788709…）
+caps_sha256＝294e15788709…（64 hex 全文见 scripts/caps-baseline.sha256）
+diff 前后基线：无差异（IDENTICAL）

@@ -1,0 +1,11 @@
+# g4 — APK 产物（W148；2026-12-21）
+wave = w148
+head = 2a02f60668bd0a72766c21cc8f9cb748f76f2569
+at = 2026-12-21T03:20Z
+dirty = yes（证据纸生成于主批工作树；head = BASE = index base）
+---
+
+APK 72684272 B
+sha256 33b7ed57b1dac2498157f0c14fa8cf1630033fa41df700a1cbb9682c7f34ef40
+装机核验：pm install -r Success；pm path 回读 exec-out cat | sha256sum = 33b7ed57b1dac2498157f0c14fa8cf1630033fa41df700a1cbb9682c7f34ef40（与构建产物逐字节一致）
+（机器格式行 `APK 72684272 B` 供 number-reconcile source 自校验）

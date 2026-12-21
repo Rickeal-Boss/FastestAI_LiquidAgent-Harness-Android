@@ -1,0 +1,3 @@
+dev_w74_light_echo_masked.png: size=1080x2400 outside_diff=0 band_bg_pixels=221050/221400 band_distinct_colors=93
+dev_w74_dark_thinking_masked.png: size=1080x2400 outside_diff=0 band_bg_pixels=221050/221400 band_distinct_colors=93
+dev_w74_drawer_masked.png: size=1080x2400 outside_diff=0 band_bg_pixels=221050/221400 band_distinct_colors=93

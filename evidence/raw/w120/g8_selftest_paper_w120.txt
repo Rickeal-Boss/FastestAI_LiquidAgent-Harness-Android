@@ -1,0 +1,83 @@
+# g8 — selftest-paper 判据（⑨–⑫ + 第九层 + ⑯-d 正控）
+wave = w120
+head = 04c51d2ca03037f384f91ab56a2fa7384600a950
+commit = 75d143551913f524c379354d7ee9eeedc2893b05（W120 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证）
+cmd  = python3 scripts/verify-manifests.py --selftest-paper-latest --expect-wave 120（CI 同款）
+at   = 2026-12-12T14:39Z
+note = rc=0（零 FAULT；62 manifests / 788 rows / ok=787 / bad=0 / selfref=1）。第九层判据在链：
+       ⑯-d（code_tree=pending ⇒ NOTE 降级，收尾批回填后行使）/ ⑬ 函数体 / ⑮ 语义族 / 命中数锚（reconcile 侧）。
+       离线副本树的两条 git NOTE（⑩′ / ⑪″）属环境面，如实标注。
+       **⑯-d 对 W119 终态正控**（同函数直调，证据在文末）：faults=2 精确命中 —— g7 纸内嵌工具 ts 改写
+       （E-P1-1 现场形态）+ g0 负控行改写（W119 收尾批已登记动作）；锚对真实改写承重，非空转。
+-------------------------------------------------------------------
+verify-manifests: head = 04c51d2ca03037f384f91ab56a2fa7384600a950  ts = 2026-12-12T14:25:46Z
+  evidence/raw/w100/MANIFEST_w100.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w101/MANIFEST_w101.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w102/MANIFEST_w102.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w103/MANIFEST_w103.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w104/MANIFEST_w104.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w105/MANIFEST_w105.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w106/MANIFEST_w106.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w107/MANIFEST_w107.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w108/MANIFEST_w108.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w109/MANIFEST_w109.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w110/MANIFEST_w110.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w111/MANIFEST_w111.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w112/MANIFEST_w112.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w113/MANIFEST_w113.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w114/MANIFEST_w114.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w115/MANIFEST_w115.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w116/MANIFEST_w116.txt  rows=13  verified=13  selfref=0  backslash=0  OK
+  evidence/raw/w117/MANIFEST_w117.txt  rows=13  verified=13  selfref=0  backslash=0  OK
+  evidence/raw/w118/MANIFEST_w118.txt  rows=13  verified=13  selfref=0  backslash=0  OK
+  evidence/raw/w119/MANIFEST_w119.txt  rows=14  verified=14  selfref=0  backslash=0  OK
+  evidence/raw/w120/MANIFEST_w120.txt  rows=14  verified=14  selfref=0  backslash=0  OK
+  evidence/raw/w59/MANIFEST_w59.txt  rows=21  verified=21  selfref=0  backslash=0  OK
+  evidence/raw/w60/MANIFEST_w60.txt  rows=25  verified=25  selfref=0  backslash=0  OK
+  evidence/raw/w61/MANIFEST_w61.txt  rows=14  verified=14  selfref=0  backslash=0  OK
+  evidence/raw/w62/MANIFEST_w62.txt  rows=16  verified=16  selfref=0  backslash=0  OK
+  evidence/raw/w63/MANIFEST_w63.txt  rows=18  verified=18  selfref=0  backslash=0  OK
+  evidence/raw/w64/MANIFEST_w64.txt  rows=18  verified=18  selfref=0  backslash=0  OK
+  evidence/raw/w65/MANIFEST_w65.txt  rows=18  verified=18  selfref=0  backslash=0  OK
+  evidence/raw/w66/MANIFEST_w66.txt  rows=10  verified=10  selfref=0  backslash=0  OK
+  evidence/raw/w67/MANIFEST_w67.txt  rows=12  verified=12  selfref=0  backslash=0  OK
+  evidence/raw/w68/MANIFEST_w68.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w69/MANIFEST_w69.txt  rows=16  verified=16  selfref=0  backslash=0  OK
+  evidence/raw/w70/MANIFEST_w70.txt  rows=15  verified=15  selfref=0  backslash=0  OK
+  evidence/raw/w71/MANIFEST_w71.txt  rows=16  verified=16  selfref=0  backslash=0  OK
+  evidence/raw/w72/MANIFEST_w72.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w73/MANIFEST_w73.txt  rows=18  verified=17  selfref=1  backslash=0  OK
+  evidence/raw/w74/MANIFEST_w74.txt  rows=16  verified=16  selfref=0  backslash=0  OK
+  evidence/raw/w75/MANIFEST_w75.txt  rows=17  verified=17  selfref=0  backslash=0  OK
+  evidence/raw/w76/MANIFEST_w76.txt  rows=15  verified=15  selfref=0  backslash=0  OK
+  evidence/raw/w77/MANIFEST_w77.txt  rows=24  verified=24  selfref=0  backslash=0  OK
+  evidence/raw/w78/MANIFEST_w78.txt  rows=21  verified=21  selfref=0  backslash=0  OK
+  evidence/raw/w79/MANIFEST_w79.txt  rows=13  verified=13  selfref=0  backslash=13  OK
+  evidence/raw/w80/MANIFEST_w80.txt  rows=15  verified=15  selfref=0  backslash=0  OK
+  evidence/raw/w81/MANIFEST_w81.txt  rows=15  verified=15  selfref=0  backslash=0  OK
+  evidence/raw/w82/MANIFEST_w82.txt  rows=18  verified=18  selfref=0  backslash=18  OK
+  evidence/raw/w83/MANIFEST_w83.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w84/MANIFEST_w84.txt  rows=12  verified=12  selfref=0  backslash=0  OK
+  evidence/raw/w85/MANIFEST_w85.txt  rows=13  verified=13  selfref=0  backslash=0  OK
+  evidence/raw/w86/MANIFEST_w86.txt  rows=16  verified=16  selfref=0  backslash=0  OK
+  evidence/raw/w87/MANIFEST_w87.txt  rows=12  verified=12  selfref=0  backslash=0  OK
+  evidence/raw/w88/MANIFEST_w88.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w89/MANIFEST_w89.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w90/MANIFEST_w90.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w91/MANIFEST_w91.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w92/MANIFEST_w92.txt  rows=10  verified=10  selfref=0  backslash=0  OK
+  evidence/raw/w93/MANIFEST_w93.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w94/MANIFEST_w94.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w95/MANIFEST_w95.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+  evidence/raw/w96/MANIFEST_w96.txt  rows=10  verified=10  selfref=0  backslash=0  OK
+  evidence/raw/w97/MANIFEST_w97.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w98/MANIFEST_w98.txt  rows=10  verified=10  selfref=0  backslash=0  OK
+  evidence/raw/w99/MANIFEST_w99.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+summary: manifests=62 rows=788 ok=787 bad=0 selfref=1 faults=0 backslash=31  rc=0
+selftest-paper: evidence/raw/w120/g6_selftest_w120.txt  head=04c51d2ca030…  total=52  pass=52  cases=48  自洽 OK
+NOTE  paper-stability: code_tree 为 pending / 缺失（主批阶段），⑯-d 收尾批内容稳定锚待收尾批回填后行使
+【⑯-d 对 W119 终态正控（check_paper_content_stability 直调）】
+W119终态 ⑯-d 正控: faults=2
+  FAULT 证据纸在收尾批被改写（⑯-d 内容稳定锚，P1-1 堵口）：evidence/raw/w119/g0_ci_runs_w119.txt —— code_tree 版本行「     
+  FAULT 证据纸在收尾批被改写（⑯-d 内容稳定锚，P1-1 堵口）：evidence/raw/w119/g7_secretgate_w119.txt —— code_tree 版本行「w4

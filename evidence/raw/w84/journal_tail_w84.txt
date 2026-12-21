@@ -1,0 +1,22 @@
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+run_started runId=c1c27f10100f45fe912ed6d71070e16e inputChars=29 at=1796275769514
+run_settled runId=c1c27f10100f45fe912ed6d71070e16e activeMs=3378 frozenMs=0 tools=0 cancelled=false at=1796275772892
+run_started runId=5225576baf244d88b61da3d5e66f6609 inputChars=29 at=1796276049365
+run_settled runId=5225576baf244d88b61da3d5e66f6609 activeMs=1344 frozenMs=0 tools=0 cancelled=false at=1796276050710
+run_started runId=697f58898b2b4eb79042aa6fda957856 inputChars=130 at=1796276132349
+run_settled runId=697f58898b2b4eb79042aa6fda957856 activeMs=7751 frozenMs=0 tools=0 cancelled=false at=1796276140100
+run_started runId=6d2f73c72ca649edb59f2aaf9790a7b9 inputChars=67 at=1796276573702
+run_settled runId=6d2f73c72ca649edb59f2aaf9790a7b9 activeMs=8356 frozenMs=0 tools=0 cancelled=false at=1796276582059
+run_started runId=f6a77bf5b3a44d71b1415c4be421afb6 inputChars=73 at=1796276755604
+run_settled runId=f6a77bf5b3a44d71b1415c4be421afb6 activeMs=5633 frozenMs=0 tools=0 cancelled=false at=1796276761237
+run_started runId=b34d35fc6a194c378c761f2f1f2b1565 inputChars=107 at=1796276828131
+run_settled runId=b34d35fc6a194c378c761f2f1f2b1565 activeMs=4767 frozenMs=0 tools=0 cancelled=false at=1796276832899
+run_started runId=6e3a8dba347e4b25ad6e970556900738 inputChars=102 at=1796277101450
+run_settled runId=6e3a8dba347e4b25ad6e970556900738 activeMs=1060 frozenMs=0 tools=0 cancelled=false at=1796277102511
+run_started runId=71f12034669e4c24af2f3d0d591760dc inputChars=131 at=1796277548074
+run_settled runId=71f12034669e4c24af2f3d0d591760dc activeMs=7293 frozenMs=0 tools=0 cancelled=false at=1796277555367
+run_started runId=2c4dc3646ce743428b7052e09da2c064 inputChars=135 at=1796278033510
+run_settled runId=2c4dc3646ce743428b7052e09da2c064 activeMs=9724 frozenMs=0 tools=0 cancelled=false at=1796278043234
+run_started runId=41d25c60613e44d89b350fae5f9fd4a6 inputChars=121 at=1796289478212
+run_settled runId=41d25c60613e44d89b350fae5f9fd4a6 activeMs=18293 frozenMs=0 tools=0 cancelled=true at=1796289496506

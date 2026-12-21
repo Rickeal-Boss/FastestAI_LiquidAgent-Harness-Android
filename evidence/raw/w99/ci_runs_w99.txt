@@ -1,0 +1,60 @@
+ci_runs_w99: head = 173eae52984814b36f8c1726293ef03845dc70d9  at = 2026-12-06T16:05:00Z
+口径 = 公开 API 实取（cache-busting）；差集只查 BASE_SHA（上一 tip）
+
+--- W98 tip（本波补登记，契约㉒）---
+head = c9397dde57825e9fdb94590a18794613eeba624f
+  47655463992 | Secret scan | completed | success | push
+
+--- W99 批A（诊断出口 B）---
+head = d89a61ce6686f27bbd05a6f9bba6a7ee2ccfa8f9
+  47667579018 | Secret scan | completed | success | push
+  47667579051 | Build | completed | failure | push
+  # 真红：Unit tests 只红在 Verify evidence manifests 的差集步（UNREGISTERED_RUN 47655463992）；
+  #   Assemble Debug / Lint / Arch guard / Secret scan 全 success ⇒ 不是编译或代码红。
+
+--- W99 派单卡（纯 .md）---
+head = 26efd97c11cb35d836eeb5d43fa6ff907d107805
+  47668241308 | Secret scan | completed | success | push
+  # 纯 .md ⇒ Build 0 run（paths-ignore 既定口径）。
+
+--- W99 批B（模式轴 + 四工具放行）---
+head = 173eae52984814b36f8c1726293ef03845dc70d9
+  47670819744 | Secret scan | completed | success | push
+  47670819666 | Build | completed | failure | push
+  # 真红：Unit tests 只红在 Verify evidence manifests 的差集步（UNREGISTERED_RUN 47668241308）；
+  #   Assemble Debug / Lint / Arch guard（含 mutation selftest）/ Secret scan 全 success。
+
+--- W99 续波 批C（P0/C1/C2a/C2b/C2c + 证据，force-push 后新历史）---
+head = 96e8ed5aa7a15120afafd4e1b2e06f64b106b413
+  47791008115 | Secret scan | completed | failure | push
+  47791008151 | Build | completed | failure | push
+  # 真红如实：Secret scan 红在 3b-ext（CI 版 DBLSEP_RE 缺盘符左边界，与本地 w46 定义漂移，
+  #   命中 https://host//path 共 4 处）；Build 红在 Verify evidence manifests 差集步
+  #   （BASE_SHA=9f90923 无 run，force-push 只为 head 触发 run）。Assemble / Lint /
+  #   Arch guard 均 success ⇒ 非编译或代码红。
+
+--- W99 续波 修 3b-ext（DBLSEP 与 w46 同口径）---
+head = 4706042352e9a9f1b8f2916c4576339c20f206d6
+  47791976805 | Secret scan | completed | success | push
+  47791976696 | Build | completed | failure | push
+  # Secret scan 已绿（3b-ext 假 HIT 消除，真盘符双分隔符形态仍拦）。
+  # Build 仍红在差集（BASE_SHA=96e8ed5 未登记）；本条登记后下一次 push 应绿。
+
+--- W99 续波 契约㉒ 三轮（表行格式订正）---
+head = 59bba74ebf40fdff3d132cb8768d71e03fa46ebd
+  47796181424 | Secret scan | completed | success | push
+  # 纯 docs 改动 ⇒ Build 0 run（paths-ignore 既定口径）；Secret scan success。
+  # 下一 push 的 BASE_SHA=59bba74 由本段登记，差集应绿。
+
+--- W99 续波 隐私全树清理（BASE_SHA 预登记）---
+head = 991d9c1207723dcd62c64854f6025b55c6687f79
+  47809133978 | Secret scan | completed | success | push
+  # 纯 docs 收尾提交，Build 按 paths-ignore 0 run（既定口径）；Secret scan success。
+  # 本条为随后的隐私清理提交作 BASE_SHA 登记（契约㉒），差集应绿。
+
+--- W99 续波 隐私全树清理（交付锚双绿）---
+head = 0b85d172c473b59e68b97485ea8baeba7caa211e
+  47815133386 | Secret scan | completed | success | push
+  47815133456 | Build | completed | success | push
+  # 五 job 全绿（Assemble / Unit tests 1047 / Arch guard / Secret scan / Lint）。
+  # 本条登记后，后续 push 的 BASE_SHA=0b85d17 差集应绿。

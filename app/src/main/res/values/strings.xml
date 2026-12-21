@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 骨架阶段只有一条：产品名待方案席确认后可改（改这里即可，不散落在代码里） -->
+    <string name="app_name">LiquidHarness</string>
+
+    <!-- 一级导航（W89：竖屏底部条 / 平板左侧竖栏 / 横屏手机顶部横条，同一组标签） -->
+    <string name="tab_chat">对话</string>
+    <string name="tab_settings">设置</string>
+    <string name="nav_rail_brand">Liquid</string>
+    <!-- ④（W127 批2d）：竖屏底部页签坞收起态单按钮的无障碍描述。 -->
+    <string name="tab_dock_switch">切换页签</string>
+
+    <!-- 会话抽屉（W71 单源化）：drawer_* 文案唯一定义在 :core-overlay 的
+         res/values/strings.xml（W70 组件随迁），app 侧零引用、同名死资源已删。
+         资源合并 app 同名优先曾双侧同值；删后运行时取 core-overlay 侧，行为零变化。 -->
+    <!-- W61 / R5：杀进程恢复卡。会话正文不落盘，故「继续」只清未结算标记、不承诺还原正文。 -->
+    <string name="recovery_title">上次运行被中断</string>
+    <string name="recovery_body">检测到上一次运行没有正常结束。会话正文尚未持久化，「继续」会清掉中断标记并回到新对话；「丢弃」会清空运行记录。</string>
+    <string name="recovery_continue">继续</string>
+    <string name="recovery_discard">丢弃</string>
+
+    <!-- W99 诊断导出（B 方案）。措辞红线：不得写「已安全脱敏」「保证不含」「可放心分享」「用后即焚」——
+         脱敏是刻意不完备的（SecretRedactor 只认前缀锚定形态），提醒是最后一层、不是安全承诺。 -->
+    <string name="diagnostics_share_title">分享诊断信息</string>
+    <string name="diagnostics_share_failed">导出失败：没找到可接收的应用，或产物不在可分享目录内</string>
+</resources>

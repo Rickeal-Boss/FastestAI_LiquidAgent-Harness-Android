@@ -1,0 +1,15 @@
+# MANIFEST W89 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+d6b0958c2b5a88846bd19d81adae2a37e056f706de5c382685bd9bb5f853cfe5  3156  evidence/raw/w89/check_anchors_w89.txt
+0ffd81c0fed16bc7b0754f39616bcd5b9cffbb3b094550e2f2bc18cd686c5b35  2702  evidence/raw/w89/det_w89.txt
+f778996f2f39ee491f86881f98fe7f1584064894691ee9f1821eef2db1f0a061  476  evidence/raw/w89/device_log_tail_w89.txt
+d06ff0eb39d6c0f95b3fdb199a1ff09a1ddce5b4bfdea6b0d88d2dc41a2ff8a4  3691  evidence/raw/w89/device_probe_w89.txt
+2c440447553a220a86f6b23139d9f0d69dd45eeba62cef82e3b786c2c4fa1780  273  evidence/raw/w89/g0_secret_gate_w89.txt
+a18352a9844c5b2e5c0ab169fc1a007a46a1f57bfb1d91a91118a69261576c05  3712  evidence/raw/w89/g2_arch_guard_w89.txt
+b6a22c116b485ef7b1428b946f2744a270e9c5d9904c6fde6844862c6f36bc19  3047  evidence/raw/w89/g2b_arch_guard_selftest_w89.txt
+861c3ada94a80a57e6d7c7a3c38bd0deb9fb08212640491bf82fc7789a84c41d  27059  evidence/raw/w89/g4_fulltest_w89.txt
+1ab5ae8e0769a29802ac2d1bc1f473a011412281f81623674e54ee086f9fcd4a  7034  evidence/raw/w89/g6_python_unittest_w89.txt
+942d8cd641d16bc755e0b71ccb7bb54d4f7ef8313aa9eb5744de35b6510546f6  795  evidence/raw/w89/journal_tail_w89.txt
+eb0ab81884995299d9213dcdd591624f7a799f9303cab4f47ec011412120bdf1  3808  evidence/raw/w89/mutation_rla_red_w89.txt

@@ -1,0 +1,13 @@
+W92 Actions run 列表 — 按 head 过滤（公开 API，cache-busting）
+============================================================
+head = 2bed94f95149, 08c868bdd50e, 719d0ba14908
+total_count = 355（API 全量总数，非本文件条数）
+exclude_run_id = <none>（当前 run 取不到自己，由契约⑥ 兜住）
+generated_at = 2026-12-05T06:26:04Z
+本文件条数 = 4
+字段 = id | workflow | status | conclusion | event | head | created_at
+
+47410555085 | Build | completed | success | push | 2bed94f95149 | 2026-12-04T19:39:10Z
+47410554851 | Secret scan | completed | success | push | 2bed94f95149 | 2026-12-04T19:39:10Z
+47411346794 | Secret scan | completed | success | push | 08c868bdd50e | 2026-12-04T19:43:50Z
+47411539270 | Secret scan | completed | success | push | 719d0ba14908 | 2026-12-04T19:45:06Z

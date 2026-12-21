@@ -1,0 +1,27 @@
+W78 变异 6-8：三条行为（各改回旧实现 ⇒ 定向用例必红 ⇒ 逐字节还原）
+
+=== 变异 6：把复位搬回 generate() 的 flow 体首（旧实现） ===
+rc=1
+RemoteLlmEnginePreHeaderCancelTest > stopBeforeCollectionIsNotErasedByRunStart FAILED
+    kotlinx.coroutines.TimeoutCancellationException at RemoteLlmEnginePreHeaderCancelTest.kt:190
+        Caused by: kotlinx.coroutines.TimeoutCancellationException at Timeout.kt:188
+4 tests completed, 1 failed
+> Task :core-engine:testDebugUnitTest FAILED
+BUILD FAILED in 1m 29s
+
+=== 变异 7：feed 回退成单次 append（旧实现） ===
+rc=1
+> Task :core-net:testDebugUnitTest FAILED
+SseEventParserTest > chunkHoldingTwoFramesDoesNotTripThePerFrameLimit FAILED
+    com.rickeal.liquidharness.core.net.SseFrameTooLargeException at SseEventParserTest.kt:47
+12 tests completed, 1 failed
+BUILD FAILED in 5s
+
+=== 变异 8：截断点不回退 UTF-8 字符边界（旧实现） ===
+rc=1
+> Task :core-net:testDebugUnitTest FAILED
+BoundedReadTest > cutInsideAThreeByteCharDropsThePartialCharInsteadOfEmittingReplacement FAILED
+3 tests completed, 1 failed
+BUILD FAILED in 26s
+
+还原：RemoteLlmEngine / SseEventParser / BoundedRead 三文件 sha256 -c 全 OK（见 mutation_summary_w78.txt 末尾）。

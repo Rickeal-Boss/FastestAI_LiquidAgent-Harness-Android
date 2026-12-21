@@ -1,0 +1,9 @@
+# g9 — 功能占比（W137；L3 硬字符口径）
+wave = w137
+head = f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734
+at = 2026-12-18T23:25Z
+---
+diff f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734..工作树（src/main，Kotlin）
+added=81 func=37 kdoc=42 blank=2
+funcshare=45.7%
+note = KDoc 占比偏高（判据注释细：极端档/负控/声明收窄/横屏契约说明），如实登记。

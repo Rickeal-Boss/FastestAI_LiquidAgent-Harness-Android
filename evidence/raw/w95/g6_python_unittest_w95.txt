@@ -1,0 +1,6 @@
+W95 python unittest（仓内 scripts/tests）
+at = 2026-12-05T13:48:15Z
+head = 6c51332d80e4db4e3cf63d1bb0143964022d65f6
+
+Ran 72 tests in 6.015s
+OK

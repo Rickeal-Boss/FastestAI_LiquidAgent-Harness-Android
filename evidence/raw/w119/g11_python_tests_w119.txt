@@ -1,0 +1,17 @@
+# g11 — Python 判据单测（scripts/tests 全套）
+wave = w119
+head = 44b1a7bdce275aecd98731b187724ece1594c577
+commit = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5（W119 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证：W119 五条新判据 + 指纹 v2 + ⑯-c）
+cmd  = python -m unittest discover -s scripts/tests -t scripts/tests（cwd = 仓库根）
+at   = 2026-12-12T11:30Z
+note = 151 条 = W118 的 130 + 本波 verify 判据新增 21 条（⑩″ 扩面 5 / ⑬ 脚本锚 3 / ⑫ 钉波 2 /
+       ⑮ 措辞 2 / ⑭ 扩面 4 / ⑯-b 内嵌执行头 3 / ⑯-c 承接幂等 2）。skipped=0（仓库根带 .git ⇒ test_w86 不再走离线 SKIP 分支）。
+       本值纳入 numbers.json 的 py_unittests 指标（W119 新增，外审 S2-6）。
+       复原口径：从 scripts/tests 目录直跑会走「git 不可用」离线分支，取数不可比 —— cwd 必须为仓库根。
+-------------------------------------------------------------------
+$ python -m unittest discover -s scripts/tests -t scripts/tests
+Ran 151 tests in 18.808s
+
+OK
+python-unittest = 151 OK (skipped=0)

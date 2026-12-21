@@ -1,0 +1,35 @@
+W93 DET — 两次「真 clean」构建同 sha + 装机包拉回同值
+at = 2026-12-05T08:22:39Z
+包路径（仓内相对）= app/build/outputs/apk/debug/app-debug.apk
+
+=== 口径（W91 教训：首编不作锚） ===
+「真 clean」判据 = 构建日志里 `actionable tasks: N executed / 0 up-to-date`（342/342）。
+反例：先跑 `rm -rf */build` 但被 Windows 句柄锁静默拦下 ⇒ 日志 `36 executed / 306 up-to-date`
+（该轮**不作锚**，本波实测一次）。改用 Gradle 自身 `clean` 任务后两次均为 342/342。
+
+=== 轮 A（先 rm -rf 各模块 build，再 assembleDebug） ===
+command = bash scripts/localbuild.sh :app:assembleDebug
+actionable = 342 executed / 0 up-to-date
+sha256     = f1c23e79ca19d64a45a5adca8daa2fcab148a58d333826625f6370d524450288
+bytes      = 68593002
+
+=== 轮 B（bash scripts/localbuild.sh clean → assembleDebug） ===
+command = bash scripts/localbuild.sh clean && bash scripts/localbuild.sh :app:assembleDebug
+clean_rc = 0（clean 后 `app/build` 不存在，已核实）
+actionable = 342 executed / 0 up-to-date
+sha256     = f1c23e79ca19d64a45a5adca8daa2fcab148a58d333826625f6370d524450288
+bytes      = 68593002
+
+=== 结论 ===
+runA_sha == runB_sha == f1c23e79ca19d64a45a5adca8daa2fcab148a58d333826625f6370d524450288
+size 一致 = 68,593,002 B（与 W91/W92 DET 同字节数，内容 sha 因本波 .kt 变更而不同）
+
+=== 装机包拉回 ===
+安装方式 = install-create / install-write（push 到 /data/local/tmp/w93.apk 后写入）/ install-commit
+设备侧 lastUpdateTime = 2026-12-05 16:22:56（本机时区）
+拉回 sha256 = f1c23e79ca19d64a45a5adca8daa2fcab148a58d333826625f6370d524450288
+拉回 bytes = 68593002
+
+=== 首编不作锚（如实登记） ===
+本波首轮「删目录」未生效（见上），其产物 199a90881de5e69f6dae21c79e1a2adab9bb431013055be16f3ff62d2a0d4a7d / 68,813,068 B
+系**增量残留**口径，不作 DET 锚。

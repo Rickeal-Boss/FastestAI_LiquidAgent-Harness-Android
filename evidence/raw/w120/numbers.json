@@ -1,0 +1,262 @@
+{
+  "wave": "w120",
+  "note": "W120 数字对账 spec：8 指标（沿 W119；本波零 Kotlin ⇒ fulltest/apk_bytes 沿用 1117 / 70487560）。每 key 一个源（证据纸实取值）+ 五个目标（四交付件 + 台账 W120 段专属句式，窄 pattern 不击中历史波值）。W120 起 target 必须声明 expect_hits（≥1 整数，进指纹）：实际命中数 != 声明 ⇒ FAULT（命中数锚，堵「收窄 pattern + 同笔重算指纹常量」漏改声明形态）；完全自洽收窄 = ⑩ attestation ⓒ 残余，如实登记。checks/targets 总数受 CI 覆盖锚约束（--expect-checks 8 / --expect-targets 40）；指纹 = 源 pattern + 每个 target 的 (key, file, pattern, expect_hits) 规范化集合 sha256。",
+  "checks": [
+    {
+      "key": "line_cap",
+      "source": "evidence/raw/w120/g1_archguard_w120.txt",
+      "pattern": "全仓合计 (\\d+)/46000",
+      "targets": [
+        {
+          "file": "docs/w120-dispatch.md",
+          "pattern": "(\\d+)/46000",
+          "expect_hits": 2
+        },
+        {
+          "file": "docs/analysis/w120-acceptance.md",
+          "pattern": "(\\d+)/46000",
+          "expect_hits": 3
+        },
+        {
+          "file": "docs/handoff-20261212-wave120.md",
+          "pattern": "(\\d+)/46000",
+          "expect_hits": 3
+        },
+        {
+          "file": "evidence/raw/w120/index.md",
+          "pattern": "(\\d+)/46000",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w120/`）\\*\\*：.*[^0-9](\\d+)/46000",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "fulltest",
+      "source": "evidence/raw/w120/g3_fulltest_w120.txt",
+      "pattern": "通过：tests=(\\d+)",
+      "targets": [
+        {
+          "file": "docs/w120-dispatch.md",
+          "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w120-acceptance.md",
+          "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261212-wave120.md",
+          "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w120/index.md",
+          "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w120/`）\\*\\*：.*fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "selftest_pass",
+      "source": "evidence/raw/w120/g6_selftest_w120.txt",
+      "pattern": "(\\d+)/(\\d+) PASS",
+      "targets": [
+        {
+          "file": "docs/w120-dispatch.md",
+          "pattern": "selftest[^0-9]{0,12}(\\d+)/(\\d+) PASS",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w120-acceptance.md",
+          "pattern": "selftest[^0-9]{0,12}(\\d+)/(\\d+) PASS",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261212-wave120.md",
+          "pattern": "selftest[^0-9]{0,12}(\\d+)/(\\d+) PASS",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w120/index.md",
+          "pattern": "selftest[^0-9]{0,12}(\\d+)/(\\d+) PASS",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w120/`）\\*\\*：.*selftest 全套 \\*\\*(\\d+)/(\\d+)",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "scanned",
+      "source": "evidence/raw/w120/g7_secretgate_w120.txt",
+      "pattern": "scanned=(\\d+)",
+      "targets": [
+        {
+          "file": "docs/w120-dispatch.md",
+          "pattern": "三路 0（scanned=(\\d+)）",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w120-acceptance.md",
+          "pattern": "三路 0（scanned=(\\d+)）",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261212-wave120.md",
+          "pattern": "三路 0（scanned=(\\d+)）",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w120/index.md",
+          "pattern": "三路 0（scanned=(\\d+)）",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w120/`）\\*\\*：.*scanned=(\\d+)",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "func_cum",
+      "source": "evidence/raw/w120/g9_funcshare_w120.txt",
+      "pattern": "累计 (\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+      "targets": [
+        {
+          "file": "docs/w120-dispatch.md",
+          "pattern": "累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 2
+        },
+        {
+          "file": "docs/analysis/w120-acceptance.md",
+          "pattern": "累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 2
+        },
+        {
+          "file": "docs/handoff-20261212-wave120.md",
+          "pattern": "累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w120/index.md",
+          "pattern": "累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w120/`）\\*\\*：.*累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "verify",
+      "source": "evidence/raw/w120/verify_manifests_w120_final.txt",
+      "pattern": "summary: manifests=\\d+ rows=(\\d+)",
+      "targets": [
+        {
+          "file": "docs/w120-dispatch.md",
+          "pattern": "verify rows=(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w120-acceptance.md",
+          "pattern": "verify rows=(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261212-wave120.md",
+          "pattern": "verify rows=(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w120/index.md",
+          "pattern": "verify rows=(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w120/`）\\*\\*：.*verify rows=(\\d+)",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "apk_bytes",
+      "source": "evidence/raw/w120/g4_build_w120.txt",
+      "pattern": "APK bytes\\s*=\\s*(\\d+)",
+      "targets": [
+        {
+          "file": "docs/w120-dispatch.md",
+          "pattern": "APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w120-acceptance.md",
+          "pattern": "APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261212-wave120.md",
+          "pattern": "APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w120/index.md",
+          "pattern": "APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w120/`）\\*\\*：.*APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "py_unittests",
+      "source": "evidence/raw/w120/g11_python_tests_w120.txt",
+      "pattern": "python-unittest = (\\d+) OK",
+      "targets": [
+        {
+          "file": "docs/w120-dispatch.md",
+          "pattern": "Python 单测 \\*\\*(\\d+)\\*\\* 条",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w120-acceptance.md",
+          "pattern": "Python 单测 \\*\\*(\\d+)\\*\\* 条",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261212-wave120.md",
+          "pattern": "Python 单测 \\*\\*(\\d+)\\*\\* 条",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w120/index.md",
+          "pattern": "Python 单测 \\*\\*(\\d+)\\*\\* 条",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w120/`）\\*\\*：.*Python 单测 \\*\\*(\\d+)\\*\\* 条",
+          "expect_hits": 1
+        }
+      ]
+    }
+  ]
+}

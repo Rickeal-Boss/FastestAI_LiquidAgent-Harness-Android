@@ -1,0 +1,22 @@
+head = c9acb255d5ab748deea84c8bace01a077dd681ee
+dirty = yes（W107 结构专波，取证于提交前基线）
+cmd  = bash scripts/localbuild.sh（默认 :app:assembleDebug；JDK21/SDK/GRADLE_USER_HOME 由脚本注入）
+at   = 2026-12-08T17:24Z
+note = 本地编译终态（新模块 :core-chat-history + 两个消费者接线后）。产物 = 交付 APK（装机包同字节）。端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :app:dexBuilderDebug UP-TO-DATE
+> Task :app:mergeProjectDexDebug UP-TO-DATE
+> Task :app:packageDebug UP-TO-DATE
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleDebug UP-TO-DATE
+BUILD SUCCESSFUL in 35s
+414 actionable tasks: 414 up-to-date
+[localbuild] 成功 (rc=0)
+[localbuild] 产物：./app/build/outputs/apk/debug/app-debug.apk
+[localbuild] 真机安装（applicationId = com.rickeal.liquidharness.debug）：
+[localbuild]   MSYS_NO_PATHCONV=1 adb push "./app/build/outputs/apk/debug/app-debug.apk" /data/local/tmp/app.apk
+[localbuild]   MSYS_NO_PATHCONV=1 adb shell pm install -r /data/local/tmp/app.apk
+[localbuild]   MSYS_NO_PATHCONV=1 adb shell monkey -p com.rickeal.liquidharness.debug -c android.intent.category.LAUNCHER 1
+-------------------------------------------------------------------
+判定：✅ BUILD SUCCESSFUL rc=0；产物 ./app/build/outputs/apk/debug/app-debug.apk = 68914134 字节（与真机装机包同字节，g5_device_w107.txt）。

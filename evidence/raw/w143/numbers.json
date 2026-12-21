@@ -1,0 +1,182 @@
+{
+ "wave": "w143",
+ "note": "W143 数值/覆盖层（仓外只读真值源）；source pattern 用于 self 校验，target pattern 用于现场渲染命中。",
+ "checks": [
+  {
+   "key": "line_cap",
+   "source": "evidence/raw/w143/g1_archguard_w143.txt",
+   "pattern": "全仓合计 (\\d+)/49999",
+   "targets": [
+    {
+     "file": "docs/handoff-20261220-wave143.md",
+     "pattern": "(47928)/49999",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(47928)/49999",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w143/index.md",
+     "pattern": "(47928)/49999",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "fulltest",
+   "source": "evidence/raw/w143/g3_fulltest_w143.txt",
+   "pattern": "tests=(\\d+) failures=0 errors=0 skipped=0",
+   "targets": [
+    {
+     "file": "docs/handoff-20261220-wave143.md",
+     "pattern": "(1361)/0/0/0",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(1361)/0/0/0",
+     "expect_hits": 1
+    },
+    {
+     "file": "evidence/raw/w143/index.md",
+     "pattern": "(1361)/0/0/0",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "selftest_pass",
+   "source": "evidence/raw/w143/g6_selftest_w143.txt",
+   "pattern": "(\\d+)/52 PASS",
+   "targets": [
+    {
+     "file": "docs/handoff-20261220-wave143.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 43
+    },
+    {
+     "file": "evidence/raw/w143/index.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "scanned",
+   "source": "evidence/raw/w143/g7_secretgate_w143.txt",
+   "pattern": "scanned=(\\d+)",
+   "targets": [
+    {
+     "file": "docs/handoff-20261220-wave143.md",
+     "pattern": "scanned=(2479)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "scanned=(2479)",
+     "expect_hits": 1
+    },
+    {
+     "file": "evidence/raw/w143/index.md",
+     "pattern": "scanned=(2479)",
+     "expect_hits": 1
+    }
+   ]
+  },
+  {
+   "key": "func_cum",
+   "source": "evidence/raw/w143/g9_funcshare_w143.txt",
+   "pattern": "funcshare=([\\d.]+)%",
+   "targets": [
+    {
+     "file": "docs/handoff-20261220-wave143.md",
+     "pattern": "(77\\.1)%",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(77\\.1)%",
+     "expect_hits": 1
+    },
+    {
+     "file": "evidence/raw/w143/index.md",
+     "pattern": "(77\\.1)%",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "verify",
+   "source": "evidence/raw/w143/verify_manifests_w143_final.txt",
+   "pattern": "rows=(1185)",
+   "targets": [
+    {
+     "file": "docs/handoff-20261220-wave143.md",
+     "pattern": "rows=(1185)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "rows=(1185)",
+     "expect_hits": 1
+    },
+    {
+     "file": "evidence/raw/w143/index.md",
+     "pattern": "rows=(1185)",
+     "expect_hits": 1
+    }
+   ]
+  },
+  {
+   "key": "apk_bytes",
+   "source": "evidence/raw/w143/g4_build_w143.txt",
+   "pattern": "APK (\\d+) B",
+   "targets": [
+    {
+     "file": "docs/handoff-20261220-wave143.md",
+     "pattern": "(72858736)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(72858736)",
+     "expect_hits": 1
+    },
+    {
+     "file": "evidence/raw/w143/index.md",
+     "pattern": "(72858736)",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "py_unittests",
+   "source": "evidence/raw/w143/g10_python_tests_w143.txt",
+   "pattern": "Ran (\\d+) tests",
+   "targets": [
+    {
+     "file": "docs/handoff-20261220-wave143.md",
+     "pattern": "\\*(203)\\*",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "\\*(203)\\*",
+     "expect_hits": 47
+    },
+    {
+     "file": "evidence/raw/w143/index.md",
+     "pattern": "\\*(203)\\*",
+     "expect_hits": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+W78 真机探针（Android 13，有线 adb；端点标识一律以 A/B/C/D 代替）
+=====================================================================
+
+## 1 出包同一性
+- 见 apk_sha256_w78.txt。DET-1 双编同 sha256=1c2a61bc… / 68,542,138 B；DET-2 装机包同 sha。
+
+## 2 多模型矩阵（免费池，四个模型各一次）
+| 端点 | 题面 | UI 文本节点 | 判定 |
+|---|---|---|---|
+| A | Reply with exactly W78LIGHTNING | `W78LIGHTNING`；用量 1.8k in / 29 out（0 cached） | 逐字回声 ✅ |
+| B | Reply with exactly W78NANO | `W78NANO`；用量 1.8k in / 58 out（0 cached） | 逐字回声 ✅ |
+| C | Reply with exactly W78BOLT | `This is the final answer`（正文不含题面要求的字面） | **非逐字**；模型遵从性差异，不写「回声通过」 |
+| D | Reply with exactly W78SUPER | `W78SUPER`（含思考过程一行） | 逐字回声 ✅ |
+- 四轮均经「设置 → 端点管理 → 设为当前 → 二次确认」真机切换；切换后标题栏显示目标端点（截图已打码）。
+- 端点 C 与 W76 同型表现（语义等效、不逐字），本波不据此推断端点能力差异。
+
+## 3 审批与跨对话隔离（W77 判据的回归）
+- 题面 `Use the memory_write tool with title W78MEM and content hello` ⇒ UI 出现
+  `工具「memory_write」请求授权` 与三键（允许一次 / 拒绝 / 本会话允许相同调用），截图 dev_w78_memory_approval_masked.png。
+- 待决时点「新对话」⇒ uiautomator 文本树中 `请求授权` 计数 = 0，空态提示重新出现。
+- 对应 journal runId=74ab3ba6…：settled cancelled=true / tools=0（审批未执行，旧卡未进入新会话）。
+
+## 4 停止与生命周期
+- 长回答 run 中 UI 出现「停止」；点击后 UI 恢复「发送」态（等待 15s 无反复），截图 dev_w78_stop_masked.png。
+- 部分正文停在 `1..237`（842 chars），符合「取消保留已 emit 文本」。
+- 对应 journal runId=6b919888…：settled cancelled=true / tools=0。
+
+## 5 journal
+- 终态 74 行 = 37 对；W78 新增 6 对（runId 见 journal_pair_w78.txt），started/settled 一一对应、无孤儿；
+  其中 74ab3ba6 / 6b919888 两对 cancelled=true。
+- W77 的「六对」计数复核见 journal_pair_w77_recount.txt（62 = 48 + 2 波间 + 12；「七对」推断不成立）。
+
+## 6 日志尾部
+- 见 device_log_tail_w78.txt（应用自身日志末 20 行；不整段回灌 logcat）。
+
+## 7 判据边界（不写成通过）
+- 端点 C 非逐字 ⇒ 该格只写「语义等效」，不写回声通过。
+- 本探针不含 MCP 端到端、不含 1M 满窗、不含外部服务器矩阵。
+- 截图为 y=125..330 全宽纯色打码；脱敏复核见 mask_check_w78.txt（带内单色、带外差分 0）。
+- 「未触发」≠「已验证」：本文件只证明上述 UI 可见行为与包同一性。

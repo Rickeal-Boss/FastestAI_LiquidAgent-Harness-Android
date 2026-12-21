@@ -1,0 +1,11 @@
+# g9 — 功能占比（本波实算）
+wave = w128
+head = eb3dfde9aad4117c32d7943c9b8a7c3c311011c1
+at = 2026-12-15T15:32Z
+note = 本波 src/main .kt 新增 +390 / 删除 −380 / 净增 +10（arch-guard 口径 45934→45944/46000）。
+新增行分类（git diff -U0 eb3dfde 工作树逐行归类）：功能 298 / KDoc 88 / 空行 4。
+funcshare=76.4%
+funcshare=76.4%
+---
+新增行分类方法：git diff -U0 eb3dfde（工作树，`*/src/main/**/*.kt`）的 + 行按 KDoc（块注释 / 行注释 / * 行）/ 空行 / 功能三分类；
+两行 funcshare=76.4% 为同一实算值的登记形态（验收物/台账引用），非两个真值源。

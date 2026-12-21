@@ -1,0 +1,17 @@
+device_log_tail_w98: head = 9c00636a5d867f9c4a7e95066fe41ff3ff3ae049  at = 2026-12-06T12:18:25Z
+device = <设备型号属隐私边界不复述> / Android 13 (SDK 33) / 有线 adb
+--- app agent log tail (脱敏；仅固定形态账行) ---
+2026-12-06T08:36:19.322783Z INFO prefix fp=90cd8485 changed=none prompt=25499 cached=8672(cumulative)
+2026-12-06T08:36:28.869293Z INFO auto_compact=noop reason=below_trigger
+2026-12-06T08:36:28.869293Z WARN auto_compact=noop reason=below_trigger
+2026-12-06T08:37:09.154646Z INFO prefix fp=90cd8485 changed=none prompt=17812 cached=n/a-usage
+2026-12-06T08:37:16.590696Z INFO auto_compact=noop reason=below_trigger
+2026-12-06T08:37:16.591144Z WARN auto_compact=noop reason=below_trigger
+2026-12-06T12:16:06.516123Z INFO prefix fp=b0d20624 changed=none prompt=1074 cached=n/a-usage
+2026-12-06T12:16:10.070874Z WARN auto_compact=noop reason=below_trigger
+2026-12-06T12:16:10.071595Z INFO auto_compact=noop reason=below_trigger
+2026-12-06T12:17:38.239386Z INFO prefix fp=168f023f changed=none prompt=1181 cached=n/a-usage
+2026-12-06T12:17:39.297460Z INFO prefix fp=eae73311 changed=HISTORY prompt=2736 cached=0(cumulative)
+2026-12-06T12:17:40.433292Z INFO prefix fp=eae73311 changed=none prompt=3034 cached=0(cumulative)
+2026-12-06T12:17:44.832146Z WARN auto_compact=noop reason=below_trigger
+2026-12-06T12:17:44.832631Z INFO auto_compact=noop reason=below_trigger

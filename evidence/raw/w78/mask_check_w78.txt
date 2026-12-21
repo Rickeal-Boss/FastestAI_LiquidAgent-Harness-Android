@@ -1,0 +1,7 @@
+W78 截图脱敏复核（y=125..330 全宽纯色填充，无文字）
+dev_w78_echo_a_masked.png: size=(1080,2400) band_mono=True outside_diff=0 png_ok=True
+dev_w78_echo_b_masked.png: size=(1080,2400) band_mono=True outside_diff=0 png_ok=True
+dev_w78_echo_c_masked.png: size=(1080,2400) band_mono=True outside_diff=0 png_ok=True
+dev_w78_echo_d_masked.png: size=(1080,2400) band_mono=True outside_diff=0 png_ok=True
+dev_w78_memory_approval_masked.png: size=(1080,2400) band_mono=True outside_diff=0 png_ok=True
+dev_w78_stop_masked.png: size=(1080,2400) band_mono=True outside_diff=0 png_ok=True

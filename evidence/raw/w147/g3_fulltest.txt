@@ -1,0 +1,18 @@
+# g3 — 全量 JVM 单测（W147；2026-12-21，本地 scripts/fulltest.sh）
+wave = w147
+head = c6311acb63d803810d038d3dd925d899754f7635
+at = 2026-12-21T00:07Z
+dirty = yes（证据纸生成于主批工作树；head = BASE = index base）
+---
+
+suites = 161 / tests = 1383 / failures = 0 / errors = 0 / skipped = 0
+tests=1383 failures=0 skipped=0
+（TEST-*.xml 递归汇总，全模块 21 + 豁免 1；机器格式行供 number-reconcile source 自校验）
+fulltest 通过：tests=1383 failures=0 errors=0 skipped=0（全部用例绿）
+
+@Test 注解计数：1383（+2 vs W146 1381；EXPECTED_TESTS 1381→1383 同笔）
+
+新增判据：
+- ChatInputLocalDraftTest.skillPanelItemsHaveButtonRole（SkillMentionPanel 条目
+  clickable 必须带 role = Role.Button——变异删 role 必红）
+- AttachMenuLiquidPopupTest.overflowItemsHaveButtonRole（OverflowItem 同型钉）

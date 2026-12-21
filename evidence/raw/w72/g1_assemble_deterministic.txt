@@ -1,0 +1,15 @@
+W72 出包确定性（DET-1 / DET-2）——零代码改动波，继承 W71 交付包
+================================================================
+本波改动面 = 证据回灌 + 文档/台账/派单卡，**零 `.kt` / 零资源 / 零 build.gradle 改动**
+（`git diff e3932f5 -- '*.kt' '*.gradle.kts' '*/res/*'` = 空）。真机运行包即 W71 交付 APK。
+
+DET-1（同源双编同 hash）：继承 W71 `evidence/raw/w71/g1_assemble_deterministic.txt`
+  SHA_A = a0c94660aaee841c8b679fef1fccf3b6f3aac3c075766ef265d0be4cd2086e37
+  SHA_B = a0c94660aaee841c8b679fef1fccf3b6f3aac3c075766ef265d0be4cd2086e37
+  W71 两轮各先删 APK 再编，逐字节一致 ⇒ PASS（本波源码未变，不重编）。
+
+DET-2（装机包 = 交付包）：继承 W71 实算
+  真机 base.apk sha256 = a0c94660… = 交付 APK ⇒ PASS（W71 已坐实）。
+  本波真机冷启后 UI dump 见 `LiquidHarness` / 抽屉 / 回声 pong，运行行为与 W71 交付包一致。
+
+边界：本波不声称做了新的双编；DET 结论按 W29「历史证据不回改」继承，证据指路 W71 原始输出。

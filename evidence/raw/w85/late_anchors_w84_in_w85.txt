@@ -1,0 +1,20 @@
+W84 后到件锚点登记（W85 补，A-2 / 呈主理人线 P1-2）
+head = 5303a9dca69136e501f760348e3a6ee494e64a19  at = 2026-12-03T14:03:12Z
+说明：W84 证据批 `MANIFEST_w84.txt`（12 行）是证据批时点快照；两件终态证据为后到件，
+`gen-manifest.py 84` 现态产 14 行（差 2 = 这两件），按 W85 契约⑩「后到件另登记锚点」口径在此补登记。
+W84 冻结件字节不动、MANIFEST_w84 不回改。
+
+== 件1 check_anchors_w84_final.txt ==
+路径 evidence/raw/w84/check_anchors_w84_final.txt
+sha256（LF 归一）= 431f63447db8418fb9ca36a6e42f9ec7038c3dc6312cdaadad599f2935508181
+bytes = 2277
+纸内 head = 67f322214b80e4bb9d9f14505ff850d7eb4e9d97（W84 收尾批）
+summary = scanned=32 checked=24 ok=24 mismatches=0 empty=8
+
+== 件2 check_anchors_selftest_w84_final.txt ==
+路径 evidence/raw/w84/check_anchors_selftest_w84_final.txt
+sha256（LF 归一）= 3a18a40075fba170cac177edd8ea0faf48ff8bd93455ba408ea4c56463bfdec1
+bytes = 669
+纸内 head = 67f322214b80e4bb9d9f14505ff850d7eb4e9d97（W84 收尾批）
+
+双命令复算：blob id = git hash-object <file>；内容 sha256 = git cat-file blob | sha256sum。

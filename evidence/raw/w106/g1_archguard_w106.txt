@@ -1,0 +1,15 @@
+head = dc39eb52e21bf986d991625dce07850487137c02
+dirty = yes（本波纯文档订正，生产 Kotlin 零差；取证于提交前基线）
+cmd  = bash scripts/arch-guard.sh（仓库根）；输出含本机路径已归一 <workspace>
+at   = 2026-12-08T15:15Z
+note = 架构守卫终态。本波 0 Kotlin 行、0 判据脚本改动，行数/守卫不变量不受文档订正影响。端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+[G10] core-chat-state  文件数=7   总行=1499   (上限 500/1500)
+[G10] app              文件数=8   总行=1312   (上限 350/1600)
+[G10] 全仓合计 43463/43500（各模块行数见上）
+[G10] 冻结值对账扫描面：scripts/arch-guard.sh + docs/notes/w101-line-budget-ruling.md + docs/01-architecture.md（终态句式仅此三文件；新文档引入终态句式须评审入面，射程外形态不判）
+[G10] 行数闸门           OK  (已登记例外 1 条，见 EXCEPTIONS 表)
+[arch-guard] result=PASS ok=27 vacuous=1 violation=0 fault=0
+-------------------------------------------------------------------
+判定：✅ PASS ok=27 vacuous=1 violation=0 fault=0；21 模块；43463/43500（余 37 不结转）。
+全文原始输出含本机路径，入仓前已归一 <workspace>；结构专波可行性实测另见 g1_structure_feasibility_w106.txt。

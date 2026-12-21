@@ -1,0 +1,39 @@
+W85 真机探针（Android 13 / 有线 adb / 唤醒三步法；端点以 A–C 代称，不含端点标识）
+head = 5303a9dca69136e501f760348e3a6ee494e64a19
+at = 2026-12-03T14:00Z
+（探针时段：21:30–22:03 CST；密钥留设备不回灌；dirty=no）
+
+== 跨波代称对照（A-9：两波代称体系不同名，比较只比同物理端点）==
+W84：端点 A=大模型档（长输出）/ 端点 B=大模型档 / 端点 C=轻量档（固定 6 token）
+W85：端点 A=大模型档（逐字在册）/ 端点 B=大模型档（逐字在册）/ 端点 C=轻量档
+映射按 probe 文件内「端点 + 档位」双轴为唯一真值源；本报告不据单一档位名跨波推断同端。
+（型号名 / URL / provider 名按制品硬边界不重现字面。）
+
+== 模型逐字（题面纯 ASCII，避免设备侧 NPE）==
+端点 A（大模型档）：题面 `Reply verbatim only: W85ECHO1`
+  输出 `W85ECHO1` ✅（2.9k in / 147 out）
+端点 B（大模型档）：题面 `Reply verbatim only: W85ECHO2`
+  输出 `W85ECHO2` ✅（1.8k in / 83 out）
+端点 C（轻量档）：题面 `Reply verbatim only: W85ECHO3`
+  输出 `W85ECHO3` ✅（1.4k in / 7 out）
+  注：本波端点 C 逐字通过；W84 同档位曾固定输出 `This is the final answer`（6 out，模型侧）。
+  两波端点代称体系不同名，不据此断言「同端行为波动」，只登记档位行为本身。
+
+== 停止三证（在端点 A 上行使，长输出题面 inputChars=113）==
+1. UI：点「停止」后发送键由「停止」回「发送」（dump 实证 content-desc=发送、停止 0 命中）。
+2. journal：run_settled runId=cf1e4f3b12b94e8fb1b116588b968eea activeMs=17374 frozenMs=0 tools=0 cancelled=true at=1796306203978
+3. 设备侧落盘日志（agent-0.log，本波新行）：
+   2026-12-03T13:56:43.979301Z INFO run cancelled: chars=0 rounds=1
+说明：activeMs 17.4s 是「点停止 → run 结算」时延，含阻塞读等待，不写成「秒断」；
+chars=0 表示点停止时尚无内容吐出（长题面刚开始生成），与题面长度自洽，非缺陷。
+W84 第 3 证缺独立证据件（呈主理人线 P1-3）—— 本波已把本波新行回灌 device_log_tail_w85.txt。
+
+== journal 全库守恒 ==
+166 行 / 83 对 / 0 未结算 / 0 孤儿（cancelled=true 10 / false 73）。
+W84 基线 160 行 80 对；本波 +6 行 3 对（三模型逐字）+ 停止 run 已计入。
+（注：83 对 = 3 逐字 + 1 停止 + 历史 79；与本波新增自洽。）
+
+== 边界 ==
+MCP 未测（U4，仅理论推演）；1M 满窗未行使（R4）；截图未回灌；
+未回灌整段 logcat（device_log_tail_w85.txt 仅判据行，脱敏后入仓）；
+业务判据以 journal + 设备侧落盘日志为准。

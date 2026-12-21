@@ -1,0 +1,11 @@
+# MANIFEST W97 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+3ddd4e6a0c6f4a71f552a72acda097070792401fb701d67bf5ed8a801221708e  3939  evidence/raw/w97/check_anchors_w97.txt
+ee4a5723153aeb0c3c36321b9317ab1968321389e1c0461650e964394e0b919f  196  evidence/raw/w97/ci_runs_w97.txt
+9c5a62a49e3f16d253cda596ed8ee43a55c2f687c6b35ab8e200e960d598e0e6  1993  evidence/raw/w97/device_journal_tail_w97.txt
+d7fc02887821acdfb72966d7d6e83d1fc0aa43081e0eb5729771b7a4e16cb173  1257  evidence/raw/w97/device_log_tail_w97.txt
+50198c558adc5a8f4ef0e94c0004c7f6bc022b5ec417e6e65e433fc4c8676abe  3986  evidence/raw/w97/g1_archguard_w97.txt
+76f14404eb06c675a5839586d125293101a926c27e49943c45c90160e1508930  3402  evidence/raw/w97/g1b_selftest_w97.txt
+9c766f77274ef6db8afa2fcec431fb3cf3718c9717d3107383d0934935c6f2ee  30187  evidence/raw/w97/g2_fulltest_w97.txt

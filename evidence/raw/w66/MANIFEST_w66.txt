@@ -1,0 +1,13 @@
+# MANIFEST_w66 — 10 件制品 + 本清单 + manifest_check = 12 文件
+# 哈希口径：*.txt / *.py 按入仓字节 LF 归一后实算（.gitattributes *.txt / *.py eol=lf）；无二进制制品（本波无截图）
+# 格式：序号 | 文件 | sha256 | 来源 | 四态
+01 | g1_deterministic_hash.txt | 6c8822cb03e5553fb791a69ebf470b9aa0108ff231cdcf705d0625cba78149f0 | 主理人实跑 | ✅ 双轮同 hash
+02 | g1_build_det1_w66.txt | 8d962e1e7a67bb5349b6e09f9522ab9e6c4264166201c378bff113d06a78d65c | 主理人实跑 | ✅ BUILD SUCCESSFUL
+03 | g1_build_det2_w66.txt | cc78cee4955e0542d7b5d8483382fa6aa7dc70062e9dab339f76c8675e00d8df | 主理人实跑 | ✅ BUILD SUCCESSFUL
+04 | g2_arch_guard_w66.txt | a28a0d05ff2a22cd3670422fb94cfb8fb5cde398e124d25b4628dd0c368f8370 | 主理人实跑（仓根，TMPDIR 绕 mktemp 盘符） | ✅ PASS 27/1/0/0
+05 | g3_selftest_w66.txt | de34117c89e40821e81f13c58c19f78627862f5b69deb1fb9367171ec19dd7e9 | 主理人实跑 | ✅ 30/30
+06 | g4_fulltest_w66.txt | e22c0f4537b7a85184c7bfad85b71ebb5f4fdb990e8281246de09e23af95477c | 主理人实跑 | ✅ 905/0/0/0
+07 | src_ledger_checks_w66.py | 9b4531e9847f6b5345ef137877033519ba5a61717b0c862c25e366bede55fa03 | 主理人编写 | ✅ 判据脚本（带必红开关）
+08 | p1_ledger_criteria_w66.txt | 7d9f5b7023ee23da10770a6ab5e9b5092a59fae12b7df1b020e8d05f1910a983 | 主理人实跑 | ✅ 正常态 rc=0
+09 | p1_ledger_criteria_mutation_w66.txt | ab6bf3a83a268d0f23e735817399f2c17a5268f8b99cb8d8b12956ad31cf6ee5 | 主理人实跑（内存变异，磁盘未改） | ✅ 变异态 rc=1（会响）
+10 | device_probe_w66.txt | 986db8cac91dcfdf223108df54b29666fa4ed30fa19c625b359d50743699eafe | 主理人实跑 | ⛔vacuous 真机未触发（如实记录）

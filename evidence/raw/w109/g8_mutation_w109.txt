@@ -1,0 +1,39 @@
+head = 3532d06de0d9650da279071395a98602fb489491
+dirty = yes（W109 取证于提交前基线 3532d06；本纸为 caps 第三锚的变异矩阵：注入 ⇒ 判红 ⇒ 还原 ⇒ sha 核验。全部变异作用于工作树临时副本，随后 cp 备份还原）
+cmd  = sed 注入 + bash scripts/arch-guard.sh + 备份还原 + sha256sum 核验
+at   = 2026-12-09T14:00Z
+note = 本机独立复现「双载体同改仍全绿」（门禁版报告 D3 的第四次复现）并验证 W109 G9 第 10 面的拦截力与合法通道。变异矩阵共 5 态，均还原。端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+变异矩阵（注入点 = core-chat-history 的 cap：LINE_CAPS「core-chat-history|400|600」与预算表 §二该行 | 400 | 600 |）
+
+MV-1（D3 双载体静默同改，第 10 面主判据）：LINE_CAPS 600→6000 且预算表 600→6000，caps-baseline.sha256 不动
+  ⇒ [G9] 模块数一致 VIOLATION；result=FAIL ok=26 vacuous=1 violation=1 fault=0
+  归因串（精确命中）：「LINE_CAPS 哈希与 caps 审阅基线不一致：现算=47af90fab9db… 基线=294e15788709…（抬高 cap 属显式政策变更，须三载体同改：LINE_CAPS + 架构预算表 + 重生成 scripts/caps-baseline.sha256；不许双载体静默同改）」
+  ⇒ 外审 P2①（W108 第 9 面只保证两表一致、双载体同改全绿）已被第 10 面封掉。
+
+MV-2（审阅锚缺失 fail-closed）：scripts/caps-baseline.sha256 移出树
+  ⇒ [G9] 模块数一致 SELF_FAULT；result=FAIL ok=26 vacuous=1 violation=0 fault=1
+  归因串：「caps 审阅基线「scripts/caps-baseline.sha256」缺失或非 caps_sha256=<64hex> 形态（cap 值第三锚失明，按故障处理不放行）」
+  ⇒ fail-closed 成立（不是 VACUOUS 假绿）。
+
+MV-3（单边 LINE_CAPS，第 9 面回归）：LINE_CAPS 600→6000，预算表不动
+  ⇒ [G9] VIOLATION；归因串「LINE_CAPS 值与架构预算表不一致：core-chat-history 脚本=400|6000 预算表=400|600」⇒ 第 9 面不退化。
+
+MV-4（单边预算表，第 9 面回归）：预算表 600→6000，LINE_CAPS 不动
+  ⇒ [G9] VIOLATION（双向都拦）⇒ 第 9 面不退化。
+
+MV-5（合法三载体同改，显式政策变更通道）：LINE_CAPS 600→6000 + 预算表 600→6000 + bash scripts/gen-caps-baseline.sh
+  ⇒ [G9] 模块数一致 OK（… 预算表行=22 值对账=22 caps锚=47af90fa…）；result=PASS ok=27 vacuous=1 violation=0 fault=0
+  ⇒ 抬 cap 的合法路径通畅（三载体同笔提交同改，diff 显式可见），守卫不误拦政策变更。
+
+还原核验（注入后逐一 cp 备份还原）：
+  scripts/arch-guard.sh      sha256=3caf818fd55dd93da644006c1c1f8df63d5a3c8313d9f1891674f98fc5daab96（= W109 第 10 面编辑后态，与变异前一致）
+  docs/01-architecture.md    sha256=99a539e2571b2e6aa476faf654c0c751249c5748df9ea37c11f2df9a6d9f5b88（与 W108 g8 纸登记的还原 sha 一致）
+  scripts/caps-baseline.sha256 sha256=75acfe7c275195af5360ed4b0bccc9cd90525fa0d78fc84cfef4d51c2bed3244（= 初始基线，hash 294e15788709…）
+  还原后 bash scripts/arch-guard.sh ⇒ PASS ok=27 vacuous=1 violation=0 fault=0（见 g1 纸）。
+
+G9 定向 selftest（--only G9，第五次为环境修复后复跑）：5/5 PASS
+  settings 多一个 include(:ghost-module) ✅ / LINE_CAPS 缺 core-chat-history 行 ✅ / 预算表单边抬高 core-chat-history cap ✅ /
+  LINE_CAPS 与预算表双载体同改 6000 但基线不动必红 ✅（MV-1 的独立树回归）/ caps 审阅基线缺失 ⇒ SELF_FAULT ✅（MV-2 的独立树回归）
+-------------------------------------------------------------------
+判定：✅ 五态变异矩阵（2 红 VIOLATION / 1 FAULT / 1 第 9 面双向回归红 / 1 合法通道绿）+ 逐件还原 sha 一致 + G9 定向 5/5；第三锚「拦截静默抬 cap、放行显式政策变更」双成立。

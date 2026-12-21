@@ -1,0 +1,262 @@
+{
+ "wave": "w127",
+ "note": "W127 数字对账 spec：8 指标 × 5 载体 = 40 targets；四线合并批。source 为证据纸实取值，target 为四交付件 + 台账段。",
+ "checks": [
+  {
+   "key": "line_cap",
+   "source": "evidence/raw/w127/g1_archguard_w127.txt",
+   "pattern": "全仓 (\\d+)/46000",
+   "targets": [
+    {
+     "file": "docs/w127-dispatch.md",
+     "pattern": "(45934)/46000",
+     "expect_hits": 4
+    },
+    {
+     "file": "docs/analysis/w127-acceptance.md",
+     "pattern": "(45934)/46000",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/handoff-20261215-wave127.md",
+     "pattern": "(45934)/46000",
+     "expect_hits": 3
+    },
+    {
+     "file": "evidence/raw/w127/index.md",
+     "pattern": "(45934)/46000",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(45934)/46000",
+     "expect_hits": 3
+    }
+   ]
+  },
+  {
+   "key": "fulltest",
+   "source": "evidence/raw/w127/g3_fulltest_w127.txt",
+   "pattern": "通过：tests=(\\d+)",
+   "targets": [
+    {
+     "file": "docs/w127-dispatch.md",
+     "pattern": "(1206)/0/0/0",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/analysis/w127-acceptance.md",
+     "pattern": "(1206)/0/0/0",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave127.md",
+     "pattern": "(1206)/0/0/0",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w127/index.md",
+     "pattern": "(1206)/0/0/0",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(1206)/0/0/0",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "selftest_pass",
+   "source": "evidence/raw/w127/g6_selftest_w127.txt",
+   "pattern": "(\\d+)/52 PASS",
+   "targets": [
+    {
+     "file": "docs/w127-dispatch.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/analysis/w127-acceptance.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave127.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w127/index.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "selftest \\*\\*(52)/52 PASS\\*\\*（独占；BASE 克隆",
+     "expect_hits": 1
+    }
+   ]
+  },
+  {
+   "key": "scanned",
+   "source": "evidence/raw/w127/g7_secretgate_w127.txt",
+   "pattern": "scanned=(\\d+)",
+   "targets": [
+    {
+     "file": "docs/w127-dispatch.md",
+     "pattern": "scanned=(2165)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/analysis/w127-acceptance.md",
+     "pattern": "scanned=(2165)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave127.md",
+     "pattern": "scanned=(2165)",
+     "expect_hits": 1
+    },
+    {
+     "file": "evidence/raw/w127/index.md",
+     "pattern": "scanned=(2165)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "scanned=(2165)",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "func_cum",
+   "source": "evidence/raw/w127/g9_funcshare_w127.txt",
+   "pattern": "funcshare=([\\d.]+)%",
+   "targets": [
+    {
+     "file": "docs/w127-dispatch.md",
+     "pattern": "(75\\.2)%",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/analysis/w127-acceptance.md",
+     "pattern": "(75\\.2)%",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/handoff-20261215-wave127.md",
+     "pattern": "(75\\.2)%",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w127/index.md",
+     "pattern": "(75\\.2)%",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(75\\.2)%",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "verify",
+   "source": "evidence/raw/w127/verify_manifests_w127.txt",
+   "pattern": "summary: manifests=\\d+ rows=(\\d+)",
+   "targets": [
+    {
+     "file": "docs/w127-dispatch.md",
+     "pattern": "rows=(899)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/analysis/w127-acceptance.md",
+     "pattern": "rows=(899)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave127.md",
+     "pattern": "rows=(899)",
+     "expect_hits": 1
+    },
+    {
+     "file": "evidence/raw/w127/index.md",
+     "pattern": "rows=(899)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "rows=(899)",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "apk_bytes",
+   "source": "evidence/raw/w127/g4_build_w127.txt",
+   "pattern": "APK (\\d+) B",
+   "targets": [
+    {
+     "file": "docs/w127-dispatch.md",
+     "pattern": "(71129804)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/analysis/w127-acceptance.md",
+     "pattern": "(71129804)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave127.md",
+     "pattern": "(71129804)",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w127/index.md",
+     "pattern": "(71129804)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(71129804)",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "py_unittests",
+   "source": "evidence/raw/w127/g10_python_tests_w127.txt",
+   "pattern": "Ran (\\d+) tests",
+   "targets": [
+    {
+     "file": "docs/w127-dispatch.md",
+     "pattern": "\\*\\*(203)\\*\\*",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/analysis/w127-acceptance.md",
+     "pattern": "\\*\\*(203)\\*\\*",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave127.md",
+     "pattern": "\\*\\*(203)\\*\\* 条",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w127/index.md",
+     "pattern": "\\*\\*(203)\\*\\*",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(203) 条",
+     "expect_hits": 1
+    }
+   ]
+  }
+ ]
+}

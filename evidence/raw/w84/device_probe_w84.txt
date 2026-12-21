@@ -1,0 +1,37 @@
+W84 真机探针（Android 13 / 有线 adb / 唤醒三步法；端点以 A–C 代称，不含端点标识）
+head = bb1df2305ba48cee7a173c132f88914161f53cfc
+at = 2026-12-03T09:19Z
+（探针时段：13:30–17:18 CST；证据文件未提交，dirty=no）
+
+== 模型逐字（题面纯 ASCII，避免设备侧 NPE）==
+模型 A（端点 A，大模型档）：题面 `Reply verbatim only: W84ECHO1`
+  输出 `W84ECHO1` ✅（1.8k in / 60 out）
+模型 B（端点 B，大模型档）：题面 `Reply verbatim only: W84ECHO2`
+  输出 `W84ECHO2` ✅（1.8k in / 136 out）
+  注：W83 同端对同类题面固定输出 `This is the final answer`、逐字判 ⛔（模型侧）；
+  本波复测逐字通过。本波零 `.kt` 改动 ⇒ 该差异属端点行为波动，非 app 变更，如实登记。
+模型 C（端点 C，轻量档）：题面 `Reply verbatim only: W84ECHO3`
+  输出 `This is the final answer`（1.4k in / 6 out）⛔ 模型侧
+  注：与 W83 观察同型 —— 该端对短指令固定回 6 token，不随指令强度变化，非 app 缺陷。
+
+== 停止三证（在模型 A 上行使）==
+1. UI：点「停止」后发送键由「停止」回「发送」（1s 内）。
+2. journal：run_settled runId=41d25c60613e44d89b350fae5f9fd4a6 activeMs=18293 frozenMs=0 tools=0 cancelled=true at=1796289496506
+3. 设备侧落盘日志（agent-0.log）：
+   2026-12-03T09:18:16.506976Z INFO run cancelled: chars=3750 rounds=1
+说明：activeMs 18.3s 是「点停止 → run 结算」的时延，含阻塞读等待，与 W83 的 21.4s 同型；
+不写成「秒断」，也不把该时延当新缺陷。
+
+== 停止尝试的失败样本（如实登记，不美化）==
+在模型 C 上连续 7 次「发长题面 → 2–6s 点停止」均未产生 cancelled=true：该端固定 6 token、
+run 在 1–10s 内自然结束（journal 全 cancelled=false，activeMs 1060–9724），点停止时 run 已收尾。
+判读：测试构造不成立（模型侧短输出），非停止路径缺陷；停止路径在模型 A 上以同型三证通过。
+
+== journal 全库守恒 ==
+160 行 / 80 对 / 0 未结算 / 0 孤儿（cancelled=true 10 / false 70）。
+W83 基线 138 行 69 对（true 9 / false 60）；本波 +22 行 11 对（A/B/C 三模型 + 8 次停止尝试），自洽。
+
+== 边界 ==
+MCP 未测（U4，仅理论推演）；1M 满窗未行使（R4）；截图未回灌；
+未回灌整段 logcat（仅 App 进程尾部 14 行，脱敏后入 device_log_tail_w84.txt）；
+业务判据以 journal + 设备侧落盘日志为准（logcat 无业务行，App 进程仅有渲染质量行）。

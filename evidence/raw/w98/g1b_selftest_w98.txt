@@ -1,0 +1,12 @@
+arch-guard-selftest: head = 7ee685fd04506135d19801dd948f3ddc968ae488  at = 2026-12-06T12:54:47Z
+repo = <workspace>
+================ arch-guard-selftest（35 个变异自证 case） ================
+[selftest] 注入变异（batch：全部落在同一棵树，各变异落在不同判据域）
+[selftest] arch-guard 退出码 = 1（预期非 0：注入了 20+ 处违规）
+[selftest] VACUOUS 机制自证（独立一棵树：清空一个扫描目标）
+PASS  VAC-G1b 清空扫描目标 ⇒ G1b 报 VACUOUS（不是 OK）
+PASS  VAC-G21 空转条数超基线 ⇒ G21 棘轮判红
+...
+PASS 行数 = 37
+selftest: 37/37 PASS  （301s）
+rc=0

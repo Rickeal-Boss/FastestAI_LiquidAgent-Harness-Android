@@ -1,0 +1,24 @@
+# MANIFEST W132 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+675bb8a15852d95b6db78f1daad401edd48530e64716e7def6737918d4d8d1ac  7496  evidence/raw/w132/g10_python_tests_w132.txt
+77f7f663cfcda7d96c49b02e3bf353a8767aea807fd2050cddf5669383afe675  4831  evidence/raw/w132/g1_archguard_w132.txt
+fb1b4f452b1714079c79fc748296b2a04469a164e2f543714f846207b24b2513  478  evidence/raw/w132/g2_w55_w132.txt
+4ccefe28c323bd187ff72140fed32d38a1e09d1a89c18eeed70e3e4eb2e1b4f6  33462  evidence/raw/w132/g3_fulltest_w132.txt
+fd6e62b65751f1679eff5f41e0e37225d832ee5436e6bd47870e8615c616036b  710  evidence/raw/w132/g4_build_w132.txt
+33155d7f6c7c22bdace4d8b38fd1706fc0adf03b6f4e33cf5da2e5fb0535a005  4714  evidence/raw/w132/g5_device_w132.txt
+5c54a829c623e5d5895c3553430e976f6cba659cd5851f9f40a2633cbc044379  6350  evidence/raw/w132/g6_selftest_w132.txt
+c1edbdaffee3e848ae79107460e4589f9750ec65024c9c3c8d8c67e0fdcd4d76  496  evidence/raw/w132/g7_secretgate_w132.txt
+92a2465caf4f825c70f9c7a7a6844886d725e1c8a39b41aea90e1d27b9450c94  1087  evidence/raw/w132/g9_funcshare_w132.txt
+b978dd7d0f287ca54ecf2472aba17f2d3342ffbc391a445acf7e54603f6b26c1  6969  evidence/raw/w132/index.md
+6e9ecc3528ac12185bf621a6876b8865c6a5822d8f2131b49f7940a475dc21ae  5912  evidence/raw/w132/numbers.json
+079a0b460a39adac56686deaa783b21d6552f0c25022291f6d3ac98fbc9f4a82  163199  evidence/raw/w132/shot_w132_chat_glow.png
+86860fc72613038b79edfde032fc1e431c01d2aa40894c9d4c5e8e207e5d7980  229295  evidence/raw/w132/shot_w132_drawer_mid_reveal.png
+b2bcbfefb1602d56672e8d94472cb0dc24199b86b59fa4bc4296097c52511522  227157  evidence/raw/w132/shot_w132_drawer_open.png
+ad17646506c6ee906748597c59a359539bc0191687357e005ed520ec17422f1f  199469  evidence/raw/w132/shot_w132_endpoint_cap_collapsed.png
+c502200eeff0fbab424ffeeacf9c5b1304d39ed35135bd1ff1bdec080a6476d9  190512  evidence/raw/w132/shot_w132_endpoint_cap_expanded.png
+eb602e085c4b825af1f39e5ab98c4151bafbe1e6df8ccdfa8dccbe55786fa128  219542  evidence/raw/w132/shot_w132_endpoint_config_section.png
+cec1dbf60d987a77693249a9a60c93c0d13e29c26a001c24c3b32c19e4aab51d  402340  evidence/raw/w132/shot_w132_params_dialog.png
+d764b3ea381001773622a84397b8b34393ea85e9a0b53bdd693fcc1cae794ac4  392023  evidence/raw/w132/shot_w132_params_dialog_dark.png
+041a8f81ff5e462da0da3525e2e1c0c94d3e5c7d409c98eee055a3f895e24a58  268650  evidence/raw/w132/shot_w132_popup_no_dim.png

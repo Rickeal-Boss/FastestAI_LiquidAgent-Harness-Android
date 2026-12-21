@@ -1,0 +1,224 @@
+package com.rickeal.liquidharness.ui
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * 一级导航纯判据的单测。
+ *
+ * 这些函数写错的表现全是「不报错但行为错」：页签高亮丢失、切页签时内容反向滑、
+ * 返回键先退出而不是先回对话页。只有把边界钉住才能防回归。
+ *
+ * 纯 Kotlin / 无 Android 依赖 —— 不需要 Robolectric，JVM 单测直接跑。
+ */
+class AppNavigationTest {
+
+    @Test
+    fun topIndexMapsChatToZeroAndSettingsToOne() {
+        assertEquals(0, topIndex(CHAT_ROUTE))
+        assertEquals(1, topIndex("settings"))
+    }
+
+    @Test
+    fun topIndexFallsBackToZeroForUnknownRoute() {
+        // 未知 route 归到对话：宁可高亮第一项，也不要出现"没有任何页签高亮"的空态。
+        assertEquals(0, topIndex(null))
+        assertEquals(0, topIndex("settings-not-really"))
+        assertEquals(0, topIndex("chatty"))
+    }
+
+    @Test
+    fun topIndexTreatsSubRoutesAsTheirTopDestination() {
+        assertEquals(1, topIndex("settings/endpoints"))
+        assertEquals(1, topIndex("settings/endpoints/edit"))
+        assertEquals(1, topIndex("settings?tab=about"))
+    }
+
+    @Test
+    fun slideDirectionIsPositiveWhenIndexGrows() {
+        assertEquals(1, slideDirection(CHAT_ROUTE, "settings"))
+        // 子路由按所属一级目的地计：进入设置子页同样从右侧滑入。
+        assertEquals(1, slideDirection("settings", "settings/endpoints"))
+        // 同一个目的地：方向取 +1（不得为 0，0 会让 slideInHorizontally 退化成原地淡入）。
+        assertEquals(1, slideDirection(CHAT_ROUTE, CHAT_ROUTE))
+    }
+
+    @Test
+    fun slideDirectionIsNegativeWhenIndexShrinks() {
+        assertEquals(-1, slideDirection("settings", CHAT_ROUTE))
+        assertEquals(-1, slideDirection("settings/endpoints", CHAT_ROUTE))
+    }
+
+    @Test
+    fun routeTopResolvesLongestPrefix() {
+        assertEquals(TopDestination.SETTINGS, routeTop("settings/endpoints/edit"))
+        assertEquals(TopDestination.CHAT, routeTop(CHAT_ROUTE))
+        assertNull(routeTop(null))
+    }
+
+    @Test
+    fun isChatRouteAcceptsEveryForm() {
+        // 对话页目前只有无参路由，但 `?` 前缀判据必须提前成立 —— W3 接入会话 id 后
+        // route 会变成 `chat?conversationId=xxx`，这里不改代码。
+        assertTrue(isChatRoute(CHAT_ROUTE))
+        assertTrue(isChatRoute("chat?conversationId=abc"))
+        assertFalse(isChatRoute("settings"))
+        assertFalse(isChatRoute("chatty"))
+    }
+
+    // ── W130/E：1:1 整页平移规格（R1）────────────────────────────────────────
+
+    /**
+     * 平移参数族判据（W130 R1）：入/退场必须各整页宽、slide 400ms。
+     *
+     * 变异自证：把 PUSH_ENTER_PARALLAX 改回 0.32f ⇒ 本条红；把 PUSH_SLIDE_MS
+     * 改成 260 ⇒ 本条红。
+     */
+    @Test
+    fun pushTransitionIsFullPageSlide400ms() {
+        assertEquals("入场必须整页宽（1:1 平移，视差 0.32 已废）", 1.0f, PUSH_ENTER_PARALLAX)
+        assertEquals("退场必须整页宽（1:1 平移，视差 0.14 已废）", 1.0f, PUSH_EXIT_PARALLAX)
+        assertEquals("slide 时长 400ms（与 TabGlide ≈320ms 同窗慢放）", 400, PUSH_SLIDE_MS)
+    }
+
+    /**
+     * AppNavHost 四转场的**源码形态**判据（与 GlassSplitStructureTest 同族的结构钉子）：
+     * 只许整页平移，不许交叉淡入。
+     *
+     * 变异自证：给任一转场加回 `+ fadeIn(tween(...))`（或 fadeOut）⇒ 本条红；
+     * 删掉某个 slideInHorizontally/slideOutHorizontally ⇒ 锚点计数 red。
+     * 判别力边界（如实声明）：源码文本抓不到「等价语义改写」（例如用 alpha 动画
+     * 复刻淡入）—— 语义面由真机行使（merge 会话主批）。
+     */
+    @Test
+    fun navHostTransitionsArePureSlideWithoutCrossFade() {
+        val source = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt")
+        assertFalse(
+            "四转场不得出现 fadeIn —— 1:1 平移两页始终无缝拼接，交叉淡入只会糊掉接缝",
+            source.contains("fadeIn("),
+        )
+        assertFalse(
+            "四转场不得出现 fadeOut（同上）",
+            source.contains("fadeOut("),
+        )
+        assertFalse("PUSH_FADE_* 常量已被删，不得再出现在转场文件里", source.contains("PUSH_FADE"))
+        assertEquals(
+            "push/pop 入场各一 slideInHorizontally（删滑入 ⇒ red）",
+            2,
+            source.split("slideInHorizontally(").size - 1,
+        )
+        assertEquals(
+            "push/pop 退场各一 slideOutHorizontally（删滑出 ⇒ red）",
+            2,
+            source.split("slideOutHorizontally(").size - 1,
+        )
+    }
+
+    /**
+     * 返回方向判据（W130 merge 订正 / W133 P1-1 改）：pop 的 initial/target 已是「被弹出页 →
+     * 归来页」，push 两转场直接读 slideDirection，pop 两转场读 popSlideDirection（同组固定 −1、
+     * 跨组沿用 slideDirection）；四处一律不得再加负号（双重取反会让返回与推进同向左移）。
+     */
+    @Test
+    fun popTransitionsReuseSlideDirectionWithoutDoubleNegation() {
+        val source = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt")
+        assertFalse("popEnter/popExit 不得对方向函数取负（双重取反 = 同向）", source.contains("-slideDirection("))
+        assertFalse("popEnter/popExit 不得对 popSlideDirection 取负（双重取反 = 同向）", source.contains("-popSlideDirection("))
+        assertEquals(
+            "pushEnter/pushExit 各读一次 slideDirection（删一处 ⇒ red）",
+            2,
+            source.split("val dir = slideDirection(").size - 1,
+        )
+        assertEquals(
+            "popEnter/popExit 各读一次 popSlideDirection（退回 slideDirection ⇒ red）",
+            2,
+            source.split("val dir = popSlideDirection(").size - 1,
+        )
+    }
+
+    /**
+     * pop 方向**行为**判据（W131 P3 升级）：同一对路由（对话 ↔ 设置）上，pop 入场/退场
+     * 偏移必须是 push 的**镜像**（符号相反）。上一条只数源码形态 —— 现场变异把
+     * `* dir` 改成 `* -dir` 仍绿（挡不住符号反转）；本条用 [slideOffsetPx] 纯函数
+     * 直接断言符号，符号反转必红。
+     */
+    @Test
+    fun popOffsetsMirrorPushForSameRoutePair() {
+        val width = 1080
+        val pushDir = slideDirection(CHAT_ROUTE, "settings") // +1（对话 → 设置）
+        val popDir = popSlideDirection("settings", CHAT_ROUTE) // −1（被弹出页 → 归来页）
+        assertEquals(
+            "push 入场向右（新页从右入）",
+            width,
+            slideOffsetPx(width, PUSH_ENTER_PARALLAX, pushDir),
+        )
+        assertEquals(
+            "push 退场向左（旧页从左出）",
+            -width,
+            slideOffsetPx(width, PUSH_EXIT_PARALLAX, -pushDir),
+        )
+        assertEquals(
+            "pop 入场必须与 push 入场镜像（新页从左回来）",
+            -width,
+            slideOffsetPx(width, PUSH_ENTER_PARALLAX, popDir),
+        )
+        assertEquals(
+            "pop 退场必须与 push 退场镜像（旧页向右让出）",
+            width,
+            slideOffsetPx(width, PUSH_EXIT_PARALLAX, -popDir),
+        )
+    }
+
+    /**
+     * 同组 pop 方向判据（W133 P1-1）：`topIndex` 相等时 `slideDirection` 返回 +1，
+     * popEnter/popExit 直接用它 ⇒ 设置族子页返回像前进。`popSlideDirection` 同组固定 −1、
+     * 跨组沿用 `slideDirection`；push 方向不变。
+     * 变异自证：改回 `slideDirection` ⇒ 同组断言 + 镜像断言红；`slideDirection` 被改成返回 −1 ⇒
+     * 最后一条 push 断言红。
+     */
+    @Test
+    fun popSlideDirectionSameGroupIsAlwaysMinusOne() {
+        assertEquals(-1, popSlideDirection("settings/endpoints", "settings"))
+        assertEquals(-1, popSlideDirection("settings", "settings/endpoints"))
+        assertEquals(-1, popSlideDirection("settings/endpoints/edit", "settings/endpoints"))
+        assertEquals(-1, popSlideDirection("settings/tools", "settings"))
+        assertEquals(-1, popSlideDirection("settings", CHAT_ROUTE))
+        val width = 1080
+        val dir = popSlideDirection("settings/endpoints", "settings")
+        assertEquals(
+            "同组 pop 入场必须从左侧回来",
+            -width,
+            slideOffsetPx(width, PUSH_ENTER_PARALLAX, dir),
+        )
+        assertEquals(
+            "同组 pop 退场必须向右让出",
+            width,
+            slideOffsetPx(width, PUSH_EXIT_PARALLAX, -dir),
+        )
+        assertEquals(
+            "push 进入子页方向不得被改动",
+            1,
+            slideDirection("settings", "settings/endpoints"),
+        )
+    }
+
+    /**
+     * Gradle 单测工作目录 = 模块目录；IDE 里可能是仓库根 —— 两个候选都试
+     * （同 GlassSplitStructureTest 的防 flaky 约定）。
+     */
+    private fun readAppSource(relative: String): String {
+        val candidates = listOf(File(relative), File("app/$relative"))
+        val source = candidates.firstOrNull { it.isFile }?.readText()
+        assertNotNull(
+            source,
+            "$relative 源码不可达（已试 ${candidates.joinToString { it.path }}）——" +
+                "本钉子必须能读到源码，不得静默跳过",
+        )
+        return source!!
+    }
+}

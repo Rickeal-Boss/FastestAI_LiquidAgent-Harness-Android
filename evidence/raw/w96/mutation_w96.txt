@@ -1,0 +1,33 @@
+W96 mutation — 判据必红自证（两席实跑，均已还原、sha256 逐字节一致）
+
+=== A. carrier 载体硬化（ci-workflow-specialist 实跑，scripts/check-row-annotations.sh） ===
+正控：bash scripts/check-row-annotations.sh --latest ⇒ rc=0
+      OK W95 段提及 2 个 ID，行内注记 0 / 段+派单卡载体 2（W5-02 W9-08）
+变异①a carrier 清空（: > docs/w95-dispatch.md）⇒ rc=2 FAULT: carrier 缺豁免 ID 字面：W5-02
+变异①b 删 ID 字面（sed 去 W9-08/W5-02，保留波次+锚）⇒ rc=2 FAULT: carrier 缺豁免 ID 字面
+变异② 混入白名单外 ID（exempt 行加 W3-05）⇒ rc=2 FAULT: 豁免 ID W3-05 不在白名单（{W9-08 W5-02}）
+变异③ 给 W9-08 台账行补本波注记 ⇒ rc=1 RED: 豁免 ID 台账行内出现本波 W95 注记（击穿双键白名单）
+边界回归：段不存在 rc=2 / 单 ID 白名单子集 rc=0 / NO_IDS 纯裁决段 rc=0
+还原 sha256（逐字节一致）：
+  docs/06-deferred-ledger.md = 23b3f7547151ff1d204b80f259bb7492a7849091b2a4edf466e007369cc52761
+  docs/w95-dispatch.md       = 594665d68e951a13fc74333d93294249b85053e9799c471d2984680d07180f54
+
+=== B. overflow 自愈核修反向判别（android-developer 实跑，临时切旧态→断言必红→恢复） ===
+判别 B1（forcedCap 拆双量）：旧 forcedCap 态 ⇒ inPlaceShrinkResendsWhenNoMessageCanBeDropped 在 C.1 断言（char_budget 字段 = 整请求口径 >30000）失败 ⇒ 新态 rc=0 / 旧态 rc=1
+  新态 char_budget 实算 = 30136（= 0.6×min(50227, 64033)）；旧态塌成 1 ⇒ 判别成立
+判别 B2（calibrationChars→promptChars）：旧 calibrationChars 态 + 临时禁用 C.1 ⇒ 同用例在 C.2 断言（纯图片被丢后仍重发）失败 ⇒ 新态 rc=0 / 旧态 rc=1
+  C.2 构造：纯图片 USER(text="", IMAGE) + MODEL(20000 x)，压缩只丢图片（textChars 不变、attachmentChars 少）⇒ 新尺看到下降、重发
+判别 B3（测试辅助 requestChars 改 promptChars）：无独立判别用例，随 B1/B2 覆盖 ⇒ ⚠️ 非独立必红（如实登记）
+还原：备份在仓库外 _scratch/，恢复后定向测试复绿，numstat 回到 11/7、3/2、38/2，临时标记 0
+
+=== C. G6 两条新回环禁边入 selftest CASES（CI 席实跑，scripts/arch-guard-selftest.sh） ===
+case 数：改前 33 变异 + 2 VAC = 35；改后 35 变异 + 2 VAC = 37
+selftest: 37/37 PASS（434s），SELFTEST_RC=0
+新增两条 PASS 行：
+  G6 模块边界：core-agent 依赖 :core-agent-loop（W95 回环禁边）
+  G6 模块边界：core-data 依赖 :core-chat-state（W95 回环禁边）
+注：脚本用 ${#CASES[@]} 动态计数，无 EXPECTED=35 常量；抬头「35 个变异自证 case」= 35 变异（不含 2 VAC），与 37/37 一致。
+
+=== 四态 ===
+A 三变异必红 ✅ / B1-B2 反向判别必红 ✅ / B3 ⚠️ 随覆盖 / C 两新 case 真响 ✅
+未触发≠通过；测试全绿≠口径验证；所有变异注入均已还原、冻结件字节不动。

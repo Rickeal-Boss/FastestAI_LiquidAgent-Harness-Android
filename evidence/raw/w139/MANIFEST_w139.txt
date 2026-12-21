@@ -1,0 +1,20 @@
+# MANIFEST W139 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+b7108c91bd92944105a6780922a84796ebb84fb344274bfa3b80f2e4a18d947d  7649  evidence/raw/w139/g10_python_tests_w139.txt
+d6cee82aecf8ba975a7519d15656e01f7069bf356f78e455fd936468b20ee30d  4888  evidence/raw/w139/g1_archguard_w139.txt
+ee0ebac06ce85fe74b6a219239b8f548869924783baf515157a741f9415410ce  559  evidence/raw/w139/g2_w55_w139.txt
+29e8823a790497ff75af3cb9ad6175ae14bef132fccac08ce7a57e680dbb2696  33465  evidence/raw/w139/g3_fulltest_w139.txt
+6f272d0393ff6e8f36e7f162370dc94fec27194704914781113000b9f98eeaf3  29900  evidence/raw/w139/g4_build_w139.txt
+59eef57f967cc425a091ff46297d5485c2d8bf92eeaf76c94afa151c58d9fe36  4858  evidence/raw/w139/g5_device_w139.txt
+984cbec93f01e59f63486e622674fa8d5181804577018fd87430c1d0b3f7371c  6215  evidence/raw/w139/g6_selftest_w139.txt
+7e844f41ac814b651ef707f3989e77b31ec8b487706c438843e93392380bfd1b  530  evidence/raw/w139/g7_secretgate_w139.txt
+8c820c7b0153b9fff9677449e945c6f1e97f6d4bba7bd04cd83f312fd7ff99b8  528  evidence/raw/w139/g9_funcshare_w139.txt
+6b2c7f60ef1baad84d31baff02f8ebed63eb802f87cbc2f6b8a63388c299abed  5479  evidence/raw/w139/index.md
+e5b3a296e35235cba66b9cbb94949f2a1d46c141ec05bcf8ed04df8d8fdb93cb  5895  evidence/raw/w139/numbers.json
+d674d6db9e1adcbe6678ec5ea1cd0e6731f5d56757961f954431a99e77fc0803  255170  evidence/raw/w139/shot_w139_chat_photo.png
+43c8cf01f2f19ba4b1b37126eb05df1fbbdb9ac528e25afbe31d603b6c8b824a  235802  evidence/raw/w139/shot_w139_chat_photo_dark.png
+a80724bfa963f36c6faa1d46a7947b8808395b0bc55d12769a146bf8835b3e43  664937  evidence/raw/w139/shot_w139_settings_photo.png
+4e89ab23d274fbdef2f40a0c523dc4a9e0f81e21faff80bf4eb43abb4afe7898  648668  evidence/raw/w139/shot_w139_settings_photo_dark.png
+2b50327d2a6f1ab9e7e891347aa17bd8b24fa61cbc80143da4fe0c25eebf0efa  572711  evidence/raw/w139/shot_w139_settings_top.png

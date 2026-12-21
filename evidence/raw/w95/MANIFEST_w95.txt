@@ -1,0 +1,15 @@
+# MANIFEST W95 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+781f39296d7be47a7fbccfdf8c8cdc3584baa114490646e3ba17172865697b08  3851  evidence/raw/w95/check_anchors_w95.txt
+e6d0d5186193bd8ff0a5e4460f9f7a2e41af1084267e69f918aba0f22e110501  1397  evidence/raw/w95/det_w95.txt
+75c95869ced18f7eb4b90cca91e10d0ee7f088ecae9310b44e4f49e9d6a76f57  1389  evidence/raw/w95/device_log_tail_w95.txt
+4734ac34ad1d83c02219c7be03e534e533dbca8fba7a2c2b6501510db259bd45  3188  evidence/raw/w95/device_probe_w95.txt
+35649460618096de3678a87cfa08050480506164bd3c1223be45bf1ce842e48e  498  evidence/raw/w95/g0_gate_default_w95.txt
+143d86c6fe48db9115b94658dcd8181848b069a8ac0e3625f16405616d43a05e  3986  evidence/raw/w95/g2_arch_guard_w95.txt
+bee725ed945602998b00c83fb67957c0c45c0bb102757d15d42966ee232fc066  3243  evidence/raw/w95/g2b_arch_guard_selftest_w95.txt
+e51cd1e3376158cef5be0a7ae9f2d3055c3d2071e832bb83c825c05eb588d2c0  32603  evidence/raw/w95/g4_fulltest_w95.txt
+39ee36afc84ca9b2f160ea4fbc17561c93b69d72438af30a37d51642a5d62abd  147  evidence/raw/w95/g6_python_unittest_w95.txt
+89390f71a358ff1ba69e0eaaed77e1404480ecf6b114c8d0a454bd7432f8c8bf  771  evidence/raw/w95/journal_tail_w95.txt
+606fda4fa91418cc6eae8316241aea1318602335c6a15f4fe54fa4e2a709eb5f  2886  evidence/raw/w95/mutation_w95.txt

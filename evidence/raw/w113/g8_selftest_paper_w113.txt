@@ -1,0 +1,38 @@
+# g8 — selftest-paper 判据加固（W113 批1：PASS 去重 + CASES 对账）
+head = 3ca5c922cc3aa2701a23b60aeaa32db3f8269dab
+dirty = yes（W113 取证于工作树；tree = d193b64b28e17213bdec0831b4909cca699ddc5c）
+cmd = python scripts/verify-manifests.py --selftest-paper <纸>；python -m unittest scripts.tests.test_verify_manifests
+at = 2026-12-10T16:45Z
+note = 外审 P1（W112 深度审查 §四①）：W112 g6 纸缺 `PASS G1`、末条 `PASS G9` 重复凑 52，
+`--selftest-paper` 旧判据只数 PASS 行数放行（形式自洽绕过判据）。本波批1 给
+`check_selftest_paper` 增：④ PASS 行 (id,描述) **去重**；⑤ 与 arch-guard-selftest.sh
+**CASES 清单对账**（48 条逐条必须在纸内有 PASS 行；`\"` 转义还原；清单解析失败 ⇒ FAULT
+fail-closed）。W112 纸属锁件不重出，缺陷登记于 w113-dispatch §八。
+-------------------------------------------------------------------
+## 1. 正控：W112 g6 纸（缺 G1 + 重复 G9）必须被新判据抓出
+  python scripts/verify-manifests.py --selftest-paper evidence/raw/w112/g6_selftest_w112.txt
+  ⇒ FAULT  selftest-paper: PASS 行重复（凑数嫌疑）×2：PASS  G9  模块数一致：caps 审阅基线缺失 ⇒ SELF_FAULT（fail-closed）
+  ⇒ FAULT  selftest-paper: CASES 缺 PASS 行：PASS  G1  网络栈收口：core-model 里 import okhttp3（只许在 core-net）
+  ⇒ rc=2（判红，不放行）
+  —— 旧判据对同一纸报「total=52 pass=52 自洽 OK」；新判据 2 FAULT，缺陷实锤。
+
+## 2. 不误伤：补齐后的纸放行（负控）
+  取 W112 g6 纸内容，补回 G1 行、去掉重复 G9 行（临时副本，不入仓）⇒
+  selftest-paper: <path>  head=38915021acb9…  total=52  pass=52  cases=48  自洽 OK
+  ⇒ faults = 0（48 条 CASES 全命中、无重复）
+  —— 判据只抓真缺陷，不误伤合规纸。
+
+## 3. 本波自证：W113 g6 纸（真实 selftest 输出）通过新判据
+  python scripts/verify-manifests.py --selftest-paper evidence/raw/w113/g6_selftest_w113.txt
+  ⇒ selftest-paper: evidence/raw/w113/g6_selftest_w113.txt  head=3ca5c922cc3a…  total=52  pass=52  cases=48  自洽 OK
+
+## 4. 单测（scripts/tests/test_verify_manifests.py 增 SelftestPaperGuardTests 5 条）
+  python -m unittest scripts.tests.test_verify_manifests
+  ⇒ Ran 17 tests ... OK（CASES 解析 48 / `\"` 转义还原 / 缺源 fail-closed / W112 真纸必红 /
+     补齐纸放行 / 合成重复必红）；scripts 全套 77 条 OK。
+  ⇒ CI unit-tests step 同口径执行（EXPECTED_TESTS 只统计 Kotlin @Test，Python 单测不影响 1093 基线）。
+
+## 5. 边界
+- 旧口径零变化：不传 --selftest-paper 时新增检查不执行（verify 主链不受影响，54/690 rc=0 同前）。
+- W112 g6 纸为 MANIFEST 锁件：本波不重出、不改一字；缺陷与判据抓出实证登记于本纸与
+  w113-dispatch §八（勘误登记，锁件一字不动路径）。

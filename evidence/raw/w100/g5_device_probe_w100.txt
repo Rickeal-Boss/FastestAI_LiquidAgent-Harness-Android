@@ -1,0 +1,47 @@
+head = 7942395438956adbc749f3f1cb232867eb578c00  dirty = no（源码/文档无未提交改动；`evidence/raw/w100/` 为当批取证产物、提交前未跟踪）
+cmd = adb（有线，Android 13；设备型号 / 序列号属隐私边界不复述）
+
+--- 0) 设备在线
+<serial-redacted>	device
+
+--- 1) 冷启动
+force-stop + monkey 拉起；首屏渲染出对话页（标题 / 端点副标题 / 空态文案 / 底部页签）。
+注：首次执行时设备处于锁屏态，UI 节点为空，该轮作废；唤醒解锁后重跑，以下均为重跑结果。
+
+--- 2) 会话身份文件（只记字段名与长度，不记 id 值）
+keys=conversationId,createdAtMillis,promptTemplate,sandboxId
+conversationId.len=32  sandboxId.len=32
+promptTemplate='Be terse.'   （该文件由上一轮「新对话」写入的会话快照）
+
+--- 3) 顶栏溢出菜单
+menu_items=压缩上下文|对话参数
+has_params_entry=True
+
+--- 4) 参数页渲染（只记参数页相关文案；端点 / 模型标识不入证据）
+sheet_texts=对话参数|模式|只读|计划|执行|新对话默认模式|只读|计划|执行|提示词模板（下一段对话）|恢复默认|保存
+has_three_modes=True
+has_default_mode_row=True
+has_template_editor=True
+
+--- 5) 编辑模板并保存（新值 = 旧快照 + 后缀）
+template_field_tapped=True（在既有模板文本末尾追加 " v2" 后保存）
+save_tapped=True
+当前会话 conversation.json promptTemplate='Be terse.' ⇒ current_session_unchanged=True
+设置落盘：本地拉回 `files/datastore/settings.preferences_pb` 逐字节检视，含
+  `prompt_template` 键与值 `Be terse. v2`
+（注：该步原用 `adb shell grep -o` 取值，引号在 device shell 里失效导致 False，
+ 已改为拉回文件本地检视；结论以字节为准。）
+
+--- 6) 点「新对话」
+conversationId_changed=True
+sandboxId_changed=True
+new_promptTemplate='Be terse. v2' ⇒ template_taken_from_settings=True
+（新沙箱目录随首次工具装配惰性建立，符合设计。）
+
+--- 7) 旧版 conversation.json（无 promptTemplate 字段）兼容
+observation=升级后首轮启动直接读入此前写入的无模板字段文件（字段缺失取默认空串），
+会话未丢失、原文件未被覆盖；本波 `ConversationIdTest` 另有默认空串判据。
+
+--- 8) 未行使（如实）
+MCP 端到端（用户明示不测）；`/compact [focus]` 的压缩产物（需多轮历史）；
+诊断导出写失败（需只读目录）；免审审计行（需打开「工作区完全读写」开关）。

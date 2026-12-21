@@ -1,0 +1,9 @@
+W76 deviceLogTail（脱敏摘要件，非整段 logcat；完整原始日志仅存仓外）
+窗口：2026-12-01 19:2x CST（force-stop 重启进程后的终态复核段）；只摘录与本波判据相关的行。
+
+12-01 19:26:59.691 16839 16839 D LiquidGlass: lens refraction active: AGSL shader compiled and applied on API 33
+
+说明：本行是一次性探针（AtomicBoolean 进程级）在新进程内的首次也是唯一命中；
+同进程后续会话 0 新增命中是设计预期（见 device_probe_w76.txt §5）。
+应用成功路径绝大多数不打业务日志；不把「无其它业务日志」写成「无执行」；
+功能判据以 UI dump + journal 为准。logcat 缓冲滚动口径见 §5。

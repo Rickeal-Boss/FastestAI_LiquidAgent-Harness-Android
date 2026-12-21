@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      W70：会话抽屉文案随组件从 :app 迁入（组件引用本模块自己的 R，跨模块不碰 :app 的 R）。
+      W71 单源化：app 侧同名历史存量已删（零引用死资源），本文件是唯一定义——
+      改文案只改这里，无双侧同步问题。
+    -->
+    <string name="drawer_title">本地工作区</string>
+    <string name="drawer_subtitle">端侧运行 · 数据不出设备</string>
+    <string name="drawer_new_conversation">新建对话</string>
+    <string name="drawer_section_conversations">会话</string>
+    <string name="drawer_current_conversation">当前对话</string>
+    <string name="drawer_current_subtitle">仅本次运行</string>
+    <string name="drawer_empty_title">还没有会话</string>
+    <string name="drawer_persistence_note">会话尚未持久化：重启应用后不会保留。</string>
+</resources>

@@ -1,0 +1,6 @@
+W76 脱敏复核（mask_check）
+三张脱敏图（dev_w76_endpoint_a_echo_masked.png / dev_w76_dark_thinking_masked.png / dev_w76_light_bottom_masked.png）：
+- 打码带：应用栏整条 y=125..330 全宽（W70 mask_screens_w70.py 同款口径）；
+- 带内单色占比：三张均 1.000（top1 色即唯一色，light (243,238,226) / dark (10,15,31)）；
+- 带外差分：三张 outside_diff=0（脱敏不改动其余任何区域，1/2 采样逐像素比对）；
+- PNG 结构：sig OK、IEND OK、1080x2400；端点名 / 模型名 / URL / 凭据不入图。

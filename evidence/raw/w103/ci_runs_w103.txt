@@ -1,0 +1,26 @@
+# W103 CI 四字段（公开 API 实取；`?_t=` 破缓存）
+
+> 口径：`id / workflow / status / conclusion / event / head`。
+> 取数时点：2026-12-08T04:58Z 前后（批A 双 run 完成后）。
+> **权威登记面** = `docs/w103-dispatch.md` §五（本件为同一批的时点快照，两者内容一致）。
+> 本波 BASE_SHA = `1fb6f53`，**应有 2 条 run**（Build + Secret；含 `evidence/*.txt` ⇒ Build 实跑），
+> 实取 2 条 —— W102 tip 双 run 已由本波首笔（`883c5f9`）表内行补登记，首推即绿
+> （`--check-runs` 差集过；W101/W102 型「上一波 tip 未登记 ⇒ 下一波首推红」形态连续两波未复现）。
+> 本波最终 tip（文档/证据批）的 run 由 W104 首笔同批补登记（Build + Secret 双行，契约㉒ W103 订正版）。
+
+## 一、W102 文档/证据批 tip（W103 首笔补登记）
+
+| run id | workflow | status / conclusion / event | head | 归属 |
+|---|---|---|---|---|
+| `47958429944` | Build | completed / success / push | `1fb6f53` | W102 文档/证据批（五 job 全 success） |
+| `47958430008` | Secret scan | completed / success / push | `1fb6f53` | 同 head 绿 |
+
+## 二、W103 代码批（首笔，`883c5f9`）
+
+| run id | workflow | status / conclusion / event | head | 归属 |
+|---|---|---|---|---|
+| `47989724416` | Build | completed / success / push | `883c5f9` | 五 job 全 success（Lint / Secret / Arch guard 含 mutation selftest / Unit tests / Assemble） |
+| `47989724373` | Secret scan | completed / success / push | `883c5f9` | 同 head 绿 |
+
+> 交接判据 = 同代码终态提交的那组 run（`47989724416` + `47989724373`，head_sha=`883c5f9…`）。
+> 本波文档/证据批 push 后的 run 属「本波 tip」，按契约㉒ 由 W104 首笔补登记，不计入本波交付判据。

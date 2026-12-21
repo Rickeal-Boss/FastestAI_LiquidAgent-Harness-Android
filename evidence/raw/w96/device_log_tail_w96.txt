@@ -1,0 +1,26 @@
+# W96 deviceLogTail（本波时间窗 2026-12-05T15:54Z..15:57Z）
+# 形态：app 私有 agent-0.log 关键账行 + 设备侧 run-journal 结构行
+# 边界：无端点标识 / 无凭据 / 无账号字段 / 无本机路径 / 无整段 logcat / 无截图
+# 判据：单模型逐字回声（PONGW96）+ 自动/手动压缩迁移后路径行使；overflow_* 零命中（未触发≠通过）
+
+## agent-0.log 本波账行
+2026-12-05T15:54:59.177299Z INFO prefix fp=685695ec changed=none prompt=1080 cached=n/a-usage
+2026-12-05T15:55:02.768321Z INFO auto_compact=noop reason=below_trigger
+2026-12-05T15:55:02.768225Z WARN auto_compact=noop reason=below_trigger
+2026-12-05T15:56:31.035129Z INFO prefix fp=c1cd390f changed=none prompt=1079 cached=n/a-usage
+2026-12-05T15:56:40.077235Z WARN auto_compact=noop reason=below_trigger
+2026-12-05T15:56:40.077741Z INFO auto_compact=noop reason=below_trigger
+2026-12-05T15:57:21.051438Z WARN manual_compress=noop reason=manual compress: nothing to drop
+
+## run-journal 结构行（本波两条 run；字段形态保留，长度截断仅取前缀）
+run_started runId=c8e47f48... inputChars=32
+run_settled runId=c8e47f48... activeMs=3532 frozenMs=0 tools=0 cancelled=false
+run_started runId=d20c6773... inputChars=26
+run_settled runId=d20c6773... activeMs=8975 frozenMs=0 tools=0 cancelled=false
+
+## 自检行
+形态外行数=0（本文件仅含上述固定形态探针行）
+overflow_forced_compress 命中=0
+overflow_shrink_inplace 命中=0
+逐字回声判据=PONGW96（题面 Reply exactly 形态，第二 run d20c6773）
+非逐字如实登记=第一 run c8e47f48 回显 W96ECHO-TOKEN-774（题面尾字符未复现，模型侧行为）

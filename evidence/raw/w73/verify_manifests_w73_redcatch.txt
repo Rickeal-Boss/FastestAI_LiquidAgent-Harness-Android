@@ -1,0 +1,21 @@
+# W73 verify-manifests 修复前真实命中（红态证据；工具首次实跑即抓 2 件已知缺陷，非合成样本）
+# 源：W73 第 0 车修复前的全仓实跑输出（head=6ac9f98 = W72 终态）
+
+verify-manifests: head = 6ac9f98edf92362130819e3553ecea6893aa8728  ts = 2026-11-30T10:20:31Z
+  evidence/raw/w59/MANIFEST_w59.txt  rows=21  OK 21/21
+  evidence/raw/w60/MANIFEST_w60.txt  rows=25  OK 25/25
+  evidence/raw/w61/MANIFEST_w61.txt  rows=13  OK 13/13
+  evidence/raw/w62/MANIFEST_w62.txt  rows=15  OK 15/15
+  evidence/raw/w63/MANIFEST_w63.txt  rows=17  OK 17/17
+  evidence/raw/w64/MANIFEST_w64.txt  rows=18  OK 18/18
+  evidence/raw/w65/MANIFEST_w65.txt  rows=18  OK 18/18
+  evidence/raw/w66/MANIFEST_w66.txt  rows=10  OK 10/10
+  evidence/raw/w67/MANIFEST_w67.txt  rows=12  OK 12/12
+  evidence/raw/w68/MANIFEST_w68.txt  rows=9  OK 9/9
+  evidence/raw/w69/MANIFEST_w69.txt  rows=16  OK 16/16
+  evidence/raw/w70/MANIFEST_w70.txt  rows=3  OK 3/3
+  evidence/raw/w71/MANIFEST_w71.txt  rows=16  OK 16/16
+  evidence/raw/w72/MANIFEST_w72.txt  rows=11  BAD(2) 9/11
+      BAD(hash)  evidence/raw/w72/dev_w72_dark_thinking_masked.png  declared=ea9cecdcfed7/343237  actual=ad846888c963/343243  algo=raw
+      BAD(nul)  evidence/raw/w72/g3_selftest_w72.txt  含 57 个 NUL 字节（文本证据不可 grep；W72 g3_selftest 前科，重跑取证时避免 pty/tee 混入）
+summary: manifests=14 rows=204 ok=202 bad=2  rc=1

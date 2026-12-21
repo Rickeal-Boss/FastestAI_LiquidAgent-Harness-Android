@@ -1,0 +1,19 @@
+W94 门禁默认态（交付前，tracked + untracked + ignored；脱敏口径）
+at = 2026-12-05T11:16:11Z
+head = 076ab5af…（批B 后，工作树 dirty = 本波待提交文档/证据件）
+
+=== 3b-ext 本地三路（w46-local-secret-gate，全扫） ===
+route1(tracked)=0  route2(untracked)=0  route3(ignored)=0  rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+
+=== endpoint names ===
+scanned=1564 legacy_exempt=1354 unregistered=0 rc=0
+（W93 终态 1555 → 本波 +9 证据件与文档；本波零新增端点标识字面，白名单未变）
+
+=== 负控输出标注 ===
+w46-local-secret-gate 内置 selftest 的 STATE8/9 探针为必红样本，非门禁失败。
+
+=== 脱敏留痕 ===
+g2b_arch_guard_selftest_w94.txt 原始输出含 `mode = batch work = C:/…/Temp/…`（本机临时路径），
+拷进证据前已替换为 `<workspace>`（W83/W85/W91 同型坑，本波再次实证）；
+arch-guard 抬头生产点内置脱敏（`repo = <workspace>`）本波生效，g2 原始输出零本机路径。

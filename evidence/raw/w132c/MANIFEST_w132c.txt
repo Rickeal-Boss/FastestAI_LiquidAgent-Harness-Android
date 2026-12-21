@@ -1,0 +1,12 @@
+# MANIFEST W132-C 线（分支线交付，未入主链） — 证据清单（文本 LF 归一）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算（同 gen-manifest.py）。
+> 本线为 worktree 分支线交付物，不并入 W131 终态主链（73/972）；合并期由主波重编号 regen。
+
+8e09db2b5e698cb22335f7d4cd19e70cdcd91c1eefd9c86adc27ecb29cd5689e  4615  evidence/raw/w132c/g1_archguard_w132c.txt
+edc7a1f08626e2ba10c6d295ddda3c9fe6d3b2393e8f76597e77951c5db54d29  359  evidence/raw/w132c/g2_w55_w132c.txt
+e0fb291b146f63663d03d24eeb3e3fba7c8371b8930504440371f3a84def2678  33268  evidence/raw/w132c/g3_fulltest_w132c.txt
+ad2357c227d291b03de99f85aaac5a62213e55abb635dc7fc2a8ce8e035d996d  29466  evidence/raw/w132c/g4_build_w132c.txt
+6ab1c402eb773d3553915759574e4434663ba4ffe17b6bbf68bcff08036f81e5  334  evidence/raw/w132c/g7_w46_w132c.txt
+acc6487fddfba23302c53ec02206ce5fc22e58fa3041a59d7c653d32e9f1a259  3399  evidence/raw/w132c/index.md
+f45ce7f35f271136334718311c1d3d6bd082a383e91f23a3d17e93c507ad78f9  6487  evidence/raw/w132c/verify_w132c.txt

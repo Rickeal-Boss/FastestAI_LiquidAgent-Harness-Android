@@ -1,0 +1,21 @@
+# MANIFEST_w65 — 18 件制品 + 本清单 + manifest_check = 20 文件
+# 哈希口径：*.txt/.py 入仓字节 LF 归一后实算（.gitattributes *.txt eol=lf；.py 工作树即入仓字节）；PNG 二进制直算。
+# 格式：序号 | 文件 | sha256 | 来源 | 四态
+01 | deviceLogTail_w65.txt | 6c1146d9a06a5bf56208f3abfb7a73df5ec286911633ed74e5eacc8f8fe62fc5 | 主理人真机/闸门实跑 | ✅ 逐件可指认
+02 | g1_build_det1_w65.txt | 969d7b4616848ab2dfb4a9fdaacc9eee59e6052709ad547f0da5aa4c112215cb | 主理人真机/闸门实跑 | ✅ 逐件可指认
+03 | g1_build_det2_w65.txt | a01f535624243dda948bcf407596bc2c4093dd53e605d594bd402abdad9f7504 | 主理人真机/闸门实跑 | ✅ 逐件可指认
+04 | g1_deterministic_hash.txt | 59d4c7eb8cfaa8ab5e7ef8de67d33bc2cc29913c461bb6d514d04621eba390f5 | 主理人真机/闸门实跑 | ✅ 逐件可指认
+05 | g2_arch_guard_w65.txt | b5e273cb2facf56ffa3170a7486fe300dd3c83250121c7a28b8ce3aab8f728d4 | 主理人真机/闸门实跑 | ✅ 逐件可指认
+06 | g3_selftest_w65.txt | 984794f3ab9828d93b2d799ca793c04b918de6e77b53e690a8c9377363adfbe2 | 主理人真机/闸门实跑 | ✅ 逐件可指认
+07 | g4_fulltest_w65.txt | 129bb63e0d43b5b5ecedbf49bc5e8f6f4e25a5b7c733fbe0c8a7b39d118949e5 | 主理人真机/闸门实跑 | ✅ 逐件可指认
+08 | png_theme_safe.png | b774e12909bb66f1f8506a0a6fd310e5e6618bff145655f317bcc370f5f73343 | 主理人真机/闸门实跑 | ✅ verify/load/IEND OK
+09 | png_think_safe.png | bbc484db02ac36f4703629adb7fedd1d5105849737e42225a3e5b581530eb8c7 | 主理人真机/闸门实跑 | ✅ verify/load/IEND OK
+10 | ui_compd_ui.txt | ec61218c0e6f607fe5a378f1807d3465694fb0f1d22f1e4c4515c6909db15390 | 主理人真机UI判据脱敏 | ✅ 逐件可指认
+11 | ui_resp_ui.txt | e3ca091218fe80a95d0d18e6d83a18e39b8ca5336fc6a2ae0c9285d88173f518 | 主理人真机UI判据脱敏 | ✅ 逐件可指认
+12 | ui_s1_ui.txt | 72647927764892f888c68689821f792b7a75de9962c89d3130f5121e540cd083 | 主理人真机UI判据脱敏 | ✅ 逐件可指认
+13 | ui_ui_S2.txt | dd5080d975a5810cfe9147da83d3a96978ee3d3a9cee46570f8926fde4cb364b | 主理人真机UI判据脱敏 | ✅ 逐件可指认
+14 | ui_ui_S3.txt | 50a0ef5577ff55d69c2110ebe06bdf85a78dfc89920aeac9ecf302feedd524da | 主理人真机UI判据脱敏 | ✅ 逐件可指认
+15 | ui_ui_S4.txt | 855ea171927584a98ec7187470de3e9271beb929bbc101375e9a8cc4e9c51f31 | 主理人真机UI判据脱敏 | ✅ 逐件可指认
+16 | ui_ui_S5.txt | 2ae70e32d1292fafb84e9bbd73d732dfc27ec638ede1bd1b4a5b564fe90bd518 | 主理人真机UI判据脱敏 | ✅ 逐件可指认
+17 | ui_ui_S6.txt | a9f87fe9651f1882a6109d85a5412215b31fa890115d9f7988908132ebf8a900 | 主理人真机UI判据脱敏 | ✅ 逐件可指认
+18 | ui_ui_S7.txt | ec4896f7131cf5e439a103d9dd3f5668ba3a1334092ee69b4ba43ea31bea8d52 | 主理人真机UI判据脱敏 | ✅ 逐件可指认

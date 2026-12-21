@@ -1,0 +1,28 @@
+head = acda04c0864103531c8f83c4ace8aab66f8a570f
+dirty = docs-only（本波收尾链修补；生产 Kotlin 零差）
+cmd  = 公开 API 实取（?_t 破缓存）+ gen-ci-runs.py / register_late_anchor.py --check-runs
+at   = 2026-12-08T14:00Z
+note = 契约㉒ 首笔补登记 W104 tip 双 run + 本波收尾链。端点标识/凭据不复述。
+-------------------------------------------------------------------
+一、W104 tip（acda04c0）双 run 四字段（公开 API 实取，total_count=2）
+  48055159413 | Build      | completed | success | push | head acda04c08641... | created 2026-12-08T12:00:01Z
+  48055159574 | Secret scan| completed | success | push | head acda04c08641... | created 2026-12-08T12:00:01Z
+  两分支判定：W104 唯一提交含 evidence/raw/w104/*.txt + scripts/*.py ⇒ paths-ignore 只挡
+  docs/** 与 **/*.md，不挡 .txt/.py ⇒ Build 实跑 ⇒ 契约㉒ 分支① 双行都补。
+
+二、登记落点（本波批A 首笔）
+  docs/w104-dispatch.md §五 权威登记面：48004382884（历史 Secret 单行）+ 新增两行
+    48055159413 | Build | acda04c | W104 tip（W105 首笔补登记；分支① 含 evidence ⇒ 双行）
+    48055159574 | Secret scan | acda04c | W104 tip（同上）
+  状态回填：w104-dispatch #6/#7 → ✅；w104-acceptance #19 → ✅ 双绿。
+  本波自身 tip run 由 W106 首笔按契约㉒ 分支补登记（本波一次 push，未在仓内硬写本波 tip）。
+
+三、真判据（首笔 push 前预期；本件为登记证据，差集实测由 W106 首推行使）
+  python scripts/gen-ci-runs.py --sha acda04c0 ⇒ 2 runs；
+  python scripts/register_late_anchor.py --check-runs ⇒ run_ids=2 unregistered=0 rc=0（预期）。
+  负控：删两处登记行中任一对应 id ⇒ unregistered≥1 rc=1（登记锚失效即红）。
+
+四、收尾链状态矛盾订正（本波批A）
+  W105 已给 ⓓ 方向，w103-dispatch/w104-dispatch/台账 三主处状态词由「已裁 A」翻案为
+  「目标 B+C+分支隔离，A 底座保留，缺口⛔不销账」；w104-acceptance:72 / w104-dispatch §六
+  当前态的「维持 W103 两态 / 呈用户字面」旧尾巴已清（历史波次归档记录不动）。

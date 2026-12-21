@@ -1,0 +1,42 @@
+W81 真机探针（Android 13 / 有线 adb / 唤醒三步法；端点以 A–D 代称，不含端点标识）
+at = 2026-12-02T13:20Z
+head = 1b64169（取证时 HEAD；代码改动尚未提交，dirty=yes）
+
+== 出包 DET ==
+DET-1 双编同 sha：d280932bb36c9a5cc35ab0b560c061558363b1ea714652efe4585593fb1d8d48
+  两次构建均 68,542,138 B（删除 APK 后重建，第二次编译 50s）
+DET-2 装机包同 sha：从 pm path 拉回 base.apk 实测同一 sha（install-create/write/commit 三步法）
+说明：本波零 .kt 改动（改动仅 scripts/*.sh + .github/workflows/*.yml + docs/*.md），
+  APK 与 W80 逐字节相同，属预期结果，非「改动未入包」。
+
+== 多模型池矩阵（同一端点换模型，逐字回声判据）==
+端点 A · 模型 1：题面 `Reply with verbatim only: W81ECHO1` → 输出 `W81ECHO1` 逐字；usage 1.8k in / 93 out (0 cached)
+端点 B · 模型 2：题面 `Reply with verbatim only: W81ECHO2` → 输出 `W81ECHO2` 逐字；usage 1.9k in / 56 out (0 cached)
+端点 C · 模型 3：题面 `Reply with verbatim only: W81ECHO3` → 输出 `This is the final answer`（6 out）未达；
+  换更强题面 `Output exactly this token and nothing else, no explanation: W81ECHO3B` → 仍 `This is the final answer`（6 out，1376 cached 95.8%）
+  ⇒ 两轮均未达，如实登记；与 W76/W78/W80 的「固定句」同型，属模型侧行为、非 app 缺陷（已知射程）
+端点 D · 模型 4（1M 档）：题面 `Reply with exactly this token and nothing else: W81ECHO4` → 输出 `W81ECHO4` 逐字；
+  usage 4.6k in / 208 out (0 cached)。W80 该端点首轮未达、换强指令后逐字；本波首轮即达
+模型切换路径：设置 → 端点管理 → 「设为当前」→ 确认弹窗（诊断 unverified_window char_floor_unmeasured）→ 顶栏模型名同步
+
+== 停止收敛（W80 真修回归）==
+严格时序：发送长回答题面 → 轮询 dump 到「停止」按钮 → 点击（生成第 6 秒）
+  UI：点击后 2s 内回「发送」态（停止键消失）
+  journal：`run_settled runId=d0263ffb… activeMs=5158 frozenMs=0 tools=0 cancelled=true`
+  设备日志：`2026-12-02T13:08:57.734462Z INFO run cancelled: chars=0 rounds=1`
+  三证齐（UI + journal + 日志），与 W80 判据同型
+对照：另一长回答自然完成（activeMs=38651、cancelled=false），证明「cancelled=true」不是恒真
+
+== journal 配对 ==
+104 行 → 118 行，+14 = 7 对 run（7 次请求：4 回声含 1 未达两轮中的两轮、2 长回答、1 停止）
+逐对核：started/settled 同 runId，0 孤儿
+
+== 截图脱敏 ==
+dev_w81_multi_model_masked.png：应用栏 y=125..330 全宽打码（端点名/模型名/标题），带内单色（标注文字除外）、
+  带外 4022 色差分非零；脚本 mask_screens_w81.py 随证据入库
+
+== 未行使 / 边界 ==
+MCP 端到端未测（用户明确仅理论推演）⇒ ⛔vacuous，不写成通过
+1M 满窗真压未行使（R4 永久不得写通过）
+doze 强杀 / 前台服务路径未行使（沿用 W70 关账口径）
+真机仅覆盖 4 个免费池端点/模型；OR 两格未行使（本波用户指定多模型测试集中在免费多模型池的 nvidia 节点）

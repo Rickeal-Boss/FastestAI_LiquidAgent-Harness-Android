@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  :feature-tools 的文案（W4 从 :feature-settings 拆出的两页：Agent 工具 / 沙箱文件）。
+
+  为什么文案必须在这里而不是 .kt 里：守卫 G16（中文硬编码棘轮）对 feature-* 的 main
+  源集基线是 0 —— 一个中文字面量即判红。
+
+  为什么资源名没有 settings_ 前缀：本模块不是设置模块。设置页里那两个入口行
+  （settings_manage_tools / settings_manage_sandbox）仍在 :feature-settings 的
+  strings.xml 里 —— 它们属于设置页，不属于这两个页面。
+-->
+<resources>
+
+    <!-- Agent 工具（只读清单） -->
+    <string name="tools_title">Agent 工具</string>
+    <!-- W99：工作区完全读写放行（四件工具免卡）。副标题必须写清「其它仍走审批」，
+         否则用户会以为这是「全部免审」—— 那正好是这条开关最容易出错的读法。 -->
+    <string name="tools_full_access">工作区完全读写</string>
+    <string name="tools_full_access_hint">免去 file_read / file_write / file_list / memory_write 的审批卡；其它工具（含删除类、剪贴板、MCP）仍走审批。只读 / 计划模式下无效。</string>
+    <string name="tools_subtitle">共 %1$d 个 · 已启用 %2$d 个</string>
+    <string name="tools_back">返回</string>
+    <string name="tools_loading">正在读取工具注册表…</string>
+    <string name="tools_empty">还没有注册的工具</string>
+    <string name="tools_error">读取工具注册表失败</string>
+    <string name="tools_effect_read">只读</string>
+    <string name="tools_effect_write">写入</string>
+    <string name="tools_approval">需审批</string>
+    <string name="tools_no_approval">免审批</string>
+    <string name="tools_dangerous">危险</string>
+    <string name="tools_disabled">已停用</string>
+    <string name="tools_source_builtin">内置</string>
+    <string name="tools_source_mcp">MCP</string>
+    <string name="tools_source_subagent">子代理</string>
+
+    <!-- 沙箱文件浏览（W91：逐层下钻 → 树状懒加载） -->
+    <string name="sandbox_title">沙箱文件</string>
+    <string name="sandbox_back">返回</string>
+    <!-- 计数口径是**可见节点**（已展开的部分），不是整棵树的文件总数：
+         总数要递归扫盘，与「展开才读盘」的懒加载正好相反。触顶时另有 sandbox_node_cap。 -->
+    <string name="sandbox_subtitle_tree">树状 · 共 %1$d 项</string>
+    <string name="sandbox_loading">正在读取沙箱目录…</string>
+    <string name="sandbox_empty_root">沙箱还没有文件</string>
+    <string name="sandbox_empty_hint_root">Agent 写入的文件会出现在这里</string>
+    <string name="sandbox_error_read">读取沙箱目录失败</string>
+    <string name="sandbox_error_read_hint">目录可能已被删除，或应用没有读权限</string>
+    <string name="sandbox_error_delete">删除失败</string>
+    <string name="sandbox_error_delete_hint">目录非空时不能删除，请先清空里面的文件</string>
+    <string name="sandbox_retry">重试</string>
+    <string name="sandbox_directory">目录</string>
+    <string name="sandbox_file_meta">%1$s · %2$s</string>
+    <string name="sandbox_action_delete">删除</string>
+    <string name="sandbox_action_cancel">取消</string>
+    <string name="sandbox_delete_title">删除这一项？</string>
+    <string name="sandbox_delete_message">「%1$s」将从沙箱中永久删除，Agent 之后读不到它。</string>
+    <string name="sandbox_preview_close">关闭</string>
+    <string name="sandbox_preview_binary">不是文本文件，不支持应用内预览</string>
+    <string name="sandbox_preview_truncated">仅预览前 %1$d 个字符</string>
+
+    <!-- 树状浏览（W91） -->
+    <string name="sandbox_expand">展开</string>
+    <string name="sandbox_collapse">折叠</string>
+    <!-- 可见节点上限提示。%1$d = MAX_VISIBLE_NODES（300）。 -->
+    <!-- W91 审查 P2-4：树触顶文案不能隐含「一定有可折叠项」——根层 300+ 平铺文件时
+         没有目录可折，必须只说「只显示前 N 项」。 -->
+    <string name="sandbox_node_cap">仅显示前 %1$d 个可见节点</string>
+
+    <!-- 系统分享导出（W91） -->
+    <string name="sandbox_share">分享</string>
+    <string name="sandbox_share_title">导出去别处查看</string>
+    <string name="sandbox_shared_failed">分享失败：无法导出该文件</string>
+
+</resources>

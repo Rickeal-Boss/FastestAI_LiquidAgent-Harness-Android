@@ -1,0 +1,41 @@
+W74 真机探针（脱敏整理摘要件，非整段 logcat / 非原始截图）
+目标：Android 13（SDK 33），有线 adb；应用包 com.rickeal.liquidharness.debug。
+时点：2026-11-30 21:16..21:35 CST（13:16..13:35Z）。应用栏名称、端点名、模型名、URL、凭据一律不记录。
+
+§1 装机字节（DET-2）
+- 本地 app-debug.apk sha256 = b5e4ee246cbcea4fd9f05245a585c657431854fbfb3df04a6ef7107b3e25b39b / 68,525,278 B。
+- 设备侧 pm path 后 run-as 拉回 base.apk：同 sha256 / 同字节数 ⇒ 装机包 = 交付包。
+- 安装走 install-create / install-write / install-commit 三步，返回 Success。
+
+§2 功能回声（UI dump 逐字，非自述）
+- 题面 1：`Reply with exactly W74PONG` → 气泡最终文本 `W74PONG`；usage `1.8k in / 64 out (0 cached, 0.0%)`。
+- 题面 2：`Reply with exactly W74TAIL` → 气泡最终文本 `W74TAIL`；usage `1.9k in / 54 out (0 cached, 0.0%)`。
+- 两条都先出现「思考过程」再出现最终答案，输入框发送后清空，无崩溃 / 无 ANR。
+
+§3 journal 配对
+- 本波两轮 started/settled 同 runId 成对、frozenMs=0、cancelled=false：
+  - 571e8499...：inputChars=26、activeMs=2030、13:27:28.894Z → 13:27:30.925Z；
+  - dd5ef059...：inputChars=26、activeMs=1728、13:34:06.939Z → 13:34:08.667Z。
+- 发送前 26 行、第二轮后 30 行；W73 旧 runId（abfe267e...）不计入本波。
+
+§4 抽屉开 / 关
+- 点「打开对话列表」后 UI dump 见 `本地工作区`、`新建对话`、`会话`。
+- 点遮罩关闭后同一 dump 关键字 `本地工作区` 命中 0 次；应用回到对话页。
+
+§5 深色思考面板 + 底部导航（数值判据，w70/w73 同源）
+- 深色展开态截图 `dev_w74_dark_thinking_masked.png`（1080x2400，应用栏 y125..330 全宽打码）：
+  box=(64,528,1026,936)，P3=16 / P50=36 / P97=141 / C_txt=105；
+  L_thr=40、C_thr=25 ⇒ RED=(36<40 AND 105<25)=false ⇒ PASS，rc=0。
+  UI dump 同时可见「思考过程」正文与最终 `W74PONG`，无整块纯黑无文字面板。
+- 浅色底部导航框（x6..95% / y88..96%）：P3=141 / P50=233 / P97=246 / C_txt=92 ⇒ PASS，rc=0。
+- 浅色主界面 `dev_w74_light_echo_masked.png`、抽屉 `dev_w74_drawer_masked.png` 均同带打码。
+
+§6 脱敏机械复核
+- 三张脱敏图与对应原图逐像素比较：打码带外 `outside_diff=0`；打码带底色 (24,24,28) 占 221050/221400 像素，余量为 `[header redacted]` 灰字。
+- 原图仅存仓外临时目录，未入仓；入仓件已复扫，无端点名 / 模型名 / URL / 凭据 / 账号字段。
+
+§7 本波明确未行使
+- MCP 端到端：用户本轮指令仅理论推演 ⇒ ⛔vacuous，不写已验证。
+- 1M 满窗真压：R4 永久不得写成通过 ⇒ ⛔vacuous。
+- doze 强杀恢复：W70 路径 (b) 关账、监测 posture ⇒ ⛔vacuous。
+- logcat 业务标签：本应用成功路径不打业务日志，窗口内仅见 Choreographer / TrafficStats；功能判据以 UI dump + journal 为准，不把「无业务日志」写成「无执行」。

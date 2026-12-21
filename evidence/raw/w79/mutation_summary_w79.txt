@@ -1,0 +1,20 @@
+W79 mandatory-red mutations (all rc=1, all restored byte-identical)
+
+M1 - cross-retry register branch disabled:
+  file core-engine/.../AttemptCancellation.kt
+  mutation: register() `if (stopped)` -> `if (false)`
+  result: AttemptCancellationTest 4 tests / 2 failed (new stopDuringAnAttempt... + existing registrationAfterStop...)
+  restore: sha256 035769549ef3ce71ea242b2bb31e4ebf61cebe0578b038ec5cdb7471a74ae7e2 (matches backup)
+
+M2 - cancel state not sticky:
+  same file, mutation: cancel() `stopped = true` -> `stopped = false`
+  result: 4 tests / 2 failed (same two cases)
+  restore: sha256 035769549ef3ce71ea242b2bb31e4ebf61cebe0578b038ec5cdb7471a74ae7e2
+
+M3 - stage3 vacuous-guard forced false:
+  file core-data/.../EngineRunResetWiringTest.kt
+  mutation: added assertTrue(events.isNotEmpty()) -> assertTrue(false)
+  result: EngineRunResetWiringTest FAILED
+  restore: sha256 4cea84012900f38cbd3e75a927a49079621d7df00632def88e88231507a608aa
+
+Baseline (all restored): core-engine AttemptCancellationTest 4/4 PASS; fulltest 956/0/0/0; strict @Test 956 == EXPECTED_TESTS 956.

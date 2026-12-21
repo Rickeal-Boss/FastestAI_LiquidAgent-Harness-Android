@@ -1,0 +1,61 @@
+{
+  "wave": "w116",
+  "note": "W116 数字对账 spec：每个 key 一个源（证据纸实取值）+ 若干目标（交付件只许转录）。targets 的 pattern 必须至少命中一次（optional 除外），命中值集合须是源集合的子集。",
+  "checks": [
+    {
+      "key": "line_cap",
+      "source": "evidence/raw/w116/g1_archguard_w116.txt",
+      "pattern": "全仓合计 (\\d+)/46000",
+      "targets": [
+        {"file": "docs/w116-dispatch.md", "pattern": "(\\d+)/46000"},
+        {"file": "docs/analysis/w116-acceptance.md", "pattern": "(\\d+)/46000"},
+        {"file": "docs/handoff-20261211-wave116.md", "pattern": "(\\d+)/46000"},
+        {"file": "evidence/raw/w116/index.md", "pattern": "(\\d+)/46000"}
+      ]
+    },
+    {
+      "key": "fulltest",
+      "source": "evidence/raw/w116/g3_fulltest_w116.txt",
+      "pattern": "通过：tests=(\\d+)",
+      "targets": [
+        {"file": "docs/w116-dispatch.md", "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0"},
+        {"file": "docs/analysis/w116-acceptance.md", "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0"},
+        {"file": "docs/handoff-20261211-wave116.md", "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0"},
+        {"file": "evidence/raw/w116/index.md", "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0"}
+      ]
+    },
+    {
+      "key": "selftest_pass",
+      "source": "evidence/raw/w116/g6_selftest_w116.txt",
+      "pattern": "(\\d+)/\\d+ PASS",
+      "targets": [
+        {"file": "docs/w116-dispatch.md", "pattern": "selftest[^0-9]{0,12}(\\d+)/\\d+ PASS"},
+        {"file": "docs/analysis/w116-acceptance.md", "pattern": "selftest[^0-9]{0,12}(\\d+)/\\d+ PASS"},
+        {"file": "docs/handoff-20261211-wave116.md", "pattern": "selftest[^0-9]{0,12}(\\d+)/\\d+ PASS"},
+        {"file": "evidence/raw/w116/index.md", "pattern": "selftest[^0-9]{0,12}(\\d+)/\\d+ PASS"}
+      ]
+    },
+    {
+      "key": "scanned",
+      "source": "evidence/raw/w116/g7_secretgate_w116.txt",
+      "pattern": "scanned=(\\d+)",
+      "targets": [
+        {"file": "docs/w116-dispatch.md", "pattern": "scanned=(\\d+)"},
+        {"file": "docs/analysis/w116-acceptance.md", "pattern": "scanned=(\\d+)"},
+        {"file": "docs/handoff-20261211-wave116.md", "pattern": "scanned=(\\d+)"},
+        {"file": "evidence/raw/w116/index.md", "pattern": "scanned=(\\d+)"}
+      ]
+    },
+    {
+      "key": "func_cum",
+      "source": "evidence/raw/w116/g9_funcshare_w116.txt",
+      "pattern": "累计 (\\d+)/119",
+      "targets": [
+        {"file": "docs/w116-dispatch.md", "pattern": "累计 (\\d+)/119"},
+        {"file": "docs/analysis/w116-acceptance.md", "pattern": "累计 (\\d+)/119"},
+        {"file": "docs/handoff-20261211-wave116.md", "pattern": "累计 (\\d+)/119"},
+        {"file": "evidence/raw/w116/index.md", "pattern": "累计 (\\d+)/119"}
+      ]
+    }
+  ]
+}

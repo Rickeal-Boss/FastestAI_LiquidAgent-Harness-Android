@@ -1,0 +1,18 @@
+# g10 — 数字对账机器化 + 仓内正/负控自证
+wave = w117
+head = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
+commit = bb5f7772766e127edce8f6d0db4bce5c53980a7b（W117 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证：全部证据件 + 绿纸落盘后终跑）
+cmd  = python3 scripts/number-reconcile.py --wave 117 --expect-checks 6 --expect-targets 30 && python3 scripts/number-reconcile.py --selftest
+at   = 2026-12-12T04:42Z
+note = **6 指标 0 mismatch / 30 targets / rc=0**（含 verify 第 6 键 + 台账 W117 段窄 pattern）；`--selftest` **6/6 形态符合预期**（同值重复正控 / 异值 strict 必红 / 比例篡改元组必红 / 漏登 target 必红 / 覆盖锚不符必红）——外审 E-117-09 可按纸复跑，不再依赖仓外拷贝树。
+-------------------------------------------------------------------
+summary: wave=w117 checks=6 targets=30 mismatches=0 faults=0 rc=0
+PASS   同值重复正控                       rc=0（期望 0）
+PASS   同值重复不算多值                     rc=0（期望 0）
+PASS   异值源 strict 必红                rc=2（期望 2）
+PASS   比例篡改必红（元组）                   rc=1（期望 1）
+PASS   漏登 target 必红                 rc=2（期望 2）
+PASS   覆盖锚 checks 不符必红              rc=2（期望 2）
+selftest: 6/6 形态符合预期
+

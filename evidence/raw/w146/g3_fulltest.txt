@@ -1,0 +1,17 @@
+# g3 — 全量 JVM 单测（W146；2026-12-21，本地 scripts/fulltest.sh）
+wave = w146
+head = 26f24e5a849fb41ac1ec7689f8e36746a6162f20
+at = 2026-12-20T19:05Z
+dirty = yes（证据纸生成于主批工作树；head = BASE = index base）
+---
+
+suites = 161 / tests = 1381 / failures = 0 / errors = 0 / skipped = 0
+tests=1381 failures=0 skipped=0
+（TEST-*.xml 递归汇总，全模块 21 + 豁免 1；机器格式行供 number-reconcile source 自校验）
+BUILD SUCCESSFUL in 12m 23s（441 actionable tasks: 24 executed, 417 up-to-date）
+
+@Test 注解计数：1381（+1 vs W145 1380；EXPECTED_TESTS 1380→1381 同笔）
+
+新增判据：
+- ChatInputLocalDraftTest.sendClearsLocalTextImmediately（发送后立即清本地 text 的源码钉 +
+  `text = ""` 必须在 onSend() 之后的顺序负控——变异删空必红、前置必红）

@@ -1,0 +1,33 @@
+head = c9acb255d5ab748deea84c8bace01a077dd681ee
+dirty = yes（W107 结构专波，取证于提交前基线）
+cmd  = eval "$(bash scripts/localbuild.sh --env | grep '^export ')"; bash scripts/fulltest.sh（独占，未与 selftest 并发）
+at   = 2026-12-08T16:48Z
+note = 全量单测。27 个 @Test 随三份测试文件迁入 :core-chat-history（13+8+6），:core-chat-state 留守 19 ⇒ 总数 1076 与 W106 相同（不增不减）。端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+[fulltest] tests=1076 failures=0 errors=0 skipped=0
+[fulltest]   - app: tests=25 failures=0 errors=0
+[fulltest]   - core-agent: tests=205 failures=0 errors=0
+[fulltest]   - core-agent-loop: tests=122 failures=0 errors=0
+[fulltest]   - core-chat: tests=39 failures=0 errors=0
+[fulltest]   - core-chat-history: tests=27 failures=0 errors=0
+[fulltest]   - core-chat-state: tests=19 failures=0 errors=0
+[fulltest]   - core-context: tests=61 failures=0 errors=0
+[fulltest]   - core-data: tests=105 failures=0 errors=0
+[fulltest]   - core-design: tests=19 failures=0 errors=0
+[fulltest]   - core-design-liquid: tests=15 failures=0 errors=0
+[fulltest]   - core-engine: tests=107 failures=0 errors=0
+[fulltest]   - core-kernel: tests=4 failures=0 errors=0
+[fulltest]   - core-log: tests=6 failures=0 errors=0
+[fulltest]   - core-mcp: tests=35 failures=0 errors=0
+[fulltest]   - core-model: tests=113 failures=0 errors=0
+[fulltest]   - core-net: tests=49 failures=0 errors=0
+[fulltest]   - core-skills: tests=42 failures=0 errors=0
+[fulltest]   - feature-chat: tests=24 failures=0 errors=0
+[fulltest]   - feature-settings: tests=31 failures=0 errors=0
+[fulltest]   - feature-tools: tests=28 failures=0 errors=0
+[fulltest] TEST-*.xml mtime 范围：最早 2026-12-09 00:46:15  最晚 2026-12-09 00:46:27
+[fulltest] 覆盖模块数：20（settings include 条目 = 22）
+[fulltest] 已豁免测试模块 2 个（见 scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+[fulltest] 通过：tests=1076 failures=0 errors=0 skipped=0（全部用例绿）
+-------------------------------------------------------------------
+判定：✅ tests=1076 failures=0 errors=0 skipped=0 rc=0（覆盖 20 模块 + 2 豁免 = settings 22）；:core-chat-history 27 / :core-chat-state 19，合计与拆前 46 相等。

@@ -1,0 +1,14 @@
+head = 3532d06de0d9650da279071395a98602fb489491
+dirty = yes（W109 取证于提交前基线 3532d06）
+cmd  = bash scripts/localbuild.sh :app:assembleDebug
+at   = 2026-12-09T14:33Z
+note = BUILD SUCCESSFUL（1m24s）；APK 68914134 字节（与 W108 同字节 —— 生产行为零变化一致）。
+-------------------------------------------------------------------
+[localbuild] repo            = <workspace>
+[localbuild] JAVA_HOME       = <workspace>/_j2env/jdk/jdk-21.0.12.1+1
+[localbuild] ANDROID_HOME    = <workspace>/_j2env/sdk
+[localbuild] GRADLE_USER_HOME= <workspace>/_j2env/gradle-home
+[localbuild] proxy           = 127.0.0.1:2052 (from https_proxy)
+[localbuild] java -version   = openjdk version "21.0.12.1" 2026-08-18 LTS
+[localbuild] launcher        = ./gradlew  task=:app:assembleDebug
+[localbuild] 开始构建（失败先看输出里的 '^\* What went wrong' 段）

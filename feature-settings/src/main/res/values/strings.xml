@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">设置</string>
+    <string name="settings_subtitle">端点 · 外观 · 关于</string>
+
+    <!-- 分组 -->
+    <string name="settings_section_endpoints">端点</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_section_diagnostics">诊断</string>
+    <!-- W126 批D：玻璃质感三预设档。 -->
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_glass_preset_hint">玻璃质感全局档位：通透更薄更显折射，浓郁更糊更实，均衡为当前标定值。</string>
+    <string name="settings_glass_preset_translucent">通透</string>
+    <string name="settings_glass_preset_balanced">均衡</string>
+    <string name="settings_glass_preset_rich">浓郁</string>
+    <!-- W135：外观组自定义壁纸两行（探路件需求①）；W136 P2-2 增「读取中」态。 -->
+    <string name="settings_wallpaper_title">自定义壁纸</string>
+    <string name="settings_wallpaper_default">当前使用默认壁纸，点按选择图片</string>
+    <string name="settings_wallpaper_reading">正在读取所选图片…</string>
+    <string name="settings_wallpaper_applied">已应用自定义壁纸</string>
+    <string name="settings_wallpaper_failed">无法读取所选图片，已回落默认壁纸</string>
+    <string name="settings_wallpaper_reset">恢复默认壁纸</string>
+
+    <!-- 设置首页行 -->
+    <string name="settings_manage_endpoints">端点管理</string>
+    <string name="settings_manage_endpoints_subtitle">配置 OpenAI 兼容的远程端点</string>
+    <string name="settings_section_capabilities">能力</string>
+    <string name="settings_manage_skills">技能</string>
+    <string name="settings_manage_skills_hint">查看已安装的 SKILL.md 与内置示例</string>
+    <string name="settings_manage_mcp">MCP 服务器</string>
+    <string name="settings_manage_mcp_hint">接入远端工具（强制审批）</string>
+    <string name="settings_manage_memory">长期记忆</string>
+    <string name="settings_manage_memory_hint">查看与删除模型写入的记忆</string>
+    <!-- W4：工具页与沙箱页在 :feature-tools（G10 触顶后拆出），这里只留设置页的入口行文案。 -->
+    <string name="settings_manage_tools">Agent 工具</string>
+    <string name="settings_manage_tools_hint">已注册工具、副作用档位与审批要求（只读）</string>
+    <string name="settings_manage_sandbox">沙箱文件</string>
+    <string name="settings_manage_sandbox_hint">浏览 Agent 读写的 workspace 目录</string>
+    <string name="settings_active_endpoint">当前：%1$s</string>
+    <string name="settings_active_endpoint_none">尚未配置端点</string>
+    <string name="settings_about_app">应用</string>
+    <string name="settings_app_name">LiquidHarness</string>
+    <string name="settings_about_version">版本</string>
+    <string name="settings_about_hint">端侧 Agent harness · 数据留在本机</string>
+    <string name="settings_diagnostics_log">诊断信息导出</string>
+    <string name="settings_diagnostics_log_hint">诊断信息可导出；分享前请逐行复核</string>
+    <!-- W99：采集开关（只管落盘；进程内诊断页不受影响）。默认开。
+         副标题必须写清「关闭后已写入的内容不受影响」，否则用户会以为关掉即抹除。 -->
+    <string name="settings_diagnostics_capture">运行诊断采集</string>
+    <string name="settings_diagnostics_capture_hint">关闭后不再写入本机日志；已写入的内容不受影响</string>
+
+    <!-- 自动压缩开关（W6 调试项；仅 debuggable 安装包可见）。
+         开关 checked 语义与标题同向：checked = 自动压缩开着。
+         W7：这个开关同时控制内核每轮压缩与正常结束后的会话级压缩（两处），
+         副标题必须写明关掉之后的代价（超出窗口直接 400），不许只写「仅用于测试」。 -->
+    <string name="settings_debug_auto_compress">自动压缩上下文（调试）</string>
+    <string name="settings_debug_auto_compress_hint">同时控制内核每轮压缩与正常结束后的会话级压缩（两处）；关闭后超出窗口的请求会直接 400，仅用于长上下文验证</string>
+
+    <!-- 会话导入（W6 调试通道；仅 debuggable 安装包可见，见 SessionImportRow） -->
+    <string name="settings_import_session">导入会话（调试）</string>    <string name="settings_import_session_hint">JSONL（每行 role / text）或 markdown（## user / ## assistant）。上限：8 MiB、5000 条、单条 4 MiB</string>
+    <string name="settings_import_session_reading">正在读取并解析…</string>
+    <string name="settings_import_session_ok">已导入 %1$d 条</string>
+    <string name="settings_import_session_ok_dropped">已导入 %1$d 条（丢弃 role=tool %2$d 条）</string>
+    <string name="settings_import_session_ok_blank">已导入 %1$d 条（跳过空正文 %2$d 行：role 合法但 text 缺失/空白）</string>
+    <!-- W18-09/W19-09 双因掩盖修复：droppedBlank 与 droppedToolRoles 同时 >0 时旧实现只显示
+         前者（if/else if 短路）。本条为合并形态，两者各自可见，不分先后掩盖。 -->
+    <string name="settings_import_session_ok_blank_dropped">已导入 %1$d 条（丢弃 role=tool %2$d 条；跳过空正文 %3$d 行）</string>
+    <string name="settings_import_session_unreadable">读取失败：打不开这个文件</string>
+    <string name="settings_import_session_too_large">拒绝：文件超过 8 MiB</string>
+    <string name="settings_import_session_too_many">拒绝：消息条数超过 5000</string>
+    <string name="settings_import_session_too_long">拒绝：单条消息超过 4 MiB</string>
+    <string name="settings_import_session_empty">拒绝：没有可导入的 user / assistant 消息</string>
+    <string name="settings_import_session_malformed">拒绝：格式不合法（坏 JSON / 缺 role / 未知 role）</string>
+
+    <!-- 端点管理 -->
+    <string name="settings_back">返回</string>
+    <string name="settings_add_endpoint">添加端点</string>
+    <string name="settings_edit_endpoint">编辑端点</string>
+    <string name="settings_endpoint_name">名称</string>
+    <string name="settings_endpoint_base_url">Base URL</string>
+    <string name="settings_endpoint_model">模型 ID</string>
+    <string name="settings_endpoint_key">API Key</string>
+    <string name="settings_endpoint_key_kept">已保存；留空则沿用现有密钥</string>
+    <string name="settings_endpoint_context">上下文窗口（token）</string>
+    <string name="settings_endpoint_private">允许本地/内网地址</string>
+    <string name="settings_action_save">保存</string>
+    <string name="settings_action_test">测试连接</string>
+    <string name="settings_action_delete">删除</string>
+    <string name="settings_action_cancel">取消</string>
+    <string name="settings_action_set_active">设为当前</string>
+    <string name="settings_active_badge">当前</string>
+    <string name="settings_test_ok">连接正常（%1$d ms）</string>
+    <string name="settings_test_fail">连接失败：%1$s</string>
+    <string name="settings_testing">正在测试…</string>
+    <string name="settings_required_hint">名称、Base URL、模型 ID 不能为空</string>
+    <string name="settings_empty">还没有端点</string>
+    <string name="settings_empty_hint">添加一个 OpenAI 兼容端点后即可开始对话</string>
+
+    <!-- 保存失败：按 EndpointSaveError 错误码映射（VM 只给码，文案在这里） -->
+    <string name="settings_save_error_unsafe_url">这个地址被安全策略拒绝：只允许公网 https，且不能带账号密码。</string>
+    <string name="settings_save_error_secret_write_failed">API Key 没能写入本机加密存储，端点未保存。请重试或检查系统密钥库。</string>
+    <string name="settings_save_error_save_failed">保存失败（写入本机配置出错），端点未保存。</string>
+    <string name="settings_save_error_advanced_invalid">高级配置校验未通过：含保留键、凭据形态键或值，端点未保存。</string>
+
+    <!-- W7 切换守卫：三处写入点共用的拒绝 / 二次确认文案。
+         措辞复用 feature-chat 的 chat_compress_warning（压缩的固有代价），不新造语义。 -->
+    <string name="settings_switch_blocked_title">无法切换</string>
+    <string name="settings_switch_blocked_body">当前会话 %1$d 字符 > 目标可用 %2$d 字符。可先开新对话、手动压缩到范围内后重试，或换更大的窗口档位。\n诊断：%3$s</string>
+    <string name="settings_switch_blocked_body_fallback">当前会话装不进目标窗口。可先开新对话、手动压缩到范围内后重试，或换更大的窗口档位。\n诊断：%1$s</string>
+    <string name="settings_switch_confirm_title">确认切换</string>
+    <string name="settings_switch_confirm_body">切换端点或窗口会让提示前缀缓存从头重建，下一轮缓存命中为 0、费用更高。</string>
+    <string name="settings_switch_confirm_ok">确认切换</string>
+    <string name="settings_switch_vacuous_hint">目标窗口尚未经实测验证，请确认后再切换。\n诊断：%1$s</string>
+    <string name="settings_action_set_active_blocked">装不下</string>
+    <string name="settings_action_close">知道了</string>
+</resources>

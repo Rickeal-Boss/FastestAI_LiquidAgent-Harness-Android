@@ -1,0 +1,11 @@
+W95 门禁默认态（交付前，tracked + untracked + ignored；脱敏口径）
+at = 2026-12-05T14:05:54Z
+head = 66c71cb…（批A 已提交；工作树 dirty = 本波待提交文档/证据件）
+
+=== 3b-ext 本地三路（w46-local-secret-gate，全扫） ===
+gate_rc=0
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+
+=== endpoint names ===
+summary: scanned=1584 legacy_exempt=1354 unregistered=0 rc=0

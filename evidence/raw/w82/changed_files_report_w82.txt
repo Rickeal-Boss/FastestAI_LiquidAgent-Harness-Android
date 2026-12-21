@@ -1,0 +1,53 @@
+changed-files-report: head = 1d4c1aa34a0f72f9bb5d5c26b3e79b10879bc97b at = 2026-12-02T16:35:33Z
+range = 1b64169..HEAD
+== added ==
+core-agent/src/main/java/com/rickeal/liquidharness/core/agent/AgentRunnerCancel.kt
+core-engine/src/main/java/com/rickeal/liquidharness/core/engine/HttpFailureClassifier.kt
+docs/analysis/w81-acceptance.md
+docs/handoff-20261202-wave81.md
+docs/w81-dispatch.md
+docs/w82-dispatch.md
+evidence/raw/w81/MANIFEST_w81.txt
+evidence/raw/w81/apk_sha256_w81.txt
+evidence/raw/w81/changed_files_report_w81.txt
+evidence/raw/w81/dev_w81_multi_model_masked.png
+evidence/raw/w81/device_log_tail_w81.txt
+evidence/raw/w81/device_probe_w81.txt
+evidence/raw/w81/g0_secret_gate_w81.txt
+evidence/raw/w81/g0_secret_gate_w81_precommit.txt
+evidence/raw/w81/g2_arch_guard_w81.txt
+evidence/raw/w81/g3_arch_guard_selftest_w81.txt
+evidence/raw/w81/g3_secret_gate_selftest_w81.txt
+evidence/raw/w81/g3b_selftest_failpath_w81.txt
+evidence/raw/w81/g4_fulltest_w81.txt
+evidence/raw/w81/journal_tail_w81.txt
+evidence/raw/w81/mask_check_w81.txt
+evidence/raw/w81/mask_screens_w81.py
+evidence/raw/w81/verify_manifests_w81_final.txt
+scripts/check-anchors.py
+== modified ==
+.github/workflows/secret-scan.yml
+core-agent/src/main/java/com/rickeal/liquidharness/core/agent/AgentRunner.kt
+core-engine/src/main/java/com/rickeal/liquidharness/core/engine/AttemptCancellation.kt
+core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt
+core-engine/src/test/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngineBackoffStopTest.kt
+docs/01-architecture.md
+docs/06-deferred-ledger.md
+docs/analysis/w80-acceptance.md
+docs/handoff-20261202-wave80.md
+docs/w79-dispatch.md
+evidence/raw/w80/MANIFEST_w80.txt
+evidence/raw/w80/gen_form_two_state_w80.txt -> evidence/raw/w80/g3_secret_gate_two_state_w80.txt
+scripts/w46-local-secret-gate.sh
+== deleted ==
+== summary ==
+added: 24
+modified: 13
+deleted: 0
+dir added modified deleted
+.github 0 1 0
+core-agent 1 1 0
+core-engine 1 3 0
+docs 4 5 0
+evidence 17 2 0
+scripts 1 1 0

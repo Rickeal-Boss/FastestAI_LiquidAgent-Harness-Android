@@ -1,0 +1,7 @@
+=== S2同runId不弹 脱敏 UI 判据（text 属性集合，端点/runId 占位）===
+  text="<token>"
+  text="<<token>-model>"
+  text="开始一段对话"
+  text="在下方输入问题，回复会边生成边显示。"
+  text="对话"
+  text="设置"

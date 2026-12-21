@@ -1,0 +1,14 @@
+# g4 — 本地编译（scripts/localbuild.sh → :app:assembleDebug）
+head = 25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92
+commit = f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd（主批交付树，收尾批补录；外审 API 可达）
+dirty = yes（W114 取证于工作树；tree = f4d96b8b5d1dae71a987267a59d9103d68321e67 为暂存源码树，与提交树差异 = 其余证据件与清单）
+cmd = bash scripts/localbuild.sh（默认 :app:assembleDebug）
+at = 2026-12-11T06:52Z（14:52 +0800 复核构建；APK 本体 mtime = 2026-12-11 13:55 +0800 本波新编）
+
+BUILD SUCCESSFUL in 2m 7s
+414 actionable tasks: 414 up-to-date
+APK: ./app/build/outputs/apk/debug/app-debug.apk = **70111164 字节**
+（W112 70111056 → W113 70111056 → W114 70111164：+108 字节 = 本波 src/main 净 +106 行的 dex 对齐增量；
+复核构建 414 任务全 up-to-date ⇒ 13:55 产物即终态源码产物，真机安装件与仓库源一致。
+构建机环境行 repo / JAVA_HOME / ANDROID_HOME / GRADLE_USER_HOME 含本机路径，按脱敏门省略；
+产物路径为仓内相对路径，非敏感。）

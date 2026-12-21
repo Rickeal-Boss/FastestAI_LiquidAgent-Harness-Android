@@ -1,0 +1,12 @@
+# MANIFEST W99 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+5785a910e19ed54d7b9378d069d59129b71e98e1ea1bd47ee36a7b1b4be1b1e5  3411  evidence/raw/w99/ci_runs_w99.txt
+7f467ca0a7b0224e120cb163b8bf51951c07a2b509d3a4664edfdac774db4a18  3997  evidence/raw/w99/g1_archguard_c.txt
+de98b582c5773e7c6d47007712fccb020fc8212e2381bcb172a170941d57fb83  4129  evidence/raw/w99/g1_archguard_w99.txt
+f8a3d5fd5f088632c5c1e9897a6b34bd9a560c70ac127c2b114aabd324a701f0  451  evidence/raw/w99/g2_w55_w99.txt
+32917b22dc716ed397947781aba873f4a2d98eb13288b1fdebad9addc660f730  30060  evidence/raw/w99/g3_fulltest_c.txt
+bc169144da5432b8c0931ea896b6df0cd5ebf9cf85ea357a97a18f7a51ac1bcc  2109  evidence/raw/w99/g3_fulltest_w99.txt
+918b9c9ae5a22ca64a456e8f65dd099bea4f4710a040e249c411047abf84f870  26790  evidence/raw/w99/g4_build_c.txt
+e6caa790d05ffbf04f334df5935971762671cf1af05181d7e023f76525b71d1e  2512  evidence/raw/w99/g5_device_probe_c.txt

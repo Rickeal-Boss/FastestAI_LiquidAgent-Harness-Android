@@ -1,0 +1,7 @@
+head = c8b488fae3a0522b510a6cc479c1b02535ae95ad  at = 2026-12-04T15:12:21Z
+verify-manifests — W90 终态绿纸
+================================================================
+口径：python scripts/verify-manifests.py（全仓逐件 LF 归一 / 二进制原始字节）
+summary: manifests=32 rows=485 ok=484 bad=0 selfref=1 faults=0 backslash=31 rc=0
+不变式：rows == ok + bad + selfref（485 == 484 + 0 + 1）机器可对账
+W90 MANIFEST：rows=11 verified=11 selfref=0 backslash=0 OK

@@ -1,0 +1,21 @@
+W78 应用日志尾部（files/harness/logs/agent-0.log，末 20 行；非整段 logcat）
+2026-12-01T14:30:53.959533Z WARN auto_compact=noop reason=below_trigger
+2026-12-01T14:31:43.874152Z INFO prefix fp=2ea38dc5 changed=none prompt=1079 cached=n/a-usage
+2026-12-01T14:31:45.810852Z INFO auto_compact=noop reason=below_trigger
+2026-12-01T14:31:45.811490Z WARN auto_compact=noop reason=below_trigger
+2026-12-01T17:32:27.089432Z INFO prefix fp=f7dd2d05 changed=none prompt=1080 cached=n/a-usage
+2026-12-01T17:32:28.419750Z INFO auto_compact=noop reason=below_trigger
+2026-12-01T17:32:28.419623Z WARN auto_compact=noop reason=below_trigger
+2026-12-01T17:33:20.852293Z INFO prefix fp=37cf7896 changed=none prompt=1079 cached=n/a-usage
+2026-12-01T17:33:22.918561Z WARN auto_compact=noop reason=below_trigger
+2026-12-01T17:33:22.919398Z INFO auto_compact=noop reason=below_trigger
+2026-12-01T17:34:36.953320Z INFO prefix fp=afabe668 changed=none prompt=1079 cached=n/a-usage
+2026-12-01T17:34:38.233449Z WARN auto_compact=noop reason=below_trigger
+2026-12-01T17:34:38.234131Z INFO auto_compact=noop reason=below_trigger
+2026-12-01T17:36:09.296291Z INFO prefix fp=80988b68 changed=none prompt=1079 cached=n/a-usage
+2026-12-01T17:36:10.495855Z WARN auto_compact=noop reason=below_trigger
+2026-12-01T17:36:10.496613Z INFO auto_compact=noop reason=below_trigger
+2026-12-01T17:37:08.980850Z INFO prefix fp=694e9153 changed=none prompt=1088 cached=n/a-usage
+2026-12-01T17:39:15.535187Z INFO run cancelled: chars=0 rounds=1
+2026-12-01T17:39:49.874110Z INFO prefix fp=2241a29f changed=none prompt=1084 cached=n/a-usage
+2026-12-01T17:39:58.806479Z INFO run cancelled: chars=842 rounds=1

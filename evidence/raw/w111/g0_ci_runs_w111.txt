@@ -1,0 +1,43 @@
+# g0 — 契约㉒：W110 两批三 run 补登记（W111 首笔）+ 差集实测
+head = 100c3ec93381558a107a910abd60cc241617c048
+dirty = yes
+cmd = curl -s --ssl-no-revoke -L "https://api.github.com/repos/Rickeal-Boss/FastestAI-LiquidAgent-harness-for-Android/actions/runs?per_page=10&_t=<ts>"；差集 = register_late_anchor.py --check-runs（正控本纸 / 负控仓外副本）
+at = 2026-12-10T06:20Z
+note = W110 为两次 push：主批 d805b51（含 evidence ⇒ Build+Secret 双行，契约㉒ 分支①）+ 收尾批 100c3ec9（纯 docs ⇒ 仅 Secret 单行，分支②）。W110 四份交付件曾把主批误称「本波 tip」且全无收尾批 run 待办（外审 P1，契约㉒ 第十一次循环）；W111 首笔按「主批 + 收尾批」两段口径一次补齐。
+
+## 一、W110 两批三 run（公开 API 四字段实取；补入 docs/w105-dispatch.md §五）
+48359758767  Build        completed  success  d805b51  push  2026-12-09T17:17:19Z   （主批；五 job 全 success：Arch guard / Unit tests / Secret scan / Lint / Assemble）
+48359758887  Secret scan  completed  success  d805b51  push  2026-12-09T17:17:19Z   （主批）
+48360401385  Secret scan  completed  success  100c3ec9 push  2026-12-09T17:20:27Z   （收尾批；docs-only ⇒ Build 不触发 = paths-ignore 既定口径）
+同笔补登 W109 tip 双行（W110 散文已提、表内此前未落）：
+48331472320  Build        completed  success  8140b578 push  2026-12-09T15:03:29Z
+48331472298  Secret scan  completed  success  8140b578 push  2026-12-09T15:03:29Z
+
+## 二、登记落点（本波首笔，权威面）
+docs/w105-dispatch.md §五 表追加五行（W109 tip 双行 + W110 主批双行 + 收尾批单行），
+段尾追加【W111 补登】时态说明；w110-dispatch §五 / handoff §七 / 台账 W110 段 / 验收物
+四处契约㉒ 句同步统一（外审 P1 收口）。
+
+## 三、差集实测（本波首笔，实跑）
+正控（tip 观测补入前）：python scripts/register_late_anchor.py --check-runs evidence/raw/w111/g0_ci_runs_w111.txt
+  ⇒ summary: run_ids=5 unregistered=0 rc=0
+负控（仓外临时副本流程）：本纸复制到仓外临时文件，末尾追加一行
+  「<未登记假 id> | Build | 负控专用」，再跑同一命令
+  ⇒ UNREGISTERED_RUN <假 id> / summary: run_ids=6 unregistered=1 rc=1
+  （未登记即红，不放行）。**本纸不保留假 id 字面**（W109 流程：假 id 入正文会让
+  「按纸内命令复跑正控」必红 —— W107/W108 同型自伤已立规）。
+正控（§四 tip 观测补入后复跑）：run_ids=7 unregistered=2 rc=1 —— **设计内待登记态**
+  （W111 tip 双 run `48487429788`/`48487429868` 归 W112 首笔补登记，与本波主批三 run
+  已登记不冲突；W110 g0 同型：unregistered=2 rc=1 待下一波）。
+
+## 四、本波 tip
+W111 主批 tip `5fab0c3` 双 run **观测**（公开 API 四字段实取，completed/success/push@`5fab0c3`，
+`created` 2026-12-10T06:27:00Z）：`48487429788`（Build，五 job 全 success：Arch guard /
+Unit tests / Secret scan / Lint / Assemble Debug）+ `48487429868`（Secret scan）。
+W111 收尾批 `a5c20e9` 双 run：`48488023962`（**Build failure**）+ `48488024014`（Secret scan
+success，`created` 2026-12-10T06:31:18Z）——收尾批含 evidence（.txt）⇒ Build 触发，verify
+step 查 BASE_SHA（= 主批 tip）的 run 登记 ⇒ 按旧契约「本波 tip 归下一波」必红（结构性坑，
+非代码缺陷）。处置见 `docs/w105-dispatch.md` §五【W111 结构订正】：主批 + 收尾批四 run 均
+在修复提交内同波补登记（事实补录）；契约㉒ 增补第三分支「收尾批含 evidence ⇒ 主批 tip run
+须同波登记」。本纸正控复跑（修复提交前）：run_ids=7 unregistered=2 rc=1（待登记态）；
+修复提交登记后归零。

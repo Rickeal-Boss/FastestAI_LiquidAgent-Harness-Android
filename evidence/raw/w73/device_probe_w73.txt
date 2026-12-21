@@ -1,0 +1,50 @@
+# W73 真机判据探针（脱敏整理摘要件，**非原始 logcat 回灌**）
+# 设备：目标真机（Android 13 / SDK 33）；有线 adb；唤醒三步法（KEYCODE_WAKEUP + MENU + swipe）
+# 包名：com.rickeal.liquidharness.debug；端点标识一律「端点 A」（免费多模型池，密钥留设备不回灌）
+# 壁钟：本波发送窗口 2026-11-30T11:26:13Z（题面键入）/ 11:27:06Z（点发送）/ 11:27:12→14Z（run 落账）
+
+## 1. 装机字节一致性（DET-2）
+- `pm path` → 设备侧 base.apk 拉回后 sha256 = b5e4ee246cbcea4fd9f05245a585c657431854fbfb3df04a6ef7107b3e25b39b（68,525,278 B）
+- 与 DET-1 双编产物逐字节相同 ⇒ 设备运行的正是交付包（非「编译绿但没入包」）
+- 判定：✅ 通过
+
+## 2. 回声 ping→思考→pong（本波窗口）
+- 题面（ASCII）：`ping single word echo reply`
+- UI dump 现场文本命中：`pong`、`思考过程`、`1.8k in / 129 out (0 cached, 0.0%)`、`上下文 1.9K / 27.9K`
+- 判定：✅ 通过
+
+## 3. journal started/settled 配对（同窗口，frozenMs=0）
+- run_started  runId=abfe267ec8614150a9a76b257e8f3114 inputChars=27 at=1796038032142 → 2026-11-30T11:27:12Z
+- run_settled  runId=abfe267ec8614150a9a76b257e8f3114 activeMs=2224 frozenMs=0 tools=0 cancelled=false at=1796038034367 → 11:27:14Z
+- 与 `agent_log_window_w73.txt` 的 prefix/auto_compact 行同窗口（11:27:12~14Z）
+- 判定：✅ 通过（配对同 runId、frozenMs=0）
+
+## 4. 抽屉开/关双通（:core-overlay 迁出件回归）
+- 打开：UI dump 见 `本地工作区` / `端侧运行 · 数据不出设备` / `新建对话` / `会话` / `当前对话` / `仅本次运行`
+- 关闭：同名关键词 0 命中
+- 截图：`dev_w73_drawer_masked.png`（应用栏整条 y125..330 打码）
+- 判定：✅ 通过
+
+## 5. 深色主题思考面板展开（W24-01 判据级复核 + Lens 改动设备侧回归）
+- 截图：`dev_w73_dark_thinking_masked.png`（1080x2400，应用栏整条 y125..330 打码；两文件 sha256 与 W72 件不同，为独立捕获）
+- 内容：思考块展开（chevron 向上）、推理正文逐行可读、无整块纯黑/黑底黑字；pong 答复被展开面板顶出可视区（属正常滚动，非丢失）
+- 数值判据（`luminance_strip_w73.py`，与 w70 v2 / w72 同源：L_thr=40 / C_thr=25，框 x6%..95% / y22%..39%）：
+  灰度 P3=16 / P50=37 / P97=183，C_txt=max(183-37,37-16)=146 ⇒ RED=(37<40 AND 146<25)=false ⇒ PASS（rc=0）
+  P 值与 W72 件相同系同主题同面板在量测框内的像素分布一致（截图 sha256 不同，非复用旧图）
+- 判定：✅ 通过（判据未复现缺陷；W24-01 状态维持 OPEN，销账二选一待用户字面）
+
+## 6. 底部折射带 smoke（Lens 重构的设备侧回归——`lensApplyPlan` 消费点）
+- 截图：`dev_w73_light_main_masked.png`（浅色主界面：气泡 + 底部玻璃导航 + 输入区）
+- 数值 smoke（同脚本，框 x6%..95% / y88%..96% 覆盖底部导航带）：P3=141 / P50=233 / P97=246，C_txt=92 ⇒ PASS（rc=0）
+- 判读：折射/玻璃带亮度与对比度正常、无 NaN 型黑块或花屏；本项为 **smoke 级**（W24-01 的判据级四态在 W69/W70/W72 已行使，不重复计为判据级）
+- 判定：✅ 通过（smoke）
+
+## 7. 判据未行使项（四态纪律）
+- MCP 端到端：⛔vacuous —— 用户本轮指令「MCP 暂不测试，仅作理论推演」
+- 1M 满窗真压：⛔vacuous —— 未构造；R4 永久不得写成通过
+- doze 强杀恢复：⛔vacuous —— W70 路径 (b) 关账；本波未构造该场景
+
+## 8. 脱敏声明
+- 无端点标识（一律「端点 A」）/ 无 URL / 无密钥 / 无账号字段 / 无设备型号与序列号 / 无 SSID / 无本机路径
+- 不回灌整段 logcat：应用日志只取本波时间窗 3 行（`agent_log_window_w73.txt`），journal 只取配对 4 行
+- 未打码原图仅存仓外临时目录，入仓仅打码件（打码脚本随证据链：`evidence/raw/w70/mask_screens_w70.py`）

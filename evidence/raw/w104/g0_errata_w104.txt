@@ -1,0 +1,52 @@
+head = 3ddcbd8
+dirty = docs-only（本件登记 W104 对已交付 W103 文档的受控回改；不改任何 MANIFEST 锁定件）
+cmd  = 人工核对 + 公开 API 实取 48004382884 四字段 + register_late_anchor --check-runs
+at   = 2026-12-08T11:00Z
+note = W104 受控回改登记（W74/W75 准入：可复算根因 + 同提交订正记录 + 原件 git 历史指路）。
+       所有订正均带「W104 订正」标记；W103 原件可按交付锚 3ddcbd8 取回。
+-------------------------------------------------------------------
+一、P1-1（契约㉒ 第四次循环）根因与处置
+
+根因：W103 收尾批 3ddcbd8 为纯 docs/**（build.yml:54-56 的 paths-ignore 挡 Build），
+只产生 1 条 Secret run 48004382884，全树 0 登记；三处口径（ci_runs_w103.txt 抬头、
+w103-dispatch §五末句、交接 §六）对「谁由 W104 补 / 补几条」互相矛盾。契约㉒ W103
+订正版只写「含 evidence ⇒ Build+Secret 双行都补」，缺「纯 docs ⇒ 仅 Secret 单行」分支，
+W104 首推按字面找双行会漏。
+
+公开 API 实取四字段（?_t= 破缓存，2026-12-08T11:00Z）：
+  48004382884 | Secret scan | completed | success | push | head 3ddcbd83ea4f43ec6504b178eb02e8eb1eee5e77
+  created_at 2026-12-08T06:42:05Z，total_count=460（API 窗口取回 100，本波命中 1 条在窗口内）
+
+处置（W104 订正）：
+  1. docs/w103-dispatch.md §五表内行补 48004382884（Secret 单行），标「W104 首笔补登记」；
+  2. 同段订正契约㉒ 为两分支：末批含 evidence ⇒ 双行；末批纯 docs ⇒ 仅 Secret 单行；
+  3. 记 W101 收尾 60150f8 仅补 Secret 47885438183 为分支②先例。
+
+真判据：python scripts/gen-ci-runs.py --sha 3ddcbd8 --out <file> ⇒ 1 run；
+       python scripts/register_late_anchor.py --check-runs <file> ⇒ run_ids=1 unregistered=0 rc=0。
+       （负控：48004382884 现有两个表内登记点——w103-dispatch §五 + w104-dispatch §五；
+       只删其中一处仍 rc=0，须同时删两处 ⇒ unregistered=1 rc=1。审查席独立实测，本波不重复注入。）
+
+二、P2⑤ 两处小账实（W104 订正）
+
+  a. docs/analysis/w103-acceptance.md #24：D4「模型一次推进两步」措辞改
+     「连续两次 plan_update 各推进一步（journal tools=2）」——原文易读成单次工具调用。
+  b. docs/01-architecture.md :137：feature-skills 旧述「该模块 3497/3500 触顶」系拆分前
+     :feature-settings 历史值，与同表 :135 已订正的 3230 及本行 cap=600 矛盾；改为
+     「现役实占 463/600（W104 复核；463 = SkillListScreen 292 + SkillViewModel 101 + SkillsGraph 70）」。
+     ⚠️ 该行非 G10 终态句式载体（「合计上限 ≈ 43 500」在 :142，逐字未动），不影响 G10 对账。
+
+三、MANIFEST 锁定件——不回改，仅登记时点差（原件按 3ddcbd8 取回）
+
+  MANIFEST_w103.txt 锁 evidence/raw/w103/*.txt 共 9 件（文本 LF 归一）。以下两件为锁定件，
+  W104 不回改原件（改则破 sha256 哈希链、verify-manifests rc≠0），差异在本件登记：
+
+  - ci_runs_w103.txt（sha 9d250fa1…）：抬头「权威登记面 = w103-dispatch §五，两者内容一致」
+    系 5f5fc2b 批B 时点快照（4 条 run）；终态派单卡 §五为 7 条（批C 后补 5f5fc2b 双 run
+    + W104 首笔补 48004382884）。「两者内容一致」仅对批B 时点成立，终态以派单卡 §五为准；
+    第 9 行「文档/证据批 run 由 W104 补」已被批C + W104 首笔兑现，属过程陈述非待办。
+  - g5_device_w103.txt（sha f1ead89b…）：D4 标题「模型一次推进两步」同 P2⑤(a) 措辞；
+    真机原始观测（journal tools=2）不改，措辞以 w103-acceptance #24 订正为准。
+
+影响面：docs/*.md 与 docs/analysis/*.md 均不在 MANIFEST 锁定范围（W102/W103 已实证改写
+不破哈希链）；本件自身入 MANIFEST_w104.txt，verify-manifests 复算逐件成立。

@@ -1,0 +1,12 @@
+head = dc39eb52e21bf986d991625dce07850487137c02
+dirty = yes（本波纯文档订正，生产 Kotlin 零差；取证于提交前基线）
+cmd  = bash scripts/localbuild.sh :app:assembleDebug
+at   = 2026-12-08T15:21Z
+note = 本地编译。原始日志含本机路径，本纸只节选无路径终态行。端点标识/凭据不复述。
+-------------------------------------------------------------------
+BUILD SUCCESSFUL in 1m 22s
+[localbuild] 成功 (rc=0)
+[localbuild] 产物：./app/build/outputs/apk/debug/app-debug.apk
+-------------------------------------------------------------------
+判定：✅ assembleDebug BUILD SUCCESSFUL rc=0。
+说明：APK mtime 为增量基线（本波 0 Kotlin 行、生产代码零差）；设备装机包 lastUpdateTime 与交付 APK 同版，内容等价，未重装。

@@ -1,0 +1,31 @@
+W80 证据 — 3b-ext 通用形态探针表
+（探针文件建在仓库外临时目录，不入仓；下文一律用 `<slash>` / `<bs>` / `<drive>` 记法，
+  不写会命中自身的字面 —— 与门禁脚本注释同口径。）
+
+判定口径 = 与 `scripts/w46-local-secret-gate.sh` / `.github/workflows/secret-scan.yml` 同一组 pattern：
+现有八类字面（设备标识 / 工作区两种写法 / 四种用户目录 / PAT 长度元信息）
++ W80 新增 ① 盘符+单分隔符+两段名 ② 反斜杠工作区字面 ③ UNC ④ `/mnt/<d>/` ⑤ `/(home|Users)/<name>/`。
+
+正例（必须 RED）：
+  p1  <drive>:<slash><workspace><slash>foo<slash>bar          RED
+  p2  <slash>d<slash><workspace><slash>foo<slash>bar          RED   （由现有字面类命中）
+  p3  <drive>:<bs><workspace><bs>foo<bs>bar                   RED   ← W80 前 GREEN（漏）
+  p4  <drive>:<slash>secretpath<slash>foo<slash>bar           RED   ← W80 前 GREEN（漏）
+  p5  <bs><bs>server<bs>share<bs>file                         RED
+  p6  <slash>mnt<slash>c<slash>users<slash>x<slash>y          RED
+  p7  <slash>home<slash>alice<slash>x<slash>y                 RED
+  p8  <slash>Users<slash>alice<slash>x<slash>y                RED
+
+反例（必须 GREEN）：
+  n1  https<colon><slash><slash>github.com<slash>x<slash>y    GREEN
+  n2  JSON 转义 `<name><colon><bs>n<bs>nhello`                GREEN   ← 曾被盘符正则误吃
+  n3  正则转义 `android<bs><bs>.permission...`                GREEN   ← 曾被 UNC 正则误吃
+
+结论：8/8 正例 RED、3/3 反例 GREEN。新增形态对现役 tracked 树零命中
+（`git grep -nIP` rc=1，见 g0_secret_gate_w80.txt 三路 0）；历史本地日志 `_w66_fulltest2.log`
+以「内容哈希 + 相对路径」双键登记进 `scripts/fixtures/w46-gate-legacy-hashes.txt`，
+不改变「新注入必红」语义。
+
+过程事实（如实登记）：本表首版误把探针字面原样写入，导致 `--selftest` 的
+「移除探针后应回 GREEN」态判红（route2=2，命中本文件自身）——即**判据文档自身成了泄漏源**。
+改为上述记法后复跑。

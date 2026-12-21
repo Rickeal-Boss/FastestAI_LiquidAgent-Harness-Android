@@ -1,0 +1,33 @@
+# g5 — 真机行使（冷启沙箱文件页区分度正控 + rotate + 工具页 + journal + 装机身份）
+wave = w119
+head = 44b1a7bdce275aecd98731b187724ece1594c577
+commit = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5（W119 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证：真机有线 adb，工作空间绝对路径；探针已清理恢复原状）
+cmd  = 装机 → 布 default / 当前会话双探针 → 冷启 → 文件页；新对话 rotate → 文件页；设置 → Agent 工具；journal；装机 sha256
+at   = 2026-12-12T11:30Z
+note = 冷启文件页「共 1 项」且为当前会话探针 = 门闩开后读当前会话根 ✅；default 探针全程未复显 ✅
+       （区分度正控：修复前形态 = 读 default 根会显示 default 探针）；rotate 后新 sid「共 0 项」
+       （旧会话 1 项 / 新 0 项判别保持）✅；工具页「共 14 个 · 已启用 14 个」✅；journal 229/229 成对
+       0 孤儿 ✅；装机 sha256 与本地 APK 逐字节一致 ✅；探针清理后两处 workspace 均 0 项 ✅。
+       不截图、整段 logcat 不回灌、端点 / 型号 / 序列号 / 凭据 / 本机路径不复述。
+-------------------------------------------------------------------
+1. 装机身份：pm path → adb pull base.apk → sha256 = d8115928750ba2f23196a6c223fb95cc987afde3c9befd084affa42137843fa9
+   = 本地 app-debug.apk 逐字节一致（70487560 B）✅
+2. 探针布防：run-as 向 sandboxes/default/workspace/ 写 w119_probe_default.txt；
+   向当前会话（conversation.json 实测 sid = 23e9cc08…）写 w119_probe_current.txt。
+3. 冷启：force-stop → WAKEUP → swipe → monkey LAUNCHER → 对话页「沙箱工作空间」进入。
+   实测 text = 「沙箱文件」「树状 · 共 1 项」「w119_probe_current.txt」「11 B」⇒ 当前会话探针复显 ✅；
+   default 探针未出现 ✅（默认根未被读）。
+4. rotate：新对话（conversation.json 实测 sid → f4a0f171…）→ 文件页「共 0 项 / 沙箱还没有文件」
+   ⇒ 旧会话探针（1 项）与 default 探针均未复显 ✅。
+5. 工具页：设置 → Agent 工具 ⇒ 「共 14 个 · 已启用 14 个」✅（rotate 后无挂起）。
+6. journal：run_started = 229 / run_settled = 229（458 行，成对 0 孤儿）✅；本波 UI 取证未产生 run。
+7. 探针清理：两处探针已删，default 与旧会话 workspace 均 0 项（恢复原状）✅。
+8. deviceLogTail（脱敏后 2 行，无隐私形态）：
+   12-12 18:34:09.021  AppsFilter: interaction: PackageSetting{ com.rickeal.liquidharness.debug } -> ... BLOCKED
+   12-12 18:34:09.021  AppsFilter: (同进程包名行，无账号 / 端点 / 路径字段)
+   整段 logcat 未回灌；本波进程无 crash（FATAL 均为他进程历史行）。
+
+四态：冷启文件页区分度正控 ✅／rotate ✅／工具页 14 ✅／journal 成对 ✅／装机 sha256 ✅／
+探针清理 ✅。局限：门闩本体为行为等价重构（readWhenSettled 单一实现），真机判据是「读到当前会话根」
+而非「门闩时序」；门闩删除的判别性由 JVM 生产符号用例 + arch-guard G24 静态锚承担（见 g1 / g3）。

@@ -1,0 +1,61 @@
+W75 真机探针（脱敏整理摘要件，非整段 logcat / 非原始截图）
+目标：Android 13（SDK 33 有 AGSL），有线 adb；应用包 com.rickeal.liquidharness.debug。
+时点：2026-12-01 11:50..11:58 CST。应用栏名称、端点名、模型名、URL、凭据一律不记录。
+唤醒：KEYCODE_WAKEUP + KEYCODE_MENU + 截图 mean_lum=141.6（非全黑 AOD）。
+
+§1 装机字节（DET-2）
+- 交付 APK sha256 = 58bbfec4a80804981880fa3b699ac1b219baf5138a4f108357844023fa1fff27 / 68,525,278 B
+  （首次冷缓存编译 3b64ca70… 与热缓存双编 58bbfec4… 的差异在 zip entry 元数据/打包顺序：
+   entry 成员集一致、逐 entry 内容 diff=0，非代码非确定性；DET-1 按 W74 同态口径=热缓存双编同 hash）。
+- 第二次构建（Lens.kt 一次性探针入包）交付 APK sha256 = fb735e825b423d5ae8772083018995af286cbe9aadc28f09af3b2e3aec41713a / 68,525,278 B。
+- 设备侧 pm path 后 run-as 拉回 base.apk：同 sha256 / 同字节数 ⇒ 装机包 = 交付包。
+- 安装走 install-create / install-write / install-commit 三步，返回 Success。
+
+§2 功能回声（UI dump 逐字，非自述）
+- 题面 1：`Reply with exactly W75PONG` → 气泡最终文本 `W75PONG`；usage 1.8k in / 50 out (0 cached, 0.0%)。
+- 题面 2：`Reply with exactly W75TAIL` → 气泡最终文本 `W75TAIL`。
+- 两条都先出现「思考过程」再出现最终答案，输入框发送后清空，无崩溃 / 无 ANR。
+- 输入题面全 ASCII（空格 %s），先 keyevent 4 关 IME 再发送（IME 打开时点发送无效）。
+
+§3 journal 配对
+- 基线 30 行（W74 末态，不冒充本波）；本波后 34 行，新增两对：
+  - f6339456d4c54d6e92b008c90d5d1693：inputChars=26、activeMs=1263、frozenMs=0、cancelled=false；
+  - a3047effbe9147f79c4ea17addfe5c5a：inputChars=26、activeMs=1201、frozenMs=0、cancelled=false。
+- W74 旧 runId（dd5ef059…）不计入本波。
+
+§4 抽屉开 / 关
+- 点「打开对话列表」后 UI dump 见「本地工作区」；点遮罩（实际 x1000,y1200）后同一关键字 0 命中。
+- 首轮误点抽屉内部（x600,y1000）未关，已如实记录并以遮罩坐标重试成功——非缺陷。
+
+§5 shader 路径设备侧证据（W24-01 触发信号第③项）
+- 成功路径一次性日志命中 1 次（终态 12:18:39.771）：`D LiquidGlass: lens refraction active: AGSL shader compiled and applied on API 33`；
+- 降级路径日志 0 命中（API 33 有 AGSL，正确）；
+- 主判据 = 日志命中 1 次 + 降级 0（AtomicBoolean 保证不刷屏，空命中 ⇒ RED）。
+- 像素探针（shader_probe_w75.py）bubble 与 control 均 RED ⇒ **判据无判别力、已弃用**：
+  玻璃描边本身也产生亮线，无法区分 lens 折射与纯 blur。如实登记为判据自证失败，不作通过判据。
+
+§6 深浅两态数值判据（v73 同源脚本，RED⇒rc=1）
+- 深色思考面板 P3=16/P50=36/P97=141/C=105 ⇒ PASS rc=0；
+- 深色底栏 P3=15/P50=21/P97=119/C=98 ⇒ PASS rc=0；
+- 浅色底栏 P3=141/P50=233/P97=246/C=92 ⇒ PASS rc=0；
+- 浅色思考面板 P3=85/P50=243/P97=243/C=158 ⇒ PASS rc=0。
+- 目视复核：深色思考面板深灰底浅字、无整块黑斑；浅色实底 #F2F3F8 深字可辨。
+  ⇒ 命题 A（shader 路径行使）由 §5 日志背书；命题 B（NaN 缺陷未复现）由本节 + 目视背书，两命题分离。
+
+§7 脱敏机械复核
+- 三张 masked 图带外 outside_diff=0；带内底色 222130/222480 像素，余量为灰字。
+- 原图仅存仓外临时目录，未入仓；入仓件已复扫，无端点名 / 模型名 / URL / 凭据 / 账号字段。
+
+§8 本波明确未行使
+- MCP 端到端：用户本轮指令仅理论推演 ⇒ ⛔vacuous，不写已验证。
+- 1M 满窗真压：R4 永久不得写成通过 ⇒ ⛔vacuous。
+- doze 强杀恢复：W70 路径 (b) 关账、监测 posture ⇒ ⛔vacuous。
+- logcat 业务标签：应用仅 W75 新探针在成功路径打一次性日志；其余成功路径不打业务日志，
+  不把「无业务日志」写成「无执行」。
+
+§9 CI 基础设施注记（W75 回填）
+- 代码提交 316f4ac 首轮 Build run 46575614510 失败：gitleaks `no leaks found` / ✅ No leaks detected
+  （SARIF results=0），失败点是 trufflehog 安装脚本 `HTTP status 618`（GitHub release 下载基础设施
+  故障，非代码泄漏）；独立 Secret scan workflow 同提交 run 46575614516 = success。
+- 本注记随 evidence/raw/* 改动重推，触发 Build 复核（paths-ignore 只挡 docs/** 与 **/*.md，
+  evidence/raw 会触发 Build）。

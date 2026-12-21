@@ -1,0 +1,6 @@
+=== 确定性出包（删 APK 两次独立重编，主理人实跑）===
+round1 sha256 = e18f7f9caa5a2ae5714eb0f9228250aef6095b6337120d91f5f5be6d2d91370e
+round2 sha256 = e18f7f9caa5a2ae5714eb0f9228250aef6095b6337120d91f5f5be6d2d91370e
+DETERMINISTIC = YES（两轮相同）
+APK 字节数 = 68524306
+口径：每轮先 rm -f app-debug.apk 再 localbuild（避免 BUILD SUCCESSFUL 但 APK 未更新）

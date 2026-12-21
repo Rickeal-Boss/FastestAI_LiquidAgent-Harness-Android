@@ -1,0 +1,42 @@
+W96 device_probe — 真机功能回归确认（单模型，密钥留设备）
+
+=== 环境 ===
+设备：Android 13 有线 adb（设备型号属隐私边界，不复述）
+包名：com.rickeal.liquidharness.debug
+密钥：6 个密钥文件 + 端点清单保留，装机后零重录
+唤醒：WAKEUP + MENU + swipe 三步法，mWakefulness=Awake 确认
+
+=== 探针 1：单模型逐字回声（通过） ===
+题面形态：Echo this exactly: <TOKEN>
+run_started runId=d20c6773... inputChars=26
+回复文本：<TOKEN> 逐字一致
+run_settled runId=d20c6773... activeMs=8975 frozenMs=0 tools=0 cancelled=false
+判定：✅ 逐字回声成立（tools=0、settled、无取消）
+
+=== 探针 1b：非逐字如实登记 ===
+题面形态：Reply exactly: <TOKEN-7742>
+run_started runId=c8e47f48... inputChars=32
+回复文本：尾字符未复现（模型侧非逐字）
+run_settled runId=c8e47f48... activeMs=3532 frozenMs=0 tools=0 cancelled=false
+判定：⚠️ 模型侧非逐字行为，如实登记，不判 app 缺陷（与历史「小模型回声常非逐字」一致）
+
+=== 探针 2：自动压缩评估（迁移后路径行使） ===
+2026-12-05T15:55:02Z INFO auto_compact=noop reason=below_trigger
+2026-12-05T15:56:40Z INFO auto_compact=noop reason=below_trigger
+判定：✅ below_trigger 是正确行为（会话 2 条气泡未越触发线），非缺陷
+
+=== 探针 3：手动压缩（迁移后状态层行使） ===
+2026-12-05T15:57:21Z WARN manual_compress=noop reason=manual compress: nothing to drop
+判定：✅ 无可压缩内容时 no-op 是正确处置
+
+=== 探针 4：400 自愈真机面（未触发） ===
+overflow_forced_compress 命中 = 0
+overflow_shrink_inplace 命中 = 0
+判定：⛔ 未触发 ≠ 通过；R4 条件触发 + 永久不得写成通过；JVM 判据已行使（8 条）
+
+=== 探针 5：journal 守恒 ===
+基线 256 → 终态 260（+4 = 两 run 各 run_started + run_settled）
+孤儿 run = 0
+
+=== 脱敏声明 ===
+证据仅含固定形态探针行与账行；端点标识 / 设备型号 / 账号字段 / 凭据 / 本机路径 / 整段 logcat / 截图零回灌。

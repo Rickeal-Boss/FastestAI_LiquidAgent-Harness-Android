@@ -1,0 +1,6 @@
+W79 screenshot desensitization check
+file: dev_w79_echo_b_masked.png (1080x2400)
+mask band: y=125..330 full-width, fill (24,24,28) + "[header redacted]" label
+band colors: 93 total; dominant (24,24,28) = 221050 px; label text (190,190,190) = 48 px
+outside-band diff vs raw: bbox=None (byte-identical outside mask band)
+raw screenshot was taken on-device (adb exec-out screencap) and NOT committed.

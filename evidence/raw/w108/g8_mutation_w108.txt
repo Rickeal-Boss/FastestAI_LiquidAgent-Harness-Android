@@ -1,0 +1,28 @@
+head = d771e9a79801decd719e762fa3d394c8419ae95d
+dirty = yes（W108 取证于提交前基线；每条变异注入后跑 arch-guard，还原后 sha256 与备份一致）
+cmd  = 真树注入 → bash scripts/arch-guard.sh → 读该守卫区段证据串 → 还原（cp 仓库外备份）→ sha256 比对；另含 selftest 独立树永久正控
+at   = 2026-12-09T08:33Z
+note = 必红变异：证明 G9 第 9 面「LINE_CAPS 值 ↔ 预算表对账」真会红（不是「文件存在 + 守卫绿」）。端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+MV-1  注入：真树把 docs/01-architecture.md 预算表 core-chat-history 模块上限 600 单边改成 6000（LINE_CAPS 仍 400|600）
+      期望守卫：G9（W108 第 9 扫描面）
+      证据串（原文）：LINE_CAPS 值与架构预算表不一致：core-chat-history 脚本=400|600 预算表=400|6000（抬高 cap 属显式政策变更，须三载体同改，不许单边静默）
+      结果：rc=1；[G9] VIOLATION；result=FAIL ok=26 vacuous=1 violation=1 fault=0
+      还原：cp 仓库外备份 → sha256 前 24 位 99a539e2571b2e6aa476faf6 = 注入前一致
+
+MV-2  注入（selftest 独立树永久正控 m_g9_linecap）：从 arch-guard.sh 删 "core-chat-history|400|600" 整行
+      期望守卫：G9（W107 第 8 扫描面）
+      证据串：LINE_CAPS 缺 core-chat-history 行 —— 行数闸门对该模块失明
+      结果：PASS G9「模块数一致：LINE_CAPS 缺 core-chat-history 行（行数闸门失明）」，全套 50/50（g6_selftest_w108.txt）
+
+MV-3  注入（selftest 独立树永久正控 m_g9）：settings.gradle.kts 多一个 include(:ghost-module)
+      期望守卫：G9（W95 第 7 项）
+      结果：PASS G9「模块数一致：settings 多一个 include(:ghost-module)」，全套 50/50（同上）
+
+MV-4  正控（G9 值对账不误报）：真实树预算表 22 条与 LINE_CAPS 22 条逐模块同值 ⇒ G9 OK 含「预算表对值=22」（g1_archguard_w108.txt）
+      判定：非变异，证明确有 22 个对象参与对值、非空转（scan_declare=arr_len=22）。
+-------------------------------------------------------------------
+还原一致性（sha256 前 24 位）
+  docs/01-architecture.md : 99a539e2571b2e6aa476faf6（MV-1 注入前备份 vs 还原后实算一致）
+-------------------------------------------------------------------
+判定：✅ G9 第 9 面必红经真树注入实证（MV-1 rc=1 VIOLATION + 精确证据串），W107/W95 两条既有 G9 分支由 selftest 独立树永久正控覆盖（全套 50/50），正控非空转（预算表对值=22），还原 sha256 一致。

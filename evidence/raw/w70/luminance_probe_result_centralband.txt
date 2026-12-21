@@ -1,0 +1,9 @@
+W24-01 luminance probe (thresholds L_thr=40 C_thr=25)
+region: central band x=200..880 y=500..1500 (below masked app bar)
+file                                P5   P50   P95  C=P95-P5  verdict
+dev_w24_light_preview.png          236   241   243         7     PASS  (mean=238 size=1080x2400)
+dev_w24_light_expanded.png         232   241   243        11     PASS  (mean=236 size=1080x2400)
+dev_w24_dark_preview.png            16    16    37        21      RED  (mean=25 size=1080x2400)
+dev_w24_dark_expanded.png           16    16    43        27     PASS  (mean=30 size=1080x2400)
+dev_w24_dark_midframe.png           16    16    32        16      RED  (mean=25 size=1080x2400)
+VERDICT: RED (both below threshold)

@@ -1,0 +1,6 @@
+W81 打码校验（应用栏 y=125..330 全宽）
+image = 1080x2400
+band(y150..320) colors = 93  main=(24,24,28) px=183250 (99.81%)
+band 次色 = (190,190,190) px=48（[header redacted] 标注文字）
+outside(y400..1200) colors = 4022
+VERDICT: band main-color ratio >= 99%% => PASS

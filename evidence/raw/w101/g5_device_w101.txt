@@ -1,0 +1,59 @@
+head = b58860112ad3212d29d3667874ac06c343eda11f  dirty = no（源码/文档已提交；本目录为当批取证产物、提交前未跟踪）
+cmd = adb（有线，Android 13；设备型号 / 序列号 / 端点标识属隐私边界，不复述）
+at = 2026-12-07T17:20:00Z
+-------------------------------------------------------------------
+
+--- 0) 设备在线
+<device>	device
+
+--- 1) 安装 + 冷启动
+pm install -r <apk>  ⇒ Success
+force-stop + monkey 拉起 ⇒ 首屏渲染对话页（标题 / 端点副标题 / 空态文案 / 底部两页签）。
+
+--- 2) D2 / P1-2：默认模式写口 + 重读（两条路径）
+a) 对话参数 → 「新对话默认模式」选「计划」→ 保存。
+   设备 DataStore 解码（只记键名与值）：`agent_mode` = `PLAN`。
+b) 点「新对话」→ 发送一条 ASCII 计划类请求 ⇒ 运行中弹出审批卡「工具「plan_set」请求授权」。
+   ⇒ 本次 run 的工具面含 plan_set ⇒ `state.mode` 已是 PLAN（新对话路径生效）。
+c) 冷启动（force-stop + 拉起，**不点新对话**）→ 直接发送计划类请求 ⇒ 同样弹出 plan_set 审批卡。
+   ⇒ 首会话 `state.mode` 取到持久化默认值（init 回写 state 的修复生效）。
+
+--- 3) 批 E：五格计划块（plan_set 放行后）
+放行「允许一次」后，界面出现计划块：
+  标题：「计划 · 已完成 1/8」
+  行（符号 + 序号 + 标题，最多 6 条）：`x 1. ...` / `o 2. ...` / `o 3. ...` / `o 4. ...` / `o 5. ...` / `o 6. ...`
+  末行：「另有 2 条未显示」
+无障碍节点（content-desc）：「1. 完成 List the notes directory ...」「2. 待办 Load each PDF ...」
+⇒ `PlanUpdated` 事件 → `ChatUiState.plan` → 计划块渲染全链路行使；五格映射可见（完成 / 待办）。
+注：「已完成 1/8」意味着至少一次 `plan_update` 把某步置为 DONE（plan_set 全量置 PENDING）。
+
+--- 4) 批 F：新建技能（UI → 落盘 → 目录刷新 → 冷启仍在）
+a) 设置 → 技能 → 顶栏「新建技能」→ 名称 `w101-probe` / 描述 `device probe skill` /
+   正文 `Step 1: say hello` → 创建。
+b) 弹窗关闭，列表**立即**出现 `w101-probe`（描述同填、来源：file、不限工具）。
+c) 设备侧落盘（`run-as ls -l files/harness/skills/w101-probe/`）：
+   `-rw------- 1 u0_a307 u0_a307 76 <ts> SKILL.md`
+   内容（原文 6 行）：`---` / `name: w101-probe` / `description: device probe skill` / `---` / 空行 / `Step 1: say hello`
+d) 冷启动后重进技能页：`w101-probe` 仍在列表（目录缓存首扫可见）。
+
+--- 5) P1-1：沙箱根联通（文件页 + 分享）
+a) 当前会话 `files/harness/conversation.json` 的 `sandboxId`（32 hex，值不复述）
+   ⇒ 对应目录 `files/harness/sandboxes/<sid>/workspace/`。
+b) 在该目录放一个标记文件（0 B）后打开「沙箱文件」页：
+   「树状 · 共 1 项」+ `w101_marker.txt` + `0 B · <ts>` ⇒ 页面读的是**当前会话**沙箱根
+   （修复前页面读旧全局根 `harness/workspace/`，此处应为空）。
+c) 点「分享」⇒ 系统分享面板打开（列出接收方），无失败 Toast ⇒ FileProvider 接受了
+   `harness/sandboxes/<sid>/workspace/...`（`file_paths.xml` 新增子树生效）。
+
+--- 6) 运行账本
+`run-journal.jsonl` 374 行；末尾两条：
+  `run_started ... inputChars=44` → `run_settled ... tools=4 cancelled=false`
+  `run_started ... inputChars=21` → `run_settled ... tools=1 cancelled=false`
+（runId / at 字段属实现细节，不在证据里复述。）
+
+--- 7) 未行使（如实）
+- MCP 重放（D7）：用户明示本波不测 MCP ⇒ ⛔vacuous（只有代码路径与结构判据）。
+- RunnerCache 跨沙箱 BUSY 窗口：本波两次 run 是**先后**完成，未构造「旧 run 仍在跑 ⇒ 新会话首条」
+  ⇒ ⚠️ 部分（单测覆盖分槽与逐出不逐在途，真机未压并发）。
+- PLAN → AGENT 切换后的继续执行：未行使 ⛔vacuous。
+- 多步计划的 `blocked` / `skipped` 两格：真机只出现 待办 / 完成 ⇒ 另三格仅由单测覆盖。

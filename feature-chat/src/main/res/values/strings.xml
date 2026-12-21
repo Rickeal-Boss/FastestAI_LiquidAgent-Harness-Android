@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 顶栏 -->
+    <string name="chat_title">LiquidHarness</string>
+    <string name="chat_subtitle_empty">未配置端点</string>
+    <!-- W99 会话模式（互斥单值）：只读 / 计划 / 执行。标签尽量短（分段控件三等分）。 -->
+    <string name="chat_mode_ask">只读</string>
+    <string name="chat_mode_plan">计划</string>
+    <string name="chat_mode_agent">执行</string>
+    <!-- W91：主页顶栏的文件出口（设置入口只剩空态里的「去设置」，故不再有顶栏设置键文案）。 -->
+    <string name="chat_sandbox">沙箱工作空间</string>
+    <string name="chat_action_new_conversation">新对话</string>
+    <string name="chat_round_indicator">%1$d/%2$d 轮</string>
+
+    <!-- 空态 -->
+    <string name="chat_empty_title">先配一个端点</string>
+    <string name="chat_empty_body">在设置里填 baseUrl、模型名和 API Key，然后回来开始对话。</string>
+    <string name="chat_empty_action">去设置</string>
+    <string name="chat_start_title">开始一段对话</string>
+    <string name="chat_start_body">在下方输入问题，回复边生成边显示。</string>
+
+    <!-- 输入栏 -->
+    <string name="chat_input_hint">问点什么…</string>
+    <string name="chat_action_send">发送</string>
+    <string name="chat_action_attach">添加附件</string>
+    <!-- W94：Add 按钮弹出菜单的两项（按钮本体的无障碍文案仍用 chat_action_attach）。 -->
+    <string name="chat_action_attach_image">添加图片</string>
+    <string name="chat_action_attach_text">添加文本文件</string>
+    <string name="chat_status_retrying">网络抖动，正在重试…</string>
+    <string name="chat_status_cancelled">已停止（本轮没有产出内容）</string>
+    <!-- W24-02：回答撞到输出上限（显式 finishReason=LENGTH）。断流形态走整段回滚重试，
+         重试成功/两次失败都不产生 TRUNCATED 状态（W40 案 A 订正：删「或被中断」，
+         文案只覆盖该状态真正可达的场景）。气泡仍保留已收到的内容。 -->
+    <string name="chat_status_truncated">回答可能不完整（已达输出上限）</string>
+    <!-- %1$d = 已等待的整秒数。秒数由 UI 每秒累加（见 ChatScreen.waitingStatusText）。 -->
+    <string name="chat_status_waiting">正在等待模型响应… %1$2ds</string>
+    <string name="chat_action_remove_attachment">移除附件</string>
+    <string name="chat_action_stop">停止</string>
+
+    <!-- 气泡 -->
+    <string name="chat_action_copy">复制</string>
+
+    <!-- 状态卡 -->
+    <string name="chat_action_close">关闭</string>
+    <string name="chat_error_no_endpoint">还没有配置端点。请先在设置里添加一个。</string>
+    <string name="chat_error_run_setup_failed">本次请求没有启动成功，请检查端点与设置后重试。</string>
+    <string name="chat_error_generic">本次请求失败：%1$s</string>
+    <string name="chat_approval_title">工具「%1$s」请求授权</string>
+    <string name="chat_approval_hint">允许后该工具会立即执行；「本会话允许相同调用」会记住同工具同参数，之后不再询问 —— 直到你开启新对话。</string>
+    <string name="chat_approval_allow_once">允许一次</string>
+    <string name="chat_approval_allow_session">本会话允许相同调用</string>
+    <string name="chat_approval_deny">拒绝</string>
+    <!-- W123/B10：等待期取消整个 run（底栏停止键被本卡整宽按钮盖住，见 ApprovalCard KDoc）。 -->
+    <string name="chat_approval_stop_run">停止运行</string>
+    <string name="chat_termination_breaker">（已被安全熔断）</string>
+    <string name="chat_termination_gate">（请等当前回复结束后再发送）</string>
+    <string name="chat_termination_max_rounds">（达到轮次上限）</string>
+
+    <!-- 工具轨迹 -->
+    <string name="chat_tool_running">执行中…</string>
+    <string name="chat_trace_skipped">%1$d 跳过</string>
+    <string name="chat_trace_failed">%1$d 失败</string>
+    <string name="chat_tool_file_read">读取文件</string>
+    <string name="chat_tool_file_write">写入文件</string>
+    <string name="chat_tool_file_list">浏览目录</string>
+    <string name="chat_tool_calculator">计算</string>
+    <string name="chat_tool_datetime">查询时间</string>
+    <string name="chat_tool_clipboard">剪贴板</string>
+    <string name="chat_tool_memory_read">翻记忆</string>
+    <string name="chat_tool_memory_write">写入记忆</string>
+    <string name="chat_tool_memory_search">检索记忆</string>
+    <string name="chat_tool_memory_delete">删除记忆</string>
+    <string name="chat_tool_ask_actor">询问子代理</string>
+
+    <!-- 上下文占用 -->
+    <string name="chat_context_label">上下文 %1$s / %2$s</string>
+    <string name="chat_context_near_full">上下文将满</string>
+
+    <!-- 思考通道折叠块标题（文案归使用方，core-design 只画控件） -->
+    <string name="chat_thinking">思考过程</string>
+
+    <!-- 顶栏左侧抽屉入口 -->
+    <string name="chat_open_drawer">打开对话列表</string>
+    <string name="chat_more_actions">更多操作</string>
+
+    <!-- 手动压缩（W6） -->
+    <string name="chat_action_compress">压缩上下文</string>
+    <string name="chat_compress_title">压缩这段对话的上下文？</string>
+    <!-- ⚠️ 这句是压缩的**代价**，不许删、不许改写成「不影响」：
+         压缩保住最老头锚，但头锚之后的前缀从切点起变化 ⇒ 该段缓存重建、费用更高。
+         W122/W11-03 订正：原文「缓存命中为 0」是二值过度声明（S3 起头锚段仍命中）。 -->
+    <string name="chat_compress_warning">压缩后头锚之后的上下文缓存会重新建立，下一次请求费用更高（最老一段前缀仍可命中）。</string>
+    <string name="chat_compress_focus_placeholder">压缩重点（可选）：接下来要记住什么</string>
+    <string name="chat_compress_body">较早的消息不再发给模型（模型会忘掉它们），但仍留在本页可展开回看。撤销能把历史还原，已经发生的请求费用不会退。</string>
+    <string name="chat_compress_confirm">压缩</string>
+    <string name="chat_compress_cancel">取消</string>
+    <string name="chat_compress_separator">已压缩 %1$d 条（不再发给模型）</string>
+    <string name="chat_compress_saving">省约 %1$d token</string>
+    <string name="chat_compress_expand">展开查看</string>
+    <string name="chat_compress_collapse">收起</string>
+    <string name="chat_compress_undo">撤销</string>
+    <string name="chat_error_manual_compress_noop">没有可压缩的内容：历史本来就装得下，或找不到安全的截断点。</string>
+    <!-- W8：模型返回 JSON 格式检查（气泡动作键，只读校验）。 -->
+    <string name="chat_action_check_json">检查 JSON</string>
+    <string name="chat_json_ok">合法 JSON</string>
+    <string name="chat_json_invalid">非法 JSON（第 %1$d 行，第 %2$d 列）</string>
+    <!-- W8（NEW-D）：端点未开启图片输入时保留禁用态入口，无障碍描述给原因（不静默隐藏）。 -->
+    <string name="chat_attach_locked">当前端点未开启图片输入</string>
+
+    <!-- W99 诊断导出（B 方案）。措辞红线：不得写「已安全脱敏」「保证不含」「可放心分享」「用后即焚」——
+         脱敏是刻意不完备的（SecretRedactor 只认前缀锚定形态），提醒是最后一层、不是安全承诺。 -->
+    <string name="diagnostics_title">诊断</string>
+    <string name="diagnostics_subtitle">脱敏产物 · 分享前请复核</string>
+    <string name="diagnostics_back">返回</string>
+    <string name="diagnostics_loading">正在读取本机日志…</string>
+    <string name="diagnostics_load_failed">读取日志失败：本次没有可导出的内容</string>
+    <string name="diagnostics_preview_title">逐行预览：产物 %1$d 行，被拒 %2$d 行</string>
+    <string name="diagnostics_empty">没有落在保留期（2 天）内的账行</string>
+    <string name="diagnostics_notice_title">分享前请确认</string>
+    <string name="diagnostics_notice_body">产物只含固定形态的诊断账行，但仍可能包含你自己写入日志的内容。请逐行复核；如有敏感信息，不要分享。分享后文件由接收方持有，本应用无法撤回。</string>
+    <string name="diagnostics_action_cancel">取消</string>
+    <string name="diagnostics_action_export">导出并分享</string>
+    <string name="diagnostics_share_title">分享诊断信息</string>
+    <string name="diagnostics_share_failed">导出失败：没找到可接收的应用，或产物不在可分享目录内</string>
+    <string name="diagnostics_export_failed">导出失败：写盘被拒（磁盘已满或目录不可写），产物未生成</string>
+    <string name="chat_params_open">对话参数</string>
+    <string name="chat_params_title">对话参数</string>
+    <string name="chat_params_subtitle">模式对本次对话立即生效；提示词模板只对下一个新对话生效。</string>
+    <string name="chat_params_mode">模式</string>
+    <string name="chat_params_default_mode">新对话默认模式</string>
+    <string name="chat_params_template_label">提示词模板（下一段对话）</string>
+    <string name="chat_params_template_placeholder">留空 = 使用默认系统提示词</string>
+    <string name="chat_params_template_hint">当前对话在创建时已固化模板快照：在这里改动不会改变本段对话的系统提示词（改一个字就要整段重算前缀缓存），只影响之后新建的对话。</string>
+    <string name="chat_params_save">保存</string>
+    <string name="chat_params_reset">恢复默认</string>
+
+    <!-- W101/批E：五格计划（贴输入区上方）。符号在代码里，文案在这里（G16 禁中文硬编码）。 -->
+    <string name="chat_plan_title">计划 · 已完成 %1$d/%2$d</string>
+    <string name="chat_plan_more">展开另有 %1$d 条</string>
+    <string name="chat_plan_collapse">收起</string>
+    <string name="chat_plan_status_pending">待办</string>
+    <string name="chat_plan_status_in_progress">进行中</string>
+    <string name="chat_plan_status_done">完成</string>
+    <string name="chat_plan_status_blocked">受阻</string>
+    <string name="chat_plan_status_skipped">跳过</string>
+    <!-- W110 批4：从当前对话分支（新会话 id + 同工作区，共享文件与计划）。 -->
+    <string name="chat_action_branch">从当前对话分支</string>
+    <!-- W123：回到父对话（分支单向门收口；仅存在可回退父对话时渲染）。 -->
+    <string name="chat_action_return_parent">回到父对话</string>
+    <string name="chat_endpoint_picker">选择模型与端点</string>
+    <!-- W126 批B：模型端点抽屉（两段式）。 -->
+    <string name="endpoint_sheet_title">模型与端点</string>
+    <string name="endpoint_sheet_subtitle_endpoints">选择本次对话使用的端点</string>
+    <string name="endpoint_sheet_subtitle_config">当前端点的模型配置</string>
+    <string name="endpoint_sheet_back">返回</string>
+    <string name="endpoint_sheet_settings">打开设置</string>
+    <string name="endpoint_sheet_done">完成</string>
+    <string name="endpoint_sheet_active">当前使用</string>
+    <string name="endpoint_sheet_config_entry">模型配置</string>
+    <string name="endpoint_sheet_thinking_title">思考强度</string>
+    <string name="endpoint_sheet_thinking_on">当前档位：%1（在设置页端点编辑中调整）</string>
+    <string name="endpoint_sheet_thinking_off">当前端点不支持思考</string>
+    <string name="endpoint_sheet_cap_title">上下文窗口档位</string>
+    <string name="endpoint_sheet_confirm_title">切换端点</string>
+    <string name="endpoint_sheet_confirm_subtitle">切换到 %1$s？当前会话将使用新端点继续。</string>
+    <string name="endpoint_sheet_confirm_cap_title">切换上下文窗口</string>
+    <string name="endpoint_sheet_confirm_cap_subtitle">将窗口档位切到 %1$s？当前会话将按新上限继续。</string>
+    <string name="endpoint_sheet_confirm_cancel">取消</string>
+    <string name="endpoint_sheet_confirm_switch">切换</string>
+</resources>

@@ -1,0 +1,22 @@
+DET — W90 删包重建两次比 sha（W82 口径）
+================================================================
+生成时间：2026-12-04T14:59:11Z（UTC）
+构建入口：bash scripts/localbuild.sh（JDK 21 / SDK / GRADLE_USER_HOME 注入）
+
+首编（不作锚，增量残留口径）：
+  sha256 = d319eaf121d914ccd1de11ae17ed2c686d71e32c71e569c589f867fa8e7369a4
+  bytes  = 68558522
+
+删包重建 #1（rm app-debug.apk 后重编）：
+  sha256 = d319eaf121d914ccd1de11ae17ed2c686d71e32c71e569c589f867fa8e7369a4
+
+删包重建 #2（再次 rm 后重编）：
+  sha256 = d319eaf121d914ccd1de11ae17ed2c686d71e32c71e569c589f867fa8e7369a4
+
+装机包拉回（pm path → exec-out cat → sha256sum）：
+  sha256 = d319eaf121d914ccd1de11ae17ed2c686d71e32c71e569c589f867fa8e7369a4
+
+判定：✅ 两次删包重建同 sha + 装机包拉回同值（DET 三证齐）。
+说明：本波零生产 Kotlin 改动（唯一 .kt 改动是测试文件补尾换行，不进 APK），
+      APK sha 与 W89 交付锚 d319eaf1… 一致 —— 这是零生产变更的预期结果，
+      不是「改动未入包」（代码改动全在 scripts/ 工具链，由 CI step 直接执行）。

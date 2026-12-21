@@ -1,0 +1,7 @@
+W71 luminance red-state selftest (L_thr=40 C_thr=25, logic copied verbatim from w70 v2)
+sample                                      P3   P50   P97  C_txt  verdict   expect
+synth_defect_blackpanel.png                  1     1     1      0      RED      RED OK
+synth_good_dark.png                         26    26   237    211     PASS     PASS OK
+synth_good_light.png                        32   245   245    213     PASS     PASS OK
+SELFTEST: OK (defect sample -> RED, good samples -> PASS; red state proven reachable)
+selftest rc=0

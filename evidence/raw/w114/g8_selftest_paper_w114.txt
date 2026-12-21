@@ -1,0 +1,56 @@
+# g8 — selftest-paper 判据机器化（W114 批1：⑥ 出处断言 + CI latest 自动发现）
+head = 25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92
+commit = f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd（主批交付树，收尾批补录；外审 API 可达）
+dirty = yes（W114 取证于工作树；tree = f4d96b8b5d1dae71a987267a59d9103d68321e67 为暂存源码树，与提交树差异 = 其余证据件与清单）
+cmd = python scripts/verify-manifests.py --selftest-paper <纸>；python -m unittest scripts.tests.test_verify_manifests（20 条）；scripts 全套 80 条
+at = 2026-12-11T07:4xZ
+note = 外审 P1 双键收口：①E-114-B-01（EXT-A P1 + EXT-C P1-1）判据机器化——`--selftest-paper-latest`
+进 CI（build.yml verify step），最新波 g6 纸自动发现（扫 evidence/raw/wN/g6_selftest_wN.txt 取最大波号，
+无纸 fail-closed FAULT）；老波零变化（不传 flag 不执行）。②E-114-B-05（EXT-C P2-1）M3 堵口——
+check ⑥ 出处断言：PASS ⊆ CASES ∪ 循环外控制白名单（SELFTEST_CONTROL_ENTRIES 4 条：G11 表达式体
+正控①②、VAC-G1b、VAC-G21）；伪造 `PASS ZZZ` + 52→53 在新判据下必红（单测
+test_forged_extra_pass_is_fault）。E-114-B-10：⑥ 断言在 cases 非空分支内使用（cases 为 null 即
+FAULT，脆弱点消除）。
+-------------------------------------------------------------------
+
+## 1. 正控：W113 g6 纸按 W114 新 CASES 判（预期红，锁件不重出）
+  python scripts/verify-manifests.py --selftest-paper evidence/raw/w113/g6_selftest_w113.txt
+  ⇒ FAULT  selftest-paper: CASES 缺 PASS 行：PASS  G10  冻结值对账：护栏条文写回 43500 必红（主值仍是 46000）
+  ⇒ FAULT  selftest-paper: CASES 缺 PASS 行：PASS  G10  冻结值对账：不结转护栏写回 43500 必红（第二种句式）
+  ⇒ FAULT  selftest-paper: CASES 缺 PASS 行：PASS  G10  冻结值对账：架构主表写回 43 500 必红（第三种句式）
+  ⇒ FAULT  selftest-paper: PASS 行无出处（不在 CASES ∪ 循环外控制白名单）：PASS  G10  冻结值对账：架构主表写回 43300 必红（第三种句式）
+  ⇒ FAULT  selftest-paper: PASS 行无出处（…）：PASS  G10  冻结值对账：护栏条文写回 43300 必红（主值仍是 43500）
+  ⇒ FAULT  selftest-paper: PASS 行无出处（…）：PASS  G10  冻结值对账：不结转护栏写回 43300 必红（第二种句式）
+  ⇒ rc=2（⑤⑥ 双双判红，6 FAULT）
+  —— W113 纸的 G10 三条 PASS 行是 W112 时点描述（写回 43300/主值 43500）；W114 改 CASES 描述
+  （写回 43500/主值 46000）后旧纸不再逐条命中。属预期行为（判据随主值演进），登记于
+  w114-dispatch §八 勘误 #3；W113 纸为 MANIFEST 锁件不重出、不改一字。
+  —— 同一运行 verify 主链自身绿：manifests=55 rows=699 ok=698 bad=0 selfref=1 faults=0
+  （gen-manifest 前时点 = W113 终态 55/699；本波 MANIFEST_w114 入链后前进，见绿纸终态）。
+
+## 2. 不误伤 + 本波自证：W114 g6 纸（真实 selftest 输出）放行
+  python scripts/verify-manifests.py --selftest-paper evidence/raw/w114/g6_selftest_w114.txt
+  ⇒ selftest-paper: evidence/raw/w114/g6_selftest_w114.txt  head=25b0ba0b72a8…  total=52  pass=52  cases=48  自洽 OK
+  ⇒ rc=0（48 条 CASES 全命中、无重复、4 条循环外控制全在白名单）
+  —— 纸内 52 PASS = 48 CASES + 4 控制（G11 表达式体正控①②、VAC-G1b、VAC-G21），⑥ 白名单精确覆盖。
+
+## 3. 单测（test_verify_manifests.py 17→20 条；scripts 全套 77→80）
+  python -m unittest scripts.tests.test_verify_manifests
+  ⇒ Ran 20 tests ... OK（新增 test_forged_extra_pass_is_fault /
+     test_latest_selftest_paper_discovers_max_wave / test_latest_selftest_paper_missing_is_none；
+     test_repaired_paper_passes 改为从当前 CASES ∪ CONTROLS 合成完整纸——W112 真纸 G10 描述
+     已随主值演进过期，合成纸不依赖锁件内容）
+  scripts 全套（5 模块）⇒ Ran 80 tests ... OK
+  ⇒ CI unit-tests step 同口径执行（EXPECTED_TESTS 只统计 Kotlin @Test，Python 单测不影响 1111 基线）。
+
+## 4. CI 侧（E-114-B-01 落地面）
+  build.yml verify step：python3 scripts/verify-manifests.py --selftest-paper-latest
+  —— push 触发时自动发现最大波号 g6 纸并跑 ⑤⑥；无任何 g6 纸 ⇒ FAULT fail-closed。
+  本地等价行使见 §2（--selftest-paper 显式路径与 latest 同一 check_selftest_paper 函数）。
+
+## 5. 边界
+- 旧口径零变化：不传 --selftest-paper / --selftest-paper-latest 时新增检查不执行。
+- W113 g6 纸为 MANIFEST 锁件：本波不重出、不改一字；判红实证登记于本纸 §1 与
+  w114-dispatch §八 勘误 #3（锁件一字不动路径）。
+- `latest_selftest_paper` 只认 `g6_selftest_wN.txt` 命名；本波 g8 纸（本件）不是 selftest 输出，
+  不参与发现。

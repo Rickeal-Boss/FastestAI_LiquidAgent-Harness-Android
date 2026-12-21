@@ -1,0 +1,48 @@
+changed-files-report: head = 0c740452a44e06f0a551226258b879f1e541f1f0 at = 2026-12-02T09:19:51Z
+range = b49a80f..0c74045
+== added ==
+core-engine/src/test/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngineBackoffStopTest.kt
+docs/analysis/w80-acceptance.md
+docs/handoff-20261202-wave80.md
+docs/w80-dispatch.md
+evidence/raw/w80/apk_sha256_w80.txt
+evidence/raw/w80/dev_w80_stop_masked.png
+evidence/raw/w80/device_log_tail_w80.txt
+evidence/raw/w80/device_probe_w80.txt
+evidence/raw/w80/g0_secret_gate_w80.txt
+evidence/raw/w80/g2_arch_guard_w80_final.txt
+evidence/raw/w80/g3_arch_guard_selftest_w80.txt
+evidence/raw/w80/g4_fulltest_w80.txt
+evidence/raw/w80/gen_form_probes_w80.txt
+evidence/raw/w80/gen_form_two_state_w80.txt
+evidence/raw/w80/journal_tail_w80.txt
+evidence/raw/w80/mask_check_w80.txt
+evidence/raw/w80/mask_screens_w80.py
+evidence/raw/w80/mutation_summary_w80.txt
+== modified ==
+.github/workflows/build.yml
+.github/workflows/secret-scan.yml
+core-data/src/test/java/com/rickeal/liquidharness/core/data/EngineRunResetWiringTest.kt
+core-engine/src/main/java/com/rickeal/liquidharness/core/engine/AttemptCancellation.kt
+core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt
+core-net/src/main/java/com/rickeal/liquidharness/core/net/SseEventParser.kt
+core-net/src/test/java/com/rickeal/liquidharness/core/net/SseEventParserTest.kt
+docs/06-deferred-ledger.md
+docs/analysis/w79-acceptance.md
+docs/handoff-20261202-wave79.md
+docs/w79-dispatch.md
+scripts/fixtures/w46-gate-legacy-hashes.txt
+scripts/w46-local-secret-gate.sh
+== deleted ==
+== summary ==
+added: 18
+modified: 13
+deleted: 0
+dir added modified deleted
+.github 0 2 0
+core-data 0 1 0
+core-engine 1 2 0
+core-net 0 2 0
+docs 3 4 0
+evidence 14 0 0
+scripts 0 2 0

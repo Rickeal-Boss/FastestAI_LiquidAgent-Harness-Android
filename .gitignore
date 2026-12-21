@@ -1,0 +1,66 @@
+# ---- Gradle / Android ----
+.gradle/
+.kotlin/
+build/
+*/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.iml
+.idea/
+
+# ---- 产物 ----
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.log
+*.hprof
+lint-results*.xml
+lint-baseline.xml.bak
+
+# ---- 密钥：绝不入库 ----
+*.p12
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+*.env
+.env*
+*.pem
+*.key
+*.p8
+*.ppk
+*.pfx
+google-services.json
+*service-account*.json
+.npmrc
+
+# ---- 桥接/取证日志：含完整对话，严禁入库（隐私扫描 Risk 3/7）----
+*.jsonl
+glm_bridge.jsonl
+_w8_*.json
+
+# ---- 本机脚本 ----
+*.bat.local
+*.sh.local
+
+# ---- Python（止损台脚本）----
+__pycache__/
+*.pyc
+
+# ---- 提交信息草稿（一次性）----
+_commit_*.txt
+_*commit*msg*.txt
+
+# ---- 波次取证 / 一次性脚本（含本机路径的取证脚本、redact 脚本、提交草稿，永不入库；
+# ---- W44 起 gitignore 兜底：这些文件从不走 git add -f，绕过脱敏复核的场景本身消失）----
+_w[0-9]*/
+_w[0-9][A-Za-z0-9_]*.py
+_w[0-9][A-Za-z0-9_]*.txt
+_w[0-9][A-Za-z0-9_]*.sh
+
+# ---- 本地 agent/IDE 会话状态（W91 审查 P2-9：未被 ignore 时 git add -A 会误提交）----
+.workbuddy/

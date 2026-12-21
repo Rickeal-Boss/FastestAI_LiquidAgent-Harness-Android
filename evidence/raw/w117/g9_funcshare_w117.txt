@@ -1,0 +1,28 @@
+# g9 — 功能占比（方向 2：新额度功能代码占比 ≥70% 逐波登记）
+wave = w117
+head = fda365dc3c97c22357c2d1a26c82a0a0adf6f691
+commit = bb5f7772766e127edce8f6d0db4bce5c53980a7b（W117 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证：numstat 实跑）
+cmd  = git diff --numstat -- '*/src/main/*.kt'（+44/−4）+ 逐行分类（行为 / KDoc / 空行）
+at   = 2026-12-11T17:30Z
+-------------------------------------------------------------------
+note = 本波 src/main Kotlin 净增 **40 行**（git diff --numstat：+44/−4）：
+  - 功能（行为变更行）**13**：ActiveSessionRegistry 门闩字段 + activate 开闸 + settle/awaitSettled
+    两方法（7）+ AppContainer toolRegistryWhenReady/settleSessionBootstrap（5）+
+    ConversationOps.bootstrap finally 开闸（1）；
+  - 注释（KDoc/行注）**21**：上述变更的 rationale KDoc（外审 EXT-H §三 收口说明）；
+  - 空行 **6**。
+  本波功能占比 = **13/40 = 32.5%** ⚠️（<70%，如实登记；KDoc 为本仓强制 rationale 载体，
+  不删 KDoc 凑数——W113 用户字面「不为 KPI 仓促」）。
+  累计口径 = W114 32/106 + W115 3/13 + W117 13/40 = **48/159 = 30.2%** ⚠️
+  （≥70% 的周期 / 截止波 / 未达标补救呈字面不代裁）。
+  测试面：core-data ActiveSessionRegistryTest +45 行（2 用例），不计 src/main 分母；
+  EXPECTED_TESTS 1112 → 1114（同笔见 g3）。
+summary: 累计 48/159 = 30.2%
+
+## 逐波台账
+| 波 | 功能 | 净增 | 占比 | 累计 |
+|---|---|---|---|---|
+| W114 | 32 | 106 | 30% | 32/106 = 30% |
+| W115 | 3 | 13 | 23% | 35/119 = 29% |
+| W117 | 13 | 40 | 32.5% | **48/159 = 30.2%** ⚠️ |

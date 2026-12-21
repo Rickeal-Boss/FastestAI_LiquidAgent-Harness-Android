@@ -1,0 +1,20 @@
+changed-files-report: head = 54a59b43b72009dce72e2e8b7f2c1a3e6d6efac4 at = 2026-12-02T05:21:33Z
+range = e692722..54a59b43
+== added ==
+== modified ==
+.github/workflows/build.yml
+core-agent/src/main/java/com/rickeal/liquidharness/core/agent/engine/LlmEngine.kt
+core-data/src/test/java/com/rickeal/liquidharness/core/data/EngineRunResetWiringTest.kt
+core-engine/src/test/java/com/rickeal/liquidharness/core/engine/AttemptCancellationTest.kt
+core-net/src/main/java/com/rickeal/liquidharness/core/net/SseEventParser.kt
+== deleted ==
+== summary ==
+added: 0
+modified: 5
+deleted: 0
+dir added modified deleted
+.github 0 1 0
+core-agent 0 1 0
+core-data 0 1 0
+core-engine 0 1 0
+core-net 0 1 0

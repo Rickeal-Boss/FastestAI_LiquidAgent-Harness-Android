@@ -1,0 +1,52 @@
+head = c9acb255d5ab748deea84c8bace01a077dd681ee
+dirty = yes（W107 取证于提交前基线；本件只做订正索引，不改任何已入链证据件）
+cmd  = git show --stat c9acb25 / git diff 逐件 / grep 落点 / 公开 API 实取（?_t 破缓存）
+at   = 2026-12-08T17:05Z
+note = 集中勘误索引（外审 W106 第二份 P2-4 要求）：W106 受控回改逐件索引 + W107 本波订正点 + 契约㉒ 补登记。端点标识/凭据/本机路径/设备型号不复述。
+-------------------------------------------------------------------
+一、W106 受控回改索引（git show --stat c9acb25 实算：23 文件 = 3 新建 docs + 9 证据 + 1 绿纸 + 10 回改）
+  回改面（docs 8 + 证据 1 = 9 件；W106 自述「10 份」为口头计数，实件 9，此处按实算登记）
+  · docs/06-deferred-ledger.md
+      W105 段：结构专波四态 ✅→⚠️、常驻四件表、收尾链回填、状态列零动
+  · docs/w103-dispatch.md
+      翻案说明列旧值加「翻案前旧值，已作废」；:47/:76 双写口径回退各自时点
+  · docs/analysis/w103-acceptance.md
+      #17 selftest 时点回退（w103 纸 47/47）
+  · docs/w104-dispatch.md
+      :14/#4/:70 head 时点订正为「提交前干净生产树生成」
+  · docs/analysis/w104-acceptance.md
+      :12 head 时点订正
+  · docs/w105-dispatch.md
+      #6/#7 状态词 → 已推送双绿 / 已收尾；§五 补 W105 tip 双 run 两行
+  · docs/analysis/w105-acceptance.md
+      9 处占位回填、常驻清单四件对齐、分支规则值 §五 #13
+  · docs/handoff-20261208-wave105.md
+      结构专波四态【W106 订正】注记、§五 未完成项改写
+  · evidence/raw/w105/verify_manifests_w105_final.txt
+      判定行 46/614/613 → 47/622/621（该件未入锁，加订正注记）
+
+二、W107 本波订正点（外审三份 P1/P2 收口，逐处可 grep）
+  · 47/48 双写残留 6 处加时点标记
+      docs/w103-dispatch.md:47、w104-dispatch.md:41/:81、analysis/w104-acceptance.md:35、handoff-20261208-wave104.md:41、w105-dispatch.md:41、analysis/w105-acceptance.md:53
+  · 台账 W104 段 head 口径订正（外审 P1-②）
+      docs/06-deferred-ledger.md:1725「提交后干净树重取」→「提交前干净生产树生成、随本笔入仓」+ W107 订正时点说明
+  · g0 差集口径拆分「登记面 3 / tip 差集 2」（外审 P2-2）
+      docs/06-deferred-ledger.md:1755、docs/w106-dispatch.md:83（W106 g0 原件已入链，不回改，订正走本纸）
+  · 常驻清单扩为 6 件统一表（外审 P2-1：g6 截止波 + 分支隔离并入）
+      docs/w107-dispatch.md §〇 六件表（本波权威面）；w106 派单卡 §〇 保留四件表并指向本波
+  · W105 验收物白名单件数时点订正（外审 P2-4）
+      docs/analysis/w105-acceptance.md:106「七件」→ 实算本波 docs 实改 9 件，W106 另 9 件不混算
+  · 结构专波方向终态 → 排期确认（不重挂已给字面）
+      用户本波字面「结构专波于此波执行」⇒ 本波执行落地；台账 W107 段与交接以 ✅ 执行登记
+
+三、契约㉒ 补登记（W107 首笔）
+  W106 tip c9acb255d5ab748deea84c8bace01a077dd681ee 双 run（公开 API 实取 completed/success/push）：
+    48097487431 | Build       | c9acb25 | 2026-12-08T15:45:35Z
+    48097487858 | Secret scan | c9acb25 | 2026-12-08T15:45:36Z
+  登记落点：docs/w105-dispatch.md §五（权威登记面）追加两行；本波自身 tip run 由 W108 首笔补登。
+
+四、不动的锁件
+  · evidence/raw/w106/g0_ci_runs_w106.txt 已入 MANIFEST_w106 哈希链 ⇒ 不回改（口径订正只在本纸与 docs prose 声明）。
+  · MANIFEST_w105 / MANIFEST_w106 锁件一字未动。
+-------------------------------------------------------------------
+判定：✅ 索引闭合（W106 回改 9 件逐件有落点 + W107 本波 6 类订正逐处可 grep + 契约㉒ 双行登记）。

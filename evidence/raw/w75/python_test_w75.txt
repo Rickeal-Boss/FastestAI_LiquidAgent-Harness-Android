@@ -1,0 +1,24 @@
+test_all_four_shaders_embed_sdf_prefix (test_shader_safe_normalize.ShaderSafeNormalizeTests.test_all_four_shaders_embed_sdf_prefix)
+四个着色器必须共享 $RoundedRectSDF，否则 helper 只对部分着色器生效。 ... ok
+test_helper_has_epsilon_guard (test_shader_safe_normalize.ShaderSafeNormalizeTests.test_helper_has_epsilon_guard)
+helper 必须存在且是零向量 guard，不是恒等返回（m1 必红）。 ... ok
+test_no_bare_normalize_in_agsl_code (test_shader_safe_normalize.ShaderSafeNormalizeTests.test_no_bare_normalize_in_agsl_code)
+AGSL 字符串内除 helper 定义外不得有裸 normalize 调用（m2 必红）。 ... ok
+test_success_path_logs_once_for_device_evidence (test_shader_safe_normalize.ShaderSafeNormalizeTests.test_success_path_logs_once_for_device_evidence)
+W24-01 触发信号③：成功路径必须有一次性的设备侧可观测事件（m3 必红）。 ... ok
+test_declared_count_mismatch_is_fault (test_verify_manifests.ParseTests.test_declared_count_mismatch_is_fault) ... ok
+test_duplicate_path_is_fault (test_verify_manifests.ParseTests.test_duplicate_path_is_fault) ... ok
+test_hash_mismatch_is_bad (test_verify_manifests.ParseTests.test_hash_mismatch_is_bad) ... ok
+test_malformed_hex_row_is_fault_not_silently_skipped (test_verify_manifests.ParseTests.test_malformed_hex_row_is_fault_not_silently_skipped) ... ok
+test_new_format_accepts_two_and_four_spaces (test_verify_manifests.ParseTests.test_new_format_accepts_two_and_four_spaces) ... ok
+test_old_pipe_format_is_fully_parsed (test_verify_manifests.ParseTests.test_old_pipe_format_is_fully_parsed) ... ok
+test_own_verify_output_is_counted_not_hidden (test_verify_manifests.ParseTests.test_own_verify_output_is_counted_not_hidden) ... ok
+test_path_escape_is_fault (test_verify_manifests.ParseTests.test_path_escape_is_fault) ... ok
+test_w59_old_table_parses_all_21 (test_verify_manifests.RealManifestTests.test_w59_old_table_parses_all_21) ... ok
+test_w70_four_space_alignment_parses_all_15 (test_verify_manifests.RealManifestTests.test_w70_four_space_alignment_parses_all_15) ... ok
+test_w73_self_reference_is_explicit (test_verify_manifests.RealManifestTests.test_w73_self_reference_is_explicit) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.303s
+
+OK

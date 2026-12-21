@@ -1,0 +1,7 @@
+W92 Python unittest（机器输出，-v 尾部为负控样本打印，非失败）
+at = 2026-12-05T06:22:25Z
+Ran 61 tests in 6.710s
+OK
+OK   evidence/raw/w99/a.txt
+OK   evidence/raw/w99/a.txt
+OK   evidence/raw/w99/a.txt

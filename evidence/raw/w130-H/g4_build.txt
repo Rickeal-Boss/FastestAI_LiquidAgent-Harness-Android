@@ -1,0 +1,40 @@
+> Task :feature-chat:compileDebugKotlin
+w: file:///<workspace>/wt-w130-H/feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ModelEndpointSheet.kt:323:29 Unnecessary safe call on a non-null receiver of type 'RemoteEndpoint'.
+w: file:///<workspace>/wt-w130-H/feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/PlanProgress.kt:119:56 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :feature-chat:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-chat:processDebugJavaRes
+> Task :feature-chat:bundleLibCompileToJarDebug
+> Task :feature-chat:bundleLibRuntimeToDirDebug
+> Task :app:mergeLibDexDebug
+
+> Task :app:compileDebugKotlin
+w: file:///<workspace>/wt-w130-H/app/src/main/java/com/rickeal/liquidharness/ui/AppNavigation.kt:25:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugJavaResource
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+
+BUILD SUCCESSFUL in 2m
+414 actionable tasks: 414 executed
+-------------------------------------------------------------------
+[localbuild] 成功 (rc=0)
+[localbuild] 产物：./app/build/outputs/apk/debug/app-debug.apk
+[localbuild] 真机安装（applicationId = com.rickeal.liquidharness.debug）：
+[localbuild]   MSYS_NO_PATHCONV=1 adb push "./app/build/outputs/apk/debug/app-debug.apk" /data/local/tmp/app.apk
+[localbuild]   MSYS_NO_PATHCONV=1 adb shell pm install -r /data/local/tmp/app.apk
+[localbuild]   MSYS_NO_PATHCONV=1 adb shell monkey -p com.rickeal.liquidharness.debug -c android.intent.category.LAUNCHER 1
+rc=0

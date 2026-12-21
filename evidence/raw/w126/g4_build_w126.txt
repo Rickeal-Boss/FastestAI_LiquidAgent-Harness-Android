@@ -1,0 +1,12 @@
+# g4 — 编译与出包身份
+wave = w126
+head = 05e795092bfeb4bf3828c7d5d12195bd86794552
+commit = （W126 主批交付树）
+at = 2026-12-14T17:30Z
+cmd = bash scripts/localbuild.sh
+note = BUILD SUCCESSFUL；APK 71043048 B；sha256 = 962fda910deaeb08370dc1e579f0fadf716f9059d7011257cf3a5c08c3022582；装机 = adb install -r Success，pm path → exec-out cat → sha256 与本地逐字节一致（装机身份核验通过）。
+---
+BUILD SUCCESSFUL in 4m 8s
+APK size = 71043048 bytes
+sha256(app-debug.apk) = 962fda910deaeb08370dc1e579f0fadf716f9059d7011257cf3a5c08c3022582
+installed identity = 962fda910deaeb08370dc1e579f0fadf716f9059d7011257cf3a5c08c3022582（exec-out cat 逐字节一致）

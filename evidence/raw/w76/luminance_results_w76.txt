@@ -1,0 +1,7 @@
+W76 深浅两态数值判据（v70/v73 同源框与阈值：面板 P50>10 且 C>=25（深）；底栏 P50<246 且 C>=25（浅）/P50>10 且 C>=25（深）；RED⇒rc=1 判定逻辑同 w70 v2/w71 红态自证版）
+dark_thinking_collapsed: P3=16 P50=36 P97=141 C=105 VERDICT=PASS rc=0
+dark_bottom_bar: P3=15 P50=21 P97=107 C=86 VERDICT=PASS rc=0
+light_bottom_bar: P3=180 P50=235 P97=250 C=55 VERDICT=PASS rc=0
+light_thinking_expanded: P3=63 P50=243 P97=244 C=180 VERDICT=PASS rc=0
+dark_thinking_expanded: P3=16 P50=37 P97=183 C=146 VERDICT=PASS rc=0
+summary: 5/5 PASS rc=0

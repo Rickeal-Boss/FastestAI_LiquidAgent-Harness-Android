@@ -1,0 +1,28 @@
+head = acda04c0864103531c8f83c4ace8aab66f8a570f
+dirty = docs-only（本波生产 Kotlin 零差、判据脚本零改；selftest 与 W104 同口径）
+cmd  = bash scripts/arch-guard-selftest.sh（独占运行，无并发 gradle）
+at   = 2026-12-08T14:06Z（启动）/ 14:19Z（完成）
+rc   = 0
+-------------------------------------------------------------------
+================ arch-guard-selftest（44 个变异自证 case） ================
+repo = <workspace>
+mode = batch   work = <temp>/arch-guard-selftest.XXXXXX
+[selftest] 注入变异（batch：全部落在同一棵树，各变异落在不同判据域）
+PASS  G19   日志不得拼接凭据：core-engine 里 log("Authorization=" + secret)
+PASS  G20   挂账不丢失：从台账副本删掉 W3-05 那一行
+PASS  G22   切换守卫被调用：删掉 SettingsViewModel 里全部 evaluateSwitch 调用行
+PASS  G23   自动压缩被调用：删掉 ChatViewModel 里 .autoCompactOnSettled( 调用行
+[selftest] VACUOUS 机制自证（独立一棵树：清空一个扫描目标）
+PASS  VAC-G1b 清空扫描目标 ⇒ G1b 报 VACUOUS（不是 OK）
+PASS  VAC-G21 空转条数超基线 ⇒ G21 棘轮判红
+[selftest] G11 表达式体正控（独立一棵树：块体孪生必红 + 表达式体不误报）
+PASS  G11   表达式体正控①：同文件块体孪生 180 行必红（守卫未空转）
+PASS  G11   表达式体正控②：150 行表达式体不误报
+[selftest] G10 载体缺失正控（独立一棵树：删除架构主表终态句式整行）
+PASS  G10   冻结值对账：架构主表终态句式整行删除必红（载体缺失，文件仍在）
+-------------------------------------------------------------------
+selftest: 48/48 PASS  （773s）
+
+判定：✅ 48/48（44 CASES + 4 独立控制），rc=0。第一次尝试与 fulltest 并发导致 fork
+  Resource temporarily unavailable 失败（日志仅注入阶段即止，无 48/48 终态，未采信）；
+  独占重跑 rc=0、48/48 完整终态，fork 错误计数 0。本波判据脚本零改，形态与 W104 同。

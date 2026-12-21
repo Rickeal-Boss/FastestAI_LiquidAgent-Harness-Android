@@ -1,0 +1,11 @@
+# MANIFEST W100 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+7e93914a69d914fb81a49d57c201c66dcc8530f1e9c5ddacabc78c6a9213ff07  2488  evidence/raw/w100/ci_runs_w100.txt
+bafecf51343e5f8e71c71667a7ebe46b464b86ceefe831651b28fc04a170fc82  4182  evidence/raw/w100/g1_archguard_w100.txt
+1a4d46c49b45a18585dc957f0a6cce4faf83a3920a2617ce44e0d3a976107a6a  1254  evidence/raw/w100/g1b_g11_mutation_w100.txt
+0646ecb5018f382e0eb5b20179cb9903ffd7fe953c06c7739edb0bfabd8592a4  569  evidence/raw/w100/g2_w55_w100.txt
+fd229fa3f11450e490e24adcc91df693fd92cd0d1229f39c9fd3be310e0bcc0d  30384  evidence/raw/w100/g3_fulltest_w100.txt
+cfb8bb5a5ae94659849a0fbeeaa1ec5d96935aa08560f9d002bf6f9bba1ed70e  27094  evidence/raw/w100/g4_build_w100.txt
+41a51372698f1cc4ea7b4901de3cd5e05a6c18d14bb5dc3d2da1f0b2fa8e85e8  2540  evidence/raw/w100/g5_device_probe_w100.txt

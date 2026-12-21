@@ -1,0 +1,11 @@
+# g11 — Python 判据单测（W123）
+head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+dirty = yes（工作树取证）
+cmd  = python -m unittest discover -s scripts/tests -p 'test_*.py'
+at   = 2026-12-13T12:56Z
+---
+Ran 203 tests in 16.890s
+OK
+python-unittest = 203 OK
+---
+note = 203 与 W122 持平（本波零新增 Python 判据；五项功能判据落在 Kotlin JVM 与真机面）。

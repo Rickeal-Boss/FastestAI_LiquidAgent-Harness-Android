@@ -1,0 +1,33 @@
+changed-files-report: head = 652b86044836f6d1a1e24e2a443771e65c94a811 at = 2026-12-02T13:33:08Z
+range = 1b64169..652b860
+== added ==
+docs/w81-dispatch.md
+evidence/raw/w81/apk_sha256_w81.txt
+evidence/raw/w81/dev_w81_multi_model_masked.png
+evidence/raw/w81/device_log_tail_w81.txt
+evidence/raw/w81/device_probe_w81.txt
+evidence/raw/w81/g0_secret_gate_w81_precommit.txt
+evidence/raw/w81/g3_secret_gate_selftest_w81.txt
+evidence/raw/w81/g3b_selftest_failpath_w81.txt
+evidence/raw/w81/journal_tail_w81.txt
+evidence/raw/w81/mask_screens_w81.py
+== modified ==
+.github/workflows/secret-scan.yml
+docs/01-architecture.md
+docs/06-deferred-ledger.md
+docs/analysis/w80-acceptance.md
+docs/handoff-20261202-wave80.md
+docs/w79-dispatch.md
+evidence/raw/w80/MANIFEST_w80.txt
+evidence/raw/w80/gen_form_two_state_w80.txt -> evidence/raw/w80/g3_secret_gate_two_state_w80.txt
+scripts/w46-local-secret-gate.sh
+== deleted ==
+== summary ==
+added: 10
+modified: 9
+deleted: 0
+dir added modified deleted
+.github 0 1 0
+docs 1 5 0
+evidence 9 2 0
+scripts 0 1 0

@@ -1,0 +1,28 @@
+# W67 · stripDecoration 真机复现（修复前，脱敏）
+
+设备：<device-serial> / Android 13。被测包：W66 代码树构建（未含本波修复）。
+
+## 操作
+
+```
+# 新建会话，输入框逐字输入（换行用 keyevent 66）：
+#   AB / 空行 / 空行 / (Referenced skill(s): not-a-guide
+adb shell input text "AB"
+adb shell input keyevent 66
+adb shell input keyevent 66
+adb shell "input text '(Referenced%sskill(s):%snot-a-guide'"
+# IME 收起后点发送
+adb shell input keyevent 4 && adb shell input tap 942 1968
+```
+
+## 结果（用户气泡文本）
+
+```
+BUBBLE_TEXT='AB'        # bounds=(917,377)-(990,449)
+EXPECTED_FULL='AB\n\n(Referenced skill(s): not-a-guide'
+```
+
+## 判定
+
+DEFECT_REPRODUCED：未装饰正文里出现引导锚点字样 ⇒ 气泡被静默砍尾（旧实现裸 lastIndexOf）。
+同一输入在修复后应完整显示（见 post-fix 证据）。

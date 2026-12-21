@@ -1,0 +1,9 @@
+# W130-G 模块单测终态（变异还原后复跑取绿，:core-design 71/71）
+# head = 087110ea14c656c13bb89895a1376dbaf390ac1b（批G5 tip；变异还原 sha256 逐字节一致后复跑）
+BUILD SUCCESSFUL in 34s
+# 新判据类（变异还原后终态）：
+name="com.rickeal.liquidharness.core.design.GlassTintCallSitesTest" tests="5" skipped="0" failures="0" errors="0"
+name="com.rickeal.liquidharness.core.design.GlassTintPairTest" tests="6" skipped="0" failures="0" errors="0"
+# 受影响 6 模块 + :app（批G4 时点全绿）：
+BUILD SUCCESSFUL in 1m 24s
+BUILD SUCCESSFUL in 50s

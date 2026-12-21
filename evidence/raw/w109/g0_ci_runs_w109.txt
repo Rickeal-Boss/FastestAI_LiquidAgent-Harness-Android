@@ -1,0 +1,30 @@
+head = 3532d06de0d9650da279071395a98602fb489491
+dirty = yes（W109 取证于提交前基线 d771e9a 之后的 3532d06；本纸登记上一次 tip 的 run 与本波首推前的差集实测）
+cmd  = 公开 API 实取（?_t 破缓存）+ register_late_anchor.py --check-runs（正控；负控用仓外临时副本）
+at   = 2026-12-09T13:55Z
+note = 契约㉒：W108 tip 双 run 由 W109 首笔补登记（分支① 含 evidence ⇒ 双行）。本波自身 tip run 由 W110 首笔补登记；本波不硬写本波 tip。**负控流程修正（W109，外审 P2-2 收口）**：假 id 只存在于仓外临时副本，**本纸正文不含任何假 id**，只录入负控结果（rc=1），避免「按纸内命令复跑正控必红」的同型自伤（W107/W108 g0 纸曾把假 id 写进正文）。端点标识/凭据不复述。
+-------------------------------------------------------------------
+一、W108 tip（3532d06）双 run 四字段（公开 API 实取，total_count=2）
+  48262275497 | Build       | completed | success | push | head 3532d06… | created 2026-12-09T08:35:23Z
+  48262275288 | Secret scan | completed | success | push | head 3532d06… | created 2026-12-09T08:35:23Z
+  分支判定：W108 提交含 evidence/raw/w108/*.txt ⇒ paths-ignore 只挡 docs/** 与 **/*.md，不挡 .txt ⇒ Build 实跑 ⇒ 契约㉒ 分支① 双行都补。
+  Build 五 job 明细（公开 API actions/runs/48262275497/jobs）：Arch guard (28 guards + mutation selftest) / Unit tests / Secret scan (gitleaks + trufflehog) / Lint (baseline gate) / Assemble Debug (JDK 21) —— 五 job 均 completed/success。
+
+二、登记落点（本波首笔，权威面）
+  docs/w105-dispatch.md §五 表追加两行：
+    48262275497 | Build | 3532d06 | W108 tip（W109 首笔补登记；分支① 含 evidence/raw/w108 ⇒ 双行）
+    48262275288 | Secret scan | 3532d06 | W108 tip（同上）
+  同段尾追加【W109 补登】时态说明（W106/W107/W108 订正注保留，不改历史）。
+
+三、差集实测（本波首推前，实跑）
+  正控：python scripts/register_late_anchor.py --check-runs evidence/raw/w109/g0_ci_runs_w109.txt
+    ⇒ summary: run_ids=2 unregistered=0 rc=0
+  负控（仓外临时副本流程）：把本纸复制到仓外临时文件，末尾追加一行「<未登记假 id（11 位 4 开头）> | Build | 负控专用」，
+    再对该副本跑同一命令 ⇒ UNREGISTERED_RUN <假 id> / summary: run_ids=3 unregistered=1 rc=1（未登记即红，不放行）。
+    **本纸不保留假 id 字面**（负控样本随副本丢弃），正控输入为本纸自身——「按纸内命令复跑正控」不再自伤。
+  待 W110 补登：本波 tip 双 run 由 W110 首笔按契约㉒ 分支补登记（本波不硬写本波 tip）。
+
+四、本波 tip
+  W109 为一次 push（含 evidence/raw/w109/*.txt ⇒ 分支①），不硬写本波 tip；其双 run 由 W110 首笔补登记。
+-------------------------------------------------------------------
+判定：✅ W108 tip 双 run 已补登（四字段公开 API 实取，Build 五 job 全 success）；差集正控 rc=0 / 负控 rc=1（仓外副本流程）；本波 tip 待 W110 补（契约设计，非缺陷）。

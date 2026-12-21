@@ -1,0 +1,26 @@
+# g9 — 功能占比（方向 2：新额度功能代码占比 ≥70% 逐波登记）
+wave = w118
+head = c645a9a0c009a20caec58082c12264f7db3d37fe
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证：numstat 实跑）
+cmd  = git diff --numstat -- '*/src/main/*.kt'（+53/−12）+ 逐行分类（行为 / KDoc / 空行）
+at   = 2026-12-12T08:20Z
+-------------------------------------------------------------------
+note = 本波 src/main Kotlin 净增 **41 行**（git diff --numstat：+53/−12，4 文件）：
+  - 功能（行为变更行）**13**：AppContainer.activeSandboxRootWhenReady（3 行方法体 + 签名）
+    + AppNavHost 接线（1）+ SandboxFilesViewModel 构造签名改 suspend provider（1）+
+    root 字段 @Volatile 化（1）+ refresh() 协程体内取根（try/catch 6 行，CancellationException
+    前置重抛）+ Factory 签名（2）+ ToolsGraph 签名与 Factory 传参（2）；
+  - 注释（KDoc/行注）**26**：上述变更的 rationale KDoc（外审 P1 冷启沙箱文件页收口说明）；
+  - 空行 **2**。
+  本波 13/41 = **31.7%**；累计（W114 32/106 + W115 3/13 + W117 13/40 + 本波 13/41）
+  = **61/200 = 30.5%** ⚠️（≥70% 未达；周期 / 截止波 / 补救呈字面不代裁，连续五波呈请）。
+  累计 61/200 = 30.5%
+  W116 零 Kotlin 不计分母（数学自洽：32+3+0+13+13 = 61；106+13+0+40+41 = 200）。
+-------------------------------------------------------------------
+git diff --numstat（src/main Kotlin，4 文件）：
+  2  1  app/src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt
+ 11  0  core-data/src/main/java/com/rickeal/liquidharness/core/data/AppContainer.kt
+ 34  7  feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/SandboxFiles.kt
+  6  4  feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/ToolsGraph.kt
+（+53/−12 = 净增 41，与 G10 全仓 43654→43695 一致）

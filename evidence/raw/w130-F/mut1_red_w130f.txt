@@ -1,0 +1,30 @@
+================ W130-F 坞按钮对齐 · 证据身份 ================
+base = 58a87f6717baaa44dff12f802aac6ac40318ec5b  dirty = yes（5 文件：4 改 + 1 新，未提交态）
+at = 2026-12-16T10:50:18Z  worktree = wt-w130-F  branch = w130-F
+本机路径 / 代理端口 / 设备标识已脱敏；相对路径 = 仓库根
+变异实证 1/2（必红）
+-------------------------------------------------------------------
+变异 1：core-design/.../LiquidTabDockState.kt 的 TabDockButtonSize 56.dp → 48.dp
+判据：core-design test DockInsetTest.dockButtonDiameterEqualsInputCapsuleHeight
+实测 XML = core-design/build/test-results/testDebugUnitTest/
+  TEST-com.rickeal.liquidharness.core.design.DockInsetTest.xml
+  tests="4" skipped="0" failures="1" errors="0"
+  <failure message="java.lang.AssertionError: expected:<56.0.dp> but was:<48.0.dp>">
+命令：sh ./gradlew :core-design:test --no-daemon --offline -q  ⇒ rc=1
+还原：cp 仓外备份精确还原，sha256 = a680ea43f4218b725bfd8ac9727b3142d4b1fb6755463d4b6c5ddc53f65dcd85（逐字节一致）
+
+--- gradle 原始输出（脱敏后）---
+xargs: environment is too large for exec
+
+61 tests completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core-design:testDebugUnitTest'.
+> There were failing tests. See the report at: file://<workspace>/core-design/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 47s

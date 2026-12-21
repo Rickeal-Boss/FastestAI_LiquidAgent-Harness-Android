@@ -1,0 +1,10 @@
+# W130-G g4：批G7 复查修正的变异必红证据（丢 minOf ⇒ 固定 0.92 替换）
+# base 变异时 head = 1c5fe88（批G7 tip，树干净）；期望 rc=1 实测 rc=1，目标判据 glassChipSelectedUsesAccentTint FAILED
+# 还原 = 精确字符串替换（禁 git checkout），还原后 git diff 空（与 HEAD 逐字节一致）+ 复跑 71/71 绿
+# ---- 变异跑（rc=1）----
+> Task :core-design:testDebugUnitTest FAILED
+GlassTintCallSitesTest > glassChipSelectedUsesAccentTint FAILED
+BUILD FAILED in 42s
+# ---- 还原后终态跑（rc=0）----
+BUILD SUCCESSFUL in 53s
+name="com.rickeal.liquidharness.core.design.GlassTintCallSitesTest" tests="5" skipped="0" failures="0" errors="0"

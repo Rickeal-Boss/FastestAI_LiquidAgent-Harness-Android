@@ -1,0 +1,22 @@
+verify-manifests: head = d8ed1b6fd6b8bf3fa758c343a66495494d5811df  ts = 2026-12-01T17:57:19Z
+  evidence/raw/w59/MANIFEST_w59.txt  rows=21  verified=21  selfref=0  OK
+  evidence/raw/w60/MANIFEST_w60.txt  rows=25  verified=25  selfref=0  OK
+  evidence/raw/w61/MANIFEST_w61.txt  rows=13  verified=13  selfref=0  OK
+  evidence/raw/w62/MANIFEST_w62.txt  rows=15  verified=15  selfref=0  OK
+  evidence/raw/w63/MANIFEST_w63.txt  rows=17  verified=17  selfref=0  OK
+  evidence/raw/w64/MANIFEST_w64.txt  rows=18  verified=18  selfref=0  OK
+  evidence/raw/w65/MANIFEST_w65.txt  rows=18  verified=18  selfref=0  OK
+  evidence/raw/w66/MANIFEST_w66.txt  rows=10  verified=10  selfref=0  OK
+  evidence/raw/w67/MANIFEST_w67.txt  rows=12  verified=12  selfref=0  OK
+  evidence/raw/w68/MANIFEST_w68.txt  rows=9  verified=9  selfref=0  OK
+  evidence/raw/w69/MANIFEST_w69.txt  rows=16  verified=16  selfref=0  OK
+  evidence/raw/w70/MANIFEST_w70.txt  rows=15  verified=15  selfref=0  OK
+  evidence/raw/w71/MANIFEST_w71.txt  rows=16  verified=16  selfref=0  OK
+  evidence/raw/w72/MANIFEST_w72.txt  rows=11  verified=11  selfref=0  OK
+  evidence/raw/w73/MANIFEST_w73.txt  rows=18  verified=17  selfref=1  OK
+  evidence/raw/w74/MANIFEST_w74.txt  rows=16  verified=16  selfref=0  OK
+  evidence/raw/w75/MANIFEST_w75.txt  rows=17  verified=17  selfref=0  OK
+  evidence/raw/w76/MANIFEST_w76.txt  rows=15  verified=15  selfref=0  OK
+  evidence/raw/w77/MANIFEST_w77.txt  rows=24  verified=24  selfref=0  OK
+  evidence/raw/w78/MANIFEST_w78.txt  rows=21  verified=21  selfref=0  OK
+summary: manifests=20 rows=327 ok=326 bad=0 selfref=1 faults=0  rc=0

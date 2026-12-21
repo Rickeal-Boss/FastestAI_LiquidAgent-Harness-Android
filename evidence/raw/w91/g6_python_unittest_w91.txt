@@ -1,0 +1,110 @@
+test_crlf_and_lf_lines_hash_equal (test_check_endpoint_names.LegacyLineBookTests.test_crlf_and_lf_lines_hash_equal) ... ok
+test_empty_book_is_fault_not_silent_green (test_check_endpoint_names.LegacyLineBookTests.test_empty_book_is_fault_not_silent_green)
+缺册 = 判据未行使 ⇒ rc=2（必红样本 3 的语义层）。 ... ok
+test_missing_book_makes_scan_fault (test_check_endpoint_names.LegacyLineBookTests.test_missing_book_makes_scan_fault)
+W91 审查 P1-4：缺册必须由 cmd_scan 判 2（不是只断言 load_book 为空）。 ... ok
+test_registered_line_is_exempt (test_check_endpoint_names.LegacyLineBookTests.test_registered_line_is_exempt) ... ok
+test_same_content_new_path_is_red (test_check_endpoint_names.LegacyLineBookTests.test_same_content_new_path_is_red)
+W48→W49 同型洞：内容在册但路径不在册 ⇒ 必须红（双键语义）。 ... ok
+test_same_file_new_line_is_red (test_check_endpoint_names.LegacyLineBookTests.test_same_file_new_line_is_red)
+文件级/单键豁免会放过这条；行级双键判据必须红（必红样本 1）。 ... ok
+test_scanned_zero_is_fault (test_check_endpoint_names.LegacyLineBookTests.test_scanned_zero_is_fault)
+W91 审查 P1-2：可扫描文件为 0（全二进制 / 读失败）必须 rc=2，不得静默放行。 ... ok
+test_book_file_format (test_check_endpoint_names.SelfScanTests.test_book_file_format)
+白名单册只允许 hash + 路径（路径列允许历史证据文件名）。 ... ok
+test_script_source_has_no_contiguous_model_literal (test_check_endpoint_names.SelfScanTests.test_script_source_has_no_contiguous_model_literal)
+脚本自身不得出现**连续**的模型名字面（分段拼装被破坏 ⇒ 本用例红）。 ... ok
+test_clean_line_is_not_detected (test_check_endpoint_names.WordBoundaryTests.test_clean_line_is_not_detected) ... ok
+test_model_name_line_is_detected (test_check_endpoint_names.WordBoundaryTests.test_model_name_line_is_detected) ... ok
+test_plain_word_containing_substring_is_not_detected (test_check_endpoint_names.WordBoundaryTests.test_plain_word_containing_substring_is_not_detected) ... ok
+test_probe_sentinel_is_not_detected (test_check_endpoint_names.WordBoundaryTests.test_probe_sentinel_is_not_detected) ... ok
+test_vendor_name_line_is_detected (test_check_endpoint_names.WordBoundaryTests.test_vendor_name_line_is_detected) ... ok
+test_all_registered_green (test_register_late_anchor.CheckRunsTests.test_all_registered_green) ... ok
+test_empty_green (test_register_late_anchor.CheckRunsTests.test_empty_green) ... ok
+test_unregistered_run_red (test_register_late_anchor.CheckRunsTests.test_unregistered_run_red) ... ok
+test_dotdot_cross_segment_rejected (test_register_late_anchor.DotdotWaveTests.test_dotdot_cross_segment_rejected) ... ok
+test_normal_path_still_accepted (test_register_late_anchor.DotdotWaveTests.test_normal_path_still_accepted) ... ok
+test_any_field_missing_flagged (test_register_late_anchor.MalformedLineTests.test_any_field_missing_flagged) ... ok
+test_malformed_counts_as_bad (test_register_late_anchor.MalformedLineTests.test_malformed_counts_as_bad) ... ok
+test_midline_prose_not_flagged (test_register_late_anchor.MalformedLineTests.test_midline_prose_not_flagged)
+行中裸词（非行首）仍不得误判 —— 放宽只动行首形态，不动裸词面。 ... ok
+test_path_equals_with_space_variant_flagged (test_register_late_anchor.MalformedLineTests.test_path_equals_with_space_variant_flagged)
+W91 P2：`path =`（等号前空格）旧正则两条都不匹配 ⇒ 静默跳过；现必抓。 ... ok
+test_path_uppercase_variant_flagged (test_register_late_anchor.MalformedLineTests.test_path_uppercase_variant_flagged)
+W91 P2：`PATH=` 变体同型（旧正则 `path=` 大小写敏感 ⇒ 跳过）。 ... ok
+test_prose_not_flagged (test_register_late_anchor.MalformedLineTests.test_prose_not_flagged) ... ok
+test_w86_late_anchor_known_value (test_register_late_anchor.QuadFormatTests.test_w86_late_anchor_known_value) ... ok
+test_quad_is_same_source_when_worktree_modified (test_register_late_anchor.QuadSameSourceTests.test_quad_is_same_source_when_worktree_modified) ... warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+ok
+test_correct_wave_and_path_accepted (test_register_late_anchor.RegisterGuardTests.test_correct_wave_and_path_accepted) ... ok
+test_dotdot_escape_rejected (test_register_late_anchor.RegisterGuardTests.test_dotdot_escape_rejected) ... ok
+test_posix_absolute_rejected (test_register_late_anchor.RegisterGuardTests.test_posix_absolute_rejected) ... ok
+test_wave_prefix_mismatch_rejected (test_register_late_anchor.RegisterGuardTests.test_wave_prefix_mismatch_rejected) ... ok
+test_abs_path_rejected (test_register_late_anchor.SensitiveTests.test_abs_path_rejected) ... ok
+test_pat_rejected (test_register_late_anchor.SensitiveTests.test_pat_rejected) ... ok
+test_repo_relative_clean (test_register_late_anchor.SensitiveTests.test_repo_relative_clean) ... ok
+test_binary_not_normalized (test_register_late_anchor.SharedNormalizeTests.test_binary_not_normalized) ... ok
+test_no_extension_auto_normalized (test_register_late_anchor.SharedNormalizeTests.test_no_extension_auto_normalized) ... ok
+test_text_auto_is_normalized (test_register_late_anchor.SharedNormalizeTests.test_text_auto_is_normalized) ... ok
+test_text_set_is_normalized (test_register_late_anchor.SharedNormalizeTests.test_text_set_is_normalized) ... ok
+test_all_ok_green (test_register_late_anchor.VerifyAllTests.test_all_ok_green) ... warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+ok
+test_any_drift_red (test_register_late_anchor.VerifyAllTests.test_any_drift_red) ... warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+ok
+test_drift_detected (test_register_late_anchor.VerifyDriftTests.test_drift_detected) ... warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+ok
+test_fake_head_rejected (test_register_late_anchor.VerifyDriftTests.test_fake_head_rejected) ... warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+ok
+test_no_rows_is_legal (test_register_late_anchor.VerifyDriftTests.test_no_rows_is_legal) ... warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+ok
+test_all_four_shaders_embed_sdf_prefix (test_shader_safe_normalize.ShaderSafeNormalizeTests.test_all_four_shaders_embed_sdf_prefix)
+四个着色器必须共享 $RoundedRectSDF，否则 helper 只对部分着色器生效。 ... ok
+test_helper_has_epsilon_guard (test_shader_safe_normalize.ShaderSafeNormalizeTests.test_helper_has_epsilon_guard)
+helper 必须存在且是零向量 guard，不是恒等返回（m1 必红）。 ... ok
+test_no_bare_normalize_in_agsl_code (test_shader_safe_normalize.ShaderSafeNormalizeTests.test_no_bare_normalize_in_agsl_code)
+AGSL 字符串内除 helper 定义外不得有裸 normalize 调用（m2 必红）。 ... ok
+test_success_path_logs_once_for_device_evidence (test_shader_safe_normalize.ShaderSafeNormalizeTests.test_success_path_logs_once_for_device_evidence)
+W24-01 触发信号③：成功路径必须有一次性的设备侧可观测事件（m3 必红）。 ... ok
+test_declared_count_mismatch_is_fault (test_verify_manifests.ParseTests.test_declared_count_mismatch_is_fault) ... ok
+test_duplicate_path_is_fault (test_verify_manifests.ParseTests.test_duplicate_path_is_fault) ... ok
+test_hash_mismatch_is_bad (test_verify_manifests.ParseTests.test_hash_mismatch_is_bad) ... ok
+test_malformed_hex_row_is_fault_not_silently_skipped (test_verify_manifests.ParseTests.test_malformed_hex_row_is_fault_not_silently_skipped) ... ok
+test_new_format_accepts_two_and_four_spaces (test_verify_manifests.ParseTests.test_new_format_accepts_two_and_four_spaces) ... ok
+test_old_pipe_format_is_fully_parsed (test_verify_manifests.ParseTests.test_old_pipe_format_is_fully_parsed) ... ok
+test_own_verify_output_is_counted_not_hidden (test_verify_manifests.ParseTests.test_own_verify_output_is_counted_not_hidden) ... ok
+test_path_escape_is_fault (test_verify_manifests.ParseTests.test_path_escape_is_fault) ... ok
+test_row_bucket_invariant_all_real_manifests (test_verify_manifests.RealManifestTests.test_row_bucket_invariant_all_real_manifests)
+W85 不变式正控：rows == ok + bad + selfref 必须在全部真实清单上成立。 ... ok
+test_w59_old_table_parses_all_21 (test_verify_manifests.RealManifestTests.test_w59_old_table_parses_all_21) ... ok
+test_w70_four_space_alignment_parses_all_15 (test_verify_manifests.RealManifestTests.test_w70_four_space_alignment_parses_all_15) ... ok
+test_w73_self_reference_is_explicit (test_verify_manifests.RealManifestTests.test_w73_self_reference_is_explicit) ... ok
+
+----------------------------------------------------------------------
+Ran 59 tests in 4.914s
+
+OK
+FAULT: 行级白名单缺失或为空 —— 判据未行使即放行视为故障：scripts\tests\__no_such_book__.txt
+FAULT: 实际可扫描文件为 0（判据未行使），拒绝放行
+summary: run_ids=1 unregistered=0 rc=0
+summary: run_ids=0 rc=0
+UNREGISTERED_RUN 47275538249
+summary: run_ids=2 unregistered=1 rc=1
+RED WAVE_MISMATCH：路径（归一化后）不在 evidence/raw/w89/ 下或含 .. 分量，拒登
+late_anchor: path=evidence/raw/w89/a.txt sha256=73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac bytes=2 blob=587be6b4c3f93f93c489c0111bba5596147a26cb head=None at=2026-12-04T19:25:26Z
+late_anchor: path=evidence/raw/w89/a.txt sha256=73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac bytes=2 blob=587be6b4c3f93f93c489c0111bba5596147a26cb head=None at=2026-12-04T19:25:27Z
+RED PATH_ESCAPE：登记路径逃逸出仓库根，拒登
+RED PATH_ESCAPE：登记路径逃逸出仓库根，拒登
+RED WAVE_MISMATCH：路径（归一化后）不在 evidence/raw/w89/ 下或含 .. 分量，拒登
+OK   evidence/raw/w99/a.txt
+OK   evidence/raw/w99/a.txt
+summary: all rows=2 ok=2 bad=0 rc=0
+DRIFT L3 evidence/raw/w99/a.txt sha256 登记=c6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060 实际=b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060
+OK   evidence/raw/w99/a.txt
+summary: all rows=2 ok=1 bad=1 rc=1
+BAD  evidence/raw/w99/a.txt evidence/raw/w99/a.txt head 非当前 HEAD 祖先（手写/漂移？）
+summary: wave=99 rows=1 ok=0 bad=1 rc=1
+BAD  evidence/raw/w99/a.txt evidence/raw/w99/a.txt head 非当前 HEAD 祖先（手写/漂移？）
+summary: wave=99 rows=1 ok=0 bad=1 rc=1
+summary: wave=99 late_anchor_rows=0 NO_LATE_ANCHOR_ROWS rc=0
+RC=0

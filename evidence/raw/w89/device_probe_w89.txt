@@ -1,0 +1,57 @@
+device_probe — W89 真机功能验证（Android 13 有线 adb；设备型号属隐私边界不复述）
+================================================================
+口径：唤醒三步法（KEYCODE_WAKEUP → KEYCODE_MENU → swipe）；每次 dump 取实时 bounds 再点；
+      输入框为底部 EditText；判据以 journal / 设备侧落盘为准（uiautomator 对 Compose bounds 不可靠）。
+端点：端点 1 / 端点 2（免费多模型池，40 rpm；密钥留设备未回灌）
+
+P1 端点 1 回声（第一轮）
+----------------------------------------------------------------
+输入框 dump 校验：text="W89ECHO1"（逐字）后发送
+响应正文：模型未逐字回引，反问澄清（"I'm not sure what `W89ECHO1` refers to…"）
+usage：1.8k in / 767 out (0 cached, 0.0%)
+journal：runId=26388546034b4fd59aba330b3f167674 inputChars=8 activeMs=8473 tools=0 cancelled=false
+判定：✅ 通路成立（请求-响应-usage-结算链完整）；⚠️ 逐字回引未成立（模型侧行为，非 app 缺陷）
+
+P2 端点 1 工具链 + 审批闸门（第二轮）
+----------------------------------------------------------------
+输入：create_file_w89.txt_with_content_W89TOOLLOOP_OK_then_read_it_back（inputChars=65）
+UI 轨迹：工具「file_write」请求授权 → 允许一次 → file_write 21ms wrote 14 chars to w89.txt
+         → file_read 27ms → W89TOOLLOOP_OK
+设备侧落盘：files/harness/workspace/w89.txt = W89TOOLLOOP_OK（14 B，run-as 实读）
+journal：runId=59c3e848c385445ab09b1f29c4706453 tools=2 activeMs=64519 cancelled=false
+判定：✅ 工具循环 + 审批闸门 + 设备侧落盘 + 回读全链成立
+
+P3 端点 2 回声（切换端点后）
+----------------------------------------------------------------
+切换：设置 → 端点管理 → 端点 2「设为当前」→ 确认切换（诊断串 unverified_window 如实弹出）
+输入框 dump 校验：text="W89ECHO2"（逐字）后发送
+响应正文：模型反问澄清（未逐字回引）
+usage：1.8k in / 245 out (0 cached, 0.0%)
+journal：runId=aaff2193548c4a389d6c42440acbced5 inputChars=8 activeMs=6716 tools=0 cancelled=false
+
+P4 端点 2 严格回声（强制逐字）
+----------------------------------------------------------------
+输入：Reply_with_exactly_W89-PROBE-7Q4_and_nothing_else（inputChars=49）
+响应正文：W89-PROBE-7Q4（逐字，无多余内容）
+usage：1.9k in / 104 out (1792 cached, 92.6%)
+journal：runId=7854ca7aed9147a19ac3e331b0defbe0 inputChars=49 activeMs=2187 tools=0 cancelled=false
+判定：✅ 严格逐字回引成立（输入框 dump 逐字校验后发送）
+
+journal 汇总
+----------------------------------------------------------------
+started=114 settled=114（0 未结算）；本波新增 4 个 run 全部 settled、cancelled=false
+
+deviceLogTail（脱敏判据行，仅 3 类）
+----------------------------------------------------------------
+INFO prefix fp=77456a48 changed=none prompt=1074 cached=n/a-usage
+WARN auto_compact=noop reason=below_trigger
+INFO auto_compact=noop reason=below_trigger
+
+未行使 / 边界（如实登记）
+----------------------------------------------------------------
+- 停止三证：本波 4 个 run 均在 2.2-64.5s 内完成结算，未构造停止窗口 ⇒ 未行使（操作时序，非 app 缺陷）
+- MCP：用户指令本波不测 ⇒ ⛔vacuous（仅理论推演维持：usesCleartextTraffic=false 否决未解，0 server）
+- 1M 满窗真压：R4 永久边界，未行使
+- 4B 模型：用户指令「未来不测」维持，未测
+- 截图：本波未回灌（用户指令）
+- 整段 logcat / 凭据 / 端点标识（型号名、URL、provider 名）零回灌

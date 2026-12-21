@@ -1,0 +1,13 @@
+W75 数值判据结果（复用 w73 同源脚本 evidence/raw/w73/luminance_strip_w73.py，RED⇒rc=1）
+深色思考面板：
+box=(64, 528, 1026, 936) pct=(6.0, 22.0, 95.0, 39.0) P3=16 P50=36 P97=141 C_txt=105 L_thr=40 C_thr=25 VERDICT=PASS
+rc=0
+浅色底栏：
+box=(64, 2112, 1026, 2304) pct=(6.0, 88.0, 95.0, 96.0) P3=141 P50=233 P97=246 C_txt=92 L_thr=40 C_thr=25 VERDICT=PASS
+rc=0
+深色底栏：
+box=(64, 2112, 1026, 2304) pct=(6.0, 88.0, 95.0, 96.0) P3=15 P50=21 P97=119 C_txt=98 L_thr=40 C_thr=25 VERDICT=PASS
+rc=0
+浅色思考面板：
+box=(64, 528, 1026, 936) pct=(6.0, 22.0, 95.0, 39.0) P3=85 P50=243 P97=243 C_txt=158 L_thr=40 C_thr=25 VERDICT=PASS
+rc=0

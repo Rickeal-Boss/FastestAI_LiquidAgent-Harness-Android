@@ -1,0 +1,38 @@
+W94 真机判据（Android 13 有线 adb；设备型号属隐私边界不复述）
+at = 2026-12-05T11:04:00Z–11:05:00Z
+装机包 = DET clean 锚 5d841bcd… / 68,610,218 B（pm install -r；lastUpdateTime 19:02:55 本地）
+数据保留 = files/harness/endpoints.json + secrets/ + workspace/ 均在（密钥留设备，零重录）
+说明：本机 adb 不支持 install-create/write/commit 三步法 ⇒ 改用 pm install -r（设备已唤醒，无挂起）
+
+=== 1. 功能车③：文本文件添加到对话框（本波主车之一） ===
+入口 = ChatInputBar 的 Add 按钮（无障碍文案「当前端点未开启图片输入」）
+点按后菜单 = 只列「添加文本文件」一项（图片项因端点 supportsVision=false 正确隐藏）
+SAF = com.android.documentsui/.picker.PickActivity（topResumedActivity 实证）
+选中文件 = /sdcard/Download/w94attach.txt（25 B；题面无文件名字面）
+附件 chip = w94attac（name.take(8) 截断）出现在输入栏 → 导入成功
+题面 = read the attached file（ASCII，input text 空格用 %s）
+journal = run_started inputChars=22 → run_settled activeMs=11794 tools=4 cancelled=false
+prompt 判据 = prefix fp 前 1085 → 附件导入后 2404（附件正文进请求体）
+模型回答 = 准确回呼附件名 w94attach.txt（该名只来自 [attached file: NAME] 前缀，题面未给）
+判定 = ✅ 真机闭环：picker → chip → 请求体含附件名（正文拼接由 JVM 用例 textAttachmentIsInlinedIntoTextPart 钉住）
+注（如实）：模型选择用工具去 sandbox 找同名文件、未逐字复述附件正文 —— 模型侧行为，非 app 缺陷
+
+=== 2. 单模型回声（本波只测一个免费端点，密钥留真机） ===
+run_id = 6488c45a03cd4b369ddb6a03029e9aa4（W93 遗留会话，本波未新建纯回声 run）
+判定 = 沿用 W93 逐字结论；本波以附件 run 为主要真机判据
+
+=== 3. W9-08 三项补缺（内核行为，真机未触发） ===
+判定 = ⚠️ 真机未行使（不得写成通过）
+原因（如实）：三项补缺均为 400 自愈路径的失败分支；现役免费端点真实窗口与声明同量级，
+构造真实 400 需「声明窗口 > 请求 且 provider 真实窗口 < 请求」，IME 成本不可行。
+agent-0.log 本波 grep overflow_forced_compress / overflow_shrink_inplace = 0 命中
+（未触发 ≠ 通过；JVM 层 8 条用例已行使）
+
+=== 4. journal 配对 ===
+started = 126 / settled = 126 / orphans = 0（W93 125 → 本波 +1）
+
+=== 5. 未行使 / 不测（硬边界） ===
+MCP 端到端 ⛔vacuous（0 server、usesCleartextTraffic=false 未解，仅理论推演）
+1M 满窗真压 R4 永久边界；4B 模型 / 第三方端点不测（恢复条件 = 用户显式要求）
+分享字节闭环：W93 已闭，本波未重复真机（沿用 W93 证据，不冒充本波行使）
+停止三证未行使；截图未回灌；整段 logcat / 凭据 / 未打码账号字段 / 端点标识 零回灌

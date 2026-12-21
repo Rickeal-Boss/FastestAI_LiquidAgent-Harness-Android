@@ -1,0 +1,10 @@
+W79 deviceLogTail (harness agent-0.log, this-wave window 05:12-05:18Z, desensitized)
+2026-12-02T05:12:19.682030Z INFO prefix fp=f39a36dc changed=none prompt=1080 cached=n/a-usage
+2026-12-02T05:12:20.965413Z WARN auto_compact=noop reason=below_trigger
+2026-12-02T05:12:20.965486Z INFO auto_compact=noop reason=below_trigger
+2026-12-02T05:13:29.705388Z INFO prefix fp=2a7ab705 changed=none prompt=1114 cached=n/a-usage
+2026-12-02T05:13:41.537636Z WARN auto_compact=noop reason=below_trigger
+2026-12-02T05:13:41.537767Z INFO auto_compact=noop reason=below_trigger
+2026-12-02T05:18:16.142315Z INFO prefix fp=de8be3ca changed=none prompt=1079 cached=n/a-usage
+2026-12-02T05:18:18.053356Z INFO auto_compact=noop reason=below_trigger
+2026-12-02T05:18:18.053779Z WARN auto_compact=noop reason=below_trigger

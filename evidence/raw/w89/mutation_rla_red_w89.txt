@@ -1,0 +1,67 @@
+mutation_rla_red — W89 锚点工具硬化必红自证
+================================================================
+对象：scripts/register_late_anchor.py + scripts/check-anchors.py
+方法：先跑「旧实现/短路实现」样本证明用例会红，再跑现役实现证明全绿；变异不留残骸（cmp 逐字节一致）。
+
+M1 四元组不同源（外审 P1 核心缺陷）
+----------------------------------------------------------------
+变异：quad_tuple 退回 W88 混合口径 —— blob = hash-object(工作树)，sha256/bytes = index(git show :path)
+样本：mini 仓 stage v2 → 工作树改 v3（未 staged）
+旧口径结果：
+  blob  = hash(v3)                     ← 工作树
+  sha   = sha256(index v2)             ← index
+  bytes = 18（index v2）
+  工作树实际 = 23 B
+  ⇒ 三项不同源（blob 指 v3、sha/bytes 指 v2）
+现役口径结果（同一场景）：
+  blob == hash(worktree v3)            ✅ True
+  sha  == sha256(worktree v3)          ✅ True
+  bytes == len(worktree v3) = 23       ✅ True
+  sha  != sha256(index v2)             ✅ True（证明未退 index）
+⇒ 用例 QuadSameSourceTests.test_quad_is_same_source_when_worktree_modified 在旧口径下必红、现役下绿。
+
+M2 脱敏短路
+----------------------------------------------------------------
+变异：sensitive_scan 恒返回 []
+样本：盘符形态路径
+短路结果：hits = [] ⇒ assertIn("SENSITIVE_PATH", hits) 必红
+现役结果：hits = ["SENSITIVE_PATH"] ⇒ 绿
+⇒ SensitiveTests.test_abs_path_rejected 在短路下必红。
+
+M3 check-runs 自证（循环论证）
+----------------------------------------------------------------
+变异：grep 不排除输入文件自身
+样本：docs/_probe89.md 内含未登记 run id 49999999999
+排除自身（现役）：UNREGISTERED_RUN 49999999999 / rc=1 ✅ 红
+不排除自身（旧实现）：summary: run_ids=1 unregistered=0 rc=0 ⇒ 假绿
+⇒ CheckRunsTests.test_unregistered_run_red 在旧实现下必红。
+
+M4 wave 前缀 / POSIX 绝对路径 / 逃逸（现役实跑）
+----------------------------------------------------------------
+$ python3 scripts/register_late_anchor.py 88 /etc/hostname
+RED SENSITIVE_PATH：登记路径命中脱敏形态，拒登        rc=1
+（Windows 下 MSYS 路径转换后命中盘符形态；Linux CI 走 ABSOLUTE_PATH 分支，两平台均拒）
+$ python3 scripts/register_late_anchor.py 89 evidence/raw/w88/det_w88.txt
+RED WAVE_MISMATCH：路径不在 evidence/raw/w89/ 下，拒登   rc=1
+$ python3 scripts/register_late_anchor.py 88 ../../etc/passwd
+RED PATH_ESCAPE：登记路径逃逸出仓库根，拒登            rc=1
+
+M5 fake head（head 只验格式的旧缺陷）
+----------------------------------------------------------------
+变异：登记行 head 填随机 40 hex（"f"*40）
+现役结果：BAD <path> head 非当前 HEAD 祖先（手写/漂移？）  rc=1
+⇒ VerifyDriftTests.test_fake_head_rejected 在旧实现（仅格式校验）下必绿、现役下红。
+
+M6 verify-all 漂移（CI 判据会响）
+----------------------------------------------------------------
+样本：mini 台账两行登记，篡改其中一行 sha 一位（保持 64 位 hex）
+现役结果：DRIFT L3 <path> sha256 登记=c6a9… 实际=b6a9… / rows=2 ok=1 bad=1 rc=1
+注意：注入必须保持 64 位长度 —— 插入字符会使该行不再匹配 LATE_LINE_RE 而被静默跳过（假绿），
+      这是判据自身的陷阱，已在用例注释中固化。
+⇒ VerifyAllTests.test_any_drift_red 成立。
+
+还原核实
+----------------------------------------------------------------
+$ cmp scripts/register_late_anchor.py <备份>
+逐字节一致（变异零残留）
+现役全量：python3 -m unittest discover -s scripts/tests -p 'test_*.py' → Ran 33 tests / OK

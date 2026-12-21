@@ -1,0 +1,15 @@
+head = d771e9a79801decd719e762fa3d394c8419ae95d
+dirty = yes（W108 取证于提交前基线；fulltest 独占串行，未与 selftest 并发）
+cmd  = eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
+at   = 2026-12-09T08:07Z
+note = 全量单测（严格 TEST-*.xml 真实用例数口径，非 gradle「N tests completed」）；端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+[fulltest] 汇总 118 个 TEST-*.xml（真实用例数口径）
+[fulltest] tests=1076 failures=0 errors=0 skipped=0
+[fulltest]   - core-chat-history: tests=27 failures=0 errors=0
+[fulltest]   - core-chat-state: tests=19 failures=0 errors=0
+[fulltest] 覆盖模块数：20（settings include 条目 = 22）
+[fulltest] 已豁免测试模块 2 个（表内模块无 JVM 可测纯逻辑，非「已通过」）
+[fulltest] 通过：tests=1076 failures=0 errors=0 skipped=0（全部用例绿）
+-------------------------------------------------------------------
+判定：✅ 1076/0/0/0（与 W107 逐字相同，本波零 @Test 增删；EXPECTED_TESTS 常量 1076 未动）。

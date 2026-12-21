@@ -1,0 +1,262 @@
+{
+ "wave": "w128",
+ "note": "W128 数字对账 spec：8 指标 × 5 载体 = 40 targets；修复波 + 用户三项界面回馈。source 为证据纸实取值，target 为四交付件 + 台账段。",
+ "checks": [
+  {
+   "key": "line_cap",
+   "source": "evidence/raw/w128/g1_archguard_w128.txt",
+   "pattern": "全仓 (\\d+)/46000",
+   "targets": [
+    {
+     "file": "docs/w128-dispatch.md",
+     "pattern": "(45944)/46000",
+     "expect_hits": 4
+    },
+    {
+     "file": "docs/analysis/w128-acceptance.md",
+     "pattern": "(45944)/46000",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/handoff-20261215-wave128.md",
+     "pattern": "(45944)/46000",
+     "expect_hits": 3
+    },
+    {
+     "file": "evidence/raw/w128/index.md",
+     "pattern": "(45944)/46000",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(45944)/46000",
+     "expect_hits": 3
+    }
+   ]
+  },
+  {
+   "key": "fulltest",
+   "source": "evidence/raw/w128/g3_fulltest_w128.txt",
+   "pattern": "通过：tests=(\\d+)",
+   "targets": [
+    {
+     "file": "docs/w128-dispatch.md",
+     "pattern": "(1212)/0/0/0",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/analysis/w128-acceptance.md",
+     "pattern": "(1212)/0/0/0",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/handoff-20261215-wave128.md",
+     "pattern": "(1212)/0/0/0",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w128/index.md",
+     "pattern": "(1212)/0/0/0",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(1212)/0/0/0",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "selftest_pass",
+   "source": "evidence/raw/w128/g6_selftest_w128.txt",
+   "pattern": "(\\d+)/52 PASS",
+   "targets": [
+    {
+     "file": "docs/w128-dispatch.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/analysis/w128-acceptance.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave128.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w128/index.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(52)/52 PASS",
+     "expect_hits": 15
+    }
+   ]
+  },
+  {
+   "key": "scanned",
+   "source": "evidence/raw/w128/g7_secretgate_w128.txt",
+   "pattern": "scanned=(\\d+)",
+   "targets": [
+    {
+     "file": "docs/w128-dispatch.md",
+     "pattern": "scanned=(2183)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/analysis/w128-acceptance.md",
+     "pattern": "scanned=(2183)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave128.md",
+     "pattern": "scanned=(2183)",
+     "expect_hits": 1
+    },
+    {
+     "file": "evidence/raw/w128/index.md",
+     "pattern": "scanned=(2183)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "scanned=(2183)",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "func_cum",
+   "source": "evidence/raw/w128/g9_funcshare_w128.txt",
+   "pattern": "funcshare=([\\d.]+)%",
+   "targets": [
+    {
+     "file": "docs/w128-dispatch.md",
+     "pattern": "(76\\.4)%",
+     "expect_hits": 3
+    },
+    {
+     "file": "docs/analysis/w128-acceptance.md",
+     "pattern": "(76\\.4)%",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/handoff-20261215-wave128.md",
+     "pattern": "(76\\.4)%",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w128/index.md",
+     "pattern": "(76\\.4)%",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(76\\.4)%",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "verify",
+   "source": "evidence/raw/w128/verify_manifests_w128.txt",
+   "pattern": "summary: manifests=\\d+ rows=(\\d+)",
+   "targets": [
+    {
+     "file": "docs/w128-dispatch.md",
+     "pattern": "rows=(916)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/analysis/w128-acceptance.md",
+     "pattern": "rows=(916)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave128.md",
+     "pattern": "rows=(916)",
+     "expect_hits": 1
+    },
+    {
+     "file": "evidence/raw/w128/index.md",
+     "pattern": "rows=(916)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "rows=(916)",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "apk_bytes",
+   "source": "evidence/raw/w128/g4_build_w128.txt",
+   "pattern": "APK (\\d+) B",
+   "targets": [
+    {
+     "file": "docs/w128-dispatch.md",
+     "pattern": "(71998088)",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/analysis/w128-acceptance.md",
+     "pattern": "(71998088)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave128.md",
+     "pattern": "(71998088)",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w128/index.md",
+     "pattern": "(71998088)",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "(71998088)",
+     "expect_hits": 2
+    }
+   ]
+  },
+  {
+   "key": "py_unittests",
+   "source": "evidence/raw/w128/g10_python_tests_w128.txt",
+   "pattern": "Ran (\\d+) tests",
+   "targets": [
+    {
+     "file": "docs/w128-dispatch.md",
+     "pattern": "\\*\\*(203)\\*\\*",
+     "expect_hits": 2
+    },
+    {
+     "file": "docs/analysis/w128-acceptance.md",
+     "pattern": "\\*\\*(203)\\*\\*",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/handoff-20261215-wave128.md",
+     "pattern": "\\*\\*(203)\\*\\*",
+     "expect_hits": 2
+    },
+    {
+     "file": "evidence/raw/w128/index.md",
+     "pattern": "\\*\\*(203)\\*\\*",
+     "expect_hits": 1
+    },
+    {
+     "file": "docs/06-deferred-ledger.md",
+     "pattern": "\\*\\*(203)\\*\\*",
+     "expect_hits": 19
+    }
+   ]
+  }
+ ]
+}

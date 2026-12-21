@@ -1,0 +1,27 @@
+# MANIFEST W127 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+5d481d1f880ec04a43ed3b35e6ceb0b772019ceac255669d76033a1cd409751d  263  evidence/raw/w127/g10_python_tests_w127.txt
+2c5dccadf49451c37e7209998c6eadbf494461cb34437bac059287a8b93fae1d  5001  evidence/raw/w127/g1_archguard_w127.txt
+c3094f0c00317a12728b59b323a12d8ba54ba46c0834c71a079276d6a1216004  595  evidence/raw/w127/g2_w55_w127.txt
+74034622fd656601c84338a57836e2071910782494eb26608217082b7cbd4db3  2035  evidence/raw/w127/g3_fulltest_w127.txt
+de84965c1ce38dbde1e9ceb559459feb5a306be55bba5f2875ebf0e8213aac26  738  evidence/raw/w127/g4_build_w127.txt
+1ee065b9a5c56a0ce42dd339e03a2e3f31c42edc249e7eb7ed6f8ad243954918  3713  evidence/raw/w127/g5_device_w127.txt
+ff222928373980930ed4191df2c402427370794a9d8a874ff7c3f3734d404060  6212  evidence/raw/w127/g6_selftest_w127.txt
+d52fcddf924434fc5cab727a0def4cf587613c7027c7d2dc9896357d11ff2702  532  evidence/raw/w127/g7_secretgate_w127.txt
+dd99b8977870e257f3448cc3abbb356d3ab03bdd6483a6d217ce31176ec3a8f9  603  evidence/raw/w127/g9_funcshare_w127.txt
+a254f98a05ea8daf97abc220b0aa004840b543f889131701baed5d59cc5f6e44  4863  evidence/raw/w127/index.md
+12dcd4797651914212bfcb00eb044a259657ac40abc80479b53c9a45f235ca30  5858  evidence/raw/w127/numbers.json
+a7d507d346513356ca14f5cf6cb8a675de6b88af1ba3462642edbea005d0c9cd  306148  evidence/raw/w127/shot_w127_dialog_actions.png
+c7cb8b2fe14e6abbfbbfb8b89dd6a2bcffe922b2a1e93e6b900dac468b446768  203388  evidence/raw/w127/shot_w127_dock_expanded.png
+4481fc0c01afd9e5bde64073818bdade519103ca22ab37db21119afefde43695  184635  evidence/raw/w127/shot_w127_dock_outside_closed.png
+be677df4df88ee88798b8d305a43c32f645a507403ccdcc8444c34736b222edb  260408  evidence/raw/w127/shot_w127_drawer.png
+6aafbc3c24facd3ade8dc51af1048f35baf0c098638ff4445ee8ad15a62d6cb7  247381  evidence/raw/w127/shot_w127_overflow.png
+e7588382d1621507b832958b195fd0a7607ac8096b4397852d063142a688605c  484186  evidence/raw/w127/shot_w127_settings.png
+80508904701e35ec1e6906e5c8ce573c8380a3dc59221849f24bed6f3ce4f338  184698  evidence/raw/w127/shot_w127_topbar.png
+8fa57d0a0ea5aa52fe9e37585110ae6ce3f0cd12e7726b940b3f3374dffdc9e3  4615  evidence/raw/w127-A/g1_archguard_w127a.txt
+edc7a1f08626e2ba10c6d295ddda3c9fe6d3b2393e8f76597e77951c5db54d29  359  evidence/raw/w127-A/g2_w55_w127a.txt
+a371f75c7d9d2872b4aae9122496be3e0224abb8e2d640a4a38d613eb57f220a  33268  evidence/raw/w127-A/g3_fulltest_w127a.txt
+69f38b84d77be5a185d2f9650c7341e282f1af5c9358d30707154910c22d570b  5559  evidence/raw/w127-A/g6_selftest_w127a.txt
+9adef7e2d90abe8bf99da3f821743a15e0a9dd9261b0be9db04882bbedb6638f  334  evidence/raw/w127-A/g7_secretgate_w127a.txt

@@ -1,0 +1,8 @@
+W76 Python unittest（scripts/tests 全 15 条，不占 EXPECTED_TESTS）
+
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.166s
+
+OK
+rc=0

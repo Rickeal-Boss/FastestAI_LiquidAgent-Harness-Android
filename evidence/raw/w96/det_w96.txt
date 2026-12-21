@@ -1,0 +1,26 @@
+W96 DET — 两次「真 clean」构建同 sha + 装机包拉回同值
+at = 2026-12-05T16:01:48Z
+包路径（仓内相对）= app/build/outputs/apk/debug/app-debug.apk
+
+=== 口径（W91 教训：首编不作锚；W93 教训：只用 gradle clean，禁 rm 模块目录） ===
+「真 clean」判据 = actionable 编译任务 0 up-to-date（全量执行）。preBuild / preDebugBuild 等配置任务在 clean 后天然 UP-TO-DATE，不计入 actionable。
+两轮均 localbuild clean → :app:assembleDebug。
+
+=== 轮 A ===
+clean_rc=0 build_rc=0
+actionable up-to-date = 0（日志中 60 条 UP-TO-DATE 均为 preBuild / preDebugBuild 配置任务）
+核心编译任务实跑：20 模块 packageDebugResources + compileDebugKotlin + packageDebug 等
+sha256     = c914fcdd74e97d6644b4c953c96589d2ddfbc92a74139dcde1b403d069013a97
+bytes      = 68610218
+
+=== 轮 B ===
+clean_rc=0 build_rc=0
+actionable up-to-date = 0（同上，60 条配置任务）
+核心编译任务实跑：同上
+sha256     = c914fcdd74e97d6644b4c953c96589d2ddfbc92a74139dcde1b403d069013a97
+bytes      = 68610218
+
+=== 结论 ===
+两轮 sha 逐字节一致 = c914fcdd74e97d6644b4c953c96589d2ddfbc92a74139dcde1b403d069013a97
+bytes = 68610218
+装机包拉回：本波真机装机使用轮 A/轮 B 同 sha 的 clean 包（保留设备密钥/端点，见 device_log_tail_w96.txt）

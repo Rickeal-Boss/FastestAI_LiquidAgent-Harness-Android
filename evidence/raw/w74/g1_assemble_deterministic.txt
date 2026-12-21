@@ -1,0 +1,19 @@
+W74 出包确定性（DET-1 / DET-2）
+
+代码提交：acd51633c71c654bf74ee03abeab254b25226078
+构建入口：bash scripts/localbuild.sh（默认 :app:assembleDebug）
+
+DET-1（删 APK 双编同 hash）
+- 第一次删 APK 后重建：BUILD SUCCESSFUL in 39s（306 tasks: 1 executed, 305 up-to-date）
+  sha256 = b5e4ee246cbcea4fd9f05245a585c657431854fbfb3df04a6ef7107b3e25b39b
+- 第二次删 APK 后重建：BUILD SUCCESSFUL in 15s（306 tasks: 1 executed, 305 up-to-date）
+  sha256 = b5e4ee246cbcea4fd9f05245a585c657431854fbfb3df04a6ef7107b3e25b39b
+- 字节数 = 68,525,278 B；两次逐字节一致。
+
+DET-2（装机包 = 交付包）
+- pm path 后 run-as 拉回设备侧 base.apk：
+  sha256 = b5e4ee246cbcea4fd9f05245a585c657431854fbfb3df04a6ef7107b3e25b39b
+  字节数 = 68,525,278 B
+- 与交付 APK 同 hash / 同字节。
+
+说明：W74 的 Kotlin 改动只有测试源集（LensCanvasGuardTest 两断言），不进入 APK；APK 与 W73 交付包同 hash 是预期结果，不是未重编。DET 在最终代码提交后重新执行。

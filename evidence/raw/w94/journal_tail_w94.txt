@@ -1,0 +1,5 @@
+W94 journal 配对（设备侧 run-journal.jsonl）
+started = 126
+settled = 126
+orphans = 0
+本波新增 = 1（③ 文本附件 run adbb99c0…；W93 终态 125 → 126）

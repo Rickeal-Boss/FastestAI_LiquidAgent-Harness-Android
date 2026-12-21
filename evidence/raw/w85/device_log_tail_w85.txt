@@ -1,0 +1,8 @@
+W85 deviceLogTail（脱敏回灌；仅 App 落盘日志判据行，非整段 logcat）
+head = 5303a9dca69136e501f760348e3a6ee494e64a19
+说明：只取 agent-0.log 的 `run cancelled` 判据行（W85 停止三证第 3 证）；
+端点标识 / 账号字段 / 凭据 / 本机路径形态均不含；截图未回灌。
+
+2026-12-03T03:10:33.651760Z INFO run cancelled: chars=3480 rounds=1
+2026-12-03T09:18:16.506976Z INFO run cancelled: chars=3750 rounds=1
+2026-12-03T13:56:43.979301Z INFO run cancelled: chars=0 rounds=1

@@ -1,0 +1,13 @@
+head = c9acb255d5ab748deea84c8bace01a077dd681ee
+dirty = yes（W107 结构专波，取证于提交前基线；22 模块、全仓 43463 与 W106 逐字相同）
+cmd  = bash scripts/arch-guard.sh（仓库根）；输出含本机路径已归一 <workspace>
+at   = 2026-12-08T16:48Z
+note = 架构守卫终态（第 22 个模块 :core-chat-history 入链后）。重点：G9 六方一致（含 W107 新增第 8 扫描面 LINE_CAPS=22）、G10 全仓 43463/43500 与 W106 逐字相同 ⇒ 纯搬家零净增。端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+[G6] 模块边界           OK  (22 个模块的禁止边均未命中)
+[G9] 模块数一致        OK  (include=22 == 数组=22 == 目录=22 == MAIN_PATHS=22 == 禁边表=22 == LINE_CAPS=22；CJK=21（app 豁免）)
+[G10] 行数闸门           OK  (已登记例外 1 条，见 EXCEPTIONS 表)
+[arch-guard] result=PASS ok=27 vacuous=1 violation=0 fault=0
+-------------------------------------------------------------------
+判定：✅ PASS ok=27 vacuous=1 violation=0 fault=0；22 模块；43463/43500（余 37 不结转，与 W106 逐字相同 ⇒ 424 行是搬家不是扩容）。
+G9 OK 串新增 LINE_CAPS=22（W107 第 8 扫描面）；CJK=21 = 22 − 1（app 豁免）。

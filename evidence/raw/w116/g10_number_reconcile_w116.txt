@@ -1,0 +1,21 @@
+# g10 — 数字对账机器化（scripts/number-reconcile.py，W116 新建）
+wave = w116
+head = 2d686cc005af47a6f937ade1015f51f875104d04
+commit = 19bf7b04a54fd374035b61ba15a12eea6222ab38（W116 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（取证于工作树）
+cmd  = python3 scripts/number-reconcile.py --wave 116（正控）／ --wave 115 --root <仓外拷贝树>（负控）
+at   = 2026-12-11T14:50Z
+note = ① **正控（本波树）**：5 个指标（line_cap / fulltest / selftest_pass / scanned / func_cum）全部 `T ⊆ S`，`mismatches=0 faults=0 rc=0` —— 「四处数字相等」自本波起由脚本判，不再靠人复算。② **负控（复现 W115 交付时的原始状态）**：从 `2d686cc` 取 W115 三份交付件原文 + W115 g7/g9 实纸，在**仓外拷贝树**建 spec 后实跑 ⇒ **4 条 MISMATCH、rc=1**：`func_wave`（派单卡 40% vs g9 3）与 `scanned`（三处 1910 vs g7 1908）全部被抓住 —— 证明判据非恒真、非空转。③ CI 接线在既有 `unit-tests` job 的 run 块**末位**（`--wave latest`），零新增 job / 权限 / 触发器；置于末位以免前置失败遮蔽契约㉒ 的 run 差集检查。④ 已知余量：源自身多值（`|S|>1`）当前只 WARN 不阻断，`--strict-source` 列为 W117 待办（需先造「同值重复不算多值／异值必红」两条正控再开）。
+-------------------------------------------------------------------
+
+## 1. 正控（本波树，rc=0）
+summary: wave=w116 checks=5 mismatches=0 faults=0 rc=0
+
+## 2. 负控（W115 原始状态拷贝树，rc=1）
+cmd  = python3 scripts/number-reconcile.py --wave 115 --root <仓外拷贝树>
+输出：
+MISMATCH key=func_wave file=docs/w115-dispatch.md got=40 expected∈{3}
+MISMATCH key=scanned file=docs/analysis/w115-acceptance.md got=1910 expected∈{1908}
+MISMATCH key=scanned file=docs/handoff-20261211-wave115.md got=1910 expected∈{1908}
+MISMATCH key=scanned file=docs/w115-dispatch.md got=1910 expected∈{1908}
+summary: wave=w115 checks=2 mismatches=4 faults=0 rc=1

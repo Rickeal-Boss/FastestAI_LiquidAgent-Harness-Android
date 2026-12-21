@@ -1,0 +1,6 @@
+W83 出包 DET（删包重建两次比 sha；本波零 .kt 改动）
+head = c06463b63dc171eb560dc730740b68b2adecc611  at = 2026-12-03T03:16:13Z
+DET-1 删包重建两次同 sha: d3f25e58b58295ae4df1ca8c3c429124721b38cc152cd1fbb850d521e33ea5ae
+  两次均 68558522 B
+DET-2 装机包同 sha: d3f25e58b58295ae4df1ca8c3c429124721b38cc152cd1fbb850d521e33ea5ae
+  装机包 68558522 B

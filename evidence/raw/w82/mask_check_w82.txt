@@ -1,0 +1,11 @@
+W82 截图脱敏校验
+
+source = dev_w82_multi_model_masked.png (1080x2400)
+--- 带内 y=125..330（PIL rectangle 含端点）---
+colors=93  top_color=(24, 24, 28)  top_ratio=0.9984
+--- 带外逐像素差分（W82 恢复判据；W81 只报颜色数）---
+y=0..124  diff_bbox=None  => DIFF=0
+y=331..2399  diff_bbox=None  => DIFF=0
+
+VERDICT: band single-color (95%+), outside diff = 0 both bands => PASS
+NOTE: W81 登记「带外 4022 色差分非零」其中 4022 是颜色数不是差分值；本波按横波口径重做逐像素差分。

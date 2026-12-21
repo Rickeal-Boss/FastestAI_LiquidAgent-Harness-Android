@@ -1,0 +1,52 @@
+# g5 — 真机行使（W144；90Hz，帧预算 11.1ms；实体机 adb 有线，Android 13，1080×2400）
+wave = w144
+head = 071a6aa5c9a984647d871ddf9aba4e7183dd1caa
+at = 2026-12-20T09:35Z
+dirty = yes（证据纸生成于主批工作树；head = BASE = index base）
+---
+
+== 打字 gfxinfo 三阶段（24 键，每键 0.45s，同条件同脚本）==
+
+[0] W143 baseline（复测时点 2026-12-20，W143 包 41d26f41…）：
+    Total frames rendered: 121 / Janky 27.27% / p50=27 / p90=30 / p95=33 / p99=40
+    （W143 handoff 登记：121 帧 / 27.27% / p90=30）
+
+[1] W144-F1 后（effectsKey + effectOutput + Brush remember；包 72a85ef2… 验证版）：
+    Total frames rendered: 126 / Janky 29.37% / p50=20 / p90=36 / p95=40 / p99=48
+    GPU p90 = 8ms（GPU 非瓶颈）
+
+[2] W144-F2 后（输入栏打字本地化；正式包 40d1e8fe…）：
+    Total frames rendered: 125 / Janky 32.80% / p50=19 / p90=32 / p95=34 / p99=46
+    GPU p90 = 8ms
+
+== framestats 逐帧分段（F2 后，输入帧）==
+frame: input+anim=0ms wait2trav=10.2ms layout=0.2ms draw=8.9ms  gpu=6.1ms total=34.4ms
+frame: input+anim=0ms wait2trav=1.4ms layout=0.2ms draw=3ms   gpu=4.6ms total=16.7ms
+frame: input+anim=0ms wait2trav=6.1ms layout=0.1ms draw=12.5ms gpu=11.7ms total=34.2ms
+frame: input+anim=0ms wait2trav=3.2ms layout=0.1ms draw=4.3ms gpu=3.4ms total=18.6ms
+→ layout 0.1-0.2ms（文本测量不是瓶颈）；慢帧 = draw（3-12.5ms，全树 record）+ GPU 提交（3.4-11.7ms）+ 调度（1.4-10.2ms）。
+
+== F1 生效验证（debug log，包 72a85ef2…，打字 10 键窗口）==
+logcat -s LiquidGlass：
+  16:53:46.554 effectOutput recomposited   ← 键盘弹起初建
+  16:53:46.556 effectOutput recomposited   ← 键盘弹起初建
+打字 10 键期间：
+  "update: effects recomputed (keyChanged=true)" = 0 次（RenderEffect 链 0 重建 ✓）
+  "effectOutput recomposited" = 0 次（GPU blur/lens pass 0 重跑，纯贴图 ✓）
+
+== 归因结论（W143-ⓒ-1 定性两次修正）==
+1. W143 定性「输入框玻璃 offscreen 重合成」被 F1 证伪：effectsKey + effectOutput 生效
+   （log 实证 0 重建 / 0 重合成）后 p90 不降（30 → 36 噪声内）。
+2. F2 消除每键整页重组（ChatUiState copy → ChatScreen 全量重执行）后 p90 36 → 32，
+   空对话页边际改善；发送键即时亮/灭（canSendNow 本地派生）+ 多行输入真机截图见
+   g5_shot_typing.png（顶栏端点带已脱敏）。
+3. 剩余 p90 32ms 超 11.1ms 预算的构成 = BasicTextField 固有链路（文本布局 + IME 通信，
+   High input latency 78 帧）+ 全树 draw record（3-12.5ms）+ GPU 提交 + 帧调度 ——
+   已超出「玻璃渲染 / 重组」应用层可优化范围。ⓒ 登记见台账 W144 段。
+
+== 未行使（如实）==
+- 流式 gfxinfo：本波未测（F1 对流式气泡同样生效——effectOutput 小节点条件覆盖短气泡；
+  长气泡超 1M px² 不建缓存层，行为同 W142）。
+- EXIF 选图真机复测：本波 core-data 零改动（F1/F2 均在 core-design / feature-chat），
+  W143 两阶段实摔 + JVM 判据（EXIF 组 ×3 + 单 fd 源码钉）承担回归防护。
+- 有消息内容页的打字测量（F2 的重组收益在有消息时更大，未构造）。

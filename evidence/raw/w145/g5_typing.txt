@@ -1,0 +1,36 @@
+# g5 — 真机行使（W145；90Hz，帧预算 11.1ms；有线 adb，Android 13 / SDK 33，1080×2400）
+wave = w145
+head = cf895bacda97c41957f672df7b192d77cfb24e0f
+at = 2026-12-20T16:50Z
+dirty = yes（证据纸生成于主批工作树；head = BASE = index base）
+---
+
+测试包：APK 72684272 B / sha256 1cebcd705406…8f7c（pm path 回读同值，见 g4）。
+场景：空对话页 → 点击输入框 → 键盘打开稳定 3s → gfxinfo reset → 设备侧循环输入 24 键（a..x，每键 sleep 0.45s）→ 取 gfxinfo。
+
+== 打字 gfxinfo（24 键，同场景）==
+[run A · 最终包 1cebcd70…]
+  Total frames rendered: 73 / Janky frames: 32 (43.84%) / p50 19ms / p90 30ms / p95 42ms / p99 61ms
+  Number Missed Vsync: 9 / Number High input latency: 43
+  GPU p50 3ms / p90 7ms / p95 7ms / p99 9ms
+[run B · 同代码]
+  72 frames / Janky 25 (34.72%) / p50 18ms / p90 28ms / p95 30ms / p99 46ms / Missed 6 / High input 32；GPU p90 7ms
+[run C · 同代码]
+  73 frames / Janky 36 (49.32%) / p50 17ms / p90 29ms / p95 34ms / p99 48ms / Missed 19 / High input 26
+[对照 · W144 同场景（24 键）]
+  125 frames / Janky 32.80% / p50 19ms / p90 32ms / p95 34ms / p99 46ms
+
+口径与如实限定：
+- 帧数在不同 run 波动（72–73 vs W144 125 帧，渲染帧 ≠ 按键数）；janky% 受调度/按键时刻影响不可直接横比。
+- p90 28–30ms 对照 W144 32ms 略降，但未做同机回退 A/B，不宣称统计显著；F1 修复的正确性主证据
+  = EffectCompositionCacheTest.effectOutputCacheHitSkipsResynthesis（源码钉住缓存命中不重合成）。
+- GPU p90 7ms（非瓶颈）；p50 17–19ms 仍超 11.1ms 帧预算。
+
+== 静态帧目检（本地查看，按简化治理不回灌截图）==
+- 4 行多行输入正常折行；发送键蓝色可用（canSendLocally 本地派生）；玻璃渐变/噪点观感无回归。
+- logcat 无 FATAL EXCEPTION / AndroidRuntime / 解码错误。
+
+== 未行使（如实）==
+- skill 面板真机实弹：设备无 skill 条目（输入 @ 后 matched 空，面板不可达）—— 行为由 ChatInputLocalDraftTest.skillPanelDismissResetsOnLocalText 源码钉承担。
+- EXIF 选图真机复测：WallpaperDecoder 改动由 WallpaperDecoderTest（全 8 档纯函数 + IFD offset 越界用例）承担。
+- 流式 gfxinfo：本波未改流式路径语义。

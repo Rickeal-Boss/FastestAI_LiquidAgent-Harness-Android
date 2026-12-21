@@ -1,0 +1,34 @@
+# g0 — 契约㉒：W112 tip 双 run 补登记（W113 首笔）+ 差集实测
+head = 3ca5c922cc3aa2701a23b60aeaa32db3f8269dab
+dirty = yes（W113 取证于工作树：3ca5c92 + 未提交 W113 改动；tree = d193b64b28e17213bdec0831b4909cca699ddc5c 为暂存源码树，与提交树差异 = 证据件与清单）
+cmd = curl -s --ssl-no-revoke -L "https://api.github.com/repos/Rickeal-Boss/FastestAI-LiquidAgent-harness-for-Android/actions/runs?_t=<ts>"；差集 = register_late_anchor.py --check-runs（正控本波输入 / 负控仓外副本）
+at = 2026-12-10T16:45Z
+note = W112 为**单笔提交** 3ca5c92（含 evidence/raw/w112 ⇒ Build+Secret 双行，契约㉒ 分支①）。W113 首笔把双 run 补入 docs/w105-dispatch.md §五 与 w111-dispatch.md §五。
+
+## 一、W112 tip 双 run（公开 API 四字段实取）
+48557363523  Build        completed  success  3ca5c922cc3a push  2026-12-10T13:32:10Z   （五 job 全 success：Unit tests / Secret / Lint / Arch guard / Assemble）
+48557363153  Secret scan  completed  success  3ca5c922cc3a push  2026-12-10T13:32:10Z
+
+## 二、登记落点（本波首笔，权威面）
+docs/w105-dispatch.md §五 表追加两行（W112 tip 双行）+【W113 补登】段；
+w111-dispatch §五 表追加两行 + §五注补记。
+本波（W113）自身 tip run 由 W114 首笔按契约㉒ 分支补登记（单笔含 evidence ⇒ 双行）。
+
+## 三、差集实测（本波首笔，实跑）
+模拟 CI verify step 口径（BASE_SHA = 上一 push tip 3ca5c92）：
+  python scripts/gen-ci-runs.py --sha 3ca5c92 --out <仓外文件>
+  ⇒ 本文件条数 = 2（48557363523 / 48557363153；WARN api_window_enough=no 取回 100/全量 484，窗口外未窥视）
+  python scripts/register_late_anchor.py --check-runs <该文件>（登记**后**，两行已入 w105 §五）
+  ⇒ summary: run_ids=2 unregistered=0 rc=0
+负控（仓外临时副本流程）：副本末尾追加一行「<4 字头假 id> | Build | 负控专用」（合法 run id
+形态、全树必然未登记），再跑同一命令
+  ⇒ UNREGISTERED_RUN <假 id> / summary: run_ids=3 unregistered=1 rc=1
+  （未登记即红，不放行）。**本纸不保留假 id 字面**（W109 流程）。
+
+## 四、用户裁决（W112 字面，射程钉死）
+用户原话：「契约㉒ 收尾批一含 evidence 就红这个事情以简要的方式直接不管（即此批红也可以
+算通过）」。**权威口径（W113 收拢，外审 P1）**：收尾批含 evidence 触发的 Build 结构性红
+**不要求当波修复闭环**，红 run 如实登记即可按通过处置；**tip run 登记义务不变**（末批 tip
+由下一波首笔补登记）；仅覆盖收尾批 verify 结构性红的处置，**不外推**到 arch-guard /
+fulltest / w46 / 真机 / --check-runs 的其他红。三选项终局（收尾批不推送 / 机器自动回填 /
+维持逐波补登记）仍待用户字面、不代裁 —— 本裁决不构成三选项的选择。

@@ -1,0 +1,45 @@
+# g5 — 真机行使（Android 13 有线 adb；W135 四份外审核实修复 + 设置页自定义壁纸/负载优化探路件落地复验）
+wave = w135
+head = 502e8d88c6967b5d76dc99c4f19c90936b5992fe
+at = 2026-12-18T14:08Z
+dirty = yes
+---
+cmd = adb（工作区绝对路径 _j2env/sdk/platform-tools/adb.exe）；screencap + input tap/swipe/motionevent + uiautomator dump + dumpsys gfxinfo
+装机 = 本波构建 APK（sha256 edaf7d31d12dc4c36dc360e35127fff5b6273b7f9914752499355da5212ff511，71958832 B），`pm path` → `exec-out cat` 逐字节一致。
+设备型号属隐私边界，不复述；serial 不入纸。
+
+## 一、逐项判定
+
+| # | 项 | 判定 | 数字 / 证据 |
+|---|---|---|---|
+| 1 | 状态栏中段对比度（P2-1：图标切浅色早于 scrim 到位） | ✅ | 曲线对齐：`drawerStatusBarScrimAlpha(p)=0.5×(p/0.5)^4`（p≥0.5 满值）；JVM 判据 p=0.5/0.63/0.7/0.85/1 白图标 ≥4.5:1 + 暗图标期 p≤0.48 ≥4.5:1 + 旧曲线负控 3.01:1（<4.5）；真机 `shot_w135_drawer_p063.png`（p≈0.63，抽屉右缘 566px）：右侧状态栏背景众数 (104,102,96)、白图标最亮像素 (255,255,255) ⇒ **5.74:1**（W134 同进度帧实测 2.86:1） |
+| 2 | 汇聚可见窗按胶囊左缘推导（P2-3 / 整枚胶囊可见） | ✅ | 纯函数 `revealConvergeWindowP(screen, drawer, merge)=(screen−merge)/2/drawer`：参考机型 (1080,900,168) ⇒ **0.5067**（旧 0.55 按中心推导）；JVM 多屏宽 720/1080/1440/1800 各自窗口终点胶囊左缘 ≥ 抽屉右缘、1080/1440/1800 几何终点 titleW=168 三段中心重合；真机 `shot_w135_drawer_p040.png`（右缘 359px：胶囊收窄清晰、nav/actions ghost 淡出）、`shot_w135_drawer_p0507.png`（右缘 455px ≈ 540−84：整枚 56dp 居中玻璃胶囊在抽屉右侧完整可见，文字已淡尽）——对比 W134 p=0.55 帧只露 36% |
+| 3 | 条带渐隐同源 + 生产接线（P2-2） | ✅ | 生产 `repaintTopBarBand` 直接消费 `bandFadeAlpha`（三色阶 alpha 1→1→0）与 `bandFadeStops`（色标 [0, fadeTop/band, 1]），不再另写第二份 shader 常量；JVM 判据钉色标/退化 + 源码形态钉（saveLayer/DstIn/`Color.Black.copy(alpha = bandFadeAlpha(`/调用点 `repaintTopBarBand(topBarBandPx, fadePx)`）；改色阶或退回裸 clipRect 必红（判据层面） |
+| 4 | 排除区形态钉收紧（R1 P2-B） | ✅（判据层面，本机效果维持 ⛔ 不可正控） | `LiquidDrawerShellTest` 改为钉接线形态 `.height(GESTURE_EXCLUSION_HEIGHT) .width(EDGE_SWIPE_WIDTH) .systemGestureExclusion()` + `GESTURE_EXCLUSION_HEIGHT.value ∈ 1..200`（200dp）；改回 `fillMaxHeight` 必红。系统层截走结论同 W134（不冒充生效） |
+| 5 | 接线钉（R1 P2-2/P2-3/P2-4/P3-2/P3-3） | ✅（判据层面） | `GlassSplitStructureTest`：`progress = p`、`windowP = windowP`、`val windowP = LocalDrawerRevealConvergeWindow.current`、`convergeFade = true` 计数 == 2；`DrawerRevealTest`：可见窗常量独立规格锚（0.5067，非复用被测常量）+ `drawerRevealContentAlpha` 纯函数（p=0 →1 / 窗终点 →0 / 单调）+ 函数体消费钉 + `LocalDrawerRevealConvergeWindow.current` 下发钉；`LiquidDrawerShellTest`：`StatusBarScrimOverlay(alpha = drawerStatusBarScrimAlpha(state.blurProgress), …)` 调用钉 + 旧线性曲线禁复活 |
+| 6 | 设置页自定义壁纸端到端（探路件需求①） | ✅ | 真机全链：外观组新增行「自定义壁纸 / 当前使用默认壁纸」（`shot_w135_settings_wallpaper_default.png`）→ 点按弹 SAF 文件选择器 → 选入 1080×2400 测试图 → 回显「已应用自定义壁纸」+ 出现「恢复默认壁纸」行，背景像素由默认 (232,230,228)/(248,244,232) 变为照片色 (31,136,100)/(249,214,70)（`shot_w135_settings_wallpaper_applied.png`，玻璃卡折射照片条纹）→ `am force-stop` 后重启：壁纸仍生效（`shot_w135_chat_wallpaper_persisted.png` 背景 (30,140,90)，顶栏玻璃折射条纹）→ 点「恢复默认壁纸」：回显「当前使用默认壁纸」、像素回落 (232,230,228)/(247,243,231)（`shot_w135_settings_wallpaper_reset.png`）。uri 单一真值源 = DataStore；SAF 申请持久读权限；W135 新 APK 上完成 |
+| 7 | 设置页负载 O1（探路件需求②，最小步） | ⚠️ 部分 | `SettingsHeader(frozen = !scrollState.isScrollInProgress)` → `ProgressiveVeil(frozen=)` 接线落地 + `WallpaperWiringTest` 结构钉；真机 gfxinfo（原件 `g11`/`g12`）：设置页静止 3s **0 帧**（原本即无逐帧重绘），快速滚动实测 483 帧 / Janky **84.47%** / 50th **77ms** / 90th 85ms / 99th 93ms（`g11`）；同机同态抽屉慢拖基线 709 帧 / Janky 8.74% / 50th 20ms（`g12`）⇒ 滚动掉帧主因不在静态录制路径（O1 射程外），与探路件 S3（≈10 个玻璃节点 coordinates-dependent 逐帧重采样）/整页布局成本更相符；O2/O3 属观感/架构权衡（探路件 §2.2 已注「必须先有真机帧率数据再动」），本波补齐真机帧数据、未擅改观感 |
+| 8 | 壁纸降采样 / 源图封顶判据 | ✅ | `WallpaperDecoderTest`：sampleSize 2 的幂 / 降采样后最长边 ≤ 屏最长边 / 退化 `maxEdge≤0` 返 1；`MAX_SOURCE_BYTES == AttachmentImporter.MAX_SOURCE_BYTES`（32MB） |
+| 9 | 壁纸持久化删键语义 | ✅ | `SettingsRepositoryPersistenceTest.wallpaperUriRoundTripsAndBlankRemovesKey`：uri 往返；空白/空串后 Preferences map 为空（删键，非存空串） |
+| 10 | 壁纸接线结构钉 | ✅ | `WallpaperWiringTest` 3 条：`HarnessApp` 根组合 `LocalWallpaperImage provides wallpaper` + `WallpaperDecoder.decode(` + DataStore 源；`AppScaffold` 兜底 `backgroundImage = LocalWallpaperImage.current`；`SettingsScreen` `WallpaperRows(` + `frozen = !scrollState.isScrollInProgress` + `frozen = frozen` + Route DataStore 回显 + SAF `takePersistableUriPermission` |
+
+## 二、截图清单（8 张，裁切/马赛克脱敏）
+
+| 件 | 内容 |
+|---|---|
+| `shot_w135_settings_wallpaper_default.png` | 设置外观组默认态：自定义壁纸行副标题「当前使用默认壁纸，点按选择图片」（无端点名可见） |
+| `shot_w135_settings_wallpaper_applied.png` | 选入测试图后：副标题「已应用自定义壁纸」、新增「恢复默认壁纸」行、玻璃卡透出照片条纹 |
+| `shot_w135_settings_wallpaper_reset.png` | 点「恢复默认壁纸」后：副标题回到默认、行消失、背景回落纯色 |
+| `shot_w135_chat_wallpaper_persisted.png` | force-stop 重启后对话页：照片壁纸持久生效、顶栏玻璃折射条纹（端点副标题马赛克） |
+| `shot_w135_drawer_p025.png` | 抽屉 p≈0.25（拖 225px，右缘 224px）：顶栏三段清晰（端点副标题马赛克） |
+| `shot_w135_drawer_p040.png` | 抽屉 p≈0.40（拖 360px，右缘 359px）：标题胶囊收窄清晰、nav/actions ghost 淡出（副标题马赛克） |
+| `shot_w135_drawer_p0507.png` | 抽屉 p≈0.507（拖 456px，右缘 455px）：可见窗终点——整枚 56dp 居中玻璃胶囊在抽屉右侧完整可见（文字淡尽）；对比 W134 p=0.55 仅露 36% |
+| `shot_w135_drawer_p063.png` | 抽屉 p≈0.63（拖 567px，右缘 566px）：中段状态栏白图标对比度实测帧（背景 (104,102,96) × 白图标 (255,255,255) = 5.74:1） |
+
+## 三、未行使 / 如实
+
+- 暗图标期边界：scrim 四次方曲线下 p≤0.48 暗图标 ≥4.5:1；p∈(0.49,0.5) 图标切换前一帧级过渡带 4.2~4.47（低于 4.5 但高于非文本 3:1）；连续函数无法在 4.5 阈值同时覆盖深/浅两色（白 4.5 需底 ≤112、深 4.5 需底 ≥116 不交），已在 KDoc/判据如实登记，判据点取 0.5/0.63/0.7/0.85/1 与 ≤0.48。
+- 汇聚可见窗 p 标注按像素实测反推：p025 右缘 224px、p040 359px、p0507 455px、p063 566px（抽屉宽 900px；标注 = 拖拽位移/900，与右缘实测误差 ≤1px）。
+- 壁纸解码失败回落默认：代码路径 fail-soft + 行内副标题（`settings_wallpaper_failed`）+ 结构判据，未在真机注入损坏 uri（如清空缓存/删源图）作负控。
+- 设置页滚动掉帧的本因（S3 玻璃节点像素成本）未在本波拆解；O2（录制层裁条带）/O3（滚动中跳折射）未做（观感/架构取舍，需字面）。
+- 终态 p=1 帧被抽屉覆盖（同 W133/W134 如实）；排除区效果本机不可正控（同 W134）；对话框遮罩/深色主题未复测；journal 本波无新 run（未走 agent 发送链）。

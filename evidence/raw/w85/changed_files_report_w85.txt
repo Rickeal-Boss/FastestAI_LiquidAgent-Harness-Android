@@ -1,0 +1,28 @@
+W85 变更报告（本波区间 4909359..工作树；批次拆分补全，A-6）
+changed-files-report: head = 5303a9dca69136e501f760348e3a6ee494e64a19  at = 2026-12-03T14:03:12Z
+range = 4909359..HEAD
+
+== added ==
+docs/w85-dispatch.md
+== modified ==
+docs/analysis/w83-acceptance.md
+docs/analysis/w84-acceptance.md
+docs/handoff-20261203-wave84.md
+scripts/check-anchors.py
+scripts/tests/test_verify_manifests.py
+scripts/verify-manifests.py
+== deleted ==
+== summary ==
+added: 1
+modified: 6
+deleted: 0
+（代码批 7 文件：1 新增 + 6 修改；证据批 12 件见目录；收尾批/终态批为纯文档，见下方批次拆分）
+
+== 批次拆分（W84 五批对照行，补 W84 变更报告漏批 4/5 的缺口，A-6）==
+W84 对照：bb1df23 代码批 → 8611af6 证据批 → 67f3222 收尾批 → 57fb90e 终态证据 → 4909359 CI 回填（五批全链）
+批1 代码批(1) 21795f1: 脚本 3 修（verify-manifests 不变式 / check-anchors 展示层 / Python 单测正控）+ 指路订正（w83/w84-acceptance / handoff-wave84）
+批2 代码批(2) 5303a9d: docs/w85-dispatch.md 派单卡（四份外审 12 项裁决）
+批3 证据批: evidence/raw/w85/ 全部件（12 件 + MANIFEST，MANIFEST 生成后入仓）
+批4 收尾批: 验收物 + 交接 + 台账 W85 段 + 绿纸（待落笔）
+批5 终态证据批: check_anchors_w85_final.txt + selftest final（契约⑧，待落笔）
+批6 CI 回填批（如需要）: 纯 .md，按 W29 只声明存在

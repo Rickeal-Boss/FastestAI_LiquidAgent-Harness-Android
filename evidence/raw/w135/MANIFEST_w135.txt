@@ -1,0 +1,25 @@
+# MANIFEST W135 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+b74bb75cd159822b474316bd0a2d5c2cb42475ced08c2692ec87116eca445bac  369  evidence/raw/w135/g10_python_tests_w135.txt
+0b966c0819612420d625ceac804b450c61a49b18f4d17e580f9903dd4ed2eab4  3510  evidence/raw/w135/g11_gfxinfo_settings_scroll_w135.txt
+8df4d549acc5029774d11c883b3c6bce7a5bbe2ce493e41578aec468259c35ad  3550  evidence/raw/w135/g12_gfxinfo_drawer_drag_w135.txt
+d606590c734420e80bd9060db7b9490ca1587a2a8be832e6f343a419f214d09f  4850  evidence/raw/w135/g1_archguard_w135.txt
+55f274619bb2cecd21a5299827e6ba0bfc809f1c7dc741221a86b3f8f7a71e08  491  evidence/raw/w135/g2_w55_w135.txt
+5c8a19ec4c1deabd1af3a22dc49fde8d4e4aa020a4cb530bb9656b0d87b78d9d  33613  evidence/raw/w135/g3_fulltest_w135.txt
+7d4078b4e8411841a24e859aa073cf14490d3d6d8e4cc00c436b1e70e2437fb8  30111  evidence/raw/w135/g4_build_w135.txt
+8717a7522fc58893f578af439b822414b374e689ad3a731a068ded6bea91b51c  8518  evidence/raw/w135/g5_device_w135.txt
+fb02f92b3767c3aac20d79c3a4c278e6c140c78ebaad71bae9d5979f041d48c0  6301  evidence/raw/w135/g6_selftest_w135.txt
+abe8fe62759c09b914abdca0a0e5c344a9be320a7bddf85fc630eb0bbcfebd7b  496  evidence/raw/w135/g7_secretgate_w135.txt
+920c02f88b582ca1eec3551aac3f4b90e787c7aadba4223a120e811411547cc4  1164  evidence/raw/w135/g9_funcshare_w135.txt
+b4989a8d5c6f1560aeea51d455f51e5de921b45f295a1052f4abbc6f3b47b871  8061  evidence/raw/w135/index.md
+38ef699c9aa6bb747f272a2158babe52b7d1b33465abcbfa5ffe74f852f5d4cc  5925  evidence/raw/w135/numbers.json
+e18c48ae0c8d5b6762d4ff8383762e78a4e82dfd1f0ddb7dd075b897d61c2f9f  207346  evidence/raw/w135/shot_w135_chat_wallpaper_persisted.png
+e3cfb880cb63cc1ef248f0ea826f8864d624f3fb8a8e59b60dc531df4ff97731  215087  evidence/raw/w135/shot_w135_drawer_p025.png
+e007ee4364125c9b199c6a17e18e304aaf0e21e7ae24d3ca0f7c318954dcb5cf  201595  evidence/raw/w135/shot_w135_drawer_p040.png
+12e78efa811b78831eec43f5fdb73633990c65b6f21bc163815ea7ec37d32983  209972  evidence/raw/w135/shot_w135_drawer_p0507.png
+8740af9e1cbca8dda5c41b5c365ed380af22788dbe7a97e9da79cf083fd01d84  200542  evidence/raw/w135/shot_w135_drawer_p063.png
+b7c720cdd653bd56f4241ef9dd8be06bdc94570d83d8bed10d2c8b8fb2e6b9b0  895852  evidence/raw/w135/shot_w135_settings_wallpaper_applied.png
+8da9dfcffcc2903f2115794e4640c0a78b4db3ff4b074df0622f24ed85138f92  516551  evidence/raw/w135/shot_w135_settings_wallpaper_default.png
+7382d327b60de26a272b2dbc8ee8212ce3a614f07755b7e6b013abf22ece0257  501450  evidence/raw/w135/shot_w135_settings_wallpaper_reset.png

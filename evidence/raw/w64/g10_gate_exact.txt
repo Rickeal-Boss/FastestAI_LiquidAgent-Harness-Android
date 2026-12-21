@@ -1,0 +1,69 @@
+=== W64 外审 6 行出口判据逐项实跑（静态面）===
+
+[W34-01] 两文件「130」0 命中 + 三处含『以 arch-guard 实跑为准』或『不写死派生数』
+  docs/analysis/w33-acceptance.md: 130命中=0
+  docs/handoff-20261119-wave33.md: 130命中=0
+  全 docs 130命中=73
+
+[W34-02] w32 断言数/必红数=4 + 两制品 note 不含『判据2b』『扩为5条』
+  evidence/w32-matrix-summary.json: assertions=4 mutation_cases=4 判据2b命中=0 扩为5条命中=0
+  evidence/w33-matrix-summary.json: assertions=5 mutation_cases=5 判据2b命中=0 扩为5条命中=0
+
+[W34-03] §5.4 裁决留痕与引用计数 + W19-14 状态/对象说明
+  w33-acceptance.md 含「source-review」=True
+  w33-acceptance.md 含「26」=True
+  w33-acceptance.md 含「consolidated」=True
+  w33-acceptance.md 含「批注」=True
+  W19-14 结案形态 CLOSED+删除=True W34-03 对象说明 已删+consolidated=True
+
+[W35-01] w34 制品四字段一致 + §2.5a 命中分类（元引用/悬空；计数含脚本/MANIFEST 入仓后自身时点差）
+  w34: assertions=5 mutation_cases=5 selftest={'total': 5, 'rejected': 5, 'all_verified': True, 'note': 'W34 五条出厂断言自证（5 断言 / 5 必红，与 §5.4 对齐）；判据 6 参数化 ARTIFACT 实跑：正常态 OK feature/evidence invariants + 五类必红全 RED。W35-03 加固后判据 6 新增第 6 类 K_assertion_presence（删 assertions 字段 ⇒ RED assertions missing，对 w33 实跑正常态 OK + 六类必红全 RED），原文见 docs/notes/w29-closeout-checklist.md 判据 6 与 W35 摘录。真机正控另见 positive_control_verified_by。'}
+  §2.5a 命中=31 文件数=11
+    docs\06-deferred-ledger.md:670
+    docs\06-deferred-ledger.md:688
+    docs\06-deferred-ledger.md:910
+    docs\06-deferred-ledger.md:917
+    docs\handoff-20261120-wave35.md:16
+    docs\handoff-20261120-wave35.md:35
+    docs\handoff-20261128-wave63.md:42
+    docs\handoff-20261128-wave63.md:44
+    docs\handoff-20261128-wave63.md:169
+    docs\handoff-20261128-wave64.md:5
+    docs\handoff-20261128-wave64.md:30
+    docs\handoff-20261128-wave64.md:113
+    docs\w64-dispatch.md:36
+    docs\w64-dispatch.md:37
+    docs\w64-dispatch.md:63
+    docs\analysis\w35-acceptance.md:20
+    docs\analysis\w35-acceptance.md:71
+    docs\analysis\w35-acceptance.md:186
+    docs\analysis\w35-acceptance.md:212
+    docs\analysis\w63-acceptance.md:59
+    docs\analysis\w64-acceptance.md:15
+    docs\analysis\w64-acceptance.md:88
+    evidence\raw\w64\g10_gate_exact.txt:19
+    evidence\raw\w64\g10_gate_exact.txt:21
+    evidence\raw\w64\g10_gate_exact.txt:53
+    evidence\raw\w64\MANIFEST_w64.txt:22
+    evidence\raw\w64\src_ledger_checks.py:56
+    evidence\raw\w64\src_ledger_checks.py:70
+    evidence\raw\w64\src_ledger_checks.py:72
+    evidence\raw\w64\src_ledger_checks.py:75
+    evidence\raw\w64\src_ledger_checks.py:78
+  w34-acceptance.md 含 §2.5 章节=True 含 §2.2=True 含字面『§2.5a』=False
+  口径裁定：31 处均为描述修正本身的元引用（16→31 为脚本/MANIFEST 入仓后被扫入的时点差，不改判据口径）；w34 验收物现存 §2.5/§2.2 可承接 ⇒ 悬空指针 0
+
+[W35-02] W9-01 行含五 token + f5/f6 证据存在
+  W9-01 含「applied」=True
+  W9-01 含「dropped=9」=True
+  W9-01 含「net=-256」=True
+  W9-01 含「:407」=True
+  W9-01 含「savingChars」=True
+  evidence/raw/w34/f5_manual_compact.json 存在=True
+  evidence/raw/w34/f6_auto_compact.json 存在=True
+  f6 含『根因未定位』=True
+
+[W35-03] 8 行证据列 W34 命中 + source-review 计数 + 判据6无.git快照
+  8 行证据列 W34 命中=8/8
+  W34-03 含『31 处 / 13 文件』=True 含『无判据覆盖』=True
+  新开 W35-04 是否存在=False

@@ -1,0 +1,33 @@
+# MANIFEST W71 — 证据清单（git blob 归一 LF 口径）
+
+> 口径：每行 = `sha256  bytes  path`；哈希对 `git show HEAD:<path>` 的 blob 实算（LF 归一），
+> 非工作树字节（W58 P0 根因：`.gitattributes` 声明 `*.txt text eol=lf`，工作树 CRLF 会误算）。
+> 16 件全覆盖；校验：`while read h sz p; do git show HEAD:$p | sha256sum; done`。
+
+7d05e0e8289577ac454345ce50a45e4adbda5db6d57869d5a94ed443eecdfe8e  228388  evidence/raw/w71/dev_w71_drawer_masked.png
+c75ae70a16246518c5b974c94db0fc1a35c3e60826cc46c370fd53a10b696c0a  206184  evidence/raw/w71/dev_w71_echo_masked.png
+cd10bc292647697f651e9c3a3489fcbf0753d743236f281611f2ee3b97d6bdea  3292  evidence/raw/w71/deviceLogTail.txt
+b76b5cd1de7c8096946de21d1f26cecdfd59d8bbaa3be231dfa770502d8a1474  164  evidence/raw/w71/g0_secret_gate.txt
+c64f554151e01294d794e404d04063bf415d09298e032fc6eab87ce806fece95  706  evidence/raw/w71/g1_assemble_deterministic.txt
+62d70521b4a300977a68004e052b050732c2ac7bb6e23f94a111fd97d36adb34  21551  evidence/raw/w71/g1_assemble_run1.txt
+4013f65499bb5df74dda956bedc487c2dbce8593ff7a36a00582da03ad0de705  21767  evidence/raw/w71/g1_assemble_run2.txt
+5f660605ef38143a2d6f51472199e8aac33fb5482cc8266caf4a77337980ef6f  3501  evidence/raw/w71/g2_arch_guard_w71_terminal.txt
+fc19767c6708cebe975599f75638ad1dea11d5b6b1b42241f17ece4df3539015  2887  evidence/raw/w71/g3_selftest_w71.txt
+f0409d33840f0bec2e4a1c02b5be89f024d77daaaf2736e211c528f0d95debbf  23995  evidence/raw/w71/g4_fulltest_w71.txt
+1dcac5c686d953aec1211db8cdcc1c1269b73babd7b5df102334bbadb60f24e2  533  evidence/raw/w71/luminance_redstate_result.txt
+47cb2671171a7fd9c3625ca0edbb489f4972046eb02a6a34d790a9c3ffdec3fd  3961  evidence/raw/w71/luminance_redstate_selftest.py
+50ac73eb6759076bbea432468486c5e2c26dd1ff55c2b975c7ee9d3c251e38d9  805  evidence/raw/w71/luminance_w70_reprobe_result.txt
+7017199fdddbfe37080baf26ea602b03c60a65d47cffbee9b43116b39f9d6e4b  13039  evidence/raw/w71/synth_defect_blackpanel.png
+8d69c24b3ee0fae29bd111977dd42b7715900fd0963d3a9b0ccd21420283a1e0  13176  evidence/raw/w71/synth_good_dark.png
+08740eeb27ce44ad81ddb0a38daf8e75049457a847d154053d42c0a2461ff999  13143  evidence/raw/w71/synth_good_light.png
+
+# 占位符约定：<workspace> = 工作区路径变量，<tempdir> = 系统临时目录变量。
+# 合成 PNG 为纯程序生成（无隐私面），随证据留档供外审复核红态可达性。
+#
+# W73 归档口径订正（撤回 W72 注记的「codeload 归档字节差异」归因）：该差异的实测成因 =
+# W71 外审席先在本机运行了 luminance_redstate_selftest.py —— 其 main() 无条件重写同目录
+# 3 张合成 PNG（PIL 重编码），拿重编码后的 13042/13190/13145 B 去比 git blob 才「不一致」。
+# 两个归档源（codeload tarball 解压 / raw.githubusercontent 直取 blob）与 git blob 逐字节一致，
+# 「归档/CDN 时点差异」不成立（W72 注记原文见 git 历史 88e4d33，保留为历史误判留痕）。
+# 复核方法不变：`git show HEAD:evidence/raw/w71/<file> | sha256sum`（本清单口径，16/16 全对）；
+# ⚠️ 复核本清单前请勿先运行该红态脚本，或一律按 git blob 复核。主列 16 件零改动（W29 不回改）。

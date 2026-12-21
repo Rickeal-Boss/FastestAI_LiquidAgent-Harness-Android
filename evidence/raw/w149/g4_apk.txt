@@ -1,0 +1,15 @@
+# g4 — APK 产物（W149；2026-12-21）
+wave = w149
+head = 997dab41e683d7a07d960f55280112eba0c77cbd
+at = 2026-12-21T07:00Z
+dirty = yes（主批待提交工作树构建）
+---
+
+APK 72684272 B
+（机器格式行 `APK 72684272 B` 供 number-reconcile source 自校验）
+
+- 命令：bash scripts/localbuild.sh :app:assembleDebug
+- 产物：app/build/outputs/apk/debug/app-debug.apk
+- sha256：0680a28f5fd116a08e8d2dc3a2452bff0ae5b2238a41ba844ce964a467f0ba56
+- 装机回读：`adb shell pm path com.rickeal.liquidharness.debug` → base.apk；`adb shell sha256sum` = 0680a28f5fd116a08e8d2dc3a2452bff0ae5b2238a41ba844ce964a467f0ba56（同值）
+- 与上波同字节数（72684272）：资源/依赖无变化，仅 classes.dex 内 DeltaTracker 逻辑等价改写。

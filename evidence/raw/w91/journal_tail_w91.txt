@@ -1,0 +1,24 @@
+W91 run-journal — 设备侧 files/harness/run-journal.jsonl（txt 载体，避免 .jsonl 被 gitignore）
+=
+lines=244 started=122 settled=122 unsettled=0 orphans=0
+
+run_started runId=aaff2193548c4a389d6c42440acbced5 inputChars=8 at=1796387228205
+run_settled runId=aaff2193548c4a389d6c42440acbced5 activeMs=6716 frozenMs=0 tools=0 cancelled=false at=1796387234922
+run_started runId=7854ca7aed9147a19ac3e331b0defbe0 inputChars=49 at=1796387321466
+run_settled runId=7854ca7aed9147a19ac3e331b0defbe0 activeMs=2187 frozenMs=0 tools=0 cancelled=false at=1796387323653
+run_started runId=55a5419ce7b34b2db8e58b54e3cd5d7f inputChars=51 at=1796396449730
+run_settled runId=55a5419ce7b34b2db8e58b54e3cd5d7f activeMs=7529 frozenMs=0 tools=0 cancelled=false at=1796396457259
+run_started runId=94e6f43a609747d4b0b968fa030dc0c7 inputChars=51 at=1796396638165
+run_settled runId=94e6f43a609747d4b0b968fa030dc0c7 activeMs=3142 frozenMs=0 tools=0 cancelled=false at=1796396641308
+run_started runId=615c6f17b6a540e5b69010002c95b36f inputChars=114 at=1796396735515
+run_settled runId=615c6f17b6a540e5b69010002c95b36f activeMs=39554 frozenMs=0 tools=2 cancelled=false at=1796396775070
+run_started runId=dbff67ff35354f98a5340070a08361f9 inputChars=51 at=1796409800390
+run_settled runId=dbff67ff35354f98a5340070a08361f9 activeMs=16370 frozenMs=0 tools=0 cancelled=false at=1796409816760
+run_started runId=60ad6aae33c34ced8dfe86afdc264af9 inputChars=51 at=1796410140212
+run_settled runId=60ad6aae33c34ced8dfe86afdc264af9 activeMs=10074 frozenMs=0 tools=0 cancelled=false at=1796410150286
+run_started runId=37c1428b8dc44c39b0f6aa88b142c669 inputChars=51 at=1796410264020
+run_settled runId=37c1428b8dc44c39b0f6aa88b142c669 activeMs=3718 frozenMs=0 tools=0 cancelled=false at=1796410267739
+run_started runId=a6f9d47332c9441db73a76172b63a400 inputChars=87 at=1796410391891
+run_settled runId=a6f9d47332c9441db73a76172b63a400 activeMs=36217 frozenMs=0 tools=2 cancelled=false at=1796410428108
+run_started runId=e0a1fd4d366940aeb1636e1a5dbe6a91 inputChars=45 at=1796410856378
+run_settled runId=e0a1fd4d366940aeb1636e1a5dbe6a91 activeMs=1196 frozenMs=0 tools=0 cancelled=false at=1796410857574

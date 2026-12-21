@@ -1,0 +1,12 @@
+# g10 — 数字对账（number-reconcile，8 checks / 40 targets）
+
+wave = w124
+head = b322eb16094f39db35fd14f6d65a766d2b7ba0e2
+commit = （W124 主批交付树）
+dirty = yes（工作树取证，文档/证据纸回填后实跑）
+cmd  = python3 scripts/number-reconcile.py --wave 124 --expect-checks 8 --expect-targets 40 --expect-spec-sha <指纹>
+at   = 2026-12-13T18:35Z
+note = 8/40/0/0（checks=8 targets=40 mismatches=0 faults=0 rc=0）。覆盖面指纹按 w124 numbers.json
+       实算，build.yml 同常量随波 bump（f7dc8f98 → f20be4ab）。
+-------------------------------------------------------------------
+summary: wave=w124 checks=8 targets=40 mismatches=0 faults=0 rc=0

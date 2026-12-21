@@ -1,0 +1,11 @@
+# MANIFEST W145 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+9e3440f62dfc5a792063c1e05518faf3d9e0e0bee72016bbb239ec157430127e  4863  evidence/raw/w145/g1_guard.txt
+396e8c69e6a2158f660fcfd9a01d2e33399565cfe53946eeafd7a5bc6d6c3b44  1601  evidence/raw/w145/g3_fulltest.txt
+16f9000c3fc5d998136e1dba75d857766b554c48a4cff3c4474fe3d837a04a30  857  evidence/raw/w145/g4_apk.txt
+a92f7a1d085c38cb973b387c4e1e0e8fbe5fd9fa8e270241d526414575e44c40  2342  evidence/raw/w145/g5_typing.txt
+0c38370bab42808fd2701095407566e9f248b6ce88579501dce71767d0cbf66f  6403  evidence/raw/w145/g6_selftest_w145.txt
+69734bbfaf78ff254990c684bbed83b10b883328714053739cef3a177b923225  2297  evidence/raw/w145/index.md
+576bb36ed7fa11cbe0644a32900ad4a3f12fd174ea9b98e61cdb36d57fb0303a  1384  evidence/raw/w145/numbers.json

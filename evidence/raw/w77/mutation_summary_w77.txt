@@ -1,0 +1,7 @@
+gate_condition: rc=1 red=True restored=True
+memory_write_confirmation: rc=1 red=True restored=True
+generation_wire_snapshot: rc=1 red=True restored=True
+sse_frame_cap: rc=1 red=True restored=True
+preheader_stop: rc=1 red=True restored=True
+bounded_read_limit: rc=1 red=True restored=True
+ALL_RED_AND_RESTORED=True

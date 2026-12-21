@@ -1,0 +1,11 @@
+# g10 — Python 判据套件（scripts/tests）
+wave = w134
+head = 2e13e24518a66bc8e54b0b77d40a13a0fcfcab23
+at = 2026-12-18T09:27Z
+---
+cmd = python -m unittest discover -s scripts/tests（仓根）
+Ran 203 tests in 22.650s
+
+OK
+---
+与 W133 持平（203 条；本波零新增 Python 判据，五报告修复面全部落 Kotlin JVM 判据）。

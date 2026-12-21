@@ -1,0 +1,35 @@
+# g5 — 真机行使（W115：B8 rotate 正控 + B7 skill_create 第三次复测 + 分支回归）
+head = 09212c54202e0c2efd9216032d9fa348521d76a3
+commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45（W115 主批交付树，收尾批补录；外审 API 可达）
+dirty = yes（APK 由本波工作树编译；真机取证于安装后会话）
+cmd = 有线 adb（工作空间绝对路径 _j2env/sdk/platform-tools/adb.exe）；journal + uiautomator dump + deviceLogTail（过脱敏门，不截图、不回灌整段 logcat）
+at = 2026-12-11T13:03Z
+note = Android 13 / 有线 adb；设备型号与 serial 属隐私边界不复述。APK 70111164 字节 install -r -t Success。全部题面 ASCII。
+
+## 1. B8 主场景：rotate（新对话 → 新 sid → 工具页读口）正控
+装包后首次进「沙箱工作空间」（工具页读口 AppContainer.toolRegistry()）⇒ UI 正常、树状「共 0 项」。
+点「新对话」（身份切换 rotate → 新 sid）后再开工具页 ⇒ 仍正常、树状「共 0 项」，无崩溃、无旧会话工具面串台。
+判定：✅ B8 主场景真机正控（工具页无参读口按当前指针现取——指针唯一写口 activate 在 rotate 同刻零 IO 拨动；本波 forSession 去副作用后 IO 侧旧 sid 回调不再污染指针）。
+
+## 2. 分支回归（不依赖模型）
+「更多操作 → 从当前对话分支」⇒ 回空对话界面、身份沿用父 sid（分支语义），journal 行数不增（分支不触发 LLM run，符合预期）。
+判定：✅ 分支后 UI 身份/计划恢复无异常。
+
+## 3. B7 skill_create 模型侧第三次复测（⚠️ 端点方差，不写成通过）
+题面（ASCII，inputChars=60）：use the skill_create tool to setup a skill named w115-probe
+run_started runId=256714fc… inputChars=60 rev=14 → run_settled activeMs=2461 frozenMs=0 **tools=0** cancelled=false。
+审批卡未出现（模型未发起工具调用）。journal 456 → **458**（新增 1 对、0 孤儿）。
+历史：W114 两次（inputChars=141/98）均 tools=0；本波第三次（inputChars=60）仍 tools=0 ⇒ 当前端点对该工具题面稳定不服从。
+判定：⚠️ 端点方差如实登记、不写成通过；skill 工具链路有 W101 历史工件佐证，本波无 skill_create 生产改动、三次即止不刷尝试。
+
+## 4. 状态卫生与隐私
+journal 终态 458 行（run_started/run_settled 成对、0 孤儿）；tmp/partial/pending 残留 0；
+deviceLogTail 2 行（journal 最新一对）过 `pre_send_gate.sh` rc=0、复扫 hits=none：
+----
+run_started runId=256714fc22e949f9a8a69d6d462bfaec inputChars=60 rev=14 at=1796994137307
+run_settled runId=256714fc22e949f9a8a69d6d462bfaec activeMs=2461 frozenMs=0 tools=0 cancelled=false at=1796994139768
+----
+不截图；整段 logcat 未回灌；端点名 / 型号 / serial / 凭据 / 本机路径不复述。
+
+## 5. 未覆盖（如实）
+B10 真机毫秒窗口 ⚠️（JVM 判据在、真机难稳定构造）；锁态 ACQ/REL ⛔不适用（现役无 PowerManager/WakeLock）；MCP ⛔vacuous（用户明示不测）。

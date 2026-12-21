@@ -1,0 +1,11 @@
+W95 journal tail（started/settled 配对；runId 为随机 UUID 形态，不含端点/账号）
+at = 2026-12-05T13:46:58Z
+
+run_started runId=adbb99c021d44bb3acaebfd5a690cb47 inputChars=22 at=1796468658547
+run_settled runId=adbb99c021d44bb3acaebfd5a690cb47 activeMs=11794 frozenMs=0 tools=4 cancelled=false at=1796468670342
+run_started runId=ca8f4a46db40472b98567c11cf42c371 inputChars=7 at=1796478012866
+run_settled runId=ca8f4a46db40472b98567c11cf42c371 activeMs=83738 frozenMs=0 tools=11 cancelled=false at=1796478096604
+run_started runId=c69793f1da104a05bd5fcd258e269eda inputChars=45 at=1796478189620
+run_settled runId=c69793f1da104a05bd5fcd258e269eda activeMs=4299 frozenMs=0 tools=0 cancelled=false at=1796478193919
+
+配对 = started 128 / settled 128 / orphans 0

@@ -1,0 +1,28 @@
+W80 必红变异摘要（三条，逐条 rc / 还原后 sha256）
+
+口径：每条变异只改一处 → 只跑目标用例 → 还原后 `sha256sum` 与变异前逐字节一致。
+
+M1 — 退避可打断失效（RemoteLlmEngine.kt）
+  变异：把 `attemptCancel.awaitStopDuringBackoff(waitMillis)` 分支整体替换为
+        `kotlinx.coroutines.delay(waitMillis)`（即退回 W79 行为）
+  结果：`RemoteLlmEngineBackoffStopTest.stopDuringRetryBackoffDoesNotWaitForRetryAfter` FAILED
+        `kotlinx.coroutines.TimeoutCancellationException`（withTimeout(2_000) 到点）
+        BUILD FAILED
+  还原：sha256 = f5c46088…（与变异前同值，逐字节）
+
+M2 — stop 不完成退避信号（AttemptCancellation.kt）
+  变异：删掉 `cancel()` 里的 `stopSignal.complete(Unit)`
+  结果：同一条用例 FAILED（TimeoutCancellationException），BUILD FAILED
+  还原：sha256 = 8158238f…（与变异前同值，逐字节）
+
+M3 — SSE 4 字节边界失效（SseEventParserTest.kt）
+  变异：把 `crlfSeparatorCostsFourBytesAgainstTheFrameLimit` 的「刚好放下」用例
+        `maxFrameBytes = 32` 改成 `31`
+  结果：`SseEventParserTest` 13 tests / 1 failed（该用例），BUILD FAILED
+  还原：sha256 = 477ca1c6…（与变异前同值，逐字节）
+
+补充说明（不冒充行为级）：
+- 阶段 3 的 `Failed(NETWORK)` 断言是**收紧既有断言**，不新增用例、无独立变异；
+  它的判别力由「死端口 ⇒ ConnectException ⇒ Retryable(NETWORK)」这条既有路径支撑，
+  若把 `classifyHttpFailure` 改成 CONFIG 则 engine 侧其它用例会红，故不在本波单列。
+- 门禁通用形态的「必红」由 `--selftest` 第八态（两件探针注入 ⇒ 默认全扫 rc=1；移除 ⇒ rc=0）承担。

@@ -1,0 +1,24 @@
+# MANIFEST W82 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类（`*.png`）按原始字节实算、禁止归一。
+> 机械复核：`python scripts/verify-manifests.py`；终态绿纸另存 `verify_manifests_w82_final.txt`。
+> 本清单共 18 件（不含清单自身与绿纸）。
+
+877fc8a816541f23e4b9c7ed22a8375fb9c6b8fa7551f51e73f27f0685d330a2  294  evidence/raw/w82\apk_sha256_w82.txt
+6189ad23dbe0211bb292bb625a1267adb024d5528d08723df5cdc6c2986b6da4  2018  evidence/raw/w82\changed_files_report_w82.txt
+3edb60afb6310ad7880ea6d9ec701c9a8a9ae3b57056ef23478b34528579de82  1435  evidence/raw/w82\check_anchors_w82.txt
+e77504a01edd7493ed7976a98116ceb05384f3aa732ebf8b79f6c65a99f2b4bf  288536  evidence/raw/w82\dev_w82_multi_model_masked.png
+b1ebfb2ee967d158b8601661acf71bd93215004357d92529d8446960ba9b01c6  549  evidence/raw/w82\device_log_tail_w82.txt
+ed384e3336b8a48d71966509be8e4516d08c0587d70a652d5881c5269b5fb1de  3304  evidence/raw/w82\device_probe_w82.txt
+7ecae19fd90e15733d779401f087d75cf6d6846f7bb749a77a049ebde3da5073  395  evidence/raw/w82\g0_secret_gate_w82.txt
+f39461da95a9719eadd654d8500c26858946dc2af12b835fc59cb1c7098f0ae0  373  evidence/raw/w82\g0_secret_gate_w82_precommit.txt
+a768901fc93dac3a5fab008bbb03dd92d6014c803b048235929a05a164c9411d  3711  evidence/raw/w82\g2_arch_guard_w82.txt
+5832f1885af637c0be30f1e437892a65ea6b5f2871cab1693add17f70e25209b  2530  evidence/raw/w82\g3_arch_guard_selftest_w82.txt
+c3c2cbfc8b3d64f2c97259c7411d708c11e95ad48c7fad4fdb52686bcb570072  2068  evidence/raw/w82\g3_secret_gate_selftest_w82.txt
+5b032881353607c74def5515d46dfb79cbe4e155c16f00ff1efa201c6fd8ebfa  2142  evidence/raw/w82\g3b_selftest_failpath_w82.txt
+43323a58b07b99ef0afa9127c0a377bc903119551efc6e7b75fe75bf620b74dc  1095  evidence/raw/w82\g3c_selftest_bypass_w82.txt
+3ea578a8671e2ae42255c9fa1dd12515b6f069e69ae93460a48444a230292ccf  298  evidence/raw/w82\g3d_selftest_sigterm_w82.txt
+9d5f104e4a9658f57a2bbfdbaeba143b8fa561b0b17f5ac16c2e5acc388c7e0e  24553  evidence/raw/w82\g4_fulltest_w82.txt
+dec711b85ad98f1355393a4f60a6256d278acdd908cef2ff06bf0b74d4c5aa0b  1110  evidence/raw/w82\journal_tail_w82.txt
+903bfdc931024070bc37a209ff4b02f1cfb81d8db82747ce3707371f8a177d12  539  evidence/raw/w82\mask_check_w82.txt
+369f8632a5d658330bb84f5d2cbaa045eba9073bd0a9313c1c935ffab38b4dc0  1493  evidence/raw/w82\mask_screens_w82.py

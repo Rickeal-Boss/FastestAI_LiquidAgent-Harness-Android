@@ -1,0 +1,27 @@
+# g8 — W124 CI 红 run 链如实留痕（不销不掩）
+
+wave = w124
+head = b322eb16094f39db35fd14f6d65a766d2b7ba0e2
+commit = 05150cdc88bcc7d6c0299e504e173064294c8098（登记批 tip；收尾批重触发 CI）
+at = 2026-12-13T18:45Z
+note = 三批 push，两次 Build 红，红因逐条对应修复；全部 run 已登记 w105 §五（g0 差集实测
+       run_ids=9 unregistered=0 rc=0）。红 run 不销不掩，绿后不改历史纸。
+-------------------------------------------------------------------
+[红1] 主批 a05e9da — Build 49147600515 failure（Unit tests / Verify evidence manifests）
+   FAIL-1 index-anchors ×3：prev_final_evidence_tree 误指 b716ea3（W123 更早最终证据树）⇒
+         ⑯-c 要求上一批最终证据树 = 本批 BASE ⇒ 修为 b322eb1（w105 40hex 命中）。
+   FAIL-2 paper-timeline ×3：g6 / g10 / 绿纸 at 写成本地时间（+08:00）⇒ 改 UTC。
+   修复批 a7d36ea（证据纸 4 件），本地复跑 verify 66/841 / reconcile 8/40 全绿。
+
+[红2] 登记批 tip 05150cd — Build 49148250444 failure（Unit tests / Verify evidence manifests）
+   FAIL-3 spec-truth：asset index.prev_final_evidence_tree=b716ea3… != 仓内 b322eb1…
+         根因 = asset 在首笔上传时 index.prev 尚未修正；asset 属仓外真值源，替换需独立 API 动作
+         （release 审计面可见）。处置 = DELETE asset 875859381 → POST 新 asset 875889509
+         （prev=b322eb1，code_tree=05150cd，spec 指纹 f20be4ab 不变）。
+   收尾批重触发 CI；index.code_tree 保持 pending ⇒ spec-truth / attest / ⑯-d 三锚 NOTE 跳过。
+
+[绿] 收尾批（本批）— 预期 Build 全绿：asset prev 与仓内一致、其余 7 项源纸未动。
+     本纸「预期」在 CI run 实取后由收尾批后续行回填；未回填前不写成已验证。
+
+[教训] W123 九批连环红的同型坑：证据纸锚（index 承接链 / at UTC / asset prev）必须主批一次
+       做对；asset 与仓内同持写权限者的两次动作残余已登记，不冒充 ✅。

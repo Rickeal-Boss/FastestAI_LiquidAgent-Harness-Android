@@ -1,0 +1,13 @@
+# MANIFEST W103 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+9d250fa136d8c007ab87182954fda30dc5e43174dc51fed3457baa1ff7a97e80  1810  evidence/raw/w103/ci_runs_w103.txt
+0da81a759c75db64fe0f9230a3f136fbb72536f59cc69c8ac479cfa4d072c55e  1713  evidence/raw/w103/g0_w103_errata_addendum.txt
+367800a41eeb7f9227ca92ca00d0f9bc96d0bbadf334a2edf48cc718dbb00d54  4651  evidence/raw/w103/g1_archguard_w103.txt
+2ab19f1e0059442ba816d5dbe5416cd98b35ef329349504d86bd2640c2d14346  3245  evidence/raw/w103/g1b_mutation_w103.txt
+e50ed2b2d36722433a3b3dd9d496365c516f8979c973f64558d8aa5053548e59  703  evidence/raw/w103/g2_w55_w103.txt
+d434e90ad343cc1232b46e2b66365422fd79a5f69c5310fb791c679929899db2  32095  evidence/raw/w103/g3_fulltest_w103.txt
+4169219a5387d86956020feffecc42bb5613d0816ca2d99e2ed203601464d795  28549  evidence/raw/w103/g4_build_w103.txt
+f1ead89bcc5cf3f2963e6ea5964229fa6e948e51554eecf621553c9c15094219  4949  evidence/raw/w103/g5_device_w103.txt
+da7a6c216bcc97c6f34b6b420a6ed71a5144980154862c2f313242c6f23befea  4771  evidence/raw/w103/g6_selftest_w103.txt

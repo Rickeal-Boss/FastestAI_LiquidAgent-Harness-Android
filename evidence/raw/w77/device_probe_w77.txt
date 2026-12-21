@@ -1,0 +1,35 @@
+W77 真机探针（Android 13，有线 adb；端点标识一律以 A/B 代替）
+====================================================================
+
+## 1. 出包同一性
+- 第一次删 APK 重编：sha256=1c61981aab09695332022d408f5d8f169411dbef55c5fd1696de24a4617fc1a4 / 68,542,138 B
+- 第二次删 APK 重编：sha256 同上（DET-1 成立）
+- pm path 后 adb exec-out run-as cat base.apk：sha256 同上（DET-2 成立，装机包 = 交付包）
+- 安装：pm install-create/write/commit 均 Success，无 install-commit 挂起。
+
+## 2. 端点矩阵
+- 端点 A：题面 "Reply with exactly W77PONG" ⇒ UI 文本节点 `W77PONG`；用量 1.8k in / 49 out。
+- 端点 B：题面 "Reply with exactly W77NANO" ⇒ UI 文本节点 `W77NANO`；用量 1.8k in / 72 out。
+- 端点 C/D：本波未切换成功或未行使，不写通过。
+
+## 3. 审批与跨对话隔离
+- 题面 "Use the memory_write tool with title W77MEM and content hello" ⇒ UI 出现
+  `工具「memory_write」请求授权` 与三键：允许一次 / 拒绝 / 本会话允许相同调用。
+- 截图 dev_w77_memory_approval_masked.png 为该状态（应用栏纯色打码）。
+- 待决时点「新对话」后 uiautomator 文本树中 `请求授权` 计数 = 0，空态提示重新出现。
+- 对应 journal runId=20a7fe873ff1496399568e93a8eb2372：settled cancelled=true / tools=0，
+  审批未执行，旧卡未进入新会话。
+
+## 4. 停止与生命周期
+- 长回答 run 中 UI 出现「停止」；点击后 UI 恢复「发送」态，无永久 streaming。
+- 对应 journal runId=383a60a24b94484da078f045c974988e：settled cancelled=true。
+- 截图 dev_w77_stop_masked.png 为停止后状态。
+
+## 5. journal
+- 终态 62 行。W77 六对 started/settled（c6680ba0 / 78ae4ff9 / 20a7fe87 / 383a60a2 / 96eb724a / 4e2496b2），
+  started 与 settled 的 runId 一一对应，无孤儿；其中 20a7 / 383a 两对 cancelled=true。
+- 不据「无崩溃」推出额外结论。
+
+## 6. 判据边界
+- 本探针证明 UI 可见行为与包同一性，不证明内部代次比较的所有交错（由 ApprovalGenerationGateTest 承担）。
+- 本探针不含 MCP 端到端；不含外部服务器矩阵。

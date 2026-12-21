@@ -1,0 +1,9 @@
+# g4 — 本地编译（scripts/localbuild.sh → :app:assembleDebug）
+head = 3ca5c922cc3aa2701a23b60aeaa32db3f8269dab
+dirty = yes（W113 取证于工作树；tree = d193b64b28e17213bdec0831b4909cca699ddc5c）
+cmd = bash scripts/localbuild.sh（默认 :app:assembleDebug）
+at = 2026-12-10T16:14Z
+
+BUILD SUCCESSFUL in 42s
+APK: ./app/build/outputs/apk/debug/app-debug.apk = 70111056 字节
+（W111 70111056 → W112 70111056 → W113 70111056 字节数相同：本波批0 只回收注释行、功能字节码零变化，dex 对齐吸收；APK mtime = 2026-12-11 00:14:25 +0800 为本波新编，非旧件）

@@ -1,0 +1,13 @@
+# g2 — w55 写点形态自检（W123）
+head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+dirty = yes（工作树取证）
+cmd  = bash scripts/w55-probe-form-sync.sh
+at   = 2026-12-13T11:05Z
+---
+[w59-sync] PROBE_FORMS 区域提取 25 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+---
+note = 认领数 22 与 W122 持平（EXPECTED_CLAIMS 22 未动）：本波零新增 AgentLogStore 写点
+       （压缩账行 cut_after 只换取值来源不换形态；分支回退不落账，与 branch 同口径）。
+       cut_after 变量位由 HEAD_ANCHOR_BUBBLES 常量换 outcome.compression?.headBubbleCount，
+       w55 现场渲染器按变量位填数，样本形态不变 ⇒ rc=0。

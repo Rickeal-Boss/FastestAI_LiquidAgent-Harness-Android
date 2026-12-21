@@ -1,0 +1,13 @@
+W93 deviceLogTail（仅判据行；非整段 logcat；无截图）
+at = 2026-12-05T08:29:42Z
+=== 分享 SEND（ClipData + GRANT_READ） ===
+12-05 16:26:27.798 Intent { act=android.intent.action.SEND typ=text/plain flg=0x8080001 clip={text/plain {U(content)}
+=== chooser 起跳 ===
+12-05 16:26:27.633 START u0 {act=android.intent.action.CHOOSER flg=0x1 cmp=android/com.android.internal.app.ChooserActivity clip={text/plain {U(content)}} (has extras) mCallingUid=10307} from uid 10307
+=== 预算/压缩判据（本波 run） ===
+2026-12-05T06:15:30.227143Z INFO auto_compact=noop reason=below_trigger
+2026-12-05T08:24:55.241394Z INFO prefix fp=8b5d833e changed=none prompt=1074 cached=n/a-usage
+2026-12-05T08:24:59.008105Z INFO auto_compact=noop reason=below_trigger
+2026-12-05T08:24:59.008951Z WARN auto_compact=noop reason=below_trigger
+=== W9-08 面：本波零命中（未触发，非失败） ===
+grep overflow_forced_compress → 0

@@ -1,0 +1,48 @@
+W95 变异实测（arch-guard 表驱动判据的「必红」自证）
+at = 2026-12-05T13:26:00Z
+head = 6c51332d80e4db4e3cf63d1bb0143964022d65f6
+
+=== M-W95-1：core-agent → core-agent-loop（回环）/ core-data → core-chat-state（回环） ===
+guard_rc=1
+[G6] 模块边界           VIOLATION
+      core-agent/build.gradle.kts -> :core-agent-loop  （禁止边：core-agent ↛ core-agent-loop）
+      core-data/build.gradle.kts -> :core-chat-state  （禁止边：core-data ↛ core-chat-state）
+      ⇒ 硬边来源：01-architecture.md §一「三条不可逆的边」+ roadmap G6
+
+core-agent/build.gradle.kts: OK
+core-data/build.gradle.kts: OK
+restore = sha256 逐字节一致
+
+=== M-W95-2：MAIN_PATHS 漏 core-agent-loop ⇒ G9「扫描面」判红 ===
+guard_rc=1
+[G9] 模块数一致        VIOLATION
+      MAIN_PATHS 缺 core-agent-loop/src/main —— 方法体积/引擎调用点对该模块失明
+      ⇒ roadmap §5.2 G9：include 数 == MODULES 数组长度 == 实际目录数；且每个模块都在 MAIN_PATHS / FORBIDDEN_EDGES / CJK_SCAN_PATHS（app 豁免 CJK）
+      [G10] core-model       文件数=18  总行=2215   (上限 300/2600)
+      [G10] core-net         文件数=4   总行=939    (上限 400/1200)
+      [G10] core-engine      文件数=9   总行=1878   (上限 500/2600)
+      [G10] core-kernel      文件数=1   总行=242    (上限 400/450)
+      [G10] core-log         文件数=1   总行=207    (上限 400/600)
+      [G10] core-context     文件数=6   总行=1571   (上限 400/1650)
+      [G10] core-agent       文件数=34  总行=3592   (上限 400/6500)
+      [G10] core-agent-loop  文件数=19  总行=2912   (上限 400/3100)
+      [G10] core-skills      文件数=4   总行=419    (上限 300/1000)
+      [G10] core-mcp         文件数=5   总行=792    (上限 400/1400)
+      [G10] core-data        文件数=24  总行=2818   (上限 400/4500)
+      [G10] core-chat-state  文件数=7   总行=1379   (上限 500/1500)
+      [G10] core-design-liquid 文件数=36  总行=4326   (上限 600/4400)
+      [G10] core-design      文件数=35  总行=8279   (上限 600/12600)
+      [G10] core-overlay     文件数=2   总行=506    (上限 400/900)
+      [G10] core-chat        文件数=3   总行=598    (上限 500/680)
+      [G10] feature-chat     文件数=10  总行=2146   (上限 500/3520)
+      [G10] feature-settings 文件数=13  总行=3452   (上限 500/3500)
+      [G10] feature-tools    文件数=6   总行=1354   (上限 600/2600)
+      [G10] app              文件数=7   总行=1154   (上限 350/1600)
+      [G10] 全仓合计 40779/42500（各模块行数见上）
+
+scripts/arch-guard.sh: OK
+restore = sha256 逐字节一致
+
+=== 结论 ===
+M-W95-1：G6 对两条新增回环边均判红（证据串命中）；M-W95-2：G9 对扫描面缺失判红。
+所有注入均已还原并 sha256 校验。

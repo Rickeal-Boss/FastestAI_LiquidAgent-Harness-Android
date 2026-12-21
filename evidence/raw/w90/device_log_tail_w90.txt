@@ -1,0 +1,6 @@
+2026-12-04T15:04:01.372880Z INFO auto_compact=noop reason=below_trigger
+2026-12-04T15:05:35.519902Z INFO prefix fp=3c56e524 changed=none prompt=1101 cached=n/a-usage
+2026-12-04T15:06:12.400454Z INFO prefix fp=860ce126 changed=HISTORY prompt=1967 cached=0(cumulative)
+2026-12-04T15:06:13.909767Z INFO prefix fp=561b0c81 changed=HISTORY prompt=2014 cached=1472(cumulative)
+2026-12-04T15:06:15.148122Z INFO auto_compact=noop reason=below_trigger
+2026-12-04T15:06:15.148120Z WARN auto_compact=noop reason=below_trigger

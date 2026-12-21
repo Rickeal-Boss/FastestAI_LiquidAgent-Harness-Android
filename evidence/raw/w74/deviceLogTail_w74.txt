@@ -1,0 +1,10 @@
+W74 device log tail（脱敏整理摘要件，非整段 logcat 回灌）
+采集方式：设备侧 logcat -b main -v threadtime -f /data/local/tmp/w74_tail.log，事后 pull 后按应用 PID 与时间窗筛选。
+窗口：2026-11-30 21:34:03..21:34:08 CST（= 13:34:03..13:34:08Z），第二条回声 runId=dd5ef059c2444c368f845dda6134fcf2。
+说明：本应用成功路径不打业务日志；窗口内应用进程可见行仅为 Choreographer / TrafficStats，功能判据以 UI dump + journal 为准，不把「无业务日志」写成「无执行」。
+
+11-30 21:34:03.998 12927 12927 W Choreographer: Already have a pending vsync event.  There should only be one at a time.
+11-30 21:34:04.171 12927 12927 W Choreographer: Already have a pending vsync event.  There should only be one at a time.
+11-30 21:34:07.009 12927  6948 D TrafficStats: tagSocket(86) with statsTag=0xffffffff, statsUid=-1
+
+应用进程在第二条请求窗口内建立网络 socket（21:34:07.009），与 journal 的 started 13:34:06.939Z 对齐；无崩溃/无 ANR 行。

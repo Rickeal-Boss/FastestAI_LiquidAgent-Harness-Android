@@ -1,0 +1,16 @@
+head = dc39eb52e21bf986d991625dce07850487137c02
+dirty = yes（本波纯文档订正，生产 Kotlin 零差；取证于提交前基线）
+cmd  = eval "$(bash scripts/localbuild.sh --env | grep '^export ')"; bash scripts/fulltest.sh
+at   = 2026-12-08T15:27Z
+note = 全量单测（独占，未与 selftest 并发）。端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+[fulltest]   - core-mcp: tests=35 failures=0 errors=0
+[fulltest]   - core-model: tests=113 failures=0 errors=0
+[fulltest]   - core-net: tests=49 failures=0 errors=0
+[fulltest]   - core-skills: tests=42 failures=0 errors=0
+[fulltest]   - feature-chat: tests=24 failures=0 errors=0
+[fulltest]   - feature-settings: tests=31 failures=0 errors=0
+[fulltest]   - feature-tools: tests=28 failures=0 errors=0
+[fulltest] 通过：tests=1076 failures=0 errors=0 skipped=0（全部用例绿）
+-------------------------------------------------------------------
+判定：✅ 1076/0/0/0 rc=0（19 模块 + 2 豁免，独占串行）。

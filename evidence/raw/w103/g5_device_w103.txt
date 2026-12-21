@@ -1,0 +1,84 @@
+head = 883c5f9（代码锚 + 装机包）；dirty = code-tree-clean（生产代码与 883c5f9 零差）
+cmd  = adb（有线；设备侧 uiautomator dump 文本 + run-journal.jsonl 尾 + agent-0.log 尾；无截图、无整段 logcat）
+at   = 2026-12-08T04:33Z
+note = 真机功能观测（Android 13；设备型号属隐私边界不复述）。端点标识 / 序列号 / 凭据一概不复述；
+       界面 dump 中的端点行（模型名与 provider 字面）已剔除。日志取自应用侧诊断文件（agent-0.log，
+       应用写入侧已脱敏，入仓前复扫零敏感形态）。
+-------------------------------------------------------------------
+环境：应用包 com.rickeal.liquidharness.debug；装机包 = 本波 `:app:assembleDebug` 产物
+（apk 70,639,480 B，12:00 构建；12:24:30 `install -r` 装机，lastUpdateTime 与装机时点一致）。
+冷启方式 = force-stop → am start；输入 = input tap/text（ASCII，空格 %s）；坐标每次 dump 现取。
+
+## D1　冷启 → 输入 → 发送（首启门闩正控）
+
+- 操作：冷启 → dump 取输入框 bounds → tap → `input text W103D1 probe` → keyevent 4 → tap 发送
+- 界面（dump 文本，端点行已剔除）：
+  ```
+  W103D1 probe
+  Hello! I'm your probe assistant for W103D1. How can I help you probe or inspect your device today?
+  1.9k in / 67 out (0 cached, 0.0%)
+  上下文 1.9K / 123.9K
+  ```
+- journal（files/harness/run-journal.jsonl 尾）：
+  ```
+  run_started runId=ad3e5ae4de7c4a0e85d9a458c535a260 inputChars=12
+  run_settled runId=ad3e5ae4de7c4a0e85d9a458c535a260 activeMs=5948 frozenMs=0 tools=3 cancelled=false
+  ```
+- 判定：✅ 正控 —— 冷启首帧后发送，run 正常发起并结算（门闩未造成挂起）；
+  回复气泡渲染、usage 行落盘、发送态恢复。
+
+## D2　plan_set 审批 + 五格
+
+- 操作：发送 `Use plan_set to create a 3-step plan titled W103regression. Steps: boot check, send probe, journal verify.`
+- 界面：弹出「工具 `plan_set` 请求授权」（允许一次 / 拒绝 / 本会话允许相同调用）→ 点「允许一次」→
+  计划块渲染：
+  ```
+  计划 · 已完成 0/3
+  1. boot check
+  2. send probe
+  3. journal verify
+  ```
+- journal：`run_started runId=5dff996d… inputChars=106` / `run_settled runId=5dff996d… activeMs=39617
+  frozenMs=0 tools=2 cancelled=false`
+- 判定：✅ 审批卡 → 允许 → 计划块 + 五格（三步全「待办」，表头 0/3）。
+
+## D3　plan_update 推进第 1 步
+
+- 操作：发送 `Advance step 1 using plan_update and mark it done.`
+- 界面：`计划 · 已完成 1/3`（第 1 步 boot check → 完成；skipped/done 计数口径与 W102 一致）
+- journal：`run_started runId=445362ab… inputChars=50` / `run_settled runId=445362ab… activeMs=2198
+  frozenMs=0 tools=1 cancelled=false`
+- 判定：✅ 单步推进，表头 0/3 → 1/3。
+
+## D4　plan_update 推进第 2 步（模型一次推进两步）
+
+- 操作：发送 `Advance step 2 using plan_update and mark it done.`
+- 界面：`计划 · 已完成 3/3`（模型主动连续调用两次 plan_update，把第 2、3 步都标完成 ——
+  模型侧行为，非单步；如实登记）
+- journal：`run_started runId=78f617ac… inputChars=50` / `run_settled runId=78f617ac… activeMs=4939
+  frozenMs=0 tools=2 cancelled=false`
+- 判定：✅ 表头 1/3 → 3/3，三行全「完成」。
+
+## 汇总
+
+- journal 总量：382 → **390 行**（本波 +4 对 started/settled，零孤儿、零 cancelled=true、零未结算）。
+- deviceLogTail（agent-0.log 尾，本波窗口；应用写入侧已脱敏，入仓前复扫零命中）：
+  ```
+  2026-12-08T04:30:16Z INFO prefix fp=e92564be changed=none prompt=999 cached=n/a-usage
+  2026-12-08T04:30:39Z INFO prefix fp=eabd1bf2 changed=HISTORY prompt=2188 cached=0(cumulative)
+  2026-12-08T04:30:46Z INFO prefix fp=911600d6 changed=HISTORY prompt=2263 cached=0(cumulative)
+  2026-12-08T04:30:56Z WARN auto_compact=noop reason=below_trigger
+  2026-12-08T04:31:42Z INFO prefix fp=672f400a changed=none prompt=1194 cached=n/a-usage
+  2026-12-08T04:31:44Z WARN auto_compact=noop reason=below_trigger
+  2026-12-08T04:33:32Z INFO prefix fp=672f400a changed=none prompt=1270 cached=n/a-usage
+  2026-12-08T04:33:37Z WARN auto_compact=noop reason=below_trigger
+  ```
+  判读：前缀缓存 `changed=none`/`changed=HISTORY` 稳定；`auto_compact=noop reason=below_trigger`
+  为正确行为（上下文未越触发线，非缺陷）。
+
+## 未行使（如实）
+
+- 冷启**首帧窗口内**发送 / 等待窗口内 stop：毫秒级窗口 adb 不可构造 ⇒ 门闩兜底修复以 JVM 判据行使
+  （`ApprovalGenerationGateTest.stopKeepsGenerationCurrentSoRunOnceFinallyCanResetStreaming` 钉住
+  「stop 不改代次 ⇒ isCurrent 守卫通过 ⇒ finally 必然复位」的承重不变量）+ D1 正控；窗口本身 ⚠️。
+- MCP 端到端：⛔vacuous（用户明示不测）。

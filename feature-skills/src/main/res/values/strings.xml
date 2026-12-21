@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  :feature-skills 的文案（W101 从 :feature-settings 的 strings_settings_panels.xml 迁入）。
+  资源名保留 settings_skills_ 前缀：页面入口仍在设置页，改名只会制造一次无意义的全仓替换。
+-->
+<resources>
+    <!-- 与 :feature-settings 同名同文案：本模块迁出后自持一份（资源按模块隔离）。 -->
+    <string name="settings_back">返回</string>
+    <string name="settings_skills_title">技能</string>
+    <string name="settings_skills_subtitle">模型可调用的 SKILL.md</string>
+    <string name="settings_skills_refresh">刷新技能</string>
+    <string name="settings_skills_import">导入技能</string>
+    <string name="settings_skills_empty">还没有技能，导入一个 SKILL.md 或从内置示例开始</string>
+    <string name="settings_skills_loading">正在加载技能…</string>
+    <string name="settings_skills_meta">来源：%1$s · 工具：%2$s</string>
+    <string name="settings_skills_meta_unrestricted">来源：%1$s · 不限工具</string>
+
+    <!-- W101/批F：新建技能（最小表单：名称 + 一句话描述 + 正文）。 -->
+    <string name="settings_skills_create">新建技能</string>
+    <string name="settings_skills_create_title">新建技能</string>
+    <string name="settings_skills_create_subtitle">写进用户技能目录，下一轮对话即可被模型看到</string>
+    <string name="settings_skills_create_name">名称</string>
+    <string name="settings_skills_create_name_hint">小写字母、数字与连字符，如 pdf-extract</string>
+    <string name="settings_skills_create_description">描述</string>
+    <string name="settings_skills_create_description_hint">一句话说明它能做什么（不超过 200 字）</string>
+    <string name="settings_skills_create_body">正文</string>
+    <string name="settings_skills_create_body_hint">模型照着执行的步骤（Markdown）</string>
+    <string name="settings_skills_create_confirm">创建</string>
+    <string name="settings_skills_create_cancel">取消</string>
+    <string name="settings_skills_create_ok">已创建 %1$s</string>
+    <string name="settings_skills_create_failed">创建失败：%1$s</string>
+    <string name="settings_skills_reason_invalid_name">名称不合法（只能小写字母、数字、连字符，1–64 字）</string>
+    <string name="settings_skills_reason_invalid_description">描述为空或超过 200 字</string>
+    <string name="settings_skills_reason_invalid_body">正文为空或超过 24000 字</string>
+    <string name="settings_skills_reason_invalid_skill_md">内容无法被 SKILL.md 解析器识别</string>
+    <string name="settings_skills_reason_already_exists">同名技能已存在（本批不覆盖）</string>
+    <string name="settings_skills_reason_write_failed">写盘失败（目录不可写或磁盘已满）</string>
+</resources>

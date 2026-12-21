@@ -1,0 +1,163 @@
+package com.rickeal.liquidharness.core.design.liquid.shadow
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.requireGraphicsContext
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.unit.Density
+import com.rickeal.liquidharness.core.design.liquid.GlassLayerBudget
+import com.rickeal.liquidharness.core.design.liquid.internal.ShapeProvider
+import com.rickeal.liquidharness.core.design.liquid.internal.clipOutline
+import com.rickeal.liquidharness.core.design.liquid.platform.isRenderEffectSupported
+
+/**
+ * 内阴影绘制节点。在内容**之后**画（所以压在内容上方，形成"玻璃厚度"）。
+ *
+ * 实现：先按 outline 画一遍阴影色，再用 `BlendMode.Clear` 把"偏移后不该有阴影"的部分抠掉，
+ * 最后整体 clip 回 shape —— 于是只剩内边缘一圈。
+ *
+ * 端口自 Kyant0 backdrop 库（Apache-2.0）。
+ */
+internal class InnerShadowElement(
+    val shapeProvider: ShapeProvider,
+    val shadow: () -> InnerShadow?
+) : ModifierNodeElement<InnerShadowNode>() {
+
+    override fun create(): InnerShadowNode = InnerShadowNode(shapeProvider, shadow)
+
+    override fun update(node: InnerShadowNode) {
+        node.shapeProvider = shapeProvider
+        node.shadow = shadow
+        node.invalidateDraw()
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "innerShadow"
+        properties["shapeProvider"] = shapeProvider
+        properties["shadow"] = shadow
+    }
+
+    /**
+     * 稳定化 equals（外部审查报告1-A1）：本 Element 的全部字段（shapeProvider /
+     * shadow lambda）都是每次调用新建的函数对象，JVM 引用比较永远失配 → 重组即
+     * 重建节点 → AGSL 反复编译。改为恒等（同类型即相等），字段变化由 [update]
+     * 全量重赋 + invalidateDraw 传导 —— node 两字段均为 var，update 无遗漏。
+     */
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        return other is InnerShadowElement
+    }
+
+    override fun hashCode(): Int = javaClass.hashCode()
+}
+
+internal class InnerShadowNode(
+    var shapeProvider: ShapeProvider,
+    var shadow: () -> InnerShadow?
+) : DrawModifierNode, Modifier.Node() {
+
+    override val shouldAutoInvalidate: Boolean = false
+
+    private var shadowLayer: GraphicsLayer? = null
+
+    private val paint = Paint()
+    private var clipPath: Path? = null
+
+    private var prevRadius = Float.NaN
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+
+        if (!isRenderEffectSupported()) return
+
+        val shadow = shadow() ?: return
+
+        // 超预算节点不建内阴影图层（Offscreen + RenderEffect 按全高申请纹理会失败，
+        // 真机整块纯黑，见 GlassLayerBudget）。
+        if (!GlassLayerBudget.allows(size.width, size.height)) return
+
+        val shadowLayer = shadowLayer
+        if (shadowLayer != null) {
+            val size = size
+            val density: Density = this
+            val layoutDirection = layoutDirection
+
+            val radius = shadow.radius.toPx()
+            val offsetX = shadow.offset.x.toPx()
+            val offsetY = shadow.offset.y.toPx()
+
+            val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
+            val clipPath = if (outline is Outline.Rounded) {
+                clipPath ?: Path().also { clipPath = it }
+            } else {
+                null
+            }
+
+            configurePaint(shadow)
+
+            shadowLayer.alpha = shadow.alpha
+            shadowLayer.blendMode = shadow.blendMode
+            if (prevRadius != radius) {
+                shadowLayer.renderEffect = if (radius > 0f) {
+                    BlurEffect(radius, radius, TileMode.Decal)
+                } else {
+                    null
+                }
+                prevRadius = radius
+            }
+            shadowLayer.record {
+                val canvas = drawContext.canvas
+                canvas.save()
+                canvas.clipOutline(outline, clipPath)
+                canvas.drawOutline(outline, paint)
+                canvas.translate(offsetX, offsetY)
+                canvas.drawOutline(outline, ShadowMaskPaint)
+                canvas.translate(-offsetX, -offsetY)
+                canvas.restore()
+            }
+
+            val canvas = drawContext.canvas
+            canvas.save()
+            canvas.clipOutline(outline, clipPath)
+            drawLayer(shadowLayer)
+            canvas.restore()
+        }
+    }
+
+    override fun onAttach() {
+        val graphicsContext = requireGraphicsContext()
+        shadowLayer = graphicsContext.createGraphicsLayer().apply {
+            compositingStrategy = CompositingStrategy.Offscreen
+        }
+    }
+
+    override fun onDetach() {
+        val graphicsContext = requireGraphicsContext()
+        shadowLayer?.let { layer ->
+            graphicsContext.releaseGraphicsLayer(layer)
+            shadowLayer = null
+        }
+    }
+
+    private fun DrawScope.configurePaint(shadow: InnerShadow) {
+        paint.color = shadow.color
+    }
+}
+
+private val ShadowMaskPaint = Paint().apply {
+    blendMode = BlendMode.Clear
+}

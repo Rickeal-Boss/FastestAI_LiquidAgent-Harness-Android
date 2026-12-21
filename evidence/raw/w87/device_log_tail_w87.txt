@@ -1,0 +1,3 @@
+2026-12-04T04:53:30.218808Z INFO prefix fp=57018e26 changed=none prompt=1702 cached=n/a-usage
+2026-12-04T04:53:32.455075Z WARN auto_compact=noop reason=below_trigger
+2026-12-04T04:53:32.456178Z INFO auto_compact=noop reason=below_trigger

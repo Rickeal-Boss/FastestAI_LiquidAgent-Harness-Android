@@ -1,0 +1,15 @@
+# MANIFEST W108 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+31a3bc253f5dc281a0d630192b152b5a72be14adbe3bc99c9510013bee121122  2541  evidence/raw/w108/g0_ci_runs_w108.txt
+4dc22f7266ea49f8a3ccad4f8733a6f0dd8bbaad6b511f225e87702ab159ba5b  5948  evidence/raw/w108/g0_errata_index_w108.txt
+81bf8b17399d9886c605e8a080639704b054022da670648e6920f82273206ba3  1361  evidence/raw/w108/g1_archguard_w108.txt
+d5ca3109beb53f88d7b2622cfabcdb86e875d7ea2facb9ce4a17d713f9f5cff2  2006  evidence/raw/w108/g1_scope_w108.txt
+921f52347c9bfe56155d44656f4c9611e12663e1f09d6ac3865f001393ac117b  884  evidence/raw/w108/g2_w55_w108.txt
+028b8c03c4730c35ac4b80fc4a4fbd3a54925af4750e0cf35e9e6ac14495e02c  1153  evidence/raw/w108/g3_fulltest_w108.txt
+585aa929d497599e661c189f30bdc8c6fa453831975300dcaf0949f7c37d7f8d  822  evidence/raw/w108/g4_build_w108.txt
+e78b8694a38c4c94ad77faa3b62a2d3bacd569733649a9cae155a4585c4e50fe  2946  evidence/raw/w108/g5_device_w108.txt
+c52e2ab25c8c04d9bcb95d44fb6b91e11f804712f98a4c9726e47717ed50e18b  5604  evidence/raw/w108/g6_selftest_w108.txt
+dcbd8e7914d2912e6b85848976de149a6c70fc12623cadd06491d64586e7fa7d  858  evidence/raw/w108/g7_secretgate_w108.txt
+b66377c3f10b010bf8a8cd7faf27e10d853f9a1b19d0158f78236b1be9e3a834  2687  evidence/raw/w108/g8_mutation_w108.txt

@@ -1,0 +1,13 @@
+# MANIFEST W104 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+a2b393d2295d7dfbf27d2c23ef3b6ee47bfaa5a24ee7996d06065fcfed048293  3985  evidence/raw/w104/g0_errata_w104.txt
+5a47bc2994b1e60a46cf5278152d63e0a2d0f84a5867182eea9847c523a94aa0  4698  evidence/raw/w104/g1_archguard_w104.txt
+b8c8f57e32d6c68fac1c7866fe1f790a04e38729eb8d775db354d4d4b5d70418  1659  evidence/raw/w104/g1b_mutation_w104.txt
+74ebf512ffa2794e368a5aead9d8029a82f87cd6bd3151e706f69abf6ead2196  708  evidence/raw/w104/g2_w55_w104.txt
+e0ec8396342428df71d0894939b39bd41b47d4481d48d1a13d06c28279f33d40  32120  evidence/raw/w104/g3_fulltest_w104.txt
+9185b5e7dece388f4ff6dbfdc7d178a58c40442ac3752d67f323fb4ae7b12821  28615  evidence/raw/w104/g4_build_w104.txt
+e1e27ba133ea1b6dd0dc59c76dd6151bcfd0b6e59da91489d5462b0af9448290  2037  evidence/raw/w104/g5_device_w104.txt
+daed2e509d8aa7d8cf1de4248e7288c889301846d93112867a78237c8d3b81d7  5019  evidence/raw/w104/g6_selftest_w104.txt
+b3d2c16dff22f972a718bb29034365323b8e454f973826b3139cf9c6eb355f67  708  evidence/raw/w104/g7_secretgate_w104.txt

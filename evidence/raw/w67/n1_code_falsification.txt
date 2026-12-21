@@ -1,0 +1,42 @@
+# W67 · N-1 判定式复核（代码侧，脱敏）
+
+## 外审主张（原样转述，不含端点标识）
+
+> `'parallel_tool_calls' in ALLOWED_EXTRA_BODY_KEYS` = False ⇒ 保存链白名单排他 ⇒ BLOCKED。
+
+## 现役树实读
+
+```
+68:    "parallel_tool_calls",
+115:            errors += "extraBody: key '" + key.trim() + "' is not allowlisted"
+```
+
+## 保存链唯一生产调用点
+
+```
+feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsViewModel.kt:21:import com.rickeal.liquidharness.core.model.validateAdvanced
+feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsViewModel.kt:107:            if (validateAdvanced(endpoint).isNotEmpty()) {
+core-model/src/main/java/com/rickeal/liquidharness/core/model/EndpointAdvancedValidation.kt:74: * 单键校验表：保存链 [validateAdvanced] 与 core-engine 的 `applyCustomProtocol`
+core-model/src/main/java/com/rickeal/liquidharness/core/model/EndpointAdvancedValidation.kt:104:fun validateAdvanced(endpoint: RemoteEndpoint): List<String> {
+core-model/src/main/java/com/rickeal/liquidharness/core/model/EndpointCapabilities.kt:122:     * 键白名单与凭据语义由 [validateAdvanced] 钉死；**禁止覆盖保留键**（见 [RESERVED_BODY_KEYS]）。
+core-model/src/main/java/com/rickeal/liquidharness/core/model/RemoteEndpoint.kt:172:    /** 自定义协议（族内覆写少量 body 键）。键白名单与凭据语义由 `validateAdvanced` 钉死。 */
+```
+
+## 第二张白名单 / 二次过滤排查（应无输出）
+
+```
+
+```
+
+## 既有保存链判据
+
+```
+247:    fun parallelToolCallsPassesCombinedSaveChain() {
+248-        val parsed = parseExtraBody("parallel_tool_calls=false")
+249-        assertEquals(mapOf("parallel_tool_calls" to "false"), parsed)
+250-        assertTrue(
+```
+
+## 结论
+
+ADVERSARY_CLAIM=FALSE；键在 ALLOWED_EXTRA_BODY_KEYS 内；保存链写盘前调用 validateAdvanced；全树无第二张白名单 / filterKeys 二次过滤。

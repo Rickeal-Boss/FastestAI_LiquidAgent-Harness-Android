@@ -1,0 +1,10 @@
+# g10 — Python 判据单测
+wave = w129
+head = b4109556955f8409b536b51e4723f3136da27b32
+at = 2026-12-15T17:06Z
+cmd = python -m unittest discover -s scripts/tests -p "test_*.py"
+note = Ran 203 tests in 29.795s；OK（持平）。
+---
+Ran 203 tests in 29.795s
+
+OK

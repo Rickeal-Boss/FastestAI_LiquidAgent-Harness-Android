@@ -1,0 +1,10 @@
+# g9 — 功能占比（W141；L3 硬字符口径）
+wave = w141
+head = 1b4d9d7e8ee9bac294c0cab26661b82832bd82a7
+at = 2026-12-19T20:56Z
+dirty = yes（工作树 = W141 终态未提交改动）
+---
+diff 1b4d9d7e8ee9bac294c0cab26661b82832bd82a7..工作树（src/main，Kotlin）
+added=69 func=47 kdoc=22 blank=0
+funcshare=68.1%
+note = W141 修复面 5 个 main 文件（净 +9；arch-guard 47767→47776/49999）；功能字符占比 68.1% <70% ⚠️（如实登记；本波以判据/修复为主，func 行少）。

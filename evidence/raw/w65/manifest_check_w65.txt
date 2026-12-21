@@ -1,0 +1,6 @@
+=== W65 MANIFEST 自检（按入仓字节 LF 归一实算）===
+18 OK / 0 BAD / 0 MISS
+PNG 2 件：verify() + load() + IEND + 尺寸 1080x2400 全过
+脱敏复扫：本机路径 / 凭据形态 / 端点标识 / runId 全 0 命中
+arch-guard 完整汇总行入仓：PASS ok=27 vacuous=1 violation=0 fault=0，G20=143
+确定性双 hash 6ee1009e… 入仓（g1_deterministic_hash.txt）

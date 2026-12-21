@@ -1,0 +1,27 @@
+# g8 — selftest-paper 判据机器化（W115：⑦⑧ 双向断言 + 目录对齐；M6/M7 堵口）
+head = 09212c54202e0c2efd9216032d9fa348521d76a3
+commit = bcd4745ecace8d9bb58e90ecd3a9abb45b9dfb45（W115 主批交付树，收尾批补录；外审 API 可达）
+dirty = yes（判据输出取证于工作树；tree 行自 W115 退役）
+cmd = python scripts/verify-manifests.py --selftest-paper-latest；--selftest-paper <w114 真纸 / 伪造变异纸>（正负控）
+at = 2026-12-11T12:56Z
+note = 本波判据链：⑤ CASES 对账 + ⑥ PASS 出处 + ⑦ 控制 ⊆ 纸 + ⑧ declared == CASES+控制 + latest 目录号对齐。
+-------------------------------------------------------------------
+
+## 一、latest 自动发现（CI verify step 口径）
+--selftest-paper-latest ⇒ 自洽 OK：
+  selftest-paper: evidence/raw/w115/g6_selftest_w115.txt  head=09212c54202e…  total=52  pass=52  cases=48  自洽 OK
+  summary: manifests=56 rows=710 ok=709 bad=0 selfref=1 faults=0 rc=0
+
+## 二、正控（真实纸 + 修补纸）
+W114 真纸 g6_selftest_w114.txt（当前 CASES ∪ 控制白名单下）⇒ rc=0 零 FAULT（test_real_w114_paper_passes_full_chain）。
+合成完整纸（48 CASES + 4 控制 = 52）⇒ rc=0（test_repaired_paper_passes）。
+
+## 三、负控（必红）
+M3（W113）：伪造 `PASS ZZZ` + 抬头 52→53 ⇒ rc=2「PASS 行无出处」（⑥）。
+M6（EXT-C P1-3）：删 VAC-G1b + 抬头 52→51 ⇒ rc=2「控制缺 PASS 行」+「declared 51 != CASES 48 + 控制 4」（⑦⑧ 双命中；旧判据 rc=0 全绿 —— 实测绕过已堵）。
+M7（EXT-B P3-2 / EXT-C P2-2）：新批目录 w115 无 g6 纸 ⇒ latest 返回 None fail-closed（旧版回退 w114 旧纸静默绿 —— 已堵）。
+W112 缺陷纸 ⇒ rc=2（重复 G9 + 缺 G1）。
+CASES 源解析不出 ⇒ FAULT（fail-closed）。
+
+## 四、单测
+scripts.tests.test_verify_manifests：23 条全 OK（20 → +3：删控制必红 / 目录不齐必红 / W114 真纸放行）。

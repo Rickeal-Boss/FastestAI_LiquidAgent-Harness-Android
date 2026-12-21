@@ -1,0 +1,53 @@
+head = dc39eb52e21bf986d991625dce07850487137c02
+dirty = yes（本波纯文档订正，生产 Kotlin 零差；取证于提交前基线）
+cmd  = grep / wc -l / read 源码（逐项实跑，非转述）
+at   = 2026-12-08T15:12Z
+note = 结构专波可行性实测——定位为「排期决策输入」，不是「覆盖用户字面的裁决依据」。端点标识/凭据/路径不复述。
+-------------------------------------------------------------------
+一、方案席原具体拆法（被证伪对象，射程仅此一例）
+  三文件行数（wc -l 实跑）：
+    ManualCompress.kt         238
+    ChatHistoryMapper.kt      134
+    StreamFlushBuffer.kt       52
+    合计                      424 行
+  → 被证伪的只是「把这 424 行整包搬新模块」这一个落点，**不外推为拆分整体不可行**。
+
+二、三文件 internal 符号清单（grep 实跑，8 个）
+  ManualCompress.kt:68   internal const val HEAD_ANCHOR_BUBBLES
+  ManualCompress.kt:71   internal const val SUMMARY_TOKENS_RESERVE
+  ManualCompress.kt:73   internal data class ManualCompressOutcome
+  ManualCompress.kt:117  internal suspend fun compressBubbles
+  ChatHistoryMapper.kt:43   internal fun ChatBubble.toHistoryMessages()
+  ChatHistoryMapper.kt:102  internal fun List<ChatBubble>.toHistoryMessages(compression)
+  ChatHistoryMapper.kt:128  internal fun List<ChatMessage>.toChatBubbles()
+  StreamFlushBuffer.kt:18   internal class StreamFlushBuffer
+  → Kotlin internal 按 Gradle 模块隔离（不按包）：搬新模块后须 public 化，否则跨模块调用点编译失败。
+  → 但 internal→public 是拆包必经：01-architecture.md 拆分代价段在册（W95 登记 5 处已放宽符号），
+    W66 / W87 / W95 三次拆包均走过此路。⇒ internal 不可见 ≠ 不可拆。
+
+三、public 化影响面（跨模块调用点，grep 实跑）
+  core-chat-state 内调用（同模块，搬走后需改 import/可见性）：
+    ChatViewModel.kt:75    private val flushBuffer = StreamFlushBuffer()
+    ChatViewModel.kt:238   snapshot.bubbles.toHistoryMessages(snapshot.compression)
+    ConversationOps.kt:370 messages.toChatBubbles()
+    SessionFootprint.kt:50 bubbles.toHistoryMessages(compression).sumOf(::messageChars)
+  跨模块文档引用（KDoc，非编译依赖）：
+    core-agent/.../SwitchGuard.kt:67、core-chat/.../ChatUiState.kt:261
+  → 实跑确认：拆分需 ≥6 符号 public 化 + G6 禁边五方一致 + 单测随迁（ChatHistoryMapperTest 等）。
+
+四、六面落点模块分布（grep/find 实跑，反驳「全压一个顶格模块」旧口径）
+  core-agent          AgentPromptComposer.kt 213 / PlanTools.kt 202
+  core-chat-state     ChatViewModel.kt 500 / ConversationOps.kt 447 / ManualCompress.kt 238
+  core-data           SessionRegistry.kt 85
+  core-model          ConversationId.kt 82
+  feature-chat        PlanProgress.kt 127
+  → 六面分散 5 个模块；只有注入面碰顶格 core-chat-state（ChatViewModel 500/500、模块 1499/1500）。
+  → 其余面有独立落点，「六面全压 core-chat-state 故必须拆它腾行」是 W103 旧口径，不成立。
+
+五、实测结论（供排期决策，不代用户方向裁决）
+  ① 具体拆法（424 行整包搬新模块）= 有真实施工代价（8 internal 符号 public 化 + 调用点 + G6 五方）；
+  ② 拆分整体 = 未被证伪（internal→public 是拆包必经、有三次先例）；
+  ③ 「收益为零」前提 = 「六面顺延」，与「因收益为零而顺延六面」构成循环论证，不能作方向撤销依据；
+  ④ 净增≤0 + 全仓余 37 + 用户本令「勿为 KPI 仓促」⇒ 本波执行暂缓成立；
+  ⑤ 用户方向2「批准一次结构专波」授权仍在，方向终态（维持/改期/执行）呈用户，主理人不代裁。
+  四态：本波执行 ⛔ 顺延/未开工；证伪结论 ⚠️ 待确认（仅证伪具体拆法）；方向2 授权 ✅ 仍在。

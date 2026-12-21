@@ -1,0 +1,40 @@
+# W72 真机判据探针（脱敏；无端点标识 / 无凭据 / 无设备型号与序列号 / 无本机路径）
+# 设备：目标真机（Android 13 / SDK 33）；唤醒三步法（KEYCODE_WAKEUP + MENU + swipe）；有线 adb
+# 包名：com.rickeal.liquidharness.debug
+
+## 1. 回声 ping→思考→pong（本波时间窗 2026-11-29T17:05Z = 本地 01:05）
+- UI dump 现场文本命中：`pong`、`1.8k in / 130 out (0 cached, 0.0%)`、`思考过程`、`上下文 1.9K / 27.9K`
+- 请求题面（ASCII）：`ping ingle word echo reply`（等价于 ping single word echo reply）
+- 判定：✅ 通过
+
+## 2. journal started/settled 配对（同窗口，frozenMs=0）
+- run_started runId=a46f36abfa9e4a6bb61b867c6c33269a inputChars=26 at=1795971904967  → 2026-11-29T17:05:04Z
+- run_settled runId=a46f36abfa9e4a6bb61b867c6c33269a activeMs=2227 frozenMs=0 tools=0 cancelled=false at=1795971907194 → 2026-11-29T17:05:07Z
+- 时间换算与 agent_log_window_w72.txt 的 prefix/auto_compact 行同窗口（17:05:04~07Z）
+- 判定：✅ 通过（配对同 runId、frozenMs=0）
+
+## 3. 应用日志本波时间窗（agent_log_window_w72.txt 原文 3 行）
+- 17:05:04.975894Z INFO prefix fp=7ad72551 changed=none prompt=1079 cached=n/a-usage
+- 17:05:07.266991Z INFO auto_compact=noop reason=below_trigger
+- 17:05:07.266868Z WARN auto_compact=noop reason=below_trigger
+- 注 1：两条 auto_compact 的毫秒尾 266991 > 266868（同秒内 INFO 晚于 WARN 123µs）——日志 appender 写入顺序倒置，原样保留、不排序、不推断成因。
+- 注 2：prefix/auto_compact 形态为白名单允许回灌；不含端点名/URL/账号字段
+
+## 4. 抽屉开/关双通（core-overlay 迁出件回归）
+- 打开：UI dump 见 `本地工作区` / `端侧运行 · 数据不出设备` / `新建对话` / `会话` / `当前对话`
+- 关闭：同关键词 0 命中
+- 判定：✅ 通过
+
+## 5. 深色主题思考面板展开（W24-01 判据级截图）
+- 截图：`dev_w72_dark_thinking_masked.png`（1080x2400，应用栏整条 y125..330 打码）
+- 数值判据（w70 luminance_probe 同源：L_thr=40 / C_thr=25，框 x6%..95% / y22%..39%）：
+  灰度 P3=16 / P50=37 / P97=183，C_txt=max(183-37,37-16)=146
+  RED = (P50<40 AND C<25) = (true AND false) = false ⇒ PASS
+- 判读：底色偏暗（P50=37）但文字对比度 146 高，非「黑底黑字/全黑面板」缺陷态；四态判据级此前 W69 已行使，本波补深色展开态复核。
+- 框口径注明：该机展开面板实测约 y529..1670，量测框 y22%..39%（528..936）为**面板上部子窗、非整块面板**；审查席四种框（.22–.39 / .22–.70 / .22–.33 / .39–.70）复算 C 均为 146、全 PASS，结论对框选取不敏感，不外推为「整面板逐像素量测」。
+- 判定：✅ 通过（判据未复现缺陷；W24-01 状态维持 OPEN，销账条件第二项未满足，不代裁）
+
+## 6. 判据未行使项（四态纪律）
+- MCP 端到端：⛔vacuous —— 用户本轮指令「MCP 暂不测试，仅作理论推演」
+- 1M 满窗真压：⛔vacuous —— 未构造；R4 永久不得写成通过
+- doze 强杀恢复：⛔vacuous —— W70 路径 (b) 关账；本波未构造该场景

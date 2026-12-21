@@ -1,0 +1,12 @@
+# W73 check-row-annotations 红/绿两态（外审报告① P2-2：W72 只留自述、无红态件；本波补上）
+# 顺序：先落 W73 段（提及 W24-01 / W16-03）→ 首轮实跑 rc=1 → 补两行 W73 注记 → rc=0
+
+$ bash scripts/check-row-annotations.sh 73   # 首轮（行内尚未注记）
+RED row-annotations: W73 段提及 2 个 ID，未覆盖清单:
+  W16-03: 行内无 W73 注记（段级宣称行级留痕未落地）
+  W24-01: 行内无 W73 注记（段级宣称行级留痕未落地）
+rc=1
+
+$ bash scripts/check-row-annotations.sh 73   # 补注记后
+OK row-annotations: W73 段提及 2 个 ID，行内均含 W73 注记（rc=0）
+rc=0

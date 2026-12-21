@@ -1,0 +1,31 @@
+W130 H 线 批1b 变异验证记录（DrawerRevealTest 四组必红）
+时点：2026-12-16（wt-w130-H 分支，批1 `5400c21` 前后）
+
+基线与还原：
+- 源文件 core-design/src/main/.../core/design/DrawerReveal.kt
+- 阶段一基线 sha256 = dbe191df281adcf1bfd1d2f9697c6d4b89794c262969affdc27c17c58968f693
+  （M1/M2 变异与还原基于此基线）
+- 阶段二基线 sha256 = 4b3e37b8e906b1b441b23bd621f657332f22d2efb958beab2d5a16f4bc5f07fc
+  （M3 首试暴露 BlurCache.effect 的 `blurPx<=0f` 卫语句为冗余代码 —— 被
+  `stepped<=0f` 兜底覆盖；源去掉冗余行后重建基线，M3'/M4 变异与还原基于此基线）
+
+每组流程：python 精确字符串替换注入变异 → LOCALBUILD_J2ENV=... localbuild.sh
+:core-design:test → 读 TEST-*.xml 取 failures 数 → cp 仓外备份还原 →
+sha256sum 与基线比对（未走 git checkout/restore）。
+
+结果（DrawerRevealTest 5 @Test）：
+| 变异 | 注入内容 | failures | 还原 |
+|---|---|---|---|
+| M1 | revealElementProgress 去掉返回值 .coerceIn(0f, 1f) | 1（R1 边界：p=1 index0 → 1.316 ≠ 1） | OK（阶段一基线一致） |
+| M2 | revealStyleOf alpha 恒 1f | 1（R2 端点：p=1 处 alpha=1 ≠ ALPHA_FLOOR） | OK（阶段一基线一致） |
+| M3' | DrawerRevealBlurCache.effect 删 `stepped<=0f return null` | 1（R3：零/亚台阶半径产出 effect 而非 null） | OK（阶段二基线一致） |
+| M4 | revealElementProgress 删 `if (count <= 1) return r` | 1（R4：count=0 退化 0.5 → 0.446 ≠ 0.5） | OK（阶段二基线一致） |
+
+变异不红的处置（如实登记）：M3 首试删 `blurPx<=0f return null` 后 failures=0
+⇒ 溯源确认该行为冗余（负/零半径经 (blurPx/stepPx).roundToInt() 量化后恒
+`<= 0f`，被台阶卫语句兜底）⇒ 删除源中冗余行（代码收紧，非判据放水），
+变异目标改钉台阶卫语句后必红。最终全绿复核：tests=5 failures=0 errors=0。
+
+module 侧连坐回归确认：GlassSplitStructureTest 2/2（GlassTopBar 重构后
+保持绿：标题段 weight(1f)+liquidGlass 仍在 navIcon→actions 区间内 ——
+锚点见 GlassSplitStructureTest.kt:38-57 源码形态判据）。

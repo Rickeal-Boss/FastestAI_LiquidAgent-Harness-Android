@@ -1,0 +1,11 @@
+W79 DET (deterministic build + installed-package byte check)
+
+DET-1: two clean rebuilds (apk removed before each), same tree:
+  build 1 sha256 = 0760d2bfa21fa3740b665d4881cb837a3b676c93e7a1be5b882d68ddfb568058
+  build 2 sha256 = 0760d2bfa21fa3740b665d4881cb837a3b676c93e7a1be5b882d68ddfb568058
+  size = 68,542,138 bytes
+DET-2: installed package pulled via adb exec-out, sha256 identical:
+  0760d2bfa21fa3740b665d4881cb837a3b676c93e7a1be5b882d68ddfb568058
+head (both builds + install) = 60135506ea3a31ac67043f4f7b34014463da5601
+
+Note: DET taken after both W79 commits (code 54a59b43 + records 6013550); tree contains all W79 code changes.

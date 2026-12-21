@@ -1,0 +1,15 @@
+W78 变异总表（8 条，全部 rc=1 且逐字节还原）
+
+| # | 变异 | 用例 | 判红形态 |
+|---|---|---|---|
+| 1 | 删 AgentRunner 的 engine.beginRun() | EngineRunResetWiringTest | run2 CANCELLED |
+| 2 | 删 RemoteEngineBridge 的委托 | 同上 | run2 CANCELLED |
+| 3 | 清空 beginRun() 体 | 同上 | run2 CANCELLED |
+| 4 | 只删 stopRequested = false | 同上（阶段 3） | 死端口 ConnectException 被判 CANCELLED |
+| 5 | 只删 attemptCancel.resetForNewRun() | 同上（阶段 2） | run2 拿不到 Finished（NETWORK） |
+| 6 | 复位搬回 generate() flow 体首 | RemoteLlmEnginePreHeaderCancelTest.stopBeforeCollection… | Timed out waiting for 2000 ms |
+| 7 | feed 单次 append | SseEventParserTest.chunkHoldingTwoFrames… | SseFrameTooLargeException |
+| 8 | 截断点不回退字符边界 | BoundedReadTest.cutInsideAThreeByteChar… | expected:<ab> but was:<ab�> |
+
+明细：变异 1-5 见 mutation_beginrun_wiring.txt；6-8 见 mutation_behavior_w78.txt。
+还原核验：三次脚本末尾均 `sha256sum -c orig.sha256` 全 OK（五个生产文件逐字节一致）。

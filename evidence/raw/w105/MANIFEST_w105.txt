@@ -1,0 +1,12 @@
+# MANIFEST W105 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+0fefd481e0db1139f6ab45161e6ed0b2249163e47fb62f8c21c9d51ca93a910e  2192  evidence/raw/w105/g0_ci_runs_w105.txt
+345edd65248b60c46448c2928619817024cc24821c5eb7cf8fa405d2e13df7da  1413  evidence/raw/w105/g1_archguard_w105.txt
+43cfd948889a30f8d905c29af8ebe3526039a0513c85cce1bc3565cd039c45a4  840  evidence/raw/w105/g2_w55_w105.txt
+2664b64cc879f9c7033481504190d3b6484abf4f31d3c42dee9c1550640725c6  1714  evidence/raw/w105/g3_fulltest_w105.txt
+9015f39d1eb392ae4e3295ce06d6c00960a75465907698d219dbaed756914510  641  evidence/raw/w105/g4_build_w105.txt
+d1175c73e07ffc03156cae11a7fc8444573055e4802ad7b8cdfb9ed3bad6fe2a  2269  evidence/raw/w105/g5_device_w105.txt
+a803a5aa0271f1859cc9b02078039e26b64cc3dd01b9c7017ffb3c1f53985b90  2053  evidence/raw/w105/g6_selftest_w105.txt
+2077f7346649c6bc5bf649e28f1113a4421e1e28de5fb0516c8f853a61333a80  883  evidence/raw/w105/g7_secretgate_w105.txt

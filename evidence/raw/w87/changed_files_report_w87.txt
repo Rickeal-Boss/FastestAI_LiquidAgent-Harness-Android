@@ -1,0 +1,66 @@
+W87 变更报告（结构专波：C1 core-design→:core-design-liquid + C2 core-kernel→:core-log）
+基线 main 0442e2a（W86 CI 回填 tip）
+================================================================
+
+本波区间：0442e2a..（代码批待提交）
+本波性质：用户已裁决的结构专波（C1=做 / C2=拆），唯一允许的真代码波。
+零功能增量、零阈值调整、零新增 CI job、零 @Test 增删（961 不变）、状态列零动。
+
+一、C1：core-design 拆出 :core-design-liquid
+  搬迁：liquid/ 33 文件 4079 行 + motion/ 3 文件 242 行 = 4321 行（awk NR 口径实跑复核，
+        与 W83 订正值逐字一致）。
+  拆后：core-design 8279/12600（余 4321）；新模块 4326/4400（实占 4321 + 拆分开销 5 行
+        = recordLayer 可见性 KDoc）。
+  拆分开销（单独记账，非功能增量）：
+    - LayerRecorder.kt recordLayer internal→public（跨模块调用必需，铁律「跨模块复用
+      必须抽 public」）+ KDoc 5 行。
+  依赖边：core-design → core-design-liquid（api，Glass 组件用 liquid 渲染原语；
+          app / core-overlay 经 api 传递可见，import 零改动）。
+  必改面 6 处全落：MODULES 16→18（含 C2 的 core-log）、LINE_CAPS、MAIN_PATHS、
+          CJK_SCAN_PATHS、FORBIDDEN_EDGES（18 模块禁止边）、selftest preflight()。
+  测试迁移：LensCanvasGuardTest / DragGesturePredicatesTest 随被测符号迁入新模块
+            （路径候选 core-design/ → core-design-liquid/）。
+
+二、C2：core-kernel 拆出 :core-log
+  搬迁：AgentLogStore.kt 207 行 + AgentLogStoreTest.kt 整体下沉。
+  拆后：core-kernel 242/450（余 208，只留 policy/AgentPolicy.kt）；新模块 207/600。
+  依赖边：core-log → core-model（SecretRedactor）；消费方 core-agent / core-context /
+          core-data / feature-chat / app 各自 implementation 依赖（无类型签名暴露）。
+  必改面：MODULES / LINE_CAPS / MAIN_PATHS / CJK_SCAN_PATHS / FORBIDDEN_EDGES /
+          selftest preflight() 同步（与 C1 同套）。
+
+三、必红变异（实跑，红→还原→绿）
+  M-C1：MODULES 删 core-log ⇒ G9 VIOLATION（include=18 / 数组=17 / 目录=17）RED；
+        还原 sha256 af38cff5… 逐字节一致 ⇒ GREEN。
+  M-C2：core-log 加 implementation(project(":core-agent")) ⇒ G6 VIOLATION
+        （core-log -> :core-agent 禁止边）RED；还原（与 index 一致）⇒ GREEN。
+
+四、四闸门 + DET + 真机
+  门禁默认态：三路全 0 rc=0（脱敏后；脱敏前 7 件本机路径形态 RED，Python 归一
+              <workspace>/<userhome>/<device-serial> 后 GREEN）。
+  arch-guard：PASS ok=27 vacuous=1 violation=0 fault=0；全仓 40257/42500
+              （+5 = recordLayer 拆分开销）、G12 183/200。
+  arch-guard selftest：31/31 PASS（343s）。
+  fulltest：961/0/0/0（16 模块有结果；18 include 中 core-log/core-design-liquid 有
+            测试源集，其余无测试源集模块告警保留）。
+  DET：删包重建两次同 sha dc0071ca60e985d6a60aa5f2879d9ecf98648000ce1650c3ff1885dd8489e6ed
+       / 68,558,522 B；装机包 pm path 拉回同值（W86 旧锚 e1ec0bb1… → 本波新锚，
+       字节数不变内容变 = 拆分确实入包）。
+  真机（Android 13 有线 adb，唤醒三步法；设备型号属隐私边界不复述）：
+    端点 1：W87ECHO1 完整闭环 —— 工具链 12 次（file_write/
+    file_read/审批弹窗）、思考过程、轮次上限正常收敛、run_settled tools=12
+    cancelled=false activeMs=92354；落盘 w87probe.txt 逐字 W87ECHO1。
+    端点 2：W87ECHO2 完整闭环 —— skill_list + file_write 审批、
+    缓存 93.8%、run_settled tools=4 cancelled=false；落盘 w87probe.txt 逐字 W87ECHO2。
+    停止三证：未行使（本波端点响应 1.7-15.9s 完成，点停止时已结算 cancelled=false；
+    多次尝试含工具链窗口均未命中）——如实登记，不冒充通过，非 app 缺陷（操作时序）。
+    journal：214 行 / 107 对 / 0 未结算 / 0 孤儿（true 12 / false 95）。
+    deviceLogTail：3 行脱敏判据（auto_compact=noop below_trigger / prefix fp changed=none）。
+    MCP 未测（U4）⇒ ⛔vacuous；1M 满窗未行使（R4）；截图未回灌；
+    整段 logcat / 凭据 / 端点标识零回灌。
+
+五、证据件（evidence/raw/w87/，MANIFEST 11 行 + 后到件）
+  g0_secret_gate_w87.txt / g2_arch_guard_w87.txt / g2b_arch_guard_selftest_w87.txt /
+  g4_fulltest_w87.txt / g5_verify_manifests_w87.txt / det_build{1,2,3}_w87.txt /
+  mutation_c1_g9_red_w87.txt / mutation_c2_g6_red_w87.txt / journal_tail_w87.txt /
+  device_log_tail_w87.txt / check_anchors_w87.txt / MANIFEST_w87.txt

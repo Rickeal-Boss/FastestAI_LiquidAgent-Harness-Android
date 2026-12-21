@@ -1,0 +1,12 @@
+2026-12-02T08:00:00.651515Z WARN auto_compact=noop reason=below_trigger
+2026-12-02T08:06:28.889311Z INFO prefix fp=ae5cea88 changed=none prompt=1080 cached=n/a-usage
+2026-12-02T08:06:30.524510Z INFO auto_compact=noop reason=below_trigger
+2026-12-02T08:06:30.524690Z WARN auto_compact=noop reason=below_trigger
+2026-12-02T08:15:23.302842Z INFO prefix fp=5fc19d49 changed=none prompt=1083 cached=n/a-usage
+2026-12-02T08:15:24.347156Z WARN auto_compact=noop reason=below_trigger
+2026-12-02T08:15:24.347163Z INFO auto_compact=noop reason=below_trigger
+2026-12-02T08:19:50.962950Z INFO prefix fp=22f76774 changed=none prompt=1079 cached=n/a-usage
+2026-12-02T08:19:53.773634Z INFO auto_compact=noop reason=below_trigger
+2026-12-02T08:19:53.773676Z WARN auto_compact=noop reason=below_trigger
+2026-12-02T08:21:02.281352Z INFO prefix fp=800e7d1b changed=none prompt=1090 cached=n/a-usage
+2026-12-02T08:21:31.081040Z INFO run cancelled: chars=4449 rounds=1

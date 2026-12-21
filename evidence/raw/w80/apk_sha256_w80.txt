@@ -1,0 +1,20 @@
+W80 出包与装机字节核对（DET）
+
+交付包路径（仓内相对）：app/build/outputs/apk/debug/app-debug.apk
+
+DET-1（删包后连续两次清编，同一源码树）
+  build#1 sha256 = d280932bb36c9a5cc35ab0b560c061558363b1ea714652efe4585593fb1d8d48
+  build#2 sha256 = d280932bb36c9a5cc35ab0b560c061558363b1ea714652efe4585593fb1d8d48
+  bytes          = 68,542,138（两次同值）
+  判定：PASS（逐字节可复现）
+
+DET-2（装机包拉回比对）
+  pm install -r → Success
+  pm path → base.apk
+  device sha256   = d280932bb36c9a5cc35ab0b560c061558363b1ea714652efe4585593fb1d8d48
+  判定：PASS（装机包 = 交付包）
+
+作废记录（如实登记，不引用）
+  更早一次 `:app:assembleDebug` 产物 sha256 = 8fc8eca1ff44e2f6f3a1a691a083a402a9564fdd1b855529f8f4fba7fe679401
+  该次为「存在上一波 APK 时的增量重打包」，与清编包字节不同；本波矩阵与停止判据均在清编包上重跑，
+  该包只出现在早期操作过程中，不作为交付锚。

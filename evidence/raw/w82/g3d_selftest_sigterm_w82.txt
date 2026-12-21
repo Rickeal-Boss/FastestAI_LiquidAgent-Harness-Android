@@ -1,0 +1,10 @@
+W82 SIGTERM 下探针清理（副本脚本注入 sleep，不写 tracked 树）
+at = 2026-12-02T16:26:36Z
+head = 1d4c1aa34a0f72f9bb5d5c26b3e79b10879bc97b
+dirty = yes
+staged_before_kill=1
+exit_after_term=143
+in_index_after_kill=no
+file_exists=no
+--- git status after cleanup ---
+?? evidence/raw/w82/

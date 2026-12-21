@@ -1,0 +1,3 @@
+verify-manifests: head = 9c00636a5d867f9c4a7e95066fe41ff3ff3ae049  ts = 2026-12-06T12:18:41Z
+  evidence/raw/w97/MANIFEST_w97.txt  rows=5  verified=5  selfref=0  backslash=0  OK
+summary: manifests=1 rows=5 ok=5 bad=0 selfref=0 faults=0 backslash=0  rc=0

@@ -1,0 +1,54 @@
+DET — W89（删包重建两次比 sha + 装机包拉回，机器输出件）
+================================================================
+口径：W82 DET 三腿 —— 首编（增量残留）不作锚；删包重建两次比 sha256
+才算锚（W82 实测首编与重建可差 406KB）；装机包 `pm path` 拉回比 sha。
+本波为代码波（core-net BoundedRead 字节维 + core-data AttachmentImporter
+有界读），APK 内容相对 W88 锚 dc0071ca… 发生变化。
+
+DET-1 首编（增量，不作锚）
+----------------------------------------------------------------
+$ bash scripts/localbuild.sh
+rc=0
+$ sha256sum app/build/outputs/apk/debug/app-debug.apk
+71cb8490a00f6a645bb88eb2d9b2ca6961edd815d62009b68aaef5cb6967a710 *app/build/outputs/apk/debug/app-debug.apk
+$ stat -c%s app/build/outputs/apk/debug/app-debug.apk
+69251940
+（首编 69,251,940 B；与重建差 693,418 B = 增量打包残留，按 W82 口径不作锚）
+
+DET-2 第一次删包重建
+----------------------------------------------------------------
+$ rm -f app/build/outputs/apk/debug/app-debug.apk && bash scripts/localbuild.sh
+rc=0
+$ sha256sum app/build/outputs/apk/debug/app-debug.apk
+d319eaf121d914ccd1de11ae17ed2c686d71e32c71e569c589f867fa8e7369a4 *app/build/outputs/apk/debug/app-debug.apk
+$ stat -c%s app/build/outputs/apk/debug/app-debug.apk
+68558522
+
+DET-3 第二次删包重建
+----------------------------------------------------------------
+$ rm -f app/build/outputs/apk/debug/app-debug.apk && bash scripts/localbuild.sh
+rc=0
+$ sha256sum app/build/outputs/apk/debug/app-debug.apk
+d319eaf121d914ccd1de11ae17ed2c686d71e32c71e569c589f867fa8e7369a4 *app/build/outputs/apk/debug/app-debug.apk
+$ stat -c%s app/build/outputs/apk/debug/app-debug.apk
+68558522
+⇒ DET-2 == DET-3，删包重建两次同 sha ⇒ 本波锚成立。
+
+DET-4 装机包 pm path 拉回
+----------------------------------------------------------------
+$ adb shell pm path com.rickeal.liquidharness.debug
+package:<设备侧 APK 挂载路径>/base.apk
+（形态名登记：路径含随机 base64 段，属设备侧安装目录，不抄字面）
+$ adb exec-out "cat <该路径>" > apk_device2.apk
+$ sha256sum apk_device2.apk
+d319eaf121d914ccd1de11ae17ed2c686d71e32c71e569c589f867fa8e7369a4 *apk_device2.apk
+$ stat -c%s apk_device2.apk
+68558522
+⇒ 装机包与删包重建同 sha ⇒ 三证齐。
+
+本波 DET 锚
+----------------------------------------------------------------
+sha256 = d319eaf121d914ccd1de11ae17ed2c686d71e32c71e569c589f867fa8e7369a4
+bytes  = 68558522
+（W88 锚 dc0071ca60e985d6a60aa5f2879d9ecf98648000ce1650c3ff1885dd8489e6ed / 68,558,522 B
+  → 本波新锚，字节数不变、内容变 = 代码改动确实入包）

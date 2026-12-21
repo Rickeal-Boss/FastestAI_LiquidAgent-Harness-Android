@@ -1,0 +1,9 @@
+# g3 — fulltest 全量 JVM 测试（W149；2026-12-21）
+wave = w149
+head = 997dab41e683d7a07d960f55280112eba0c77cbd
+at = 2026-12-21T07:05Z
+dirty = yes（主批待提交工作树）
+---
+
+tests=1388 failures=0 skipped=0
+fulltest 通过：tests=1388 failures=0 errors=0 skipped=0（全部用例绿）

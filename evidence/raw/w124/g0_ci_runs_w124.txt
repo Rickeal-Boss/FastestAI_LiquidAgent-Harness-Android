@@ -1,0 +1,45 @@
+# g0 — CI 四字段（公开 API 实取）+ 契约㉒ 登记差集（正控 / 负控）+ W123 tip run 补登
+
+wave = w124
+head = b322eb16094f39db35fd14f6d65a766d2b7ba0e2
+commit = （W124 主批交付树）
+dirty = yes（取证于工作树）
+cmd  = python3 scripts/register_late_anchor.py --check-runs evidence/raw/w124/g0_ci_runs_w124.txt
+at   = 2026-12-13T17:55Z
+note = ① 契约㉒ 首笔：W123 终批 `dafdf3d` 双 run 与真 tip `b322eb1` Secret run 由本波补入
+       w105 §五（公开 API 实取 completed/success/push，created 2026-12-13T15:42:28Z /
+       15:52:44Z）；② 差集正控：--check-runs 对本纸 rc=0（unregistered=0）；
+       ③ 差集负控：把一个 run id 改成未登记值（纸面不写该值，避免被登记链当作真 run）⇒
+       rc=1（unregistered=1），证明判据承重（W121 外审 P1 勘误口径：负控假值只描述性指代）；
+       ④ 最终证据树承接：W123 最终证据树 = `b716ea3`（收尾批8，attest 40hex 修正后全链绿），
+       其双 run 49128058134 / 49128058018 已在 w105 登记，本波 index `prev_final_evidence_tree`
+       承接该值（外部真值 = 公开 API run head_sha = b716ea3b639a…）。
+-------------------------------------------------------------------
+登记表（w105 §五）本波首笔补登三行（公开 API 实取，completed/success/push）：
+
+| 49129371313 | Build       | dafdf3dc09335d2b1714f3d594d5c72e1ccfb80b | W123 终批9（docs-only 但含 evidence? 否——纸面登记如实） |
+| 49129371266 | Secret scan | dafdf3dc09335d2b1714f3d594d5c72e1ccfb80b | W123 终批9（同上） |
+| 49130442901 | Secret scan | b322eb16094f39db35fd14f6d65a766d2b7ba0e2 | W123 真 tip（纯 docs ⇒ 仅 Secret 单行，paths-ignore 既定口径） |
+| 49147600515 | Build | a05e9da569cbb84ecf6ea2c469505871df4baebf | W124 主批（**Build 红如实登记**：Verify evidence manifests —— index-anchors prev 错指 + 三纸 at 本地时间；修复批 a7d36ea 已修） |
+| 49147600537 | Secret scan | a05e9da569cbb84ecf6ea2c469505871df4baebf | W124 主批（success） |
+| 49148250444 | Build | 05150cdc88bcc7d6c0299e504e173064294c8098 | W124 登记批 tip（**Build 红如实登记**：spec-truth asset prev 旧值 b716ea3；asset 已独立 API 重传为 b322eb1，收尾批重跑） |
+| 49148250432 | Secret scan | 05150cdc88bcc7d6c0299e504e173064294c8098 | W124 登记批 tip（success） |
+
+API 实取记录（公开 API，token 只活在命令行一次性）：
+  GET /actions/runs/49129371313
+  → 49129371313 | Build       | completed | success | push | dafdf3dc0933 | 2026-12-13T15:42:28Z
+  GET /actions/runs/49129371266
+  → 49129371266 | Secret scan | completed | success | push | dafdf3dc0933 | 2026-12-13T15:42:28Z
+  GET /actions/runs/49130442901
+  → 49130442901 | Secret scan | completed | success | push | b322eb16094f | 2026-12-13T15:52:44Z
+  GET /actions/runs/49128058134
+  → 49128058134 | Build       | completed | success | push | b716ea3b639a | 2026-12-13T15:30:04Z
+  ⇒ W123 最终证据树 b716ea3 的 Build run 五 job 全 success（终批8 绿链）。
+
+差集判据（register_late_anchor.py --check-runs）：
+  正控实测：首笔 run_ids=5 unregistered=0 rc=0；主批双 run 补登后 run_ids=7 unregistered=0 rc=0。
+  负控实测：把一个 run id 换成未登记假值（4 字头 11 位）⇒ run_ids=6 unregistered=1 rc=1。
+  负控：把一个 run id 改成「未登记的假值」（描述性占位，不入纸面）⇒ rc=1。
+  判据承重：假 id 必须 4 字头 10–12 位（RUN_ID_RE = \b(4[0-9]{9,11})\b），否则解析不到。
+
+本波自身 tip run 由 W125 首笔按契约㉒ 分支补登记（本波不硬写自身 tip）。

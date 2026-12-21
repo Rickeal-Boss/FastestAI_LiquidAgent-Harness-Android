@@ -1,0 +1,19 @@
+# MANIFEST_w69 — 16 件制品 + 本清单 = 17 文件
+# 哈希口径：*.txt / *.py 按入仓字节 LF 归一后实算（.gitattributes eol=lf）；*.png 按原始二进制实算
+# 格式：序号 | 文件 | sha256 | 来源 | 四态
+01 | dev_w24_dark_expanded.png | dc89b4df60eb9e75866f3c464fd376ae66f516914f446d676542508e617cf720 | 真机截图（应用栏整条打码） | ✅ 深色全展开
+02 | dev_w24_dark_midframe.png | 1a3faf22fbdbd542255427fccf4c721f104316e516cc97195024fcee08145963 | 真机截图（应用栏整条打码） | ✅ 展开动画中间帧
+03 | dev_w24_dark_preview.png | 3bfaa14471780ced7084b5d851cd3bc29f5371a549c37f9fec6485d1253740d0 | 真机截图（应用栏整条打码） | ✅ 深色预览
+04 | dev_w24_light_expanded.png | 3521bf8ba916a9a17b486bd7cf3402b328b7be7a8f0d18e183bdbc3df8ff5253 | 真机截图（应用栏整条打码） | ✅ 浅色全展开
+05 | dev_w24_light_preview.png | eb9655be82f0c35cc9595354299704d3f4ce64378d2d7fae851710b2adaebbba | 真机截图（应用栏整条打码） | ✅ 浅色预览 + D1 回声
+06 | device_probe_w69.txt | b65a7fceff98a78c75f51fbab388099503e322ff52b703d82ca3677741d21e5b | 主理人实跑（脱敏，journal 尾部） | ✅ D1–D6 通过 / D7–D9 vacuous
+07 | g0_secret_gate.txt | 30033984f51b4924ca4169b3a915312ea095086467ea4a8141b954a835deadfd | 主理人实跑（三路闸门，两次） | ✅ 移出历史忽略产物后 rc=0 三路 0
+08 | g1_assemble_deterministic.txt | f1c686099c69351f0da65478c515d21acc1585a957f6c7967e2ef79542c1048d | 主理人实跑（删 APK 两轮重编 + 设备侧哈希） | ✅ DET_1=PASS DET_2=PASS
+09 | g2_arch_guard_w69.txt | 29f1b70d364509476bfa5abbe830cce772089d26594cc33e01094fb25e0144df | 主理人实跑（仓根，终态树） | ✅ PASS ok=27 vacuous=1 violation=0
+10 | g3_selftest_w69.txt | 84d12986b11903f8fc1af171f205067dda667724af1a38f4a2d0829863490086 | 主理人实跑（终态树） | ✅ 31/31 PASS（305s）
+11 | g4_termination_targeted.txt | 7bd90b7bf6ab40106de1fa120b3b49cab426c1a4165a77bf65157d734ba9567b | 主理人实跑（还原后定向） | ✅ 4 条全绿 rc=0
+12 | g5_fulltest_w69.txt | c234ee228fc07cab65899e578a2910d0d6ada5514381802cfc4dfccf4f3e8354 | 主理人实跑（终态树） | ✅ 915/0/0/0，15/15 模块
+13 | mask_screens.py | 15079fcdbfb126eadf6cc06bd79bf6c06dee21fc8fe680b201aca43a34bda6f8 | 打码脚本（随证据入库） | ✅ 打码带 y125–330 + 像素自检
+14 | mutation_g10_count_red.txt | d5f43565bed4327cf5da6e9a3fe38e0a42e175a1776607f18b4a92ceba7c6905 | 执行席实跑 | ✅ 缺尾换行夹具旧口径不红新口径红
+15 | mutation_termination_red.txt | ff4e90b662e539a56aefda87867b04a1c01354e0d452c91b083e011826fbc96c | 主理人实跑（脱敏） | ✅ 仅 toolFragmentsOnlyIsTruncation 红，rc=1
+16 | mutation_termination_restored.txt | a771a4b61de3f71933a2d1f03555299c75d268ad7ea6c3c52ef55f810f689fa7 | 主理人实跑 | ✅ 还原 sha256 逐字节一致

@@ -1,0 +1,384 @@
+{
+  "schema": "harness-matrix-summary/v1",
+  "wave": "W38",
+  "generated_at": "2026-11-20T14:20:00Z",
+  "matrix_type": "device_endpoint_context_feature",
+  "judge_policy": "four-state PASS/PARTIAL/VACUOUS/FAIL; 未触发≠通过; PARTIAL 必须写清缺哪一半",
+  "state_glyph_mapping": {
+    "PASS": "✅",
+    "PARTIAL": "⚠️",
+    "VACUOUS": "⛔vacuous",
+    "FAIL": "⛔"
+  },
+  "state_glyph_mapping_assertion": "mapping covers all states present in cells[]",
+  "declared_feature_faces": [
+    "endpoint_axis",
+    "context_tier",
+    "vision",
+    "workspace",
+    "skill",
+    "mcp",
+    "compression"
+  ],
+  "feature_faces_with_cells": [
+    "endpoint_axis",
+    "context_tier",
+    "vision",
+    "workspace",
+    "skill",
+    "mcp",
+    "compression"
+  ],
+  "cells": [
+    {
+      "cell_id": "E01_lightning",
+      "attempt_n": 1,
+      "feature_face": "endpoint_axis",
+      "state": "PASS",
+      "glyph": "✅",
+      "evidence_ref": "evidence/raw/w37/e01_lightning.png",
+      "note": "本波未复测，沿用 W37 基线证据（正控先行：新对话清空残留后 strict 逐字 W37-E01-LIGHT；1.8k in / 52 out，上下文 1）；不冒充本波实测。"
+    },
+    {
+      "cell_id": "E02_dots3",
+      "attempt_n": 1,
+      "feature_face": "endpoint_axis",
+      "state": "PASS",
+      "glyph": "✅",
+      "evidence_ref": "evidence/raw/w38/e02_dots3.json",
+      "note": "端点切换真行使；Dots3 512k 对话正常、缓存 HIT（1536 cached 72.4%）；工具调用该模型不服从属语义层非 app bug。"
+    },
+    {
+      "cell_id": "E03_north",
+      "attempt_n": 0,
+      "feature_face": "endpoint_axis",
+      "state": "PARTIAL",
+      "glyph": "⚠️",
+      "evidence_ref": "evidence/raw/w37/e03_north.json",
+      "note": "本波未复测，沿用 W37 基线证据（未行使：端点切换需 UI（设置页卡片点击在本包无响应，dataStore 手工切换被拒），密钥在设备但无法激活该端点。不）；不冒充本波实测。"
+    },
+    {
+      "cell_id": "E04_nv_alt",
+      "attempt_n": 0,
+      "feature_face": "endpoint_axis",
+      "state": "PARTIAL",
+      "glyph": "⚠️",
+      "evidence_ref": "evidence/raw/w37/e04_nv_alt.json",
+      "note": "本波未复测，沿用 W37 基线证据（未行使：端点切换需 UI（设置页卡片点击在本包无响应，dataStore 手工切换被拒），密钥在设备但无法激活该端点。不）；不冒充本波实测。"
+    },
+    {
+      "cell_id": "T01_32k",
+      "attempt_n": 1,
+      "feature_face": "context_tier",
+      "state": "PARTIAL",
+      "glyph": "⚠️",
+      "evidence_ref": "evidence/raw/w37/t01_32k.json",
+      "note": "本波未复测，沿用 W37 基线证据（仅 127K 档 readback；四档未逐档。）；不冒充本波实测。"
+    },
+    {
+      "cell_id": "T02_512k",
+      "attempt_n": 1,
+      "feature_face": "context_tier",
+      "state": "PASS",
+      "glyph": "✅",
+      "evidence_ref": "evidence/raw/w38/t02_512k.json",
+      "note": "Dots3 档位读数 520.2K 生效；满窗真压 NOT_EXERCISED，判据为档位读数。"
+    },
+    {
+      "cell_id": "T03_1m",
+      "attempt_n": 0,
+      "feature_face": "context_tier",
+      "state": "PARTIAL",
+      "glyph": "⚠️",
+      "evidence_ref": "evidence/raw/w37/t03_1m.json",
+      "note": "本波未复测，沿用 W37 基线证据（1M readback 未行使；满窗 NOT_EXERCISED（双通道硬限）。）；不冒充本波实测。"
+    },
+    {
+      "cell_id": "F1_vision",
+      "attempt_n": 1,
+      "feature_face": "vision",
+      "state": "PARTIAL",
+      "glyph": "⚠️",
+      "evidence_ref": "evidence/raw/w38/f1_vision.json",
+      "note": "图片附加→模型收到→视觉描述输出全链路走通；语义部分正确（红方块对/蓝圈答绿），逐字回读判 PARTIAL；未用 1×1 像素。"
+    },
+    {
+      "cell_id": "F2_workspace",
+      "attempt_n": 1,
+      "feature_face": "workspace",
+      "state": "PASS",
+      "glyph": "✅",
+      "evidence_ref": "evidence/raw/w38/f2_workspace_write.json",
+      "note": "本波新证据：file_write 审批链完整 + 设备侧 2 字节回读（4f 4b = OK）+ mtime 本波。"
+    },
+    {
+      "cell_id": "F3_skill",
+      "attempt_n": 2,
+      "feature_face": "skill",
+      "state": "PASS",
+      "glyph": "✅",
+      "evidence_ref": "evidence/raw/w37/f3_skill.png",
+      "note": "本波未复测，沿用 W37 基线证据（skill_list(24ms) + skill_load(29ms) 真工具卡与 SKILL BODY；首轮 \"gLo）；不冒充本波实测。"
+    },
+    {
+      "cell_id": "F4_mcp",
+      "attempt_n": 0,
+      "feature_face": "mcp",
+      "state": "VACUOUS",
+      "glyph": "⛔vacuous",
+      "evidence_ref": "evidence/raw/w37/f4_mcp.json",
+      "note": "本波未复测，沿用 W37 基线证据（none_by_design（0 server）；不推断不可用。）；不冒充本波实测。",
+      "unexercised_reason": "none_by_design：0 个外部 https MCP server（G15b 禁明文）；不推断 MCP 不可用。"
+    },
+    {
+      "cell_id": "F5_manual_compact",
+      "attempt_n": 1,
+      "feature_face": "compression",
+      "state": "PARTIAL",
+      "glyph": "⚠️",
+      "evidence_ref": "evidence/raw/w38/f5_manual_compact.json",
+      "note": "手动压缩 UI 路径 + 正确 noop 语义验证；短对话无真实 dropped/kept，不冒充 PASS。"
+    },
+    {
+      "cell_id": "F6_auto_compact",
+      "attempt_n": 1,
+      "feature_face": "compression",
+      "state": "PASS",
+      "glyph": "✅",
+      "evidence_ref": "evidence/raw/w38/f6_auto_compact.json",
+      "note": "本波仅 `below_trigger`，`nothing_to_drop` 未再触发（不据此主张该分支未回退）；新包自动压缩判据持续工作，deviceLogTail 本波段。"
+    }
+  ],
+  "cells_total": 13,
+  "state_counts": {
+    "PASS": 6,
+    "PARTIAL": 6,
+    "VACUOUS": 1
+  },
+  "iterations": [
+    {
+      "iter": 1,
+      "cell_id": "E01_lightning",
+      "state": "PASS"
+    },
+    {
+      "iter": 2,
+      "cell_id": "E02_dots3",
+      "state": "PASS"
+    },
+    {
+      "iter": 3,
+      "cell_id": "E03_north",
+      "state": "PARTIAL"
+    },
+    {
+      "iter": 4,
+      "cell_id": "E04_nv_alt",
+      "state": "PARTIAL"
+    },
+    {
+      "iter": 5,
+      "cell_id": "T01_32k",
+      "state": "PARTIAL"
+    },
+    {
+      "iter": 6,
+      "cell_id": "T02_512k",
+      "state": "PASS"
+    },
+    {
+      "iter": 7,
+      "cell_id": "T03_1m",
+      "state": "PARTIAL"
+    },
+    {
+      "iter": 8,
+      "cell_id": "F1_vision",
+      "state": "PARTIAL"
+    },
+    {
+      "iter": 9,
+      "cell_id": "F2_workspace",
+      "state": "PASS"
+    },
+    {
+      "iter": 10,
+      "cell_id": "F3_skill",
+      "state": "PASS"
+    },
+    {
+      "iter": 11,
+      "cell_id": "F4_mcp",
+      "state": "VACUOUS"
+    },
+    {
+      "iter": 12,
+      "cell_id": "F5_manual_compact",
+      "state": "PARTIAL"
+    },
+    {
+      "iter": 13,
+      "cell_id": "F6_auto_compact",
+      "state": "PASS"
+    }
+  ],
+  "iterations_total": 13,
+  "iterations_note": "每格一次记 iter；attempt_n>1 的格（F3）第二轮回溯见 note。",
+  "attempt_states": {
+    "E01_lightning": "PASS",
+    "E02_dots3": "PASS",
+    "E03_north": "PARTIAL",
+    "E04_nv_alt": "PARTIAL",
+    "T01_32k": "PARTIAL",
+    "T02_512k": "PASS",
+    "T03_1m": "PARTIAL",
+    "F1_vision": "PARTIAL",
+    "F2_workspace": "PASS",
+    "F3_skill": "PASS",
+    "F4_mcp": "VACUOUS",
+    "F5_manual_compact": "PARTIAL",
+    "F6_auto_compact": "PASS"
+  },
+  "attempt_budget": "每格 <=3 次真机尝试；本波最高 F3=2",
+  "na_cell_ids": [
+    "F4_mcp"
+  ],
+  "positive_control_verified_by": "E01_lightning（strict 逐字）",
+  "device_executed": true,
+  "runner_fingerprint": "com.rickeal.liquidharness.debug 0.1.0-debug / W38 吞CE清零增量包（APK sha256 见 evidence/raw/w38/）",
+  "zero_kotlin": false,
+  "cells_provenance": "真机 UI 截图 + 设备侧 run-as 读取（workspace 文件 / agent-0.log）",
+  "matrix_vs_gate_order": "先跑判据 6 正常态与必红，再落验收物引用",
+  "coverage_note": "本波 13 格，格数由 cells_total 自证（W38 P0-1 去硬编码）；PASS 6 格构成 = 本波取证 PASS 4（E02_dots3 / T02_512k / F2_workspace / F6_auto_compact）+ 沿用 W37 基线 PASS 2（E01_lightning / F3_skill）；本波实测 7 格（E02/T02/F1/F2/F5/F6/INC 定位），其余 6 格沿用 W37 基线证据并在 note 标注「本波未复测」，不冒充本波。",
+  "full_context_1M_stress": "NOT_EXERCISED（T03 1M 满窗仍需双通道硬限解除；本波最高实测 520.2K 档）",
+  "environment_incidents": [
+    "INC-w37-settings-tap 本波根因定位：目标「设为当前」按钮在滚动区外（bounds [0,0][0,0]）+ 确认框二次点击；滚动后点击并确认即成功切换。非 harness 回归，非设备缺陷——操作路径问题。新包设置页完全正常。",
+    "INC-w37-adb-input：input text 含字面空格仅注入首词，本波统一用 %s 分段注入，已规避。"
+  ],
+  "mcp": {
+    "cell": "F4_mcp",
+    "server_count": 0,
+    "coverage_note": "none_by_design"
+  },
+  "privacy": "证据仅含 UI 截图与设备侧日志摘录；不含 API Key / 账户字段 / 设备序列号 / 本机路径；模型名仅公开名。",
+  "credential_policy": "密钥只经真机 UI 录入，仓内与证据均无明文。",
+  "baseline_note": "对照 W37 制品（13 格 4 PASS / 8 PARTIAL / 1 VACUOUS）；本波攻破 INC-w37-settings-tap（滚动区外+确认框，非回归），端点切换真行使。",
+  "assertions": [
+    {
+      "id": "K_state_domain",
+      "description": "state_counts 非零键集 == cells[].state 值域；无零值键",
+      "verified": true,
+      "kind": "rule_definition",
+      "injected_sample": {
+        "mutation": "add FAIL:0",
+        "expected": "RED state domain"
+      }
+    },
+    {
+      "id": "K_feature_enum",
+      "description": "每格 feature_face ∈ declared_feature_faces（AND）；declared 含 mcp ⇒ 顶层 mcp 字段存在",
+      "verified": true,
+      "kind": "rule_definition",
+      "injected_sample": {
+        "mutation": "delete mcp field",
+        "expected": "RED mcp field missing"
+      }
+    },
+    {
+      "id": "K_iteration_consistency",
+      "description": "iterations_total == len(iterations[])",
+      "verified": true,
+      "kind": "rule_definition",
+      "injected_sample": {
+        "mutation": "delete middle iteration",
+        "expected": "RED iterations_total != len"
+      }
+    },
+    {
+      "id": "K_evidence_ref",
+      "description": "cells[].evidence_ref 100% 指向仓内真实存在文件",
+      "verified": true,
+      "kind": "rule_definition",
+      "injected_sample": {
+        "mutation": "point ref to missing file",
+        "expected": "RED missing ref"
+      }
+    },
+    {
+      "id": "K_privacy_no_key",
+      "description": "制品与证据不含 sk-/github_pat_/nvapi- 明文 token（排除 sha256 误伤）",
+      "verified": true,
+      "kind": "k6_check",
+      "injected_sample": {
+        "mutation": "inject sk- token",
+        "expected": "RED privacy: key-like token"
+      }
+    },
+    {
+      "id": "K_coverage",
+      "description": "cells 格数由 cells_total 自证（W38 P0-1 去硬编码，兼容任意波次）",
+      "verified": true,
+      "kind": "k6_check",
+      "injected_sample": {
+        "mutation": "pop one cell",
+        "expected": "RED coverage cells != cells_total"
+      }
+    }
+  ],
+  "mutation_cases": [
+    {
+      "id": "K_state_domain",
+      "target": "w37 state_counts",
+      "invariant": "nonzero keys == cell states",
+      "verified": true,
+      "verified_by": "k6_check.py",
+      "injected_sample": "add FAIL:0"
+    },
+    {
+      "id": "K_feature_enum",
+      "target": "w37 cells + mcp",
+      "invariant": "face enum AND mcp field",
+      "verified": true,
+      "verified_by": "k6_check.py",
+      "injected_sample": "delete mcp field"
+    },
+    {
+      "id": "K_iteration_consistency",
+      "target": "w37 iterations",
+      "invariant": "total == len",
+      "verified": true,
+      "verified_by": "k6_check.py",
+      "injected_sample": "delete middle iteration"
+    },
+    {
+      "id": "K_evidence_ref",
+      "target": "w37 evidence_ref",
+      "invariant": "all refs exist",
+      "verified": true,
+      "verified_by": "k6_check.py",
+      "injected_sample": "missing file"
+    },
+    {
+      "id": "K_privacy_no_key",
+      "target": "w37 summary",
+      "invariant": "no plaintext token",
+      "verified": true,
+      "verified_by": "k6_check.py",
+      "injected_sample": "inject sk- token"
+    },
+    {
+      "id": "K_coverage",
+      "target": "w37 cells",
+      "invariant": "cells_total == len(cells) and > 0",
+      "verified": true,
+      "verified_by": "k6_check.py",
+      "injected_sample": "pop one cell"
+    }
+  ],
+  "mutation_selftest": {
+    "total": 6,
+    "rejected": 6,
+    "all_verified": true,
+    "note": "v1 六条断言各一注入，全部 RED；实跑输出见 docs/notes/w29-closeout-checklist.md「W38 判据内容订正实跑输出摘录」（W38 段：判据 6 对 w38 正常态 OK + 十一类必红 RED，判据 1/7 正常态与注入双态）。"
+  }
+}

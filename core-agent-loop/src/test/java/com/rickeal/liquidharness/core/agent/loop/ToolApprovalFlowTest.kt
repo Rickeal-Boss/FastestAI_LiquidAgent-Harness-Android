@@ -1,0 +1,174 @@
+package com.rickeal.liquidharness.core.agent.loop
+
+import com.rickeal.liquidharness.core.agent.approval.ToolApprovalDecision
+import com.rickeal.liquidharness.core.agent.approval.ToolApprovalHandler
+import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
+import com.rickeal.liquidharness.core.agent.tool.tools.ClipboardTool
+import com.rickeal.liquidharness.core.model.AgentEvent
+import com.rickeal.liquidharness.core.model.AgentMode
+import com.rickeal.liquidharness.core.model.ToolCall
+import com.rickeal.liquidharness.core.model.ToolEffect
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * 审批闸门单测：无通道 fail-closed、参数级闸门（`clipboard` 的 get/set/坏 JSON）、
+ * 投递超时。
+ *
+ * 判据都是「**该弹卡的弹了 / 不该弹的没弹**」+「工具没被执行」——
+ * 只看返回值不够：一个先执行后判审批的实现能返回同样的 Decision。
+ */
+class ToolApprovalFlowTest {
+
+    @Test
+    fun dangerousToolWithoutChannelIsSkippedAndNotExecuted() {
+        val events = mutableListOf<AgentEvent>()
+        val tool = FakeTool(fakeSpec(name = "danger", dangerous = true))
+        val ctx = testContext(events, registered = listOf(tool))
+        val call = ToolCall(id = "c1", name = "danger", argumentsJson = "{}")
+
+        val outcome = runBlocking { ToolCallExecutor().execute(ctx, listOf(call)) }
+
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcome)
+        assertEquals(0, tool.invocations)
+        assertEquals(1, events.count { it is AgentEvent.ToolSkipped })
+        assertTrue(events.none { it is AgentEvent.ToolResultReceived })
+        assertTrue(events.none { it is AgentEvent.ApprovalRequested })
+    }
+
+    @Test
+    fun paramGateAsksOnlyForWriteActionsAndFailsClosedOnBadJson() {
+        val events = mutableListOf<AgentEvent>()
+        var asked = 0
+        val handler = ToolApprovalHandler { _, _ ->
+            asked += 1
+            ToolApprovalDecision.Deny
+        }
+        val ctx = testContext(events, approval = handler)
+        val flow = ToolApprovalFlow()
+        val tool = ClipboardTool(null)
+
+        val get = ToolCall(id = "g1", name = "clipboard", argumentsJson = "{\"action\":\"get\"}")
+        assertEquals(ToolApprovalFlow.Decision.Allowed, runBlocking { flow.decide(ctx, get, tool) })
+        assertEquals(0, asked)
+
+        val set = ToolCall(id = "s1", name = "clipboard", argumentsJson = "{\"action\":\"set\",\"text\":\"x\"}")
+        val setDecision = runBlocking { flow.decide(ctx, set, tool) }
+        assertEquals(ToolApprovalFlow.Decision.Denied("denied by user"), setDecision)
+        assertEquals(1, asked)
+
+        // 坏 JSON：参数级闸门必须 fail-closed 弹卡（W2 判据 #4）。
+        val bad = ToolCall(id = "b1", name = "clipboard", argumentsJson = "{not json")
+        runBlocking { flow.decide(ctx, bad, tool) }
+        assertEquals(2, asked)
+        assertEquals(2, events.count { it is AgentEvent.ApprovalRequested })
+    }
+
+    @Test
+    fun undeliverableApprovalCardIsDeniedInsteadOfHanging() {
+        val events = mutableListOf<AgentEvent>()
+        val policy = AgentPolicy(approvalEmitTimeoutMillis = 10L)
+        val tool = FakeTool(fakeSpec(name = "gated", requiresConfirmation = true))
+        val ctx = testContext(
+            events = events,
+            registered = listOf(tool),
+            approval = { _, _ -> ToolApprovalDecision.AllowOnce },
+            policy = policy,
+            emitOverride = { event ->
+                // 只让审批卡挂住：模拟「用户切后台，收集方停止」⇒ channelFlow.send 挂起。
+                if (event is AgentEvent.ApprovalRequested) delay(1_000)
+                events += event
+            },
+        )
+        val call = ToolCall(id = "c1", name = "gated", argumentsJson = "{}")
+
+        val outcome = runBlocking { ToolCallExecutor().execute(ctx, listOf(call)) }
+
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcome)
+        assertEquals(0, tool.invocations)
+        val result = events.filterIsInstance<AgentEvent.ToolResultReceived>().single().result
+        assertFalse(result.ok)
+        assertEquals("approval request could not be delivered", result.errorMessage)
+    }
+
+    /**
+     * W99 工作区完全读写：**只**免四件工作区工具的卡。
+     *
+     * 判据是双向的：白名单内免卡（`asked` 不增、Decision=Allowed），白名单外（`memory_delete`）
+     * 仍走审批。变异：把 `call.name in WORKSPACE_FULL_ALLOW` 删掉 ⇒ 第二段断言必红；
+     * 把放宽成「除 delete 外全放」⇒ 第一段仍绿但语义已越界（所以判据钉的是**成员集合**，
+     * 不是「非删除类」）。
+     */
+    @Test
+    fun workspaceFullAccessSkipsCardOnlyForTheFourWorkspaceTools() {
+        val events = mutableListOf<AgentEvent>()
+        var asked = 0
+        val handler = ToolApprovalHandler { _, _ ->
+            asked += 1
+            ToolApprovalDecision.Deny
+        }
+        val fileWrite = FakeTool(
+            fakeSpec(name = "file_write", dangerous = true, requiresConfirmation = true, effect = ToolEffect.WRITE),
+        )
+        val memoryDelete = FakeTool(
+            fakeSpec(name = "memory_delete", dangerous = true, requiresConfirmation = true, effect = ToolEffect.WRITE),
+        )
+        val ctx = testContext(
+            events = events,
+            registered = listOf(fileWrite, memoryDelete),
+            approval = handler,
+            request = testRequest(mode = AgentMode.AGENT, workspaceFullAccess = true),
+        )
+        val flow = ToolApprovalFlow()
+
+        val write = ToolCall(id = "w1", name = "file_write", argumentsJson = "{}")
+        assertEquals(ToolApprovalFlow.Decision.Allowed, runBlocking { flow.decide(ctx, write, fileWrite) })
+        assertEquals(0, asked)
+
+        val del = ToolCall(id = "d1", name = "memory_delete", argumentsJson = "{}")
+        assertEquals(
+            ToolApprovalFlow.Decision.Denied("denied by user"),
+            runBlocking { flow.decide(ctx, del, memoryDelete) },
+        )
+        assertEquals(1, asked)
+        assertTrue(events.none { it is AgentEvent.ToolSkipped }, "放行不是 skip：它必须走到执行")
+    }
+
+    /**
+     * W99 叠加序：**模式压过放行**。
+     *
+     * Ask 模式下 `file_write` 不在工具面上（`AgentMode.allows` 为 false）⇒ 放行不成立，
+     * 仍然要审批；执行层另有一道模式闸门（`ToolCallExecutor`）把它整条跳过。
+     * 变异：把 `ctx.request.mode.allows(tool.spec)` 从 `workspaceFullAllowed` 里删掉 ⇒ 本用例必红。
+     */
+    @Test
+    fun askModeOverridesWorkspaceFullAccess() {
+        val events = mutableListOf<AgentEvent>()
+        var asked = 0
+        val handler = ToolApprovalHandler { _, _ ->
+            asked += 1
+            ToolApprovalDecision.Deny
+        }
+        val fileWrite = FakeTool(
+            fakeSpec(name = "file_write", dangerous = true, requiresConfirmation = true, effect = ToolEffect.WRITE),
+        )
+        val ctx = testContext(
+            events = events,
+            registered = listOf(fileWrite),
+            approval = handler,
+            request = testRequest(mode = AgentMode.ASK, workspaceFullAccess = true),
+        )
+        val flow = ToolApprovalFlow()
+        val write = ToolCall(id = "w1", name = "file_write", argumentsJson = "{}")
+
+        assertEquals(
+            ToolApprovalFlow.Decision.Denied("denied by user"),
+            runBlocking { flow.decide(ctx, write, fileWrite) },
+        )
+        assertEquals(1, asked)
+    }
+}

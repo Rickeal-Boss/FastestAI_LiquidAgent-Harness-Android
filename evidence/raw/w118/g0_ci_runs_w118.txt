@@ -1,0 +1,23 @@
+# g0 — CI 四字段（公开 API 实取）+ 契约㉒ run 登记差集（正控 / 负控）
+wave = w118
+head = c645a9a0c009a20caec58082c12264f7db3d37fe
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（取证于工作树）
+cmd  = python3 scripts/gen-ci-runs.py --sha <BASE> --out <仓外临时文件> && python3 scripts/register_late_anchor.py --check-runs <同上>
+at   = 2026-12-12T08:59Z（最后修改时刻；工具输出 generated_at 2026-12-12T08:59:04Z）
+note = ① **W117 收尾批真 tip `c645a9a0` 双 run**：`48935124022`（Build，五 job 全 success）/ `48935123970`（Secret scan），公开 API 实取 completed/success/push，`created` 2026-12-12T05:14:31Z —— 本波首笔已补入 `docs/w105-dispatch.md` §五（40 位 hex）与 `docs/w111-dispatch.md` §五注。② **正控**：`--check-runs`（输入 = 上述公开 API 列表）⇒ `run_ids=2 unregistered=0 rc=0`。③ **负控**：向**仓外临时副本**追加一条 4 字头 11 位假 id ⇒ `run_ids=3 unregistered=1 rc=1`（W109 流程：**假 id 字面不入仓**，本纸不含该字面，故「按本纸复跑」可得 rc=0）。④ API 窗口：`total_count=502`、`per_page=100`、`api_window_enough=no`（窗口外提交未被窥视，如实声明）。⑤ **W118 主批 `4a657ce` 双 run（收尾批同波补录，契约㉒ 第三分支标准动作）**：`48956738300`（Build，五 job 全 success——Unit tests / Lint baseline / Assemble Debug / Secret scan / Arch guard；**首推即绿**：⑦层判据在 CI 首次行使即通过）/ `48956738531`（Secret scan），公开 API 实取 completed/success/push@`4a657ce3da6a`。⑥ 正控复跑（登记后）：`--check-runs`（主批双 run 列表）⇒ unregistered=0 rc=0。⑦ 本波（W118）收尾批 tip run 由 W119 首笔按契约㉒ 分支补登记。
+-------------------------------------------------------------------
+W92 Actions run 列表 — 按 head 过滤（公开 API，cache-busting）
+============================================================
+head = c645a9a0c009a20caec58082c12264f7db3d37fe
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
+total_count = 502（API 全量总数，非本文件条数）
+exclude_current_run = yes（当前 run 取不到自己，由契约⑥ 兜住）
+newest_run_at = 2026-12-12T05:14:31Z（age_seconds=13473，-1 = 本文件无 run 或无 created_at）
+api_window_enough = no（per_page=100；false = 窗口外提交未被窥视）
+generated_at = 2026-12-12T08:59:04Z
+本文件条数 = 2
+字段 = id | workflow | status | conclusion | event | head | created_at
+
+48935124022 | Build | completed | success | push | c645a9a0c009 | 2026-12-12T05:14:31Z
+48935123970 | Secret scan | completed | success | push | c645a9a0c009 | 2026-12-12T05:14:31Z

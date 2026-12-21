@@ -1,0 +1,22 @@
+# MANIFEST W63 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+dc5f468380a4986f532862554cc41eb37759dca0d6dbb319789c70647b8944c0  2996  evidence/raw/w63/e1_compact_trigger_32k.txt
+96e18f4e553935d98f1cad5947079f8777e9fc9065dd35d03f2ffb50f80fb172  1190  evidence/raw/w63/e2_compact_trigger_128k.txt
+2b4b252faf2b81a961612fd7e4317d3fbd7d611aa57ca1ed44cd325e4ef40f73  2976  evidence/raw/w63/e3_mcp_gate_ab.txt
+6dd60940a7fa255380da28fdc978b0749f0328c2865bd5942fa6e61ebb851bef  2692  evidence/raw/w63/e4_journal_half_written.txt
+cd4619f80b8e6cc57061e0a0661cb038d8b579e75103017fa7fd72e5b780772d  2057  evidence/raw/w63/e5_cancel_settle.txt
+13a8b93528f8bf8a2f4adfbeca700f78f471adfac00b5fb052ef3c5bc8450b96  3090  evidence/raw/w63/e6_mutation_trigger.txt
+11f8c24eb53475f3b410608ee7f0219e764dfbf18802f9338a49f52a5af431a3  49944  evidence/raw/w63/g1_build_w63.txt
+db3dc3394031bf8423f02e59ab51c52514a7604619e16b89726e7e2859c5e117  7187  evidence/raw/w63/g2_arch_guard_w63.txt
+e52211704e34167a088a350c599f6f200c1a3dc0543866eb86ec5c4445e0816e  6015  evidence/raw/w63/g3_selftest_w63.txt
+0e74f0ee4d4382ed1bc0400c96f26b92e93ce7960ee8311e818bcf065a1f45e0  65370  evidence/raw/w63/g4_fulltest_w63.txt
+30ce7453354de07e616b1daec75cae2b443b13f89a6a99f8c0dcad21adcee451  1152  evidence/raw/w63/g5_probe_w63.txt
+d5ea50bdfdaa8fcdd98cebe68f83c4b87bf01cbfdcb39e251f2519185e49cedb  3905  evidence/raw/w63/g6_ledger_w63.txt
+00b0ac6a0a34a0d894e880eccc44138aa13eb2afcab680a4bc222d7a61c08a2e  8010  evidence/raw/w63/g7_secretgate_w63.txt
+e3a27ebfb57b46366143f8a9cd359b282ffbeaf033088695de31b9a8213b11e3  134  evidence/raw/w63/manifest_check_w63.txt
+1c47225430e52f10d6eb09d6deb3c76a6795fe4d9f6bcc023e29a1f40d19edcb  747  evidence/raw/w63/png_check_w63.txt
+2d096acc86bcaafdc9ac6f12cc0cb74cc9c246ba39767a03bf813cc5c5e80522  369955  evidence/raw/w63/png_e1_chat_after_cancel.png
+3b2bbc966cbb858d89914049add372323ad579f3cf813528aea1a09b6c6b50e4  192005  evidence/raw/w63/png_e2_recovery_card.png
+1642cfb6513c1fee59b01b10d41887e00519e84ae4740ae9ac3fc21c9f8581b6  219031  evidence/raw/w63/png_e3_mcp_blocked.png

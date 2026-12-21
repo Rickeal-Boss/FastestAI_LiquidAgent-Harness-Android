@@ -1,0 +1,25 @@
+# g10 — 数字对账（number-reconcile 8 指标 / 40 targets + 十形态自证）
+wave = w120
+head = 04c51d2ca03037f384f91ab56a2fa7384600a950
+commit = 75d143551913f524c379354d7ee9eeedc2893b05（W120 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证）
+cmd  = python3 scripts/number-reconcile.py --wave 120 --expect-checks 8 --expect-targets 40 --expect-spec-sha <RECONCILE_SPEC_SHA>（CI 同款）+ --selftest
+at   = 2026-12-12T14:39Z
+note = 8 检查 / 40 targets / 0 mismatch / 0 faults rc=0；`--selftest` **10/10**（九 → 十形态：增
+       「收窄+bump 漏改命中数必红」，E-120-02 命中数锚）。expect_hits 命中数锚随 spec 生效
+       （40 targets 全部声明，指纹纳入）。
+-------------------------------------------------------------------
+【--wave 120 --expect-checks 8 --expect-targets 40】
+summary: wave=w120 checks=8 targets=40 mismatches=0 faults=0 rc=0
+【--selftest】
+PASS   同值重复正控                       rc=0（期望 0）
+PASS   同值重复不算多值                     rc=0（期望 0）
+PASS   异值源 strict 必红                rc=2（期望 2）
+PASS   比例篡改必红（元组）                   rc=1（期望 1）
+PASS   漏登 target 必红                 rc=2（期望 2）
+PASS   覆盖锚 checks 不符必红              rc=2（期望 2）
+PASS   覆盖指纹正控                       rc=0（期望 0）
+PASS   换靶必红（指纹不符）                   rc=2（期望 2）
+PASS   收窄 pattern 必红（指纹不符）          rc=2（期望 2）
+PASS   收窄+bump漏改命中数必红               rc=2（期望 2）
+selftest: 10/10 形态符合预期

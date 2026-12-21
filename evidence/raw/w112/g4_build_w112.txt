@@ -1,0 +1,9 @@
+# g4 — 本地编译（scripts/localbuild.sh → :app:assembleDebug）
+head = 38915021acb9b1220624ec92fec8adbfc799a935
+dirty = yes
+cmd = bash scripts/localbuild.sh build
+at = 2026-12-10T13:16Z
+
+BUILD SUCCESSFUL in 4m 5s
+APK: ./app/build/outputs/apk/debug/app-debug.apk = 70111056 字节
+（W111 70111056 → W112 70111056 字节数相同：persist tmp 清理仅 +5 行 Kotlin、字节码增量被 dex 对齐吸收；APK mtime = 2026-12-10T13:13:45Z 为本波 21:13 新编，非 W111 旧件）

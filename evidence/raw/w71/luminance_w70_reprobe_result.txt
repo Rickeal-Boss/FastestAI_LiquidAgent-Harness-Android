@@ -1,0 +1,10 @@
+W24-01 luminance probe v2 (panel-boxed; L_thr=40 C_thr=25)
+L_bg = panel P50; C_txt = max(P97-P50, P50-P3); PASS = NOT (L_bg<L_thr AND C_txt<C_thr)
+file                                P3   P50   P97  C_txt  verdict
+dev_w24_light_preview.png           85   243   243    158     PASS  (box y=0.22..0.33 size=1080x2400)
+dev_w24_light_expanded.png          63   243   243    180     PASS  (box y=0.22..0.39 size=1080x2400)
+dev_w24_dark_preview.png            16    37   141    104     PASS  (box y=0.22..0.33 size=1080x2400)
+dev_w24_dark_expanded.png           16    37   183    146     PASS  (box y=0.22..0.39 size=1080x2400)
+dev_w24_dark_midframe.png           16    29   144    115     PASS  (box y=0.22..0.39 size=1080x2400)
+VERDICT: PASS (no cell has both L_bg and C_txt below threshold)
+w70 reprobe rc=0

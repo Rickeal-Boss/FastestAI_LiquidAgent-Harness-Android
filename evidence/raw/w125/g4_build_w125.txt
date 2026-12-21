@@ -1,0 +1,11 @@
+# g4 — 编译产物
+wave = w125
+head = 2d4cc3d5da5ef52c71842debfeb661beb3d9b25d
+commit = （W125 主批交付树）
+at = 2026-12-14T11:13Z
+cmd = bash scripts/localbuild.sh（:app:assembleDebug）
+note = BUILD SUCCESSFUL；APK 装机身份经 pm path → exec-out cat → sha256 核验与本地产物一致。
+---
+APK bytes = 71268952
+APK sha256 = 4c26d503c2004d4b8d4a66e9b17f298dbd9d571c25241fe77a96166fea4dc99b
+note = 本波 src/main 净增 +344（全仓 44078 → 44422）；ProgressiveVeil.kt 为新增文件（113 行）。

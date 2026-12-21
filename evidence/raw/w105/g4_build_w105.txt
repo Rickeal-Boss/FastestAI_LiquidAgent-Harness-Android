@@ -1,0 +1,14 @@
+head = acda04c0864103531c8f83c4ace8aab66f8a570f
+dirty = docs-only（本波生产 Kotlin 零差）
+cmd  = bash scripts/localbuild.sh（:app:assembleDebug）
+at   = 2026-12-08T13:59Z
+rc   = 0
+-------------------------------------------------------------------
+> Task :app:assembleDebug UP-TO-DATE
+BUILD SUCCESSFUL in 2m 30s
+396 actionable tasks: 396 up-to-date
+[localbuild] 成功 (rc=0)
+[localbuild] 产物：./app/build/outputs/apk/debug/app-debug.apk
+
+判定：✅ 编译成功。396 tasks 全 up-to-date 符合纯文档波预期（0 Kotlin 行改动）；
+  APK 已 push + pm install 到真机（见 g5），冷启发送链回归通过。

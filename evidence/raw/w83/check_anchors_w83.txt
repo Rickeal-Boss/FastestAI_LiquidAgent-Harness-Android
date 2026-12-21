@@ -1,0 +1,37 @@
+W83 check-anchors（head 覆盖修复后）
+head = c06463b63dc171eb560dc730740b68b2adecc611  at = 2026-12-03T03:15:41Z
+== 全量 ==
+OK   docs\06-deferred-ledger.md -> evidence/raw/w76/verify_manifests_w76_final.txt
+OK   docs\06-deferred-ledger.md -> evidence/raw/w77/verify_manifests_w77_final.txt
+OK   docs\06-deferred-ledger.md -> evidence/raw/w78/verify_manifests_w78_final.txt
+OK   docs\06-deferred-ledger.md -> evidence/raw/w79/verify_manifests_w79_final.txt
+OK   docs\06-deferred-ledger.md -> evidence/raw/w80/verify_manifests_w80_final.txt
+OK   docs\06-deferred-ledger.md -> evidence/raw/w81/verify_manifests_w81_final.txt
+OK   docs\06-deferred-ledger.md -> evidence/raw/w82/verify_manifests_w82_final.txt
+OK   docs\handoff-20261201-wave76.md -> evidence/raw/w76/verify_manifests_w76_final.txt
+OK   docs\handoff-20261201-wave77.md -> evidence/raw/w77/verify_manifests_w77_final.txt
+OK   docs\handoff-20261201-wave78.md -> evidence/raw/w78/verify_manifests_w78_final.txt
+OK   docs\handoff-20261202-wave79.md -> evidence/raw/w79/verify_manifests_w79_final.txt
+OK   docs\handoff-20261202-wave80.md -> evidence/raw/w80/verify_manifests_w80_final.txt
+OK   docs\handoff-20261202-wave81.md -> evidence/raw/w81/verify_manifests_w81_final.txt
+OK   docs\handoff-20261202-wave82.md -> evidence/raw/w82/verify_manifests_w82_final.txt
+OK   docs\analysis\w79-acceptance.md -> evidence/raw/w79/verify_manifests_w79_final.txt
+OK   docs\analysis\w80-acceptance.md -> evidence/raw/w80/verify_manifests_w80_final.txt
+OK   docs\analysis\w81-acceptance.md -> evidence/raw/w81/verify_manifests_w81_final.txt
+OK   docs\analysis\w82-acceptance.md -> evidence/raw/w82/verify_manifests_w82_final.txt
+summary: entries=26 mismatches=0
+RC=0
+== selftest ==
+RED(期望): W81 sha256(CRLF)
+RED(期望): W81 bytes(CRLF 1864)
+RED(期望): W81 head(首版 652b860)
+GREEN(期望): W81 正控 sha256
+GREEN(期望): W81 正控 bytes
+GREEN(期望): W81 正控 head
+HIT(期望) head形态: 纸内 `head = 0671896a2832c9919ea6a7668a7692714bac2
+HIT(期望) head形态: 纸内 head = 0671896a2832c9919ea6a7668a7692714bac21
+HIT(期望) head形态: 纸内 `head = 0671896a…`
+NO-HIT(期望) head形态: 纸内 head: 0671896a2832c9919ea6a7668a7692714bac214
+NO-HIT(期望) head形态: 纸内 head = <non-git-tree>
+SELFTEST_FAILS=0
+RC=0

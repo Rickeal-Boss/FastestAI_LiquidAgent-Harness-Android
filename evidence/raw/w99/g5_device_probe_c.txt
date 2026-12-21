@@ -1,0 +1,61 @@
+# 真机探针 W99 续波 · 批 C（Android 13 / 1080x2400）
+
+> 行使时刻：2026-12-07 17:06–17:12（本地）
+> 包名：com.rickeal.liquidharness.debug（debug 变体）
+> 口径：会话 id 已脱敏为 `<cid1>/<cid2>`、`<sid1>/<sid2>`；不记设备型号 / 序列号 / 端点标识。
+> 判定四态：下列每项均为**实跑输出**，非推断。
+
+## P1 会话身份落盘（首启即落盘）
+
+```
+$ adb shell run-as <pkg> cat files/harness/conversation.json
+{"conversationId":"<cid1>","sandboxId":"<sid1>","createdAtMillis":<ts1>}
+```
+判定：✅ 文件存在且三字段齐全（C2c 修复 1 的现场证据：若不修，此文件在首启时不会出现）。
+
+## P2 重启后 sandboxId 不变（持久化）
+
+```
+$ adb shell am force-stop <pkg> ; monkey -p <pkg> -c android.intent.category.LAUNCHER 1
+$ adb shell run-as <pkg> cat files/harness/conversation.json
+{"conversationId":"<cid1>","sandboxId":"<sid1>","createdAtMillis":<ts1>}
+```
+判定：✅ 前后 sandboxId **完全相同** —— 会话身份跨进程存活。
+
+## P3 per-session 沙箱目录
+
+```
+$ adb shell run-as <pkg> ls files/harness/sandboxes/
+<sid1>
+$ adb shell run-as <pkg> ls files/harness/sandboxes/<sid1>/
+workspace
+```
+判定：✅ `sandboxes/<sid>/workspace` 由 buildTools 建立；旧单根 `workspace/` 仍并存（向后兼容）。
+
+## P4 点「新对话」→ conversationId 与 sandboxId 同时换新
+
+```
+# 点击前
+{"conversationId":"<cid1>","sandboxId":"<sid1>",...}
+# 点击 content-desc="新对话"（bounds 中心）后
+{"conversationId":"<cid2>","sandboxId":"<sid2>",...}
+```
+判定：✅ 两个 id 都换新（newConversation 语义）。新会话目录 (`sandboxes/<sid2>`) 延迟到首次工具装配（buildTools 惰性），符合设计。
+
+## P5 UI 正常
+
+uiautomator dump 文本节点：
+```
+"LiquidHarness" / "开始一段对话" / "在下方输入问题，回复会边生成边显示。"
+"只读" / "计划" / "执行"        ← 模式三档（W99 批B）
+"对话" / "设置"                  ← 底部页签
+content-desc="新对话" / "沙箱工作空间" / "打开对话列表" / "更多操作" / "添加附件" / "发送"
+```
+判定：✅ 无白屏 / 无崩溃；crash buffer 无本次记录。
+
+## 未行使（如实）
+
+- 跨 sid 分享失败（需真实文件 + 分享意图，未自动化）
+- 分支共享沙箱（`branch()` UI 入口未接线）
+- memory.md 生成（需模型 memory_write，需端点 + 真实 run）
+- MCP 工具面（用户口径「MCP 暂不测试」）

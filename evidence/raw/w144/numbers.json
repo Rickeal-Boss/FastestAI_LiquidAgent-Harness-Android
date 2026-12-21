@@ -1,0 +1,36 @@
+{
+ "wave": "w144",
+ "note": "W144 数值/覆盖层（仓外只读真值源）；source pattern 用于 self 校验，target pattern 用于现场渲染命中。本波本地 python/Bash 环境故障（Bash 工具 cd 前缀循环 + python 不可用），selftest/w46/funcshare/verify/python 五项由 CI 侧行使（收尾批回填），numbers 只收本波实跑三项。",
+ "checks": [
+  {
+   "key": "line_cap",
+   "pattern": "全仓合计 (\\d+)/49999",
+   "source": "evidence/raw/w144/g1_guard.txt",
+   "targets": [
+    {"file": "docs/handoff-20261220-wave144.md", "pattern": "(47973)/49999", "expect_hits": 1},
+    {"file": "docs/06-deferred-ledger.md", "pattern": "(47973)/49999", "expect_hits": 2},
+    {"file": "evidence/raw/w144/index.md", "pattern": "(47973)/49999", "expect_hits": 1}
+   ]
+  },
+  {
+   "key": "fulltest",
+   "pattern": "tests=(\\d+) failures=0",
+   "source": "evidence/raw/w144/g3_fulltest.txt",
+   "targets": [
+    {"file": "docs/handoff-20261220-wave144.md", "pattern": "(1375)/0/0/0", "expect_hits": 1},
+    {"file": "docs/06-deferred-ledger.md", "pattern": "(1375)/0/0/0", "expect_hits": 1},
+    {"file": "evidence/raw/w144/index.md", "pattern": "(1375)/0/0/0", "expect_hits": 1}
+   ]
+  },
+  {
+   "key": "apk_bytes",
+   "pattern": "APK (\\d+) B",
+   "source": "evidence/raw/w144/g4_apk.txt",
+   "targets": [
+    {"file": "docs/handoff-20261220-wave144.md", "pattern": "(72649712)", "expect_hits": 1},
+    {"file": "docs/06-deferred-ledger.md", "pattern": "(72649712)", "expect_hits": 1},
+    {"file": "evidence/raw/w144/index.md", "pattern": "(72649712)", "expect_hits": 2}
+   ]
+  }
+ ]
+}

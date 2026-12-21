@@ -1,0 +1,44 @@
+# g5 — 真机取证（Android 13 / 有线 adb；工作空间绝对路径 adb；不截图）
+head = 38915021acb9b1220624ec92fec8adbfc799a935
+dirty = yes（W112 取证于工作树；APK = 本波编译产物 70111056 字节，mtime 13:13:45Z 新编）
+pkg = com.rickeal.liquidharness.debug
+设备型号 / 序列号 / 端点标识：隐私边界，不复述。整段 logcat 未回灌。
+时序口径：本波 localbuild 先编译（13:13Z）→ pm install 三步法 Success（13:21Z）→ 取证（13:23–13:26Z），取证在终态构建之后。
+-------------------------------------------------------------------
+
+## 0. 基线
+run-journal.jsonl = 436 行（W111 终态）；APK = 70111056 字节（本波新编）→
+pm install-create / write / commit 三步法 Success（70,111,056 bytes streamed）。
+设备侧 logcat 落盘 /data/local/tmp/<tmp>/verify 文件（事后 pull 仅取 2 行脱敏尾，整段未回灌）。
+
+## 1. plan_set 回归（新对话，审批闸门）
+prompt（ASCII，落库原文）：call plan_set with eight steps: alpha..omega. then answer DONE and stop.
+输入框经动态 dump 定位（bounds 每次按键后重取）；plan_set 审批卡 →「允许一次」→
+run_settled tools=1；新 sandbox plan.json = alpha,beta,gamma,delta,epsilon,zeta,eta,theta（8 条 PENDING）。
+判据：新 sandbox 与 W111 旧 sandbox 分离（旧 plan.json = one..eight 不变，未污染）。
+
+## 2. persist 失败路径 tmp 清理（W112 代码修复的设备侧旁证）
+判据口径：目录占用失败路径无法在 app 沙箱内构造（JVM 判据见 g8 纸变异实证）；
+设备侧行使的是**正常 persist 后无 tmp 残留**这一可观测面：
+  两次 plan_set + 一次 plan_update 之后
+  run-as find files/harness/sandboxes -name '*.tmp.*' ⇒ 0 条
+（W111 外审 P3④ 实跑「三次残留 3 个 74B tmp」的设备侧对照：本波 0 残留）。
+四态：✅ 正常路径无残留；失败路径仅 JVM（g8），设备侧 ⛔ 不适用（沙箱不可构造目录占用）。
+
+## 3. 关键路径唯一性（W111 写点回归）
+prompt：call plan_update with params index=2,status=in_progress. then stop.
+（「本会话允许相同调用」记忆生效 ⇒ 无审批卡，run_settled tools=1）
+plan.json：beta=IN_PROGRESS，其余 7 条 PENDING ⇒ 唯一 IN_PROGRESS = 当前节点（写点降级维持）。
+
+## 4. 分支回归（W111 isCurrent 代次门回归）
+溢出菜单 →「从当前对话分支」⇒ 分支后 UI 计划块恢复：
+  text「计划 · 已完成 0/8」+「2. beta」（新 conversationId / 同 sandboxId 沿用）。
+isCurrent 门语义不变，分支后镜像刷新正控。
+
+## 5. 终态
+run-journal.jsonl = **442 行**（436 → 442：3 对 run_started/settled、0 孤儿；
+tools=1/1/1、cancelled=false 全部）。
+deviceLogTail（过脱敏门：--selftest 0 fails + 产物复扫 hits=none；仅 2 行，无端点/型号/serial/路径）：
+  2026-12-10T13:25:01.495376Z INFO auto_compact=noop reason=below_trigger
+  2026-12-10T13:26:09.170086Z WARN plan_mirror=drift ui=0 tool=8
+不截图；未回灌整段 logcat（50,614 行仅取 2 行）；未复述端点 / 型号 / 序列号 / 凭据。

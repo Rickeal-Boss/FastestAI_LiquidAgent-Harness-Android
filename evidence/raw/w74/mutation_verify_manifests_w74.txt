@@ -1,0 +1,23 @@
+target=<workspace>\harness-v2\scripts\verify-manifests.py
+original_sha256=aa19a67fa67fadbaea29c570f3ff695842c1a6288bc89d0cf0d78f7a1d339554
+BASELINE rc=0（期望 0）
+m1_new_row_exactly_two_spaces: rc=1（期望 1，必红）
+----------------------------------------------------------------------
+Ran 11 tests in 0.143s
+
+FAILED (failures=2)
+m1_new_row_exactly_two_spaces: RESTORE sha256=aa19a67fa67fadbaea29c570f3ff695842c1a6288bc89d0cf0d78f7a1d339554 OK
+m2_declared_count_guard_removed: rc=1（期望 1，必红）
+----------------------------------------------------------------------
+Ran 11 tests in 0.155s
+
+FAILED (failures=1)
+m2_declared_count_guard_removed: RESTORE sha256=aa19a67fa67fadbaea29c570f3ff695842c1a6288bc89d0cf0d78f7a1d339554 OK
+m3_selfref_hidden: rc=1（期望 1，必红）
+----------------------------------------------------------------------
+Ran 11 tests in 0.125s
+
+FAILED (failures=2)
+m3_selfref_hidden: RESTORE sha256=aa19a67fa67fadbaea29c570f3ff695842c1a6288bc89d0cf0d78f7a1d339554 OK
+FINAL rc=0（期望 0，还原后绿）
+RESULT PASS failures=0

@@ -1,0 +1,32 @@
+W78 变异 1-5：beginRun 接线（core-data EngineRunResetWiringTest，3 阶段）
+=== m1_no_agentrunner_call ===
+rc=1
+EngineRunResetWiringTest > stopBeforeSecondRunDoesNotPoisonItAcrossTheRealWiring FAILED
+failures=1
+msg=java.lang.AssertionError: run2 不得被判成取消：[Finished(reason=CANCELLED), Finished(reason=CANCELLED)]
+=== m2_no_bridge_delegate ===
+rc=1
+EngineRunResetWiringTest > stopBeforeSecondRunDoesNotPoisonItAcrossTheRealWiring FAILED
+failures=1
+msg=java.lang.AssertionError: run2 不得被判成取消：[Finished(reason=CANCELLED), Finished(reason=CANCELLED)]
+=== m3_empty_beginrun_body ===
+rc=1
+EngineRunResetWiringTest > stopBeforeSecondRunDoesNotPoisonItAcrossTheRealWiring FAILED
+failures=1
+msg=java.lang.AssertionError: run2 不得被判成取消：[Finished(reason=CANCELLED), Finished(reason=CANCELLED)]
+=== m4_no_stoprequested_reset ===
+rc=1
+EngineRunResetWiringTest > stopBeforeSecondRunDoesNotPoisonItAcrossTheRealWiring FAILED
+failures=1
+msg=java.lang.AssertionError: 只清闸不清 stopRequested 时，死端口的 ConnectException 会被判成用户停止：[Finished(reason=CANCELLED), Finished(reason=CANCELLED)]
+=== m5_no_gate_reset ===
+rc=1
+EngineRunResetWiringTest > stopBeforeSecondRunDoesNotPoisonItAcrossTheRealWiring FAILED
+failures=1
+msg=java.lang.AssertionError: run 起点必须复位取消态（AgentRunner.beginRun → Bridge 委托 → 引擎复位）；缺任一处，活服务端下 run2 也拿不到 Finished：[Failed(kind=NETWORK, message=network error: IOEx
+=== restored sha256 ===
+core-agent/src/main/java/com/rickeal/liquidharness/core/agent/AgentRunner.kt: OK
+core-data/src/main/java/com/rickeal/liquidharness/core/data/RemoteEngineBridge.kt: OK
+core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt: OK
+
+（每条变异后按原备份逐字节还原，三文件 sha256 -c 全 OK；原始 gradle 日志在仓外 _scratch/w78/mut/）

@@ -1,0 +1,44 @@
+head = 61acb5507c23bb221f6ca63139e328a9c25b6cd1
+dirty = yes（一次性变异；取证后已还原 —— 见文末还原核验）
+cmd  = bash scripts/arch-guard.sh（变异态 / 射程外探针态 两次）
+at   = 2026-12-08T00:12:48Z
+note = 一次性变异实测（W101 观察项 A 的纪律回补）：冻结值两种句式 + G11 同名重载；含射程外对照与还原核验
+-------------------------------------------------------------------
+## Block A —— 三处一次性变异（同一条 run）
+
+注入（取证后已还原）：
+  1) docs/notes/w101-line-budget-ruling.md §三 护栏 1：`冻结在 43500` → `冻结在 43300`（含 §五 同句式）
+  2) docs/notes/w101-line-budget-ruling.md §三 护栏 2：`实测若 < 43500` → `实测若 < 43300`
+  3) feature-chat/.../ChatInputBar.kt 末尾追加 4 行 `internal fun ChatInputBar(extra: Int) { extra }`
+期望：G10 两条冻结值 detail + G11「例外键不唯一」；rc=1
+
+机器输出（节选）：
+      冻结值对账：「冻结在 43300」≠ 主值 TOTAL_LINE_CAP=43500
+      冻结值对账：「实测若 < 43300」≠ 主值 TOTAL_LINE_CAP=43500
+      feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt  ChatInputBar() = 例外键不唯一（同名声明 2 处；豁免必须一名一方法）
+OK=25  VACUOUS=1  VIOLATION=2  SELF_FAULT=0
+违规项：G10 G11
+[arch-guard] result=FAIL ok=25 vacuous=1 violation=2 fault=0
+
+## Block B —— 射程外形态（判据应不响）
+
+注入：裁决件末尾临时追加注释 `<!-- selftest probe: 本波上限定为 43300 -->`（`上限定为 N` 属 KDoc 声明的射程外句式）
+期望：rc=0、无「冻结值对账」detail —— 证明射程声明与实现一致（不是判据漏读）。
+
+机器输出（节选）：
+[arch-guard] result=PASS ok=27 vacuous=1 violation=0 fault=0
+
+## 还原核验
+
+还原命令：`git checkout -- docs/notes/w101-line-budget-ruling.md feature-chat/.../ChatInputBar.kt`
+注入前 sha256（两件）：
+8f5929cf8322ad1cc6d08c9f43a90fd979f15b67b56a22f3da10e1132d04fc31 *docs/notes/w101-line-budget-ruling.md
+db0c0e59c999148e4547463ed233e8d81d08bd34d37e23dde9405a9830588287 *feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt
+还原后 sha256（两件）：
+8f5929cf8322ad1cc6d08c9f43a90fd979f15b67b56a22f3da10e1132d04fc31 *docs/notes/w101-line-budget-ruling.md
+db0c0e59c999148e4547463ed233e8d81d08bd34d37e23dde9405a9830588287 *feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt
+比对：`diff <(注入前) <(还原后)` 无输出 ⇒ 逐字一致。
+代码树 vs 代码锚：`git diff --name-only 61acb5507c23bb221f6ca63139e328a9c25b6cd1 -- docs/notes/w101-line-budget-ruling.md feature-chat/.../ChatInputBar.kt` 为空。
+
+> 口径：W101 的变异实测只有散文、没有独立纸（外审观察项 A），本件补上该纪律；
+> 同形态的**持续回归**由 `g6_selftest_w102.txt` 的 `m_g10_cap` / `m_g10_cap2` / `m_g11_overload` 覆盖。

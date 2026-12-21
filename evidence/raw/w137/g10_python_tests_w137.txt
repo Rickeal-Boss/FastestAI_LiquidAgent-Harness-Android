@@ -1,0 +1,7 @@
+# g10 — Python 单测（W137；scripts/tests）
+wave = w137
+head = f4fc54d98b7bddd239dc7cd487d8e3d0a5c14734
+at = 2026-12-18T23:26Z
+---
+Ran 203 tests in 27.032s
+OK

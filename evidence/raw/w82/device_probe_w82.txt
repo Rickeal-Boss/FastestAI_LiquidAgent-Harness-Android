@@ -1,0 +1,44 @@
+W82 真机探针（Android 13 / 有线 adb / 唤醒三步法；端点以 A–C 代称，不含端点标识）
+at = 2026-12-03T00:20Z
+head = 1d4c1aa（代码提交；证据文件尚未提交，dirty=yes）
+
+== 出包 DET ==
+DET-1 双删重编同 sha：d3f25e58b58295ae4df1ca8c3c429124721b38cc152cd1fbb850d521e33ea5ae
+  两次构建均 68,558,522 B
+  【如实登记】首次构建（改码后、变异实验前）产物为 802b4093… / 68,964,852 B（+406 KB），
+  与后两次不一致；删除 APK 重建两次均得 d3f25e58…，判定首编为增量打包残留（旧资源/dex 未清理），
+  以「删包重建两次同 sha」为 DET-1 口径。这正是 DET 判据存在的意义：不删包重编不会暴露。
+DET-2 装机包同 sha：pm path 拉回 base.apk（exec-out 二进制安全）实测 d3f25e58…（install-create/write/commit 三步法）
+
+== 多模型池矩阵（同节点多模型，逐字回声判据）==
+模型 A（1M 档）：题面 `Reply with verbatim only: W82ECHO1` → 输出 `W82ECHO1` 逐字；usage 1.8k in / 32 out (0 cached)
+模型 B：题面 `Reply with verbatim only: W82ECHO2` → 输出 `W82ECHO2` 逐字；usage 1.8k in / 166 out (0 cached)
+模型 C：题面 `Reply with verbatim only: W82ECHO3` → 输出 `W82ECHO3` 逐字；usage 1.8k in / 92 out (0 cached)
+模型切换路径：设置 → 端点管理 → 「设为当前」→ 确认弹窗（诊断 unverified_window char_floor_unmeasured）→ 顶栏模型名同步
+未行使：端点 D（OR 免费格）本波未测（用户指定集中在免费多模型池的 免费多模型池节点）；第三模型切换经三次 UI 尝试
+  才成功（前两次点击落在端点卡片上进入「编辑端点」页，第三次按 dump 实测坐标命中）——如实登记，非 app 缺陷。
+
+== 停止收敛（AgentRunner cancel 外提后的行为回归）==
+题面 `Write a detailed 500 word essay about Android app performance optimization. Do not stop early.`
+  发送后第 5s 命中「停止」按钮 → 点击（16:16:41Z）
+  UI：点击后 3.7s 内回「发送」态（含 0.5s 轮询粒度；输入框复位为「问点什么...」）
+  journal：`run_settled runId=32ba94fd… activeMs=8156 frozenMs=0 tools=0 cancelled=true`
+  设备日志：`2026-12-02T16:16:40.952320Z INFO run cancelled: chars=0 rounds=1`
+  三证齐（UI + journal + 日志）
+对照：本波三次回声请求均自然完成（cancelled=false），全库 64 对 run 中 cancelled=true 8 / false 56
+  ⇒ 「cancelled=true」不是恒真
+
+== journal 配对 ==
+120 行（本波起点）→ 128 行，+8 = 4 对（3 回声 + 1 停止）
+全库核：64 started / 64 settled，0 孤儿
+
+== 截图脱敏 ==
+dev_w82_multi_model_masked.png：应用栏 y=125..330 全宽打码；带内主色 (24,24,28) 占 99.84%（93 色含标注抗锯齿）；
+  带外 0..124 与 331..2400 与原始截图逐像素差分 bbox=None（差分为 0）
+  【W82 恢复完整判据】W81 只报「带外 4022 色」未做差分；本波按横波口径补差分 0。
+  脚本 mask_screens_w82.py 随证据入库
+
+== 未行使 / 边界 ==
+MCP 端到端未测（用户明确仅理论推演）⇒ ⛔vacuous，不写成通过
+1M 满窗真压未行使（R4 永久不得写通过）
+doze 强杀 / 前台服务路径未行使（沿用 W70 关账口径）

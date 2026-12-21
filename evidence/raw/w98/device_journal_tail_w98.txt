@@ -1,0 +1,10 @@
+device_journal_tail_w98: head = 9c00636a5d867f9c4a7e95066fe41ff3ff3ae049  at = 2026-12-06T12:18:33Z
+--- run-journal tail (run_started / run_settled；无用户正文) ---
+run_started runId=cf4ed2a034c542589605fb6dba91dd4f inputChars=25 at=1796546229147
+run_settled runId=cf4ed2a034c542589605fb6dba91dd4f activeMs=7315 frozenMs=0 tools=0 cancelled=false at=1796546236462
+run_started runId=53971a6c314144748a4fec8af0b7e8ea inputChars=7 at=1796559366506
+run_settled runId=53971a6c314144748a4fec8af0b7e8ea activeMs=3494 frozenMs=0 tools=0 cancelled=false at=1796559370001
+run_started runId=aa16ec7c28504b748249f7df19a44c66 inputChars=19 at=1796559458231
+run_settled runId=aa16ec7c28504b748249f7df19a44c66 activeMs=6512 frozenMs=0 tools=2 cancelled=false at=1796559464744
+--- settled 总数 ---
+185

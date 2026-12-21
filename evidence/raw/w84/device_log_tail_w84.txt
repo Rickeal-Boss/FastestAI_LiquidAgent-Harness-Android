@@ -1,0 +1,14 @@
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+12-03 17:18:16.111 11615 11615 I Quality : Skipped: false 2 cost 24.151688 refreshRate 11020819 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:16.236 11615 11615 I Quality : Skipped: false 2 cost 27.812595 refreshRate 11024964 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:16.352 11615 11615 I Quality : Skipped: false 2 cost 22.284847 refreshRate 11019905 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:16.466 11615 11615 I Quality : Skipped: false 1 cost 15.180519 refreshRate 11015653 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:16.540 11615 11615 I Quality : Skipped: false 2 cost 23.372599 refreshRate 11020940 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:15.863 11615 11615 I Quality : Skipped: false 1 cost 18.51766 refreshRate 11019008 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:15.983 11615 11615 I Quality : Skipped: false 1 cost 17.856312 refreshRate 11021518 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:16.111 11615 11615 I Quality : Skipped: false 2 cost 24.151688 refreshRate 11020819 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:16.236 11615 11615 I Quality : Skipped: false 2 cost 27.812595 refreshRate 11024964 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:16.352 11615 11615 I Quality : Skipped: false 2 cost 22.284847 refreshRate 11019905 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:16.466 11615 11615 I Quality : Skipped: false 1 cost 15.180519 refreshRate 11015653 bit true processName com.rickeal.liquidharness.debug
+12-03 17:18:16.540 11615 11615 I Quality : Skipped: false 2 cost 23.372599 refreshRate 11020940 bit true processName com.rickeal.liquidharness.debug

@@ -1,0 +1,27 @@
+W75 出包确定性（DET-1 / DET-2）
+
+代码终态：含 Shaders.kt safeNormalize + Lens.kt 一次性探针的最终源码
+构建入口：bash scripts/localbuild.sh（默认 :app:assembleDebug）
+
+DET-1（删 APK 双编同 hash，热缓存同态口径）
+- 第一次删 APK 后重建（3 executed / 303 up-to-date）：
+  sha256 = 6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c
+- 第二次删 APK 后重建（1 executed / 305 up-to-date）：
+  sha256 = 6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c
+- 字节数 = 68,525,278 B；两次逐字节一致。
+
+口径注记（非代码非确定性，如实登记）：
+- 冷缓存首次全量编译（10 executed）产物 = 3b64ca70…；加入 Lens.kt 探针后热缓存编译
+  = fb735e82…；最终注释精简后 = 6b497163…。三者差异均由**代码改动本身**与 zip entry
+  元数据/打包顺序（冷缓存）造成：中间态双编对照实测 entry 成员集一致、逐 entry
+  内容 diff=0。DET-1 按 W74 既定同态口径（热缓存双编）判绿，不把冷缓存首编当成
+  「同 hash 反例」、也不把中间态 hash 当成最终交付 hash。
+- 与 W74 交付包 b5e4ee24… 不同是预期：W75 真实改了 src/main 的 .kt（Shaders.kt +
+  Lens.kt），APK 内容变化证明改动入包；W74 仅测试源集改动故同 hash。
+
+DET-2（装机包 = 交付包）
+- 最终交付 APK sha256 = 6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c
+- 真机取证时点的装机包 = fb735e82…（探针入包、注释精简前的代码态），pm path 后
+  run-as 拉回 base.apk 同 hash / 同字节 ⇒ 该时点装机包 = 该时点交付包。
+- 最终源码相对该时点仅精简注释（逻辑行零改动），最终交付包已在本地双编验证；
+  最终包装机复验见 device_probe_w75.txt §1（以最终 hash 为准）。

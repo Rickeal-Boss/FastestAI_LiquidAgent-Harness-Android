@@ -1,0 +1,43 @@
+# g0 — 契约㉒：W111 四批三 run 补登记（W112 首笔）+ 差集实测 + 用户裁决落纸
+head = 38915021acb9b1220624ec92fec8adbfc799a935
+dirty = yes
+cmd = curl -s --ssl-no-revoke -L "https://api.github.com/repos/Rickeal-Boss/FastestAI-LiquidAgent-harness-for-Android/actions/runs?per_page=15&_t=<ts>"；差集 = register_late_anchor.py --check-runs（正控本纸 / 负控仓外副本）
+at = 2026-12-10T10:10Z
+note = W111 实为四批结构：主批 5fab0c3 → 收尾 a5c20e9 → 修复 4934a46 → 收尾补记 3891502（真 tip）。W111 交付件把修复批 4934a46 误称「最终 tip」、真 tip 3891502 的 Secret run 全树 0 命中（外审 P1 第十二次循环，四份报告一致）；W112 首笔一次补齐三条。
+
+## 一、W111 四批后三笔 run（公开 API 四字段实取；补入 docs/w105-dispatch.md §五 与 w111-dispatch §五）
+48489150420  Build        completed  success  4934a462 push  2026-12-10T06:39:43Z   （修复批；含 evidence ⇒ Build+Secret 双行；五 job 全 success）
+48489150404  Secret scan  completed  success  4934a462 push  2026-12-10T06:39:43Z   （修复批）
+48489883403  Secret scan  completed  success  38915021 push  2026-12-10T06:45:05Z   （收尾补记 tip；纯 docs ⇒ 仅 Secret 单行，契约㉒ 分支②）
+（主批 5fab0c3 双 run 与收尾批 a5c20e9 双 run 已由 W111 修复提交同波登记，见 w111 g0 纸 §四。）
+
+## 二、登记落点（本波首笔，权威面）
+docs/w105-dispatch.md §五 表追加三行（修复批双行 + 收尾补记单行）+【W112 补登 + 用户裁决】段；
+w111-dispatch §五 表追加三行 + §五注补记；handoff-w111 §四 / §七 「最终 tip」订正为 3891502
+（原稿误称 4934a46）+ 重复契约㉒ 段合并 + 06-deferled 笔误修正；台账 W110 段 :1850 行补
+【W112 补登】已兑现句。
+
+## 三、差集实测（本波首笔，实跑）
+模拟 CI verify step 口径（BASE_SHA = 上一 push tip 3891502）：
+  python scripts/gen-ci-runs.py --sha 3891502 --out <仓外文件>
+  ⇒ 本文件条数 = 1（48489883403）
+  python scripts/register_late_anchor.py --check-runs <该文件>（登记**前**）
+  ⇒ UNREGISTERED_RUN 48489883403 / summary: run_ids=1 unregistered=1 rc=1
+  —— 与外审「W112 首次触发 Build 的提交必红」模拟逐字一致（不登记则 CI verify 必红，实摔复现）。
+正控（三条 run 登记入 w105-dispatch §五 后复跑）：
+  python scripts/gen-ci-runs.py --sha 4934a46 --sha 3891502 --out <仓外文件>
+  ⇒ 本文件条数 = 3
+  python scripts/register_late_anchor.py --check-runs <该文件>
+  ⇒ summary: run_ids=3 unregistered=0 rc=0
+负控（仓外临时副本流程）：副本末尾追加一行「<4 字头假 id> | Build | 负控专用」（合法 run id
+形态、全树必然未登记），再跑同一命令
+  ⇒ UNREGISTERED_RUN <假 id> / summary: run_ids=4 unregistered=1 rc=1
+  （未登记即红，不放行）。**本纸不保留假 id 字面**（W109 流程：假 id 入正文会让
+  「按纸内命令复跑正控」必红 —— W107/W108 同型自伤已立规）。
+
+## 四、用户裁决（W112 字面落纸，契约㉒ 执行口径）
+用户原话：「契约㉒ 收尾批一含 evidence 就红这个事情以简要的方式直接不管（即此批红也可以
+算通过）」。落纸口径：收尾批含 evidence 触发的 Build 结构性红**不要求当波修复闭环**，红 run
+如实登记即可按通过处置；tip run 登记义务不变（末批 tip 由下一波首笔补登记）。三选项终局
+裁决（收尾批不推送 / 机器自动回填 / 维持逐波补登记）仍待用户字面、不代裁 —— 本裁决只覆盖
+「收尾批结构性红的处置」，不构成三选项的选择。

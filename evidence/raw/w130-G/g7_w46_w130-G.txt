@@ -1,0 +1,7 @@
+# W130-G g7：w46 终态（输出落仓外再拷入——修 G6b 的输出重定向自指 dirty=yes 缺陷）
+# 扫描时 head = 08c658b（批G6b tip）dirty = no；本件随批G6c 入仓（late arrival，route2 已扫未跟踪态）
+w46-local-secret-gate: head = 08c658ba7afe2ef5afb5338ad187a1c2f1638327  at = 2026-12-16T15:08:07Z
+w46-local-secret-gate: dirty = no
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=2211 legacy_exempt=1346 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps

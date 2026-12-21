@@ -1,0 +1,8 @@
+W77 lint 取证边界
+- baseline: app/lint-baseline.xml 存在且为空 <issues>。
+- 负向：本地存在未跟踪 local.properties（Windows 盘符路径）时，PropertyEscape=1 error；
+  abortOnError=true 使 :app:lintDebug rc=1（lint_negative_w77.txt）。
+- 正向：暂时移走 local.properties、清 lint 中间产物并 --rerun-tasks，
+  lint 0 error / 46 warning，BUILD SUCCESSFUL rc=0（lint_clean_w77.txt）。
+- CI 从不提交 local.properties，故 CI 门禁面等价于“无本地配置”正控。
+- 未做源码注入式 error 样本；负控来自真实本地配置错误，已实际行使 abort 门禁。

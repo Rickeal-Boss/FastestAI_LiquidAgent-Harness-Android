@@ -1,0 +1,31 @@
+W79 真机记录（Android 13 / 有线 adb / 唤醒三步法，截图仅脱敏件入仓）
+
+## 装机
+- DET-2：pm install -r Success；pm path → exec-out 拉回 base.apk sha256 = 0760d2bf…（= 交付包）
+- APK 68,542,138 B；head 6013550（两笔 W79 提交后树）
+
+## 端点矩阵
+设备配置实读（只取非敏感字段）：六个端点 reasoningStyle 全 = NONE、supportsReasoning 全 = false ⇒
+发现 A（非 OR style 的 thinking 三态 wire）在本机**不可达**，⛔vacuous，不写成已验证/已修复。
+- 端点 A（当前，默认）：题面「Reply with exactly: W79LIGHTNING」（IME 末尾 G 未提交，实际收到 W79LIGHTNIN）→ 回 `W79LIGHTNIN`，1.8k in / 44 out，**逐字回声 ✅**
+- 端点 B（设为当前 + 二次确认）：题面 `W79NANO` → 回 `W79NANO`，1.8k in / 58 out，**逐字回声 ✅**
+- 端点 C/D：本波未行使（时间窗内只做 A/B；不写「已验证」）
+
+## 停止收敛
+长回答 run 中 UI 出现「停止」→ 点击 → UI 恢复「发送」态（8s 后 dump 复核），无反复。
+对应 harness 日志窗 05:13:29Z prefix / 05:13:41Z auto_compact=noop（run 未到终态即停止）。
+
+## journal
+执行前 74 行 → 76 行（A 回声一对）→ 78 行（长回答停止一对）。
+末尾 runId cabc66c7… started/settled 同 id、activeMs=1245、frozenMs=0、cancelled=false；0 孤儿。
+
+## 日志与截图
+- device_log_tail_w79.txt：本波时间窗 05:12–05:18Z 共 9 行（prefix fp / auto_compact=noop reason=below_trigger），无端点标识/凭据
+- journal_tail_w79.txt：run-journal.jsonl 末 8 行，只有 runId / 时间戳 / 计数，无端点标识
+- dev_w79_echo_b_masked.png：应用栏 y=125..330 全宽打码，带内单色 + 标注、带外差分 0（见 mask_check_w79.txt）
+- 原始截图与整段 logcat **不入仓**
+
+## 边界
+- MCP 端到端：用户本轮明确「暂不测试，仅理论推演」⛔vacuous
+- 1M 满窗真压：R4 永久不得写通过；doze 路径 (b) 关账
+- 发现 A：真机无 supporting style 端点，潜伏面未证，不写成用户可见缺陷

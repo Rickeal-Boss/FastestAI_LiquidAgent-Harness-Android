@@ -1,0 +1,71 @@
+# W69 —— G10 行数口径「缺尾换行少算 1」的**必红证明**（mutation proof）
+#
+# 目的：证明新增的 selftest case（G10 / m_g10b：301 行内容、末行不带结尾换行）
+#       **在旧实现下真的会 FAIL** —— 否则它就是一条「恒真装饰」，守卫改没改都绿。
+#
+# 做法（真跑，不是推演）：
+#   ① 先只加 case（m_g10b + CASES 表），arch-guard.sh 的 g10 仍用旧实现
+#      `n="$(wc -l < "$f" | tr -d ' ')"` ⇒ 跑 `--only G10`，结果必须 FAIL（本次 output A）。
+#   ② 再用 Edit 把该行换成 `n="$(count_lines "$f")"`（awk 'END{print NR}'）
+#      ⇒ 同一命令同一 case 必须 PASS（output B）。
+#   两次运行之间**没有动 case 夹具**，唯一变量就是 g10 的行数实现。
+#
+# 结论：A = 1/2 PASS（G10b FAIL，rc=1）；B = 2/2 PASS（rc=0）。
+#       ⇒ 该 case 的灵敏度挂在「行数口径」上，正是本波要钉的那一件事。
+#
+# 脱敏：本机路径一律替换为 <workspace>；无端点标识 / 序列号 / 凭据
+# ===========================================================================
+# output A：**旧实现**（wc -l）—— 新增 case 必红（这是证明本身）
+#   命令：bash scripts/arch-guard-selftest.sh --only G10
+# ===========================================================================
+================ arch-guard-selftest（29 个变异自证 case） ================
+repo = <workspace>/harness-v2
+mode = batch   work = <workspace>/_scratch/arch-guard-selftest.MDNk2y
+-------------------------------------------------------------------
+[selftest] 注入变异（batch：全部落在同一棵树，各变异落在不同判据域）
+[selftest] arch-guard 退出码 = 1（预期非 0：注入了 20+ 处违规）
+PASS  G10   行数闸门：core-model 放一个 400 行文件（上限 300）
+FAIL  G10   行数闸门：缺尾换行的末行必须计入（301 行内容；旧 wc -l 数成 300）
+            ⇒ 判红了，但输出区段里没有本次注入的证据『__SelftestG10b.kt = 301 行 > 单文件上限 300』—— 红的原因不是这次变异
+              |       core-model/src/main/java/com/rickeal/liquidharness/core/model/__SelftestG10.kt = 400 行 > 单文件上限 300（core-model）
+              |       core-model 模块总量 2915 行 > 上限 2600
+              |       ⇒ 触顶的处理是**拆分**，不是调大上限（01-architecture.md §二）
+              |       （另有 1 条已登记例外被跳过）
+-------------------------------------------------------------------
+selftest: 1/2 PASS  （93s）  FAIL: G10
+#
+# 关键读数（output A 自己给出来的证据，不需要额外推演）：
+#   该临时树里 core-model 的构成 = 真实 2215 + __SelftestG10.kt 400 + __SelftestG10b.kt **300**
+#   ⇒ 「模块总量 2915」= 2215 + 400 + 300。
+#   注意末项是 **300** 而不是 301 —— 正好少算缺尾换行的最后一行。这就是 wc -l 的漏算，
+#   并且它**不报错**：2915 看起来完全像一个合法数字（K4「没有告警的错数」的同族形态）。
+#   同时 G10 的**单文件**判据也没开火（300 > 300 不成立）⇒ 少了「__SelftestG10b.kt = 301 行」
+#   那条 detail ⇒ 证据串匹配不上 ⇒ case FAIL。这与预期机制完全一致。
+# ===========================================================================
+# output B：**新实现**（count_lines = awk 'END{print NR}'）—— 同一 case 转 PASS
+#   命令：bash scripts/arch-guard-selftest.sh --only G10
+# ===========================================================================
+================ arch-guard-selftest（29 个变异自证 case） ================
+repo = <workspace>/harness-v2
+mode = batch   work = <workspace>/_scratch/arch-guard-selftest.w9hs9j
+-------------------------------------------------------------------
+[selftest] 注入变异（batch：全部落在同一棵树，各变异落在不同判据域）
+[selftest] arch-guard 退出码 = 1（预期非 0：注入了 20+ 处违规）
+PASS  G10   行数闸门：core-model 放一个 400 行文件（上限 300）
+PASS  G10   行数闸门：缺尾换行的末行必须计入（301 行内容；旧 wc -l 数成 300）
+-------------------------------------------------------------------
+selftest: 2/2 PASS  （100s）
+#
+# PASS 的含义：G10 的输出区段里出现了 `__SelftestG10b.kt = 301 行 > 单文件上限 300`
+#   ⇒ count_lines 数出 301（旧实现只能数出 300）⇒ 单文件判据开火 ⇒ 归因成立。
+#   该树的模块总量相应为 2215+400+301 = 2916（比 output A 的 2915 多 1 行，即缺尾换行的那一行）。
+# ===========================================================================
+# 复现步骤（任何人可重跑）
+# ===========================================================================
+#   1) 把 scripts/arch-guard.sh 里 g10 的那一行临时改回
+#        n="$(wc -l < "$f" 2>/dev/null | tr -d ' ')"
+#      ⇒ bash scripts/arch-guard-selftest.sh --only G10   → 期望 rc=1、G10b FAIL
+#   2) 改回  n="$(count_lines "$f")"
+#      ⇒ bash scripts/arch-guard-selftest.sh --only G10   → 期望 rc=0、2/2 PASS
+#   3) 全量：bash scripts/arch-guard-selftest.sh          → 期望 31/31 PASS
+#      （全量证据见 evidence/raw/w69/g3_selftest_w69.txt）

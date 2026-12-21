@@ -1,0 +1,20 @@
+W76 fulltest（本地实跑，终态；与 CI unit-tests step 同口径）
+模块结果（TEST-*.xml 解析汇总，16 模块中 15 有测试源集）：
+  app: tests=19 failures=0 errors=0
+  core-agent: tests=286 failures=0 errors=0
+  core-chat: tests=38 failures=0 errors=0
+  core-context: tests=61 failures=0 errors=0
+  core-data: tests=79 failures=0 errors=0
+  core-design: tests=34 failures=0 errors=0
+  core-engine: tests=95 failures=0 errors=0
+  core-kernel: tests=6 failures=0 errors=0
+  core-mcp: tests=35 failures=0 errors=0
+  core-model: tests=100 failures=0 errors=0
+  core-net: tests=39 failures=0 errors=0
+  core-skills: tests=31 failures=0 errors=0
+  feature-chat: tests=67 failures=0 errors=0
+  feature-settings: tests=31 failures=0 errors=0
+  feature-tools: tests=8 failures=0 errors=0
+  （core-overlay 无测试源集 —— warning 既定口径，w74-acceptance 已登记，不判红）
+
+[fulltest] 通过：tests=929 failures=0 errors=0 skipped=0（全部用例绿）

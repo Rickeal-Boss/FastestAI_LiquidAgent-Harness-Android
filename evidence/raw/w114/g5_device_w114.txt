@@ -1,0 +1,57 @@
+# g5 — 真机取证（Android 13 / 有线 adb；工作空间绝对路径 adb；不截图）
+head = 25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92
+commit = f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd（主批交付树，收尾批补录；外审 API 可达）
+dirty = yes（W114 取证于工作树；APK = 本波编译产物 70111164 字节）
+pkg = com.rickeal.liquidharness.debug
+设备型号 / 序列号 / 端点标识（模型名、URL、provider 名）：隐私边界，不复述。整段 logcat 未回灌。
+时序口径：本波 localbuild 编译（APK 70111164 字节）→ pm install Success（streamed）→ 取证；取证在终态构建之后。
+-------------------------------------------------------------------
+
+## 0. 基线
+run-journal.jsonl = 452 行（W113 终态）；APK = 70111164 字节（本波新编）→
+pm install Success（streamed）→ MainActivity 启动（topResumedActivity 确认）。
+设备侧 logcat 落盘 /data/local/tmp/…（事后仅取 2 行脱敏尾，整段未回灌）。
+端点工具能力布尔位 supportsTools=true（只取布尔，不复述端点标识）。
+
+## 1. B7 skill_create 模型侧端到端（⚠️ 端点方差，不写成通过）
+prompt 1（ASCII，落库原文，inputChars=141）：use the skill_create tool to create a skill named
+w114-probe with description device probe skill and a short body. then answer DONE and stop.
+prompt 2（ASCII，落库原文，inputChars=98）：call skill_create now with name w114-probe
+description device probe skill body test and reply DONE
+输入框经动态 dump 定位（bounds 每次按键后重取；键盘弹出后发送键移位，点击前重取）。
+结果：两 run 均 run_settled **tools=0**、cancelled=false（activeMs=2111 / 1268）；
+skill_create 审批卡未出现（模型未发起调用）；files/harness/skills/ 仅 w101-probe
+（W101 历史工件，模型侧行使 skill_create 的工具链路当时已验证）。
+判定：**⚠️ 端点方差**——免费池当前模型对工具调用题面不服从（回话为退化计划文本，
+非工具调用）；本波不写成通过；不重复刷尝试（两次即止，W113 同型先例）。
+harness 侧能力面（ToolRegistry.revision、审批闸门、skill 落盘路径）由 JVM 判据 + W101
+历史工件覆盖，本波无代码改动（skill_create 非 W114 批内功能面）。
+
+## 2. D4 新行形态真机首现（run_started rev=R）
+两行 run_started 均带 `rev=14`（开 run 时租下的 ToolRegistry.revision）：
+  run_started runId=485a51b5… inputChars=141 rev=14
+  run_started runId=0c853af1… inputChars=98  rev=14
+判定：✅ journal 新行形态（`run_started runId=X inputChars=N rev=R at=…`）真机落盘正常；
+rev 取值稳定（两 run 间无工具注册/注销变化）。
+
+## 3. plan / 分支回归（不依赖模型）
+- 进程重启（装新 APK）后进入对话：计划块恢复「计划 · 已完成 0/8」+ 8 步原样
+  （1. one … 8. eight，W112 遗留计划，非本波产生）；agent-0.log 落
+  `WARN plan_mirror=drift ui=0 tool=8`（重启后首 run 正控 1 次）。
+- 溢出菜单 →「从当前对话分支」：新对话空态 + 计划块恢复同上（新 conversationId /
+  同 sandboxId 沿用）；分支后 `plan_mirror=drift ui=0 tool=8` 再落 1 次（W111 先例同型）；
+  两次 run（tools=0）期间无重复落账（负控 0 增）。
+- isCurrent 门语义不变，分支后镜像刷新正控；无崩溃。
+判定：✅ B8 拨指针改动（ConversationOps 身份切换同刻 activateSession）未破坏
+身份/计划恢复路径。
+
+## 4. tmp 残留
+两次 run + 一次分支之后：run-as find files/harness/sandboxes -name '*.tmp.*' ⇒ **0 条**。
+
+## 5. 终态
+run-journal.jsonl = **456 行**（452 → 456：2 对 run_started/settled、0 孤儿；
+tools=0/0、cancelled=false 全部；rev=14/14）。
+deviceLogTail（过脱敏门：固定形态账行，无端点/型号/serial/路径/凭据；仅 2 行）：
+  2026-12-11T06:56:37.488412Z WARN plan_mirror=drift ui=0 tool=8
+  2026-12-11T07:09:16.825436Z WARN plan_mirror=drift ui=0 tool=8
+不截图；未回灌整段 logcat；未复述端点 / 型号 / 序列号 / 凭据。

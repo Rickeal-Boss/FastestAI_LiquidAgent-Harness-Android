@@ -1,0 +1,15 @@
+# MANIFEST W83 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+dcc997bb9381cce31c9b938f016c14d3d61760af8ea8bb8d6bf2c7c4edeb6417  377  evidence/raw/w83/apk_sha256_w83.txt
+d87cff01d3b68b54fd1f20e530dc182c3271e2098b3786e1af3dfcdc8d9cc48c  2027  evidence/raw/w83/changed_files_report_w83.txt
+67a956e648dbcc8b3582163eadb6d863fa39dfd50aa922078d4ad10dfd6ace66  2296  evidence/raw/w83/check_anchors_w83.txt
+64e6b2adb6be753067f7b05249fead28ba840c23e6b414980dab1948c7b91228  638  evidence/raw/w83/device_log_tail_w83.txt
+b022aa7e45875a6d31a75b01252a0ece5cac343614911205b624492e2fb4efb2  2892  evidence/raw/w83/device_probe_w83.txt
+5b3e5cdcfdfaebb18e66c5a5caf7780e5fa082cefae4e6ffc92e91c8504c5949  1277  evidence/raw/w83/g0_secret_gate_w83.txt
+da331b5c6557ae186f3d8da4d8d73def5264d756c5e80e6ed11c25236a813c17  3702  evidence/raw/w83/g2_arch_guard_w83.txt
+15689aecf2f8e7586a22f76b686bfb7dce4944c10ef89180a2ccfe83b1cf2f64  2058  evidence/raw/w83/g3_secret_gate_selftest_w83.txt
+768a7336bb059b6e1e22918b6ff7692f58df64071bc804ed7c7e4a08007e775d  24468  evidence/raw/w83/g4_fulltest_w83.txt
+ae4edeac6b1cf331fea5e86797b9d136701009db12de24a49e15e7d2dcb0b608  2370  evidence/raw/w83/g5_verify_manifests_w83.txt
+0c8b4e1610ac55c8e4860b9222a8352832133db95b2ed92da761a648a0f6faf1  13721  evidence/raw/w83/journal_tail_w83.txt

@@ -1,0 +1,10 @@
+# g2 — w55 写点形态自检（认领 22 / 样本 14 / 哨兵 11）
+wave = w122
+head = e9de14188891dcb57cacb613a651cc907987ebeb
+commit = 7ee98fef819fb2324645de5d66d1ae5f0e0a844a（W122 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证）
+cmd  = bash scripts/w55-probe-form-sync.sh
+at   = 2026-12-13T08:27Z
+---
+[w59-sync] PROBE_FORMS 区域提取 25 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式

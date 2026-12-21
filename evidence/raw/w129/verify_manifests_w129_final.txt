@@ -1,0 +1,13 @@
+# verify-manifests 终态绿纸（W129 收尾批终态，随批）
+
+wave = w129
+head = 0b07a27a1f078e35b66314c182c5a3b5b1e1b868
+commit = pending（index code_tree=0b07a27a1f07…；绿纸不受 paper-binding 约束，随批留痕）
+dirty = yes（工作树取证）
+cmd = python scripts/verify-manifests.py（无 flag，⑫ 在链）
+at = 2026-12-15T17:50Z
+---
+summary: manifests=71 rows=934 ok=933 bad=0 selfref=1 faults=0 backslash=31  rc=0
+
+（W129 主批首推即绿：Build `49606308786` 五 job success / Secret `49606308973` success；
+W129 收尾批终态数字与主批一致；本纸不进 MANIFEST = late arrival 既定口径。）

@@ -1,0 +1,18 @@
+W94 deviceLogTail（仅判据行；非整段 logcat；无截图；端点标识零回灌）
+at = 2026-12-05T11:04:00Z–11:05:00Z
+源 = files/harness/logs/agent-0.log（设备侧落盘后 grep 判据行）
+
+=== ③ 附件 run：请求体增长（附件正文计入） ===
+2026-12-05T11:04:18.558841Z INFO prefix fp=811bb6af changed=none prompt=1085 cached=n/a-usage
+2026-12-05T11:04:20.168133Z INFO prefix fp=b80491a1 changed=HISTORY prompt=2404 cached=0(cumulative)
+2026-12-05T11:04:21.208352Z INFO prefix fp=5387b908 changed=HISTORY prompt=2650 cached=0(cumulative)
+2026-12-05T11:04:24.582932Z INFO prefix fp=5387b908 changed=none prompt=2964 cached=2112(cumulative)
+2026-12-05T11:04:30.349298Z WARN auto_compact=noop reason=below_trigger
+
+=== W9-08 面：本波零命中（未触发，非失败） ===
+grep overflow_forced_compress → 0
+grep overflow_shrink_inplace → 0
+
+=== 判定口径 ===
+prompt 1085 → 2404 证明附件正文进入请求体（+1319 字符远超 25 B 文件名本身）；
+auto_compact=noop reason=below_trigger 为评估链真跑的正确行为（不是压缩失败）。

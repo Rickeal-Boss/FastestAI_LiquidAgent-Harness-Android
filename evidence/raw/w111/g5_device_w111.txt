@@ -1,0 +1,50 @@
+# g5 — 真机取证（Android 13 / 有线 adb；工作空间绝对路径 adb；不截图）
+head = 100c3ec93381558a107a910abd60cc241617c048
+dirty = yes（W111 取证于 W110 tip 100c3ec 之后的工作树；APK = 本波编译产物 70111056 字节）
+pkg = com.rickeal.liquidharness.debug
+设备型号 / 序列号 / 端点标识：隐私边界，不复述。整段 logcat 未回灌。
+时序口径：APK 由本波 localbuild 构建后 pm install -r → 取证；journal 基线 426 行。
+
+## 0. 基线
+run-journal.jsonl = 426 行；APK = 70111056 字节（本波编译产物，W110 70110468 +2 行为改动）→ pm install -r：Success
+
+## 1. 批1 回归 + 审批闸门（plan_set 8 步）
+prompt（ASCII，落库原文）：call plan_set now with 8 steps: one..eight. then answer DONE and stop.
+plan_set 审批卡出现 → 点「允许一次」→ run 结算：run_settled tools=1
+run-as cat files/harness/sandboxes/<sid>/plan.json ⇒ 8 条（title = one..eight，status = PENDING）
+
+## 2. 注入面端到端正控（W111 新增，外审 P3「注入面缺设备可证」收口）
+prompt：call plan_update to mark the step titled six as done. then stop
+⇒ run_settled tools=1；plan.json 中 title=six 的步骤 status=DONE，其余 7 条 PENDING。
+判据：模型必须从 system 的 [CURRENT PLAN] 段读到「6. [pending] six」才能给出 index=6
+（按标题定位，偶然命中率 1/8；模型无其他计划信息通道）⇒ 注入面从「代码 + JVM 段门控」
+提升到「设备行为可证」。辅助观测：复述 run（reply with the exact title of step 1...，
+tools=0 结算）回复正文不在 uiautomator 树（气泡列表被计划块压缩），不作判据。
+
+## 3. 批3 关键路径唯一性（W111 新语义写点判据）
+prompt：call plan_update params index=2,status=in_progress. then stop
+⇒ dump content-desc：「2. 进行中 two current」（唯一 current 节点）。
+prompt：call plan_update params index=1,status=in_progress. then stop
+⇒ run_settled tools=1；dump content-desc：「1. 进行中 one current」——**唯一** current 节点；
+plan.json：step1=IN_PROGRESS、step2=**PENDING**（W111 写点把旧 IN_PROGRESS 降回 pending）。
+⇒「唯一 IN_PROGRESS = 当前节点」由写点保证成立（变异：删降级循环 ⇒ PlanToolsTest 必红）。
+
+## 4. 批4 分支回归（W111 isCurrent 代次门修复 + 回归）
+溢出菜单 →「从当前对话分支」，分支前后 conversation.json：
+  before: conversationId=ea34dec8…  sandboxId=81a183184…  promptTemplate="Be terse. v2"
+  after : conversationId=72b3e45e…  sandboxId=81a183184…  promptTemplate="Be terse. v2"
+分支后 UI：计划块恢复（「计划 · 已完成 1/8」+「1. 进行中 one current」）；
+agent-0.log 落固定形态账：WARN plan_mirror=drift ui=0 tool=8。
+⚠️ 过程记录（如实）：isCurrent 修复**之前**的中间构建分支后计划块不显示——W111 首版误用
+isActive 谓词（newConversation() 置 accepting=false ⇒ isActive 恒假，把分支后的镜像刷新
+误杀）；改 isCurrent（token == generation，不含 accepting）后恢复。该回归由真机抓出并修复，
+修复后两次分支（含进程重启后分支）均正控。
+最终 APK（注释压缩重编）分支回归：conversationId=cb7e024a… / sandboxId 沿用 / 计划块恢复 ✓。
+
+## 5. 终态
+run-journal.jsonl = **436 行**（426 → 436：5 对 run_started/settled、0 孤儿、
+tools=1/0/1/2/1、cancelled=false 全部；run4 tools=2 为模型重复同参 plan_update，幂等无害）。
+deviceLogTail（脱敏 2 行，无端点/型号/serial/路径）：
+  2026-12-10T05:51:38.773404Z INFO auto_compact=noop reason=below_trigger
+  2026-12-10T05:59:35.513509Z WARN plan_mirror=drift ui=0 tool=8
+不截图；未回灌整段 logcat；未复述端点 / 型号 / 序列号 / 凭据。

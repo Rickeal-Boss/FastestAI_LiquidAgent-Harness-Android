@@ -1,0 +1,12 @@
+W75 shader 路径设备侧证据（W24-01 触发信号第③项）
+1. 成功路径一次性日志（Lens.kt W75 探针，rc=0 表示命中）：
+12-01 12:18:39.771 19618 19618 D LiquidGlass: lens refraction active: AGSL shader compiled and applied on API 33
+hits_total=1
+2. 降级路径日志（API<33 / shape 不支持）：
+degrade_hits=0
+3. 像素探针（辅助，不单独作为通过判据——描边也会产生亮线）：
+bubble: size=1080x2400 edge_x=50 inside_x=300 y=560..860 delta_min=8 run_min=20 hits=204 max_run=0 delta_max=215 VERDICT=RED
+bubble_rc=1
+control: size=1080x2400 edge_x=200 inside_x=300 y=560..860 delta_min=8 run_min=20 hits=34 max_run=0 delta_max=225 VERDICT=RED
+control_rc=1
+判据：主判据=日志命中 1 次（AtomicBoolean 一次性、无刷屏）+ 降级 0；像素探针仅辅助，空命中语义已声明。

@@ -1,0 +1,25 @@
+W90 必红变异证据 — 锚点工具 fail-closed 四联（生成于 2026-12-04T14:47:02Z）
+head = d5b7914d7b93c3cdb42e63dceeddc0160bf74755
+------------------------------------------------------------
+[M1] check-attr 归一口径分叉（外审 P1-A）
+  变异前(old register 口径 endswith('text: set')): .log 文件 CRLF 不归一 → sha256=58055bdc… bytes=6
+  check-anchors 口径(无条件归一):                    .log 文件 CRLF 归一   → sha256=911169dd… bytes=4
+  判定: 同一文件两脚本 sha256 不同 ⇒ 分叉成立（变异样本见 Python unittest SharedNormalizeTests）
+  修复后: 两脚本共用 _anchor_bytes.normalize_bytes，text:{set,auto} 均归一、binary 不归一 → 42/42 unittest GREEN
+------------------------------------------------------------
+[M2] 畸形登记行静默跳过（呈主理人线 P0）
+  变异: 把台账一条登记行 sha256 改成 DEADBEEF（非 64hex）
+  旧口径: LATE_LINE_RE.search 不匹配 → 该行被跳过，rows 10→9 仍 rc=0（假绿）
+  新口径: malformed_late_lines 按行首形态捕获 → BAD MALFORMED，rc=1
+  实测(内存副本注入): malformed_late_lines 抓到 1 行 DEADBEEF；散文 4 行 0 误判
+------------------------------------------------------------
+[M3] .. 跨段登记（呈主理人线 P2）
+  变异: register_late_anchor.py 89 evidence/raw/w89/../w88/<件>
+  旧口径: 纯 startswith('evidence/raw/w89/') 放行 → rc=0（实测坐实）
+  新口径: normpath 后判前缀 + 禁 .. 分量 → RED WAVE_MISMATCH rc=1
+------------------------------------------------------------
+[M4] 死代码 blob_content()（呈主理人线 P3）
+  变异: grep -c 'blob_content(' check-anchors.py
+  旧口径: 1（定义无调用）；新口径: 0（删除）
+------------------------------------------------------------
+不变式: unittest ok+bad==rows; verify-all rows=10 ok=10 bad=0 rc=0; check-anchors checked=36=ok+mismatches

@@ -1,0 +1,6 @@
+=== W65 deviceLogTail 探针（本波 2026-11-28 真机，UTC 12:4x-12:5x 窗口）===
+形态固定：prefix fp / auto_compact / manual_compress；无凭据、无端点标识、无账号字段
+2026-11-28T12:45:23.326918Z INFO prefix fp=f207f9f6 changed=none prompt=1073 cached=n/a-usage
+2026-11-28T12:45:24.570184Z WARN auto_compact=noop reason=below_trigger
+2026-11-28T12:45:24.570284Z INFO auto_compact=noop reason=below_trigger
+2026-11-28T12:48:42.143487Z WARN manual_compress=noop reason=manual compress: nothing to drop

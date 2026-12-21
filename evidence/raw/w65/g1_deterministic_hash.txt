@@ -1,0 +1,4 @@
+=== W65 确定性出包哈希（主理人实跑：删 APK 两轮独立编译）===
+轮1: 6ee1009eb5501261c48fd7bd3db7f782fff8982b0f89e2540bc568e584fe72f2 *app/build/outputs/apk/debug/app-debug.apk
+轮2: 6ee1009eb5501261c48fd7bd3db7f782fff8982b0f89e2540bc568e584fe72f2 *app/build/outputs/apk/debug/app-debug.apk
+比对: DETERMINISTIC ✓ 两轮一致，改动已入包

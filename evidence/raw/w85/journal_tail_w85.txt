@@ -1,0 +1,17 @@
+W85 journal tail（设备侧 run-as 拉取，纯判据行）
+head = 5303a9dca69136e501f760348e3a6ee494e64a19
+
+run_started runId=71f12034669e4c24af2f3d0d591760dc inputChars=131 at=1796277548074
+run_settled runId=71f12034669e4c24af2f3d0d591760dc activeMs=7293 frozenMs=0 tools=0 cancelled=false at=1796277555367
+run_started runId=2c4dc3646ce743428b7052e09da2c064 inputChars=135 at=1796278033510
+run_settled runId=2c4dc3646ce743428b7052e09da2c064 activeMs=9724 frozenMs=0 tools=0 cancelled=false at=1796278043234
+run_started runId=41d25c60613e44d89b350fae5f9fd4a6 inputChars=121 at=1796289478212
+run_settled runId=41d25c60613e44d89b350fae5f9fd4a6 activeMs=18293 frozenMs=0 tools=0 cancelled=true at=1796289496506
+run_started runId=b3aaad625039499280c489f07e44fef0 inputChars=29 at=1796304327003
+run_settled runId=b3aaad625039499280c489f07e44fef0 activeMs=2709 frozenMs=0 tools=0 cancelled=false at=1796304329713
+run_started runId=52b98068827a4be1978fef440fb95c86 inputChars=29 at=1796305190059
+run_settled runId=52b98068827a4be1978fef440fb95c86 activeMs=2350 frozenMs=0 tools=0 cancelled=false at=1796305192409
+run_started runId=ed977ea68d0b43cb84091515402e0e8e inputChars=29 at=1796305355557
+run_settled runId=ed977ea68d0b43cb84091515402e0e8e activeMs=1370 frozenMs=0 tools=0 cancelled=false at=1796305356927
+run_started runId=cf1e4f3b12b94e8fb1b116588b968eea inputChars=113 at=1796306186603
+run_settled runId=cf1e4f3b12b94e8fb1b116588b968eea activeMs=17374 frozenMs=0 tools=0 cancelled=true at=1796306203978

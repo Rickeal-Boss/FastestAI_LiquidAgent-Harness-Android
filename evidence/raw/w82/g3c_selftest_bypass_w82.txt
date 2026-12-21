@@ -1,0 +1,23 @@
+W82 GATE_SELFTEST_PATHS 旁路封堵三态
+at = 2026-12-02T16:23:49Z
+head = 1d4c1aa34a0f72f9bb5d5c26b3e79b10879bc97b
+dirty = yes
+--- 1) 默认入口（树内含真路径探针, 期望 rc=1）---
+w46-local-secret-gate: dirty = unknown
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=ROUTE2_HITS=0 route3(ignored)=ROUTE3_HITS=1
+RED ignored: _w82_bypass/probe.txt
+ROUTE3_HITS=1
+rc=1
+--- 2) GATE_SELFTEST_PATHS=docs 正常入口（期望 rc=2 + SCOPE_LIMITED）---
+SCOPE_LIMITED=docs (GATE_SELFTEST_PATHS is selftest-internal; unset it for normal runs)
+SELF_FAULT scope-limited entry: refusing to run with a narrowed scan surface
+rc=2
+--- 3) 内部标记 + 限定目录（selftest 路径, 期望 rc=1）---
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=ROUTE2_HITS=0 route3(ignored)=ROUTE3_HITS=1
+RED ignored: _w82_bypass/probe.txt
+ROUTE3_HITS=1
+rc=1
+--- 4) 探针移除后默认入口（期望 rc=0）---
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=ROUTE2_HITS=0 route3(ignored)=ROUTE3_HITS=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+rc=0

@@ -1,0 +1,33 @@
+# g8 — persist 失败路径 tmp 清理（W112 批1 代码修复 + 变异判据）
+head = 38915021acb9b1220624ec92fec8adbfc799a935
+dirty = yes（W112 取证于工作树）
+cmd = bash scripts/localbuild.sh :core-data:testDebugUnitTest（TEST-*.xml 汇总口径）
+at = 2026-12-10T10:23Z
+note = 外审 P3④ 收口：W111 审查发现「persist 失败路径 tmp 未清理，三次实跑残留 3 个
+74B 文件；catch 只吞异常未 tmp.delete()，测试也未断言无残留」。本波修复 = catch 内
+tmp?.delete()（tmp 提升到 try 外声明）+ 测试断言「目录内无 plan.json.tmp.* 残留」。
+-------------------------------------------------------------------
+## 1. 修复落点
+core-data/src/main/java/.../PlanFileStore.kt persist()：`var tmp: File? = null` 提升到
+try 外；catch 内 `tmp?.delete()`（rename 成功后 tmp 已不存在，delete 幂等无害）。
+core-data/src/test/java/.../PlanFileStoreTest.kt persistFailureIntoOccupiedPathIsSilent：
+增断言 `dir.listFiles { f -> f.name.startsWith("plan.json.tmp.") }` 为空。
+
+## 2. 基线（修复后）
+TEST-com.rickeal.liquidharness.core.data.PlanFileStoreTest.xml
+  ⇒ tests="6" skipped="0" failures="0" errors="0"（BUILD SUCCESSFUL in 1m 42s）
+
+## 3. 变异实证（判据非空转）
+变异：删 catch 内 `tmp?.delete()` 一行（备份到仓外后精确编辑）。
+  ⇒ PlanFileStoreTest > persistFailureIntoOccupiedPathIsSilent FAILED
+  ⇒ tests="6" failures="1"（BUILD FAILED in 3m 57s）
+  ⇒ failure message: java.lang.AssertionError: expected no tmp residue,
+     found: [plan.json.tmp.20487635253100]
+还原：cp 仓外备份回源文件，sha256 与备份一致（16073a2a…faf79575）后复跑。
+  ⇒ tests="6" skipped="0" failures="0" errors="0"（BUILD SUCCESSFUL in 1m 42s）
+判据承重成立：删清理行 ⇒ 测试必红（命中 tmp 残留实证）；还原 ⇒ 绿。
+
+## 4. 行数
+PlanFileStore.kt 54 → 59 行（+5：tmp 外提 1 + catch 清理 2 + KDoc 更新 2）；模块
+core-data 3518 → 3523（awk NR 口径，远低于 4500 cap）。全仓 main 43495 → **43500**，
+余 5 用满（G10 上限内不红；43500 冻结维持，本波不新增任何行位需求）。

@@ -1,0 +1,13 @@
+W86 deviceLogTail（App 进程 files/harness/logs/agent-0.log 判据行，脱敏；不回灌截图/整段 logcat/凭据）
+head = e63cd0b1b4ecc63597d813181cf18a95af3666a7
+at = 2026-12-03T16:06:56Z
+-------------------------------------------------------------------
+本波新行（W86，停止三证第3证）：<TIME> INFO run cancelled: chars=1826 rounds=1
+历史行（W84/W85，冻结不回改，仅列出供对照）：
+  <TIME> INFO run cancelled: chars=3750 rounds=1
+  <TIME> INFO run cancelled: chars=0 rounds=1
+-------------------------------------------------------------------
+原始 3 行逐行（脱敏时间戳）：
+<TIME> INFO run cancelled: chars=3750 rounds=1
+<TIME> INFO run cancelled: chars=0 rounds=1
+<TIME> INFO run cancelled: chars=1826 rounds=1

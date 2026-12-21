@@ -1,0 +1,19 @@
+# g4 — 编译 + APK 身份
+wave = w121
+head = baba574ff813e6e4e418ecb35e7f23c99b4e818a
+commit = f167ba35c995087fc0886ac7f21aa87b05d35b0c（W121 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证）
+cmd  = bash scripts/localbuild.sh（工作空间编译工具链：JDK 21 / SDK / Gradle 走 _j2env）
+at   = 2026-12-12T21:50Z
+note = BUILD SUCCESSFUL（零 Kotlin ⇒ 大部分任务 up-to-date）。APK **70487560** B；
+       sha256 d8115928750ba2f23196a6c223fb95cc987afde3c9befd084affa42137843fa9
+       （与 W119 / W120 逐字节一致 = 零 Kotlin 预期形态）。
+-------------------------------------------------------------------
+[localbuild] 产物：./app/build/outputs/apk/release/app-release.apk
+[localbuild] 真机安装（applicationId = com.rickeal.liquidharness.debug）：
+[localbuild]   MSYS_NO_PATHCONV=1 adb push "./app/build/outputs/apk/debug/app-debug.apk" /data/local/tmp/app.apk
+[localbuild]   MSYS_NO_PATHCONV=1 adb shell pm install -r /data/local/tmp/app.apk
+[localbuild]   MSYS_NO_PATHCONV=1 adb shell monkey -p com.rickeal.liquidharness.debug -c android.intent.category.LAUNCHER 1
+rc=0
+APK bytes  = 70487560
+APK sha256 = d8115928750ba2f23196a6c223fb95cc987afde3c9befd084affa42137843fa9

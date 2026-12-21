@@ -1,0 +1,15 @@
+# g4 — APK 产物（W150；2026-12-21）
+wave = w150
+head = 0d596912aad42957326e9e9fce58bd99fb9e5cd4
+at = 2026-12-21T08:15Z
+dirty = yes（主批待提交工作树构建）
+---
+
+APK 72684272 B
+（机器格式行 `APK 72684272 B` 供 number-reconcile source 自校验）
+
+- 命令：bash scripts/localbuild.sh :app:assembleDebug
+- 产物：app/build/outputs/apk/debug/app-debug.apk
+- sha256：0680a28f5fd116a08e8d2dc3a2452bff0ae5b2238a41ba844ce964a467f0ba56
+- 装机回读：`adb shell pm path com.rickeal.liquidharness.debug` → base.apk；`adb shell sha256sum` = 0680a28f5fd116a08e8d2dc3a2452bff0ae5b2238a41ba844ce964a467f0ba56（同值）
+- 与 W149 同字节数同 sha：本波 main 代码仅 KDoc 订正（GenerationRound.kt 398/400 净 0），编译产物逐字节等价——这正是「KDoc 改动不进 wire」的产物级证据。

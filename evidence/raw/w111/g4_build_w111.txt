@@ -1,0 +1,11 @@
+# g4 — 本地编译（scripts/localbuild.sh → :app:assembleDebug）
+head = 100c3ec93381558a107a910abd60cc241617c048
+dirty = yes
+cmd = bash scripts/localbuild.sh build
+at = 2026-12-10T06:07Z
+
+BUILD SUCCESSFUL in 3m 9s（最终构建；isCurrent 修复 + 注释压缩后重编）
+1877 actionable tasks（首批 4m 36s；本轮增量 3m 9s）
+APK: ./app/build/outputs/apk/debug/app-debug.apk = 70111056 字节
+（W110 70110468 → 70111056：W111 行为改动 +2 判据预期变化）
+装机：MSYS_NO_PATHCONV=1 adb install -r ⇒ Success；真机判据见 g5（最终 APK 分支回归同包）。

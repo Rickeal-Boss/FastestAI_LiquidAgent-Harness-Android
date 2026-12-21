@@ -1,0 +1,30 @@
+W76 工具修复：verify-manifests.py 展示层路径归一（外审报告① P2-4 根因）
+
+问题（W74/W75 遗留）：glob 在 Windows 上用 os.sep 拼非通配段 ⇒ 工具输出与绿纸里出现
+`evidence/raw\w59\MANIFEST_w59.txt` 这类混合分隔符；`_safe_rel` 解析侧已把 `\` 折成 `/`，
+所以 rc 一直是 0，但**纸面路径无法直接复制复核**（W75 P2-4 登记为「未收」）。
+
+根因定位：不是清单文件写错，是**工具展示层**用了 os.sep。修在工具，不在纸。
+
+改动（scripts/verify-manifests.py，1 处）：
+  disp = m.replace(os.sep, "/") if os.sep != "/" else m
+  print(f"  {disp}  rows=... ")   # 只换展示变量；result 的判定字段一字未动
+
+判据（可复现，改前/改后各跑一次同命令）：
+  改前：`python scripts/verify-manifests.py | grep -c '\\'` = 18（18 行带反斜杠）
+  改后：同命令 = 0
+  判定语义不变：两态 `rc=0`；`summary: manifests=18 rows=281 ok=280 bad=0 selfref=1 faults=0`
+  工具自身行为用例不动：`python -m unittest discover -s scripts/tests` = 15/15 OK
+
+边界（如实登记）：
+- 只改序列化到纸面的分隔符，不改任何校验规则、不改 rc 三态语义、不改清单解析逻辑。
+- 不回改 W74/W75 历史绿纸字节（改字节 = 哈希变 = 已登记锚点失效）；历史纸继续按原口径可复核
+  （`_safe_rel` 双向通吃）。W76 起新纸为 POSIX 路径。
+- 逆向变异（必红自证）：把 disp 改回 `m` ⇒ grep -c 立刻回到 18 —— 判别力真实存在，不空转。
+
+实测记录（本环境，逐条可复现）：
+- 基线（改前）：`python scripts/verify-manifests.py | grep -c '\\'` = 18；rc=0
+- 修复后：同命令 = 0；rc=0；summary manifests=18 rows=281 ok=280 bad=0 selfref=1 faults=0
+- 变异 m1（`disp = m`，即回退展示层）：grep -c = 18 ⇒ 必红自证成立（rc 仍 0，证明本判据必须靠
+  分隔符计数、rc 抓不到这类「可复核性」缺陷 —— 这正是 P2-4 一直没收的原因）
+- 还原：cp 备份回原位后 grep -c = 0、rc=0、`sha256(scripts/verify-manifests.py)` 与修复后一致

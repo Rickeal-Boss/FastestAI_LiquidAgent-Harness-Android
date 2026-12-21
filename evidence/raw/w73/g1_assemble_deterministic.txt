@@ -1,0 +1,12 @@
+W73 出包确定性（DET-1）——代码有改动波，真实双编（不继承）
+head = 06ca881c39b3d52d2a99d00191de27535ba4d1e9
+apk  = app/build/outputs/apk/debug/app-debug.apk
+
+DET-1: sha256=b5e4ee246cbcea4fd9f05245a585c657431854fbfb3df04a6ef7107b3e25b39b  bytes=68525278  (2026-11-30T11:20:05Z)
+DET-2: sha256=b5e4ee246cbcea4fd9f05245a585c657431854fbfb3df04a6ef7107b3e25b39b  bytes=68525278  (2026-11-30T11:20:48Z)
+DET-VERDICT: PASS（两轮同 hash）
+
+DET-2（装机包 = 交付包）：`pm path` 拉回设备侧 base.apk，sha256 =
+  b5e4ee246cbcea4fd9f05245a585c657431854fbfb3df04a6ef7107b3e25b39b（68,525,278 B）= DET-1 双编产物
+  ⇒ 逐字节一致，设备运行的正是交付包（非「编译绿但没入包」）。
+边界：本波代码有改动（Lens 单点决策 + 测试），DET 为真实双编，**不继承** W71/W72 交付包。

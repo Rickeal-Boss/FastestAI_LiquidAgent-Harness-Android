@@ -1,0 +1,24 @@
+mutation_w98: arch-guard-selftest case 数口径说明（W98 / 外审 P2-7）
+
+背景
+  W97 证据件 evidence/raw/w97/g1b_selftest_w97.txt 抬头写「35 个变异自证 case」，
+  结果行写「37/37 PASS」。二者不矛盾，但纸面**无自解释**，外审只读证据袋会判矛盾。
+
+口径（机器实算，两法对拍一致）
+  scripts/arch-guard-selftest.sh 的 CASES=( … ) 数组条目 = **35**（每条一个变异自证 case）
+  + 2 条 VACUOUS 型断言（`pass_case VAC-G1b` / `pass_case VAC-G21`，不计入 CASES 数组）
+  ⇒ 35 + 2 = **37**，与结果行 `grep -c '^PASS'` = 37 逐值相等。
+
+判读
+  · 抬头数字 = CASES 数组条目数（变异 case），不含 VAC；
+  · 结果行 = PASS 行总数（变异 case + VAC）；
+  · 两者差额恒 = VAC 条数（当前 2）。差额不为 2 ⇒ 抬头模板或 VAC 条数被改动，须归因。
+
+W98 现状
+  CASES 仍为 35（本波零新增守卫、零新增 G 编号 ⇒ 未动 selftest 数组）；
+  VAC 仍 2 ⇒ 37/37 口径不变。本件只补纸面说明，不改脚本、不改证据字节。
+
+证据
+  python3 -c "统计 CASES 数组条目" = 35
+  grep -c '^PASS' evidence/raw/w97/g1b_selftest_w97.txt = 37
+  grep -n 'CASES=(' scripts/arch-guard-selftest.sh = :117

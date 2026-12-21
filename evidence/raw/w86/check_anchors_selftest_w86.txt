@@ -1,0 +1,12 @@
+RED(期望): W81 sha256(CRLF)
+RED(期望): W81 bytes(CRLF 1864)
+RED(期望): W81 head(首版 652b860)
+GREEN(期望): W81 正控 sha256
+GREEN(期望): W81 正控 bytes
+GREEN(期望): W81 正控 head
+HIT(期望) head形态: 纸内 `head = 0671896a2832c9919ea6a7668a7692714bac2
+HIT(期望) head形态: 纸内 head = 0671896a2832c9919ea6a7668a7692714bac21
+HIT(期望) head形态: 纸内 `head = 0671896a…`
+NO-HIT(期望) head形态: 纸内 head: 0671896a2832c9919ea6a7668a7692714bac214
+NO-HIT(期望) head形态: 纸内 head = <non-git-tree>
+SELFTEST_FAILS=0

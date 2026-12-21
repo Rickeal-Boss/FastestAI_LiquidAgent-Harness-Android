@@ -1,0 +1,13 @@
+det_w98: head = c93342153d41caccc9b5af5ba199fa03c93d0cc9  at = 2026-12-06T13:09:22Z
+口径 = 删包重建两次比 sha + 装机包拉回（W91 起）；首编（增量残留）不作锚
+--- 第一次 clean 重建 ---
+53613b8554da2aa6bffe2fb091a6a8403895f26f4cfc4e8224b5c72e59a25744 *<workspace>/outputs/apk/debug/app-debug.apk
+bytes = 68610218
+--- 第二次 clean 重建 ---
+53613b8554da2aa6bffe2fb091a6a8403895f26f4cfc4e8224b5c72e59a25744 *<workspace>/outputs/apk/debug/app-debug.apk
+bytes = 68610218
+--- 装机包拉回（pm path -> exec-out cat）---
+sha256 = 53613b8554da2aa6bffe2fb091a6a8403895f26f4cfc4e8224b5c72e59a25744
+bytes = 68610218
+--- 判定 ---
+三次 sha 逐字节相同 ⇒ DET PASS

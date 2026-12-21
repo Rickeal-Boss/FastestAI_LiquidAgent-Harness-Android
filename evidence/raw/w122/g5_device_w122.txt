@@ -1,0 +1,35 @@
+# g5 — 真机（有线 adb，Android 13）回归六项 + W9-03/W11-03 功能判据（M9）
+head = e9de14188891dcb57cacb613a651cc907987ebeb
+commit = 7ee98fef819fb2324645de5d66d1ae5f0e0a844a（W122 主批交付树，收尾批回填；外审按此取本波改动 diff）
+at   = 2026-12-13T09:00Z
+dirty = yes（取证于工作树，装机为工作树构建产物）
+note = 设备型号 / serial / 端点标识 / 本机路径 / 账号字段按纪律不复述；不截图；不回灌整段 logcat；
+       deviceLogTail 仅本波特有 3 行且过 pre_send_gate（PASS hits=none）。
+---
+[回归 1] 冷启：force-stop 后 LAUNCHER 启动，落「开始一段对话」空态页 ⇒ ✅
+[回归 2] 工具页：设置 → Agent 工具 ⇒ 「共 14 个 · 已启用 14 个」⇒ ✅
+[回归 3] 沙箱文件页：设置 → 沙箱文件 ⇒ 「树状 · 共 0 项」（当前沙箱无文件）⇒ ✅
+[回归 4] journal：files/harness/run-journal.jsonl 464 行 = 232 run_started / 232 run_settled ⇒ 0 孤儿 ✅
+[回归 5] 装机身份：pm path → adb pull → sha256 = 8ffbbf8feaefe4001d82813ecee7767e74623aff8519cacd6c4b678ec7d653b0 ≈ 本地 APK 逐字节一致 ✅（71268704 B）
+[回归 6] deviceLogTail（app pid 本波窗末 3 行，过门脱敏）：
+    12-13 16:19:02.665 20674 20674 I Quality : Skipped: false 1 cost 21.746544 refreshRate 11024860 bit true processName com.rickeal.liquidharness.debug
+    12-13 16:19:02.692 20674 20674 I Quality : Skipped: true 1 cost 15.919403 refreshRate 11023459 bit true processName com.rickeal.liquidharness.debug
+    12-13 16:19:02.720 20674 20674 I Quality : Skipped: false 2 cost 22.212797 refreshRate 11026686 bit true processName com.rickeal.liquidharness.debug
+    FATAL/AndroidRuntime E 匹配数 = 0 ⇒ 本波窗无崩溃 ✅
+---
+[功能 M9 · W9-03 尾置 SYSTEM 摘要被端点接受] 会话导入 60 条（JSONL，50087 B）→ 32K 档手动压缩
+   压缩账（agent-0.log 实取，三处写点同形）：
+   INFO context compressed: 56 -> 34 messages (chars=27451, dropped=22, char_budget=26672, char_target=26672, budget=20045, target=12027 tokens)
+   INFO manual_compress dropped=22 kept=39 cache_invalidated=partial head_anchor_preserved=true cut_after=4
+   压缩后发送消息 ⇒ run_started/run_settled 成对（终版树复测：activeMs=1823、tools=0、cancelled=false，回复 `final_build_ack: ready`；前一次构建 17 字符轮 activeMs=10505、tools=2 同型）
+   ⇒ 尾置 Role.SYSTEM 摘要被端点接受（无 400 / 无 run failed），请求正常跑完 ✅
+   缓存观测（同窗 prefix 账 + UI 用量条）：prompt=8835 cached=n/a-usage →
+   prefix fp=b438ab12 changed=none prompt=7074 cached=4336(cumulative)、UI「6.7k in / 155 out (4336 cached, 64.5%)」
+   ⇒ 头锚段前缀缓存仍然命中（partial 语义实证）；旧二值「命中为 0」与旧 UI 文案被本条证伪 ✅
+---
+[功能 · W122 真机缺陷修复（errorMessage 残留）] 128K 档先试压 ⇒ noop + 错误条；切 32K 再压 ⇒ 成功且错误条消失
+   （uiautomator dump 对「没有可压缩的内容」的匹配数 = 0）⇒ ✅
+---
+[未行使 / 边界] 发现 A（enable_thinking 形态）在本机不可达：设备侧端点均 reasoningStyle=NONE
+   ⇒ 真机 ⛔vacuous，判据承重由 JVM 单测承担（OpenAiCompatibleAdapterTest 2 条 + EndpointCapabilitiesTest 1 条，
+   fulltest 1120/0/0/0 全绿）；不改端点配置去制造可达性。

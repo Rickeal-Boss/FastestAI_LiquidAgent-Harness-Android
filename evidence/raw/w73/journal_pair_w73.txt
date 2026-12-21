@@ -1,0 +1,7 @@
+# W73 真机 journal 配对（脱敏；来源 = 设备侧 files/harness/run-journal.jsonl tail）
+# 第 1 对为历史正控样本（W72 窗口；at 换算 = 2026-11-29T17:05:04Z→07Z）
+run_started runId=a46f36abfa9e4a6bb61b867c6c33269a inputChars=26 at=1795971904967
+run_settled runId=a46f36abfa9e4a6bb61b867c6c33269a activeMs=2227 frozenMs=0 tools=0 cancelled=false at=1795971907194
+# 第 2 对为本波窗口（at 换算 = 2026-11-30T11:27:12Z→14Z，与 agent_log_window_w73.txt 同窗口）
+run_started runId=abfe267ec8614150a9a76b257e8f3114 inputChars=27 at=1796038032142
+run_settled runId=abfe267ec8614150a9a76b257e8f3114 activeMs=2224 frozenMs=0 tools=0 cancelled=false at=1796038034367

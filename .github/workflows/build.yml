@@ -1,0 +1,1329 @@
+name: Build
+
+# =============================================================================
+# LiquidAgent harness-v2 主构建流水线（零密钥轨）
+#
+# 设计约束 —— 每条都是旧仓 CI 实摔出来的，改动前先读完再动手：
+#
+#   1. 【零密钥】本工作流**不得**引用任何 secret。debug 构建必须无凭据可跑通；
+#      签名只在 release.yml 里用，且密钥名是
+#      KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD
+#      —— **不是** 旧仓的 SIGNING_* 前缀。名字用错 ⇒ 签名静默退回 debug 包。
+#
+#   2. 【新建 / 切换开发分支的第一件事 = 回到本文件核对 `on.push.branches`】
+#      分支不在列表里 ⇒ 该分支上的推送 **0 run**，而 0 run 看起来和「构建通过」
+#      一模一样。旧仓有整整两个波次的推送因为这条没做而从未触发过 CI。
+#      核对判据：`gh run list --branch <分支>` 里能看到本次提交的 run；
+#      「没有 run」≠「绿的」。
+#
+#   3. pull_request.branches 用通配 '**'，不枚举：枚举列表每新建一个分支就漏
+#      一次，维护成本高于通配的一次性代价。
+#
+#   4. paths-ignore 挡住纯文档改动（docs/ 与任意 *.md）⇒ docs-only 推送不占 CI
+#      配额，省掉「文档要攒着一起推」的人工 workaround。
+#      ⚠️ 若将来把本流水线设为分支保护的 required check，纯文档 PR 会因
+#      「无 check 运行」而永久 pending —— 启用 required check 前先处理这一点。
+#
+#   5. lint 是**独立并行 job**，不串进 assemble 关键路径：串进去会让出包关键路径
+#      多 3~6 分钟，且「编译失败」和「lint 新增问题」两类信号混在同一个 job 里。
+#
+#   6. 需要 Gradle 的三个 job（assemble-debug / unit-tests / lint）工具链完全同源
+#      （JDK 21 temurin / Gradle 9.7.1 via gradle/actions/setup-gradle / 同一份
+#      .github/ci-gradle.properties），Gradle User Home 缓存 key 前缀一致 ⇒ 互相命中，
+#      不产生第二套缓存。arch-guard / secret-scan 两个 job **不装 JDK、不装 Gradle**
+#      —— 它们是纯 shell / 纯二进制的门禁，装工具链只会让它们在「Gradle 装不起来」
+#      时跟着红，把两类失败混成一个信号。
+#
+#   7. 【绝不下载模型】CI 只产出 APK/AAR；端侧模型权重由用户自行导入，任何
+#      *.litertlm / *.task 都不进 CI（>2GB，且属用户资产）。
+#
+#   8. 【门禁必须能判红】本文件里的每个 job 都必须是**不可绕过**的硬门禁：
+#      不加 continue-on-error、不写 `|| true`（唯一的例外是 lint 的 baseline 兜底
+#      再生步骤，它已被显式标注为「诊断性兜底不是门禁」）。
+#      判据不是「job 存在」，而是「注入一处违规后 job 会红」—— arch-guard job 里的
+#      arch-guard-selftest.sh 就是这条纪律的机器化执行（变异自证）。
+# =============================================================================
+
+on:
+  push:
+    # 【纪律】新增长期开发分支时必须回来补这一行，否则该分支推送 0 run。
+    branches: [main]
+    # W93 实测补记：**空提交触发不了本工作流**（paths 过滤看的是「本次改了哪些
+    #   文件」，空提交改 0 个 ⇒ 0 run）。想用空提交复核 Build 走不通 —— 验收锚
+    #   必须锚在**真改了非 docs 文件**的提交上。
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  pull_request:
+    # 通配：见文件头约束 3。paths-ignore 口径与 push 保持一致。
+    branches: ['**']
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      gradle_task:
+        description: '要执行的 Gradle 任务（模块级验证用，默认 :app:assembleDebug）'
+        required: false
+        default: ':app:assembleDebug'
+        type: string
+        # 开荒期 :app 可能还不存在，此时可手动指定例如 ":core-model:assembleDebug"
+        # 先验证单个模块。输入会过白名单校验（见 Resolve gradle task 步骤）。
+
+# 最小权限：主构建只读代码
+permissions:
+  contents: read
+
+# 同一 ref 上的重复触发只保留最新一次；PR 上取消在途任务，main 上不取消以保证
+# 每个提交都有可追溯的 run。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  JAVA_VERSION: '21'
+  JAVA_DISTRIBUTION: 'temurin'
+  # 与 .github/ci-gradle.properties 的 org.gradle.jvmargs 保持一致；
+  # 命令行 -D 优先级最高，属双保险。
+  GRADLE_JVM_ARGS: '-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8'
+  ARTIFACT_RETENTION_DAYS: '30'
+  # ---------------------------------------------------------------------------
+  # 【硬约束·用户下达】applicationId = com.rickeal.liquidharness，debug 变体带
+  # .debug 后缀，用于与旧 App 同机共存。
+  # 这两个值必须与 app/build.gradle.kts 的 applicationId / applicationIdSuffix 一致；
+  # 改了 app 侧就必须同步改这里 —— 不一致正是下面 applicationId 门禁要报的错，
+  # 不要为了让 CI 变绿去放宽判据。
+  # ⚠️ 旧仓是 com.rickeal.agent，别从那抄。
+  # ---------------------------------------------------------------------------
+  APP_PACKAGE: 'com.rickeal.liquidharness'
+  APP_PACKAGE_DEBUG: 'com.rickeal.liquidharness.debug'
+
+  # ---------------------------------------------------------------------------
+  # 【单测基线】docs/02-roadmap.md §5.1：「build.yml 的 EXPECTED_TESTS ↔ 实际
+  # `grep -rnE "^\s*@Test\b" --include=*.kt .` 数，**双向相等**」。
+  #
+  # 纪律（旧仓守卫 #26 就是因为写成宽松的 `>=` 而形同虚设）：
+  #   · 任何新增 / 删除 @Test 的提交，必须**在同一次提交里**改这个数。
+  #   · 只许改这一个常量，不许把判据放宽成区间 / 百分比 / `>=`。
+  #   · CI 因此判红时，先看 job 里打印的「@Test 分布（按文件）」，判断是「加了测试
+  #     没同步常量」还是「测试被删/被注释/被漏扫」—— 两种根因的话术不同。
+  #
+  # 变更史：228（W2U 收口）→ 349（W2 工具循环波：工具层 85 + 循环/审批/预算 ~46 +
+  #   N-1/N-3 修复 12 + 节流缓冲 6）→ 361（W2.5：外审 T 系列 + D2D 迁移 + M1 缓存可观测）
+  #   → 365（W2.6 测量批：AgentLogStore 驱逐优先级 4 条，钉住「INFO 不得顶掉 WARN/ERROR」）。
+  #   → 480（W3 能力批：多模态 6 / 记忆 11 / Skill 10 / MCP 35 / I1 8 / 存储 7 / TTS 7 …）。
+  #   → 544（W4 上下文二期 + UI 补齐：前缀指纹 / L2 摘要 / :feature-tools 8 条）。
+  #   → 593（W5：审批咽喉点审计 10 行 + feature-settings 1→20 + :core-kernel 拆分后补齐）。
+  #   → 665（W6：A 流上下文正确性 —— 判定点下沉 / 硬预算 / 预算算式 / contextLimit 写回）。
+  #   → 666（W6 收口：C 流最后一条边界用例）。
+  #   → 704（W7：:core-context 拆分带入 SwitchGuard 10 + SettledCompressPolicy 12；
+  #     feature-chat SessionFootprint 9 / feature-settings SwitchDecision 7 = +38）。
+  #   → 696（W7 收口：W7-04 删 8 条恒绿占位，704 − 8；全量确认 696 / 0 / 0 且无模块 NO-SOURCE）。
+  #   同一口径 `grep -rnE '^\s*@Test\b' --include=*.kt`（排除 build/.gradle/.kotlin/.git）实测 **696**。
+  #
+  # 【W7-04 已收口：8 条恒绿占位已删除】`app` / `core-agent` / `core-data` / `core-design` /
+  #   `core-mcp` / `core-skills` / `feature-chat` / `feature-settings` 各一个 `SmokeTest.kt`
+  #   （每个恰好 1 个 `@Test` + 唯一断言 `assertTrue(true)`，永远不可能红）已于 W7 与本常量
+  #   666 → 696 **同一次提交**删除；全量确认 696 / 0 / 0 且无模块 NO-SOURCE。
+  #   ⇒ 现役 **696 条全部是行为判据**（「666 里只有 658 条行为判据」的二档口径作废）。
+  #   历史记录见 `docs/06-deferred-ledger.md` 的 `W7-04`。
+  #
+  # 【W6 起：本常量是**单一写口**】W6 三流并行（A 改内核 / B 挂账与守卫 / C 改 UI），
+  #   只有 B 流改这一行；A/C 只**报告**自己新增的 @Test 数，由 B 收口时一次改到位。
+  #   反过来做（三流各改一次）必然冲突，且冲突解决时极易把某一流的增量丢掉。
+  # ---------------------------------------------------------------------------
+  # W17：SkillMention 收口批 +11（SkillMentionTest 5→16）+ SessionImportParserTest +3
+  #   （droppedBlank 判据）= 804 + 14 = 818，同提交一次改。
+  # W37：`nothing_to_drop` 诊断码 + auto/manual 同快照一致 + applied 后 committedChars
+  #   真降（AutoCompactDiagnosticsTest +4）= 818 + 4 = 822，同提交一次改。
+  # W38：吞 CE 反模式清零的「取消透传直接用例」（SuspendCancellationPassThroughTest
+  #   +7，测 degradeTo/runIgnoringCancellation/suspendResultOf 生产函数本身）=
+  #   822 + 7 = 829，同提交一次改。
+  # W39：+16（W24-02 断流恒等三处：引擎 8 / 内核 4 / 端到端 2 / UI 2）= 829 + 16 = 845，同提交一次改。
+  # W40：+4（P0-3 error 帧已吐字回滚重试：E5b 零产出不置位 / E5c 限流文案含 token+limit /
+  #   E5d 服务端文案含 context / A5 reasoning 计数随整段回滚）= 845 + 4 = 849，同提交一次改。
+  # W41：+7（message-only 限流必红 / 数字 code / 超窗原文保留 3 条引擎用例；
+  #   估算 usage 不得写成已观测 / 逐轮观测态 2 条预算用例；零尺寸镜头守卫 2 条纯函数用例）
+  #   = 849 + 7 = 856，同提交一次改。
+  # W42：+6（context 2 / engine 3 / design 1）= 856 + 6 = 862，同提交一次改。
+  # W43：+3（engine 2：E5k 超窗+too many tokens 不误判限流 / HTTP400 裸 prompt limit
+  #   不判超窗；core-agent 1：cachedLabel 累计口径钉）= 862 + 3 = 865，同提交一次改。
+  # W44：+6（engine 4，全在 core-engine 两既有测试类：SSE 超窗+quota / SSE 超窗+slow down /
+  #   SSE 裸 token limit 不判超窗 / HTTP400 裸 token limit 不判超窗；core-kernel 2：
+  #   落盘镜像收到 INFO 四态探针行 / 镜像抛异常不影响 record）= 865 + 6 = 871。
+  # W45：+7（engine 3：SSE token+exceed 限流 / SSE too many tokens+rate limit /
+  #   HTTP400 token+exceed 限流；app 3：探针白名单正向 / 用户内容不落盘 / 洪水时探针
+  #   优先保留；core-agent 1：LENGTH 端到端截断报告）
+  #   = 871 + 7 = 878，同提交一次改。
+  # W46：+3（engine 2：OpenAiErrorFrameConfusionTest 双向混淆样本参数化 /
+  #   W46 五条边界必红；app 1：Dynamic provider message 含用户内容不落盘）
+  #   = 878 + 3 = 881，同提交一次改。
+  # W47：+1（app 1：shortAsciiFreeTextIsNotMirrored 短 ASCII 自由文本不落盘反向必红）
+  #   = 881 + 1 = 882。判序最后一轮只扩样本 JSON 21→25，JVM 参数化方法数不变。
+  # W48：+4（app 2：白名单形态全覆盖正向/反向；engine 2：混淆标签/HTTP 权威）= 886。
+  # W49：+5（app 1：失败摘要 13 类固定主体正反控；core-agent 4：evidenceTag 链路
+  #   陈旧标签覆盖 / 看门狗透传 / 重试放弃固定摘要 / 兜底摘要剥离动态正文）= 891。
+  # W50：+2（core-agent 2：半截输出显式标签 / provider 原文固定摘要）= 893。
+  # W51：+2（core-agent 2：engine:config / engine:no-events 落盘摘要必红）= 895。
+  # W54：+5（core-data 2：坏 JSON 不重种 / 写失败抛 SAVE_FAILED；core-context 1：
+  #   字符预算单独驱动压缩；feature-chat 1：字符预算驱动手动压缩；core-model 1：
+  #   N-1 parallel_tool_calls 保存链定谳）= 900。
+  # W55：+4（app 4：新版 context compressed 五字段形态 / endpoint_store unreadable /
+  #   endpoint_store seed_write_failed 三条落盘形态必红，另 1 条端到端落盘加固；
+  #   方案席要求的反向样本并入既有方法不增计）= 904。
+  # W64：+1（core-agent 1：journal `wellFormed` 合流形态四态——W63 外审 P1-1
+  #   判据缺口；合流行必红 + `at=17` 宽容 + 截断拒绝 + 完整行正控）= 905。
+  #   本波为安全相关判据的受控破例：W60 段 P0-2 裁决「补 JVM 用例破 904 冻结
+  #   不采纳」针对的是请求体探针；本条是恢复卡判据（fail-safe 方向），且与
+  #   W63 深度审查 §五.1 建议一致（904→905 受控破例，同提交对账）。
+  # W67：+4（core-engine 2：jsonMode 让路 / parallel_tool_calls 落请求体；
+  #   core-agent 2：stripDecoration 哨兵正控 / 只剥尾部）= 909。
+  #   第二次计数变更：三处真缺陷修复（W11-04 让路 / W18·W19·W20 stripDecoration /
+  #   N-1 运行时断言），同提交对账；与前次同为「真代码波新增定向用例」，
+  #   非恒绿占位、非删测试，不受 904 冻结的「请求体探针」裁决约束。
+  # W68：+2（feature-settings 2：importSubtitle 双因合并 / jsonMode 让路 UI 提示）——
+  #   两条均有独立必红变异（见 evidence/raw/w68/mutation_import_subtitle_red.txt 与
+  #   evidence/raw/w68/mutation_jsonmode_hint_red.txt），同提交对账。
+  #   （W69 注释订正：原写的是 w68 目录下 `mutation_mustred.txt`，该文件**不存在** ——
+  #    文件名泛指「must red」而实际证据按用例分两文件落盘。引不存在证据文件名等于
+  #    把「可复核」降级成「看起来可复核」，故按实盘订正为上面两个真实路径。）
+  # W69：+4（core-engine 4：terminationReason 断流判据 —— 工具碎片流必红 1 条 + 正控 3 条）
+  #   = 911 + 4 = 915，同提交对账。四条全在 TerminationReasonTest：
+  #   工具碎片流 ⇒ TRUNCATION（必红主判据）/ 完全无内容 ⇒ STOP /
+  #   显式 finishReason 优先 / 终局标记但无内容 ⇒ STOP（后三条为正控）。
+  #   本波为真代码波新增定向用例、非恒绿占位（每条都有独立断言，且与终止原因
+  #   判据一一对应；不含 assertTrue(true) 型空断言），也不删既有测试。
+  # W70：+13（core-agent 13：AgentRunJournalTest 独立形态集 —— findUnsettledIn 七形态
+  #   + wellFormed 六形态）= 915 + 13 = 928，同提交对账。
+  #   形态集按 AgentRunJournal 源码语义独立钉制（W63 半写容错 / W64 单 at= / W65 分合流
+  #   切分是对应语义修复点）。W70 简报称「W65 已有真机版、JVM 化是复用」，但
+  #   evidence/raw/w65/ 与 handoff 均未检出「七形态」成文口径 —— 不写「复用」，
+  #   以测试类 KDoc 为准（外审②已点名该归因不可考）。
+  #   必红变异两条（半写行丢弃 / 只有 started ⇒ 弹出）各 rc=1 还原后绿，证据在
+  #   evidence/raw/w70/（变异前后备份在仓外 _scratch，未污染工作树）。
+  # ---------------------------------------------------------------------------
+  # W73：+1（core-design 1：LensCanvasGuardTest 协作用例升级行为级 —— 删源码文本形态
+  #   `guardCallSitePrecedesRefractionShader`（-1，W43 判其 indexOf 形态可被「return 换日志 /
+  #   改正向 if」绕过，且 java.io.File 依赖 Gradle 工作目录、跨 runner flaky），改为数值样本
+  #   直接驱动生产单点决策 `lensApplyPlan` 的三条行为用例（+3，含台账点名的 Size(0,0) /
+  #   Size(w,1) 样本）与一条调用点钉子（+1）⇒ 929 = 928 + 1（原 2 条改写为 3 条行为
+  #   + 1 条钉子，净 +1，不是 3 - 1 + 4 = 6），同提交对账。
+  #   受控新增态第 5 次行使（W69 +4 / W70 +13 / W71·W72 0 / W73 +1）；
+  #   各用例独立必红变异见 evidence/raw/w73/mutation_*，总裁字面追认仍在 7 条之①。
+  # W74：零 Kotlin @Test 增删（复核链修复由 scripts/tests/test_verify_manifests.py
+  #   的 Python unittest 承担，不计入本常量）；EXPECTED_TESTS 维持 929。
+  # W77：+22 = 审批代次门 6 / 记忆审批 3 / 工具快照 1 / 响应头前取消 3 /
+  #   有界读取 2 / SSE 帧上限 2 / 引擎停止端到端 3 / wire 快照端到端 1 /
+  #   空闲 cancel 不杀新 run 1；929 + 22 = 951，同提交对账。
+  # W78：+3 = 引擎「stop 早于 collect」不被 run 起点复位抹掉 1 / SSE 按帧而非按 chunk
+  #   计量 1 / BoundedRead 截断点回退 UTF-8 字符边界 1；951 + 3 = 954，同提交对账。
+  # W78：+1 = beginRun 接线端到端（AgentRunner→RemoteEngineBridge→RemoteLlmEngine，3 阶段）；954 + 1 = 955。
+  # W79：+1 = stop 跨重试独立行为判据（AttemptCancellationTest）；955 + 1 = 956。
+  # W80：+2 = retry 退避窗口内 stop 的引擎级端到端判据（RemoteLlmEngineBackoffStopTest）
+  #   + SSE CRLFCRLF 分隔符按 4 字节计量的边界用例（SseEventParserTest）；956 + 2 = 958。
+  # W86：+3 = SSE retry: 帧 retryMillis 消费的引擎级端到端 2（退避驱动 / HTTP头优先）
+  #   + mergeRetryMillis 纯函数穷举 1（RemoteLlmEngineSseRetryTest）；958 + 3 = 961，同提交对账。
+  # W89：+5 = BoundedRead.bytes() 字节维有界读 3（超限截断 / 短源全量 / 1MB 源封顶）
+  #   + AttachmentImporter 上限策略不变量 2（源上限 > 编码上限 / 正常照片通过而超限被截断）；
+  #   961 + 5 = 966，同提交对账。
+  # W91：+10 = 沙箱树懒加载纯逻辑 8（根层顺序 / 展开子项紧跟父项 / 折叠保缓存 /
+  #   嵌套深度优先 / cap 截断 / 恰好 cap 不截断 / cap 计入嵌套 / 空目录展开）
+  #   + 分享 MIME 映射 2（文本扩展名 / 未知回落 octet-stream）；966 + 10 = 976。
+  # W91 审查补强：+2 = 可见节点上限常量钉 300 / needsLoad 深层未缓存路径；
+  #   976 + 2 = 978，同提交对账。
+  # W92：+12 = 分享授权面 8（MIME 五态 / 大小写 / 白名单同口径 / 授权位）
+  #   + 策略默认值不变量 4；978 + 12 = 990，同提交对账。
+  # W93：+5 = 400 超窗自愈 5（压缩后重发一次成功 / 不可压不重发 / 已吐正文不重发 /
+  #   自愈每 run 只一次 / 估算远低预算仍按实际大小压缩）；990 + 5 = 995，同提交对账。
+  # W98：+4 = 缓存意图账 4 条具名用例（默认 cold:flag_off / intent 非 reuse 反向断言 /
+  #   usage_unobserved 专用码 / ContextBudget 接线级端点声明+未观测 usage 必恒冷）；998 + 4 = 1002。
+  #   W97 的「998 守恒」把 reuse/cold 双分支塞进同一条既有用例 ⇒ triage 失真，本波拆开。
+  # W99 批A：+9 = 诊断出口 B 的出口判据（core-data 采集开关 3 条：默认开 / 关后零落盘 /
+  #   可逆；app 导出器 6 条：时间戳+级别形态 / 保留期与拒收计数 / 自由文本拒收 /
+  #   元信息 allowlist / 固定名覆盖写 / 授权面 ClipData+GRANT）；1002 + 9 = 1011。
+  # W99 批B：+10 = 模式轴判据（AgentMode 5 条 / 审批放行 2 条 / 执行闸门 2 条 / 模式段 1 条）
+  #   = 1021。两条方向对照必带（AGENT 仍执行 / 白名单外仍审批），否则「一律跳过」能骗过判据。
+  # W99 续波 批C1+C2a+C2c：+26 = 会话身份/沙箱判据
+  #   （ConversationId 5 / SessionStore+sandboxFilesFor 10 / FileMemoryStore md 4 /
+  #    SkillImportValidator escapes 5 / FileWriteTool tmp 2）+ SessionRegistry 4 = 1047。
+  # W100：+11 = 批 C 遗留 + 批 D 判据（SessionStore 长度上限 2 / SessionRegistry LRU+容量 2 /
+  #   SkillImportValidator 编码斜杠 2 / ConversationIdentity 模板快照 2 + 身份切换决策 1 /
+  #   DiagnosticsUiState 导出结果映射 2）= 1058。
+  # W101：+2 = A4 runner 槽位判据（跨沙箱不共用实例 / 槽位有界且不逐出在途实例）= 1060。
+  # W101/批E：+8 = 计划工具与五格（PlanTools 7：分行与去标记 / 拒绝空与超限 / 标题截断 /
+  #   单步更新 / 五格解析与未知值拒绝 / 越界提示 / 审批属性；EventReducer 1：镜像替换）。
+  # W101/批F：+4 = SkillWriter（往返解析 / 非法名不落盘 / 描述与正文校验 / 不覆盖同名）= 1072。
+  # W110：+15 = 六面批1–4 判据（PlanToolsTest 追加持久化/注入段/镜像规则 8 条 ⇒ 16 条、
+  #   PlanFileStoreTest 5、PlanProgressTest 追加关键路径 1 ⇒ 2、AgentPromptComposerTest
+  #   追加计划段门控 1）⇒ 1076 + 15 = 1091。
+  # W111：+2 = 唯一 IN_PROGRESS 写点判据 1（PlanToolsTest，W111 外审「唯一 IN_PROGRESS
+  #   未约束」收口）+ persist 失败路径注入判据 1（PlanFileStoreTest，外审「契约有文档、
+  #   无测试」收口）⇒ 1091 + 2 = 1093。
+  # W114：+18 = B8 ActiveSessionRegistryTest 5 + B9 RunnerCacheTest 3 + B10
+  #   ApprovalWaitStopTest 1 + D2 ContextBudgetTest 1 + D3 ConversationIdTest 4 +
+  #   D4 ToolRegistryTest 1 + D5 AgentRunJournalTest 3 ⇒ 1093 + 18 = 1111。
+  # W115：+1 = AgentRunJournalTest.clearResetsAdjacentDedup（clear() 重置 lastStartedRunId
+  #   的相邻去重基准）⇒ 1111 + 1 = 1112。值已由 W115 同步，本注释补齐来源（外审 W115 P3）。
+  # W116：0 新增 —— 口径与判据收口波，零 Kotlin 生产/测试改动 ⇒ 1112 不变。
+  # W117：+2 = ActiveSessionRegistryTest 冷启门闩 2 用例
+  #   （awaitSettledSuspendsUntilTheSessionGateOpens / settleOpensTheGateWithoutActivation，
+   #   外审 EXT-H §三 冷启窗口收口）⇒ 1112 + 2 = 1114。
+  # W118：+2 = SandboxGateTest 2 用例
+  #   （gatedRootIsNotResolvedBeforeTheSessionGateOpens /
+  #   rootIsResolvedImmediatelyWhenGateIsAlreadyOpen，外审 P1 冷启沙箱文件页收口）
+  #   ⇒ 1114 + 2 = 1116。
+  # W119：-2 +3 = 1117（门闩判据下沉：feature-tools 删 2 条「测试内纯函数替身」，
+  #   core-data 增 3 条直接行使生产 `ActiveSessionRegistry.readWhenSettled` 的用例）
+  #   ⇒ 1116 - 2 + 3 = 1117。
+  # W122：+3 = 功能波首批（W121 外审 P1/P2 收口 + W9-03/W11-03 + 发现 A）——
+  #   OpenAiCompatibleAdapterTest 发现 A 2 条（booleanThinkingStylesRespectOffIntent /
+  #   booleanThinkingStyleKeepsLegacyBytesWhenReasoningUnsupported）+
+  #   EndpointCapabilitiesTest canHardOffIsTrueForBooleanThinkingStyles 1 条 ⇒ 1117 + 3 = 1120。
+  # W125：+3 = UI 大改波（W124 外审功能项收口）——
+  #   BranchReturnOpsTest 2 条（staleReturnNeverTouchesIdentityOrDisk / menuHiddenWhileSwitchingInFlight，
+  #   对应 P1-1 代次门前移 + P3-3 菜单渲染门）+ ManualCompressTest 1 条
+  #   （undoCutAfterSharesTheSameValueSource，对应 P3-1 undo 值来源）⇒ 1142 + 3 = 1145。
+  # W127（A 线分支 w127-A）：+8 = SpringSizeTest（D1 布局级尺寸弹簧基建）——
+  #   gestureSpecMatchesFollowValueContract / expandSpecsAreUnderdampedAndDistinct /
+  #   collapseIsFixedDurationPredictableTween / budgetHysteresisEnterAndExitBoundaries /
+  #   expandToSettlesAtTarget / expandToAltSpecAlsoSettles / followConvergesUnderGestureSpec /
+  #   collapseToSettlesAtTarget。W126 基线 1172 未带增量注释（历史留痕，不代补）。
+  #   ⇒ 1172 + 8 = 1180。
+  # W127（B 线）：+9 = LiquidTabDockStateTest 9 条（④ 页签坞三态机：相位路径矩阵
+  #   dockPhaseSettledEndpoints / DirectJumpFromCollapsedToExpandedIsBlocked /
+  #   CollapseSweepNeverHitsExpanded / expandedTargetAtZero / collapseJustStarted /
+  #   initialStateIsCollapsed / snapExpand / snapCollapse / setExpandedIsIdempotentOnTarget）
+  #   ⇒ 1172 + 9 = 1181。
+  # W128 批C（按钮拆开 + 溢出菜单接线，并行线）：+9 = LiquidPopupTest 6
+  #   （scaleFloor / panelAlpha / pivot 兜底与钳制与线性映射 / 右对齐放置）+
+  #   GlassSplitStructureTest 2（topBar 玻璃分段 / dialog actions 在面板外的
+  #   源码形态钉）+ PressOnlyZeroHitTest 1（pressOnly=true 生产命中归零全扫）
+  #   ⇒ 1172 + 9 = 1181。
+  # W129 D 线：+8 = TiltTransitionTest 7（3D 透视转场参数/三分支/reduceMotion，
+  #   7/7 必红变异实测）+ BranchReturnOpsTest 1（staleReturnStillInvokesRestoreDuringSaveWindow，
+  #   读侧 characterization 判据）⇒ 1172 + 8 = 1180。
+  # W127-129 merge 批终值：1172 + 8(A) + 9(B) + 9(C) + 8(D) = 1206（实跑 @Test 全仓 1206）。
+  # W128 修复波：+6 = GlassMaterialPresetTest 4 + LiquidPopupTest 2 ⇒ 1212（实跑 @Test 全仓 1212）。
+  # W129 界面回馈波：+4 = DockInsetTest 3（底垫插值/钳制/非负）+ SettingsContractTest 1（去重复窗口分组）⇒ 1216。
+  # W130 H 线：+5 = DrawerRevealTest 5（错峰边界/错峰序/样式边界/量化缓存零成本/单段退化）⇒ 1221。
+  # W130-F 坞按钮对齐：+2 = DockInsetTest 1（dockButtonDiameterEqualsInputCapsuleHeight）+ TabDockHostGeometryTest 1（源码形态）⇒ 1223。
+  # W130 E 线：+11 = AppNavigationTest 2（1:1 整页平移参数族 + AppNavHost 四转场源码形态
+  #   零 fadeIn/fadeOut）+ DockAutoExpandTest 5（shouldAutoExpand 纯函数矩阵：Bottom 展开 /
+  #   Rail/Top 负控 / 冷启同页 / 展开态不重触）+ LiquidMotionTabGlideTest 4（临界阻尼 +
+  #   慢档域 + TabSwitch Wave 6 快档回归守护 + 两规格并存）⇒ 1234。
+  # W130-G 线：+11 = GlassTintPairTest 6（tintPair 双主题映射 2 + 调色板钉值 1 +
+  #   对比度复合 3）+ GlassTintCallSitesTest 5（15 调用点正控 2 + 发送键/取消负控 1 +
+  #   分段两路径淡染 1 + Chip 淡染 1）⇒ 1216 + 11 = 1245。
+  # W130 merge 订正：+2 = AppNavigationTest.popTransitionsReuseSlideDirectionWithoutDoubleNegation（pop 双重取反）
+  #   + DockAutoExpandTest.switchingWhileDockActiveNeverAutoExpands（点选切页不重开坞）⇒ 1245 + 2 = 1247。
+  # W131：+5 = GlassTintPairTest.disabledTintedFillCompositeContrastMeetsAa（禁用态复合，P2）
+  #   + DrawerRevealTest.revealElementProgressCountNineBoundaryIsHonest（count≥9 边界，P3）
+  #   + DockAutoExpandTest 2（backFromSettingsExpandsDockExplicitly + 接线形态钉，P2）
+  #   + AppNavigationTest.popOffsetsMirrorPushForSameRoutePair（pop 方向符号行为，P3）⇒ 1247 + 5 = 1252。
+  # W132 柔光波（A 线 P0/P1）：+ GlassTintPairTest 2（fillAlpha 钉 0.88 + 旧容器色新规则负控）
+  #   + GlassGlowTest 12（双层分档/色相/单调封顶/预算/静态禁用/渐变/空扫）
+  #   + GlassLayerBudgetInflateTest 3（inflate 后预算判定回归锚）⇒ 1252 + 17 = 1269。
+  # W132/D：+1 = OverlayBlurMathTest.cover满格后抽屉前景重绘不得关闭（顶栏消隐根因修复判据）⇒ 1269 + 1 = 1270。
+  # W132-B：+6 = OverlayDialogCaptureTest 3（作用域敏感扫描 + ChatParamsSheet 正控 +
+  #   provider 行契约钉）+ OverlayContrastMathTest 3（白族复合达标 + 错色双端锚死 +
+  #   asOverlayColors 幂等）⇒ 1270 + 6 = 1276。
+  # W132-C：+11 = GlassTriggerFxTest 6（动效规格/高光/位移轴/调用点）+ CapExpandRowStructureTest 3
+  #   （端点档位内联展开 + 二段负控）+ PopupDimmingRemovedTest 2（去压暗形态）⇒ 1276 + 11 = 1287。
+  # W133（外审三报告核实修复波 + 手势热修 + W129 顶栏汇聚）：新增 10 − 删 1 = +9 ⇒ 1287 + 9 = 1296 =
+  #   AppNavigationTest.popSlideDirectionSameGroupIsAlwaysMinusOne（同组 pop 方向，P1-1）
+  #   + OverlayBlurMathTest.cover未满格不得补绘（D 线闸门 cover>=1，P2-1）
+  #   + GlassGlowTest 2（glassShadow 五材质→档位映射 + CARD/BUBBLE 消费，P2-1）
+  #   + CapExpandRowStructureTest.expandedCapCollapsesEndpointRowsToKeepConfigEntryReachable（P2-3）
+  #   + CapPresetsClampTest 1（CAP_PRESETS 六档钳制一致性，P2-2）
+  #   + LiquidDrawerShellTest 2（抽屉左缘起拖判据读按下点 + systemGestureExclusion，用户报告热修）
+  #   + DrawerRevealTest 2（revealConvergeX / revealConvergeWidth 汇聚纯函数，W129 用户订正）
+  #   − SettingsContractTest.allFourWindowTiersFitTheRepositoryClamp（钉旧四档，判据迁移）。
+  #   （GlassSplitStructureTest 单用例形态同步，±0 @Test）
+  # W134（五份外审核实修复波）：新增 10 ⇒ 1296 + 10 = 1306 =
+  #   + OverlayBlurMathTest 2（条带底缘渐隐 bandFadeAlpha 端点/单调 + 退化不除零，P2-1）
+  #   + DrawerRevealTest 4（可见窗映射 convergeProgress / 几何解 p=0 等价旧 Row /
+  #     可见窗终点三段中心重合 / 收束淡出 fadeOut，P1-1 / P3-3）
+  #   + LiquidDrawerShellTest 3（手势方向锁 |dx|>|dy| / 起拖带可用 ≥40dp /
+  #     状态栏 scrim 白图标 ≥4.5:1 含 1.82 负控，P2-2 / P3-2 / W132 P2-3）
+  #   + GlassLayerBudgetInflateTest 1（ShadowModifier 预算调用点源码形态钉，P3-5）。
+  #   （GlassSplitStructureTest / GlassTintPairTest 禁用态三端为既有用例扩断言，±0 @Test）
+  # W135（四份外审核实修复波 + 设置页自定义壁纸/负载优化探路件落地）：新增 12 ⇒ 1306 + 12 = 1318 =
+  #   + OverlayBlurMathTest 2（bandFadeStops 色标纯函数/退化 + 生产接线源码钉消费 bandFadeAlpha，P2-2）
+  #   + DrawerRevealTest 3（胶囊左缘推导可见窗/多屏宽 / 标题淡出纯函数 / 接线钉 windowP+contentAlpha，
+  #     P2-3 / P2-2 / P3-3）
+  #   + LiquidDrawerShellTest 1（状态栏 scrim 中途对比度 0.5/0.63/0.7/0.85 + 暗图标期 + 旧曲线负控，P2-1）
+  #   + WallpaperDecoderTest 2（降采样 2 幂 / 源图封顶 = 32MB）+ WallpaperWiringTest 3
+  #     （根组合 provide / 外壳兜底透传 / 设置页接线 + frozen）+
+  #   + SettingsRepositoryPersistenceTest 1（wallpaper uri 往返 + 空串删键）
+  #   （GlassSplitStructureTest / LiquidDrawerShellTest 既有用例扩断言：geometry 参数接线 / 排除区钉 /
+  #     convergeFade 计数 / 状态栏 scrim 调用钉，±0 @Test）
+  # W140（分支探路四项 UI 优化落地波）：新增 9 ⇒ 1334 + 9 = 1343 =
+  #   + DockInsetTest 2（dockLeadingOffsetPx IME 归零 / 接线钉）
+  #   + NeedsBackdropRecordTest 5（backdrop 录制缓存裁决点：首录 / 跳过 / 尺寸变 / 戳变 / 纯函数全量）
+  #   + ChatContentWidthTest 3（W142 F2 秒数补位 / F2 tnum / F3 删除钮徽章）
+  #   + WallpaperDecoderTest 1（W142 F4 流式两段解码形态钉）
+  # W143（后期阶段第 2 波）：新增 4 ⇒ 1357 + 4 = 1361 =
+  #   + WallpaperDecoderTest 3（EXIF 解析正控 / 负控回落 / 接线 + 单 fd 通道源码钉）
+  #   + NeedsBackdropRecordTest 1（坐标去重：条件内单次 bump 钉）
+  # W151（后期阶段第 10 波）：新增 2 ⇒ 1389 + 2 = 1391 =
+  #   + SessionImportParserTest 1（W151 F1：空正文未知 role 拒绝钉，变异旧顺序必红）
+  #   + EndpointSecretStoreTest 1（W151 F2：密钥原子写覆盖写无 tmp 残片钉）
+  EXPECTED_TESTS: '1391'
+  # ---------------------------------------------------------------------------
+  # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
+  #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
+  #  CI 显式传本波号：number-reconcile 用 --wave $CURRENT_WAVE（不再 latest），
+  #  verify-manifests 用 --expect-wave 断言发现纸的波号（W118 起 check_index_anchors /
+  #  ⑭ 占位符扫描 / ⑩″ 证据纸时间线 / ⑮ 措辞锚同样按此波号取目录）。每波随
+  #  EXPECTED_TESTS 一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
+  CURRENT_WAVE: '151'
+  # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
+  #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w143 numbers.json 维护
+  #  （8 check × 3 target = 24；W142 起载体收敛为 handoff / ledger / index 三件）。
+  RECONCILE_CHECKS: '3'
+  RECONCILE_TARGETS: '9'
+  # 【覆盖面指纹锚】W118（外审 E-118-01，M12′ 堵口）+ W119（E-119-05，S1-3 堵口）
+  #  + W120（E-120-02，命中数锚）：数量锚只钉「几个 target」不钉「覆盖哪些位置」；
+  #  W119 起指纹**纳入 pattern**；W120 起纳入每个 target 的 **expect_hits 声明**
+  #  （每条 check 的源 pattern + 每个 target 的 file / pattern / expect_hits，
+  #  去空白规范化后排序拼接取 sha256，算法见 number-reconcile.py _spec_fingerprint
+  #  docstring）。换靶 / 增删 target / 收窄 pattern / 改命中数声明 ⇒ 指纹变 ⇒ rc=2。
+  RECONCILE_SPEC_SHA: '886c61445376e9a6254d63122842ef338bbe049b616bf104d991e96a43fbd168'
+jobs:
+  # ===========================================================================
+  # Job 1：出 debug 包
+  # ===========================================================================
+  assemble-debug:
+    name: Assemble Debug (JDK ${{ matrix.java-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    strategy:
+      # 开荒阶段不要在第一个组合失败时立刻放弃其余组合，但也不要无限重试
+      fail-fast: false
+      matrix:
+        java-version: ['21']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ matrix.java-version }}
+          # 故意不开 cache: gradle —— Gradle 缓存统一交给下面的
+          # gradle/actions/setup-gradle，避免两套缓存互相污染。
+
+      - name: Bootstrap Android SDK and accept licenses
+        # AGP 会在需要时自动下载 platform / build-tools（android.builder.sdkDownload=true），
+        # 但「许可证未接受」会让下载直接失败 —— 所以必须预先把许可哈希写好。
+        # 这一步漏了，报错形态是「Failed to install the following Android SDK
+        # packages ... licenses have not been accepted」，很容易被误读成网络问题。
+        run: |
+          sdk_root="${ANDROID_HOME:-}"
+          if [ -z "$sdk_root" ] || [ ! -d "$sdk_root" ]; then
+            for candidate in "$HOME/android-sdk" "/usr/local/lib/android/sdk" "$HOME/Android/Sdk" "/opt/android-sdk"; do
+              if [ -d "$candidate" ]; then sdk_root="$candidate"; break; fi
+            done
+          fi
+          if [ -z "$sdk_root" ]; then sdk_root="$HOME/android-sdk"; fi
+
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          echo "::notice::Android SDK root = $sdk_root"
+
+          mkdir -p "$sdk_root/licenses"
+          printf '%s\n%s\n' \
+            '24333f8a63b6825ea9c5514f83c2829b004d1fee' \
+            '8933bad161af4178b1185d1a37fbf41ea5269c55' \
+            > "$sdk_root/licenses/android-sdk-license"
+          printf '%s\n' '84831b9409646a7e0bab842799117058b6a3a0a6' \
+            > "$sdk_root/licenses/android-sdk-preview-license"
+          printf '%s\n' 'd975f751698a77b662f1254ddbeed3901e976f5a' \
+            > "$sdk_root/licenses/intel-android-extra-license"
+          printf '%s\n' '601085b94cd77f0b54ff86406957099beebea79f5' \
+            > "$sdk_root/licenses/android-googletv-license"
+
+          # 镜像里若带 cmdline-tools，再跑一次官方 license 流程做兜底
+          if [ -x "$sdk_root/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$sdk_root/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+          ls -la "$sdk_root/licenses" || true
+
+      - name: Install CI Gradle properties
+        # 用户级 ~/.gradle/gradle.properties 优先级高于项目内 gradle.properties。
+        # 该文件只放「CI 环境行为」开关，不覆盖项目依赖 / SDK 版本决策。
+        run: |
+          mkdir -p "$HOME/.gradle"
+          if [ -f .github/ci-gradle.properties ]; then
+            cat .github/ci-gradle.properties > "$HOME/.gradle/gradle.properties"
+            echo "::group::Effective CI gradle.properties"
+            cat "$HOME/.gradle/gradle.properties"
+            echo "::endgroup::"
+          else
+            echo "::warning::.github/ci-gradle.properties not found, using project defaults"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # 版本必须与 gradle/wrapper/gradle-wrapper.properties 的
+          # distributionUrl 一致（当前 9.7.1）；引号必需，否则 YAML 会把
+          # 9.7.1 当成非法数字。
+          gradle-version: '9.7.1'
+          # 该 action 默认校验 gradle-wrapper.jar 的已知校验和。CI 不执行
+          # wrapper（见下个步骤），这个校验只是额外失败面，显式关掉。
+          validate-wrappers: false
+          # v6 起缓存清理参数叫 cache-cleanup（v3/v4 叫 gradle-home-cache-cleanup）。
+          # on-success = 仅在成功时清理，失败后保留依赖以便排查。
+          cache-cleanup: on-success
+          add-job-summary: 'on-failure'
+
+      - name: Toolchain diagnostics
+        # 先单独回显工具链，这样「Gradle 装不起来 / JDK 不对」和「源码编译失败」
+        # 不会混在同一段日志里。awk 实现也回显 —— 守卫脚本若用 awk，方言差异
+        # （mawk / gawk / busybox）会直接改变判据行为。
+        run: |
+          echo "::group::java -version"
+          java -version 2>&1 || true
+          echo "::endgroup::"
+          echo "::group::gradle --version"
+          if ! command -v gradle > /dev/null 2>&1; then
+            echo "::error::'gradle' is not on PATH — gradle/actions/setup-gradle failed to install it. Check the 'Set up Gradle' step logs and the gradle-version input."
+            exit 1
+          fi
+          gradle --version
+          echo "::endgroup::"
+          echo "::group::awk implementation"
+          awk -W version 2>&1 | head -n 1 || awk --version 2>&1 | head -n 1 || echo "awk version unknown"
+          echo "::endgroup::"
+          echo "::group::wrapper pin (仓库钉住的 Gradle 版本)"
+          # CI 走 setup-gradle 装的 gradle（不执行 wrapper，少一个 jar/网络失败面），
+          # 所以这里回显 wrapper 的 distributionUrl 来证明两者版本一致；本地
+          # scripts/localbuild.sh 走的是 ./gradlew。
+          grep -E '^distributionUrl' gradle/wrapper/gradle-wrapper.properties 2>/dev/null || echo "no wrapper properties"
+          echo "::endgroup::"
+          echo "GRADLE_CMD=gradle" >> "$GITHUB_ENV"
+
+      - name: Verify Gradle project skeleton
+        # 新仓开荒期的显式前置断言：settings.gradle.kts 不在 = 构建脚本还没落地。
+        # 没有这一步，失败形态是 Gradle 那句含糊的
+        # 「Directory '...' does not contain a Gradle build」，容易被当成环境问题。
+        run: |
+          if [ ! -f settings.gradle.kts ] && [ ! -f settings.gradle ]; then
+            echo "::error::仓库根没有 settings.gradle.kts —— Gradle 工程骨架尚未落地（本仓开荒期由 app 模块侧提供）。这不是环境问题。"
+            ls -la
+            exit 1
+          fi
+          echo "::notice::settings file: $(ls settings.gradle.kts settings.gradle 2>/dev/null | head -n 1)"
+
+      - name: Resolve gradle task
+        # dispatch input 会被插值进 shell ⇒ 白名单校验，只允许 Gradle 任务名字符集，
+        # 避免 "; curl ..." 这类注入。
+        run: |
+          task="${{ inputs.gradle_task }}"
+          if [ -z "$task" ]; then task=":app:assembleDebug"; fi
+          case "$task" in
+            *[!A-Za-z0-9_:.\-]* )
+              echo "::error::Invalid gradle_task: '$task'. Only [A-Za-z0-9_:.-] is allowed."
+              exit 1 ;;
+          esac
+          echo "GRADLE_TASK=$task" >> "$GITHUB_ENV"
+          echo "::notice::Gradle task: $task"
+
+      - name: Run Gradle task
+        id: assemble
+        # 只做编译/打包，不拉任何模型权重（见文件头约束 7）。
+        run: |
+          "$GRADLE_CMD" \
+            --no-daemon \
+            --stacktrace \
+            "-Dorg.gradle.jvmargs=${GRADLE_JVM_ARGS}" \
+            "$GRADLE_TASK"
+
+      - name: Locate build output
+        id: apk
+        if: success()
+        run: |
+          # library 模块产出 .aar 不是 .apk，故「没找到 APK」本身不算错；
+          # 只有默认任务（:app:assembleDebug）没产出 APK 才是真失败 ——
+          # 那说明 assemble 报绿但产物缺失。
+          apk_path="$(find . -path ./.git -prune -o -type f -name '*.apk' -print 2>/dev/null | head -n 1 || true)"
+          if [ -n "$apk_path" ]; then
+            echo "path=$apk_path" >> "$GITHUB_OUTPUT"
+            echo "::notice::Built APK: $apk_path ($(du -h "$apk_path" | cut -f1))"
+          elif [ "$GRADLE_TASK" = ":app:assembleDebug" ]; then
+            echo "::error::Task :app:assembleDebug succeeded but no .apk was produced"
+            find . -path ./.git -prune -o -type d -name outputs -print 2>/dev/null | head -n 20 || true
+            exit 1
+          else
+            echo "::notice::Task $GRADLE_TASK produced no APK (library modules output .aar) — nothing to upload."
+          fi
+
+      - name: Verify APK applicationId
+        # 门禁意义（用户硬约束）：applicationId 必须是 com.rickeal.liquidharness，
+        # debug 变体必须是 .debug 后缀 —— 后者丢了会与 release 包在设备上互相覆盖，
+        # 直接破坏「新旧 App 同机共存」这个前提，而 Gradle 侧不会有任何报错。
+        # 用 aapt2（AGP 本来就用它，必在 build-tools 里）；找不到就硬失败 ——
+        # 「守卫悄悄跳过」= 守卫不存在。
+        if: success() && steps.apk.outputs.path != ''
+        env:
+          APK_PATH: ${{ steps.apk.outputs.path }}
+        run: |
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
+          aapt2_bin="$(ls -d "$sdk_root"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$aapt2_bin" ] || [ ! -x "$aapt2_bin" ]; then
+            echo "::error::aapt2 not found under $sdk_root/build-tools/*/ — cannot verify applicationId."
+            ls -la "$sdk_root/build-tools" 2>/dev/null || true
+            exit 1
+          fi
+
+          pkg="$("$aapt2_bin" dump packagename "$APK_PATH" 2>/dev/null | tr -d '\r' | head -n 1)"
+          if [ -z "$pkg" ]; then
+            echo "::error::aapt2 无法读出 APK 的包名（$APK_PATH）—— 文件损坏或不是合法 APK。"
+            exit 1
+          fi
+          echo "::notice::applicationId = $pkg （task: $GRADLE_TASK）"
+
+          # 按任务名判期望值：debug 类任务要求 .debug 后缀，其余要求无后缀。
+          case "$GRADLE_TASK" in
+            *[Dd]ebug*)
+              if [ "$pkg" != "$APP_PACKAGE_DEBUG" ]; then
+                echo "::error::debug APK 的 applicationId 是 '$pkg'，期望 '$APP_PACKAGE_DEBUG'。debug 必须带 .debug 后缀，否则会与正式包在设备上互相覆盖（用户要求两者同机共存）。检查 app/build.gradle.kts 的 applicationIdSuffix。"
+                exit 1
+              fi
+              ;;
+            *)
+              if [ "$pkg" != "$APP_PACKAGE" ]; then
+                echo "::error::APK 的 applicationId 是 '$pkg'，期望 '$APP_PACKAGE'（用户硬约束，旧仓的 com.rickeal.agent 不可沿用）。"
+                exit 1
+              fi
+              ;;
+          esac
+          echo "::notice::applicationId 门禁通过：$pkg"
+
+      - name: Upload APK
+        if: success() && steps.apk.outputs.path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquidagent-debug-${{ github.sha }}
+          path: "**/build/outputs/apk/**/*.apk"
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload module AARs
+        # 模块级验证（如 :core-model:assembleDebug）时把 .aar 也留档供人工检查
+        if: success() && steps.apk.outputs.path == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquidagent-aars-${{ github.sha }}
+          path: "**/build/outputs/aar/*.aar"
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload failure reports
+        # 失败时把 gradle 报告与测试结果一并留档 —— 只贴日志片段不足以定位。
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports-${{ github.sha }}
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+            **/build/outputs/logs/**
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Dump diagnostics on failure
+        if: failure()
+        run: |
+          echo "::group::JDK"
+          java -version 2>&1 || true
+          echo "::endgroup::"
+          echo "::group::SDK"
+          ls "$ANDROID_HOME" 2>/dev/null | head -n 30 || true
+          ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+          ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
+          echo "::endgroup::"
+          echo "::group::Workspace build dirs"
+          find . -path ./.git -prune -o -type d -name build -print 2>/dev/null | head -n 20 || true
+          echo "::endgroup::"
+          echo "See the 'build-reports-' artifact for full Gradle reports."
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "## LiquidAgent build"
+            echo ""
+            echo "| Item | Value |"
+            echo "|---|---|"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| Ref | \`${GITHUB_REF}\` |"
+            echo "| JDK | ${{ matrix.java-version }} (${{ env.JAVA_DISTRIBUTION }}) |"
+            echo "| Gradle | 9.7.1 (setup-gradle) |"
+            echo "| Task | \`${GRADLE_TASK}\` |"
+            echo ""
+            if [ "${{ steps.assemble.outcome }}" = "success" ]; then
+              echo "**Result:** build succeeded (artifact retention ${{ env.ARTIFACT_RETENTION_DAYS }} days)."
+            else
+              echo "**Result:** FAILED — 先看 \`build-reports-\` artifact 与 Annotations 面板。"
+              echo ""
+              echo "> 排障顺序：① 先 \`grep -A20 '^\\* What went wrong'\`（Gradle 的真实失败点在"
+              echo "> 那一行，栈顶往往是插件初始化噪音）；② 再确认失败是不是**既有基线**"
+              echo "> 而非本波引入（对比同分支上一个绿 run 的同一任务）。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # Job 2：JVM 全量单测门禁
+  #
+  # 走 scripts/fulltest.sh 而不是裸 `gradle test`，理由是裸命令的三个缺口：
+  #   ① 不清 test-results ⇒ task UP-TO-DATE 时会汇总**陈旧 XML** 判绿（假全量）；
+  #   ② 只认 gradle 的「N tests completed」= 残缺口径（fail-fast 下没跑到的模块
+  #      一个用例都不计入）；
+  #   ③ tests=0 时裸命令照样绿 —— 「空跑」被当成「通过」是最坏的假绿。
+  # 脚本内部把这三条都判红（含 TEST-*.xml mtime 新鲜度断言）。
+  # ===========================================================================
+  unit-tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # W92：本 job 要读 Actions run 列表（`--check-runs` 的输入生产者）⇒ 需要
+    #   `actions: read`。顶层是 `contents: read`（最小权限），job 级叠加这一项，
+    #   不放宽顶层。写权限一律不给（本 job 不写仓库任何内容）。
+    permissions:
+      contents: read
+      actions: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Verify evidence manifests (mechanical parser + real manifests)
+        # W152（SHA-256 新仓开荒）：新仓对象格式 = SHA-256、历史全新 ⇒ 旧仓 150 波的
+        # 40 位 SHA-1 交付锚 / 跨仓 run 登记链（--selftest-paper-latest 的 ⑩–⑯、
+        # register_late_anchor --check-runs、number-reconcile、attest-selftest、
+        # verify_spec_truth）以旧仓提交/旧 run 表为真值源，在新仓不适用，随开荒简化移除。
+        # 本步保留与历史无关的两道机器门禁：
+        #   ① 判据脚本自身单测（scripts/tests，覆盖 MANIFEST / 脱敏 / 对账等纯逻辑）；
+        #   ② 全量证据 MANIFEST 的哈希/字节复算（verify-manifests 默认模式，94 份）。
+        # 主门禁不降级：全量 JVM 单测（EXPECTED_TESTS 精确对账）、arch-guard 29 守卫 +
+        # 52 例变异自证、lint、密钥扫描（gitleaks + trufflehog + 3b-ext 三路）保持不变。
+        run: |
+          set -uo pipefail
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
+          python3 scripts/verify-manifests.py
+
+      - name: Reconcile EXPECTED_TESTS with real @Test count
+        # 【双向对账】roadmap §5.1 的「基线同步」判据，落在 CI 里而不是文档里。
+        # 四个必须做对的点：
+        #   ① 用 `^\s*@Test\b` 而不是裸 `@Test`：KDoc 里引用 `@Test` 会多算
+        #      （知识库 §5 的实测）。
+        #   ② 排除 build/.gradle/.kotlin/.git：KSP/AGP 生成目录里的 .kt 会把数算大。
+        #      本步在 gradle 之前执行，CI 上这些目录还不存在，但**本地**重跑时存在 ——
+        #      口径必须在两种状态下一致，否则「本地绿 / CI 红」变成玄学。
+        #   ③ 两个方向分别给话术：actual > expected = 加了测试没同步常量；
+        #      actual < expected = 测试被删 / 被注释 / 被漏扫。只报「不相等」会把
+        #      两种根因混成一句，排障时间全花在猜方向。
+        #   ④ 【W6 新增】**逐文件归因**：只报一个总数差，人会去猜是哪个模块；
+        #      这里用 `git diff base..HEAD -- '*.kt'` 把「哪些文件的 @Test 数变了」
+        #      直接列出来（含增删文件）。基线提交 = PR 的 base.sha / push 的 before；
+        #      两者都取不到（新分支、dispatch）时显式 warning 并退回总数口径，
+        #      **不静默跳过**（跳过 = 这条归因看起来通过过）。
+        # 不设 `>=` 容差：容差一开，这个门禁就退化成「有测试就行」的装饰。
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -uo pipefail
+          expected="$EXPECTED_TESTS"
+          count_tests() {
+            grep -rnE '^\s*@Test\b' --include=*.kt \
+              --exclude-dir=build --exclude-dir=.gradle \
+              --exclude-dir=.kotlin --exclude-dir=.git \
+              . 2>/dev/null | wc -l | tr -d ' '
+          }
+          # 单个文件（工作树）里的 @Test 数。文件不存在（本次被删）⇒ 0。
+          count_in_file() {
+            if [ -f "$1" ]; then
+              grep -cE '^\s*@Test\b' "$1" 2>/dev/null || true
+            else
+              echo 0
+            fi
+          }
+          actual="$(count_tests)"
+          echo "EXPECTED_TESTS=$expected  actual=$actual"
+          if [ "$actual" = "$expected" ]; then
+            echo "::notice::@Test 对账通过：$actual 个（EXPECTED_TESTS=$expected）"
+            exit 0
+          fi
+
+          # ---- 逐文件归因（只在不等时跑：等的时候不需要打扰任何人）----
+          base="${BASE_SHA:-}"
+          case "$base" in
+            ''|0000000000000000000000000000000000000000) base="" ;;
+          esac
+          if [ -n "$base" ] && git rev-parse --verify -q "$base^{commit}" > /dev/null 2>&1; then
+            echo "::group::@Test 逐文件归因（基线 ${base} → HEAD）"
+            delta=0; changed=0
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              old="$(git show "$base:$f" 2>/dev/null | grep -cE '^\s*@Test\b' || true)"
+              new="$(count_in_file "$f")"
+              [ -n "$old" ] || old=0
+              [ -n "$new" ] || new=0
+              if [ "$old" != "$new" ]; then
+                printf '  %-76s %4s -> %4s (%+d)\n' "$f" "$old" "$new" "$((new - old))"
+                delta=$((delta + new - old)); changed=$((changed + 1))
+              fi
+            done < <(git diff --name-only "$base" HEAD -- '*.kt' 2>/dev/null)
+            echo "  ---- 有 @Test 变化的文件 $changed 个，净变化 $delta；实际总数差 $((actual - expected))"
+            echo "::endgroup::"
+            echo "::notice::归因：本次 $changed 个 .kt 文件的 @Test 净变化 $delta（actual-expected = $((actual - expected))）。差不为 0 说明还有文件未计入（例如未被 git 跟踪）"
+          else
+            echo "::warning::取不到基线提交（BASE_SHA='${base:-}'）—— 无法逐文件归因，只报总数。本地可手工跑：git diff <base>..HEAD --name-only -- '*.kt'"
+          fi
+
+          echo "::group::@Test 分布（按文件）"
+          grep -rnE '^\s*@Test\b' --include=*.kt \
+            --exclude-dir=build --exclude-dir=.gradle \
+            --exclude-dir=.kotlin --exclude-dir=.git \
+            . 2>/dev/null | sed 's/:.*//' | sort | uniq -c | sort -rn || true
+          echo "::endgroup::"
+          if [ "$actual" -gt "$expected" ]; then
+            echo "::error::实际 @Test 数 $actual > EXPECTED_TESTS=$expected —— 新增测试必须在同一次提交里把 build.yml 的 EXPECTED_TESTS 改大（对照上面「逐文件归因」里 (Δ>0) 的那些文件）"
+          else
+            echo "::error::实际 @Test 数 $actual < EXPECTED_TESTS=$expected —— 有测试被删/被注释/被漏扫（对照上面「逐文件归因」里 (Δ<0) 的那些文件）；若确为删除，同一次提交里把常量改小"
+          fi
+          exit 1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Bootstrap Android SDK and accept licenses
+        # 即使只跑 JVM 单测，AGP 在 configuration 阶段也需要 SDK 可用；
+        # 「许可证未接受」会让 SDK 自动下载失败，故与 Build job 同款预处理。
+        run: |
+          sdk_root="${ANDROID_HOME:-}"
+          if [ -z "$sdk_root" ] || [ ! -d "$sdk_root" ]; then
+            for candidate in "$HOME/android-sdk" "/usr/local/lib/android/sdk" "$HOME/Android/Sdk" "/opt/android-sdk"; do
+              if [ -d "$candidate" ]; then sdk_root="$candidate"; break; fi
+            done
+          fi
+          if [ -z "$sdk_root" ]; then sdk_root="$HOME/android-sdk"; fi
+
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          echo "::notice::Android SDK root = $sdk_root"
+
+          mkdir -p "$sdk_root/licenses"
+          printf '%s\n%s\n' \
+            '24333f8a63b6825ea9c5514f83c2829b004d1fee' \
+            '8933bad161af4178b1185d1a37fbf41ea5269c55' \
+            > "$sdk_root/licenses/android-sdk-license"
+          printf '%s\n' '84831b9409646a7e0bab842799117058b6a3a0a6' \
+            > "$sdk_root/licenses/android-sdk-preview-license"
+          printf '%s\n' 'd975f751698a77b662f1254ddbeed3901e976f5a' \
+            > "$sdk_root/licenses/intel-android-extra-license"
+          printf '%s\n' '601085b94cd77f0b54ff86406957099beebea79f5' \
+            > "$sdk_root/licenses/android-googletv-license"
+
+          if [ -x "$sdk_root/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$sdk_root/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+          ls -la "$sdk_root/licenses" || true
+
+      - name: Install CI Gradle properties
+        run: |
+          mkdir -p "$HOME/.gradle"
+          if [ -f .github/ci-gradle.properties ]; then
+            cat .github/ci-gradle.properties > "$HOME/.gradle/gradle.properties"
+            echo "::group::Effective CI gradle.properties"
+            cat "$HOME/.gradle/gradle.properties"
+            echo "::endgroup::"
+          else
+            echo "::warning::.github/ci-gradle.properties not found, using project defaults"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # 与 Build / Lint job 同版本同参数：缓存 key 前缀一致，互相命中。
+          gradle-version: '9.7.1'
+          validate-wrappers: false
+          cache-cleanup: on-success
+          add-job-summary: 'on-failure'
+
+      - name: Toolchain diagnostics
+        run: |
+          echo "::group::java -version"
+          java -version 2>&1 || true
+          echo "::endgroup::"
+          echo "::group::gradle --version"
+          if ! command -v gradle > /dev/null 2>&1; then
+            echo "::error::'gradle' is not on PATH — gradle/actions/setup-gradle failed to install it."
+            exit 1
+          fi
+          gradle --version
+          echo "::endgroup::"
+          echo "::group::awk implementation"
+          awk -W version 2>&1 | head -n 1 || awk --version 2>&1 | head -n 1 || echo "awk version unknown"
+          echo "::endgroup::"
+          echo "::group::wrapper pin (仓库钉住的 Gradle 版本)"
+          grep -E '^distributionUrl' gradle/wrapper/gradle-wrapper.properties 2>/dev/null || echo "no wrapper properties"
+          echo "::endgroup::"
+
+      # W47（P1-2 判据接闸门，零新 G 编号）：把 W46 建的判序双向混淆复刻脚本接进既有
+      # unit-test job，跑 `--w46`，25 条样本必须全部符合 expected。改坏样本 JSON 的
+      # expected ⇒ 本步 RED（本地实证 rc=1），还原 ⇒ GREEN（rc=0）。与 JVM 参数化
+      # 测试共用 scripts/fixtures/ 同一份 JSON，判据冻结下不新增 G 编号、不新增 job。
+      - name: 判序双向混淆样本复刻（--w46 全绿）
+        run: |
+          if [ ! -f scripts/w46-classification-replay.py ]; then
+            echo "::error::scripts/w46-classification-replay.py 缺失 —— 判序复刻判据失效。"
+            exit 1
+          fi
+          python3 scripts/w46-classification-replay.py --w46
+
+      - name: Run unit tests (aggregate + real XML counts)
+        # 固定口径 = scripts/fulltest.sh：内部 `test --continue`（禁 fail-fast
+        # 残缺口径）+ 先清 test-results + 汇总真实 XML 用例数 + tests=0 判红。
+        # 启动器：仓内 gradlew 若没有可执行位（Git 的 100644 模式），脚本会回退到
+        # PATH 上的 gradle —— 正是 setup-gradle 装的 9.7.1，同 GRADLE_USER_HOME，
+        # 与 Build job 同一个启动器，不是另一套环境。
+        # GRADLE_OPTS 透传本 job 的 JVM 参数（脚本不认 GRADLE_JVM_ARGS，但 gradlew
+        # 启动器读 GRADLE_OPTS）。
+        run: |
+          if [ ! -f scripts/fulltest.sh ]; then
+            echo "::error::scripts/fulltest.sh 缺失 —— 单测门禁口径（--continue / XML 真实计数 / tests=0 判红）全部失效，拒绝降级为裸 gradle test。"
+            exit 1
+          fi
+          export GRADLE_OPTS="-Dorg.gradle.jvmargs=${GRADLE_JVM_ARGS}"
+          bash scripts/fulltest.sh
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports-${{ github.sha }}
+          path: |
+            **/build/reports/tests/**
+            **/build/test-results/**
+            **/build/reports/**
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Dump diagnostics on failure
+        if: failure()
+        run: |
+          echo "::group::JDK"
+          java -version 2>&1 || true
+          echo "::endgroup::"
+          echo "::group::test-results dirs"
+          find . -path ./.git -prune -o -type d -name test-results -print 2>/dev/null | head -n 20 || true
+          find . -path ./.git -prune -o -type f -name 'TEST-*.xml' -print 2>/dev/null | head -n 20 || true
+          echo "::endgroup::"
+          echo "::group::orphan gradle daemons"
+          ps -ef | grep -i '[G]radleDaemon' || echo "none"
+          echo "::endgroup::"
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "## Unit tests"
+            echo ""
+            echo "| Item | Value |"
+            echo "|---|---|"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| Launcher | scripts/fulltest.sh (fixed \`test --continue\`) |"
+            echo ""
+            echo "> 口径：汇总 \`**/build/test-results/**/TEST-*.xml\` 的 tests/failures/errors/skipped，"
+            echo "> **不采信** gradle 的「N tests completed」（fail-fast 下的残缺口径）。"
+            echo "> \`tests=0\` 判红 —— 空跑不等于通过。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # Job 3：架构守卫（29 条判据）+ 守卫自证（变异注入）
+  #
+  # 为什么必须是独立 job 而不是塞进 lint / unit-tests：
+  #   · 它是**纯 bash**（grep/awk/find/sed/tar），不需要 JDK / Gradle / Android SDK。
+  #     塞进 gradle job 会让它在「工具链装不起来」时跟着红 —— 两类失败混成一个信号。
+  #   · 它必须跑在**每个** PR 上（paths-ignore 只挡纯文档），而不是等 nightly。
+  #
+  # 门禁强度（两个脚本缺一不可）：
+  #   · arch-guard.sh 判「树合不合规」—— 当前树有存量违规就红，这是真门禁；
+  #   · arch-guard-selftest.sh 判「守卫还会不会红」—— 变异自证：注入违规后该守卫
+  #     必须报红，且报红证据必须指向本次注入的文件/行。
+  #   只有前者 ⇒ 守卫可以永远绿（旧仓「目录改名 ⇒ 空守卫永远绿」）；
+  #   只有后者 ⇒ 没人判树。
+  #
+  # 第四态 VACUOUS（W6 新增）：判据的**扫描目标集为空**时输出 VACUOUS 而不是 OK，
+  #   汇总行有 `VACUOUS=n`，由 G21 做棘轮（只许减不许增）。它**不判红** ——
+  #   空集不是缺陷，但「装了烟感但没火」必须可见。当前 1 条：G19（core-engine 零日志点）。
+  #   详见 docs/06-deferred-ledger.md 的 W6-03 行。
+  #
+  # ⚠️ 两个脚本都必须**存在**：缺失时显式判红，不降级成「跳过」——
+  #    「守卫悄悄跳过 = 守卫不存在」。
+  # ===========================================================================
+  arch-guard:
+    name: Arch guard (29 guards + mutation selftest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # W77：固定 locale，避免 grep/awk 方言差异造成 G20 偶发假红；不改守卫逻辑。
+      LC_ALL: C.UTF-8
+      LANG: C.UTF-8
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # 守卫只看工作树、不看历史 ⇒ 不需要 fetch-depth: 0（省一次全量拉取）。
+          fetch-depth: 1
+
+      - name: Verify shell toolchain
+        # 守卫依赖 grep/awk/find/sed/tar 的**方言**行为（G16 的 CJK 判定会先试
+        # grep -P，不支持时回落 UTF-8 首字节区间）。ubuntu-latest 上都该有；显式
+        # 回显版本是为了让「守卫判据突然变了」能一眼看出是不是实现换了。
+        run: |
+          set -uo pipefail
+          missing=0
+          for c in bash grep awk find sed tar; do
+            if command -v "$c" > /dev/null 2>&1; then
+              echo "ok   $c -> $(command -v "$c")"
+            else
+              echo "::error::'$c' 不在 PATH —— 架构守卫无法运行"
+              missing=1
+            fi
+          done
+          echo "::group::awk / grep 方言"
+          awk -W version 2>&1 | head -n 1 || awk --version 2>&1 | head -n 1 || echo "awk version unknown"
+          grep --version 2>&1 | head -n 1 || true
+          echo "::endgroup::"
+          [ "$missing" -eq 0 ]
+
+      - name: Run arch guards (29 条判据)
+        run: |
+          if [ ! -f scripts/arch-guard.sh ]; then
+            echo "::error::scripts/arch-guard.sh 缺失 —— 架构守卫从未落地，拒绝把本 job 判绿"
+            exit 1
+          fi
+          bash scripts/arch-guard.sh
+
+      - name: Mutation selftest (守卫自证)
+        run: |
+          set -eo pipefail
+          if [ ! -f scripts/arch-guard-selftest.sh ]; then
+            echo "::error::scripts/arch-guard-selftest.sh 缺失 —— 守卫的变异自证从未落地，无法证明守卫还会红"
+            exit 1
+          fi
+          # W121（⑩ 轻量形态）：tee 留存输出，供下方 attestation 块取汇总行。
+          # pipefail 保证脚本失败仍判红（tee 不吞退出码）。
+          bash scripts/arch-guard-selftest.sh 2>&1 | tee _selftest_attest.txt
+
+      - name: Emit selftest attestation block (⑩ 轻量形态)
+        if: success()
+        # W121（用户裁决 1 ①）：把 run_id / head_sha / selftest 汇总行落 job summary
+        # —— 与 g6 纸内嵌执行头、w105 §五 登记表的机器对账由 unit-tests job 的
+        # attest-selftest.py 在**收尾批**行使（同 run 并行 job 不可自证，避免竞态）。
+        # 零新增 job / 权限 / CI 分钟：写 step summary 不需要任何额外权限。
+        run: |
+          summary="$(grep -E '^selftest: [0-9]+/[0-9]+ PASS' _selftest_attest.txt | tail -n 1)"
+          if [ -z "$summary" ]; then
+            echo "::error::selftest 汇总行缺失（⑩ attestation 块无值可落）—— fail-closed"
+            exit 1
+          fi
+          {
+            echo "### selftest attestation（⑩ 轻量形态）"
+            echo "- run_id: $GITHUB_RUN_ID"
+            echo "- head_sha: $GITHUB_SHA"
+            echo "- selftest: $summary"
+            echo "- 对账：unit-tests job attest-selftest.py（收尾批行使；run 结论 + step 结论 + 日志汇总行 + g6 纸 + 登记表）"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # Job 4：密钥扫描（gitleaks + trufflehog 双引擎）
+  #
+  # 为什么两个都跑（roadmap §5.3 明文要求，不是「双保险」而是「两个不同判据」）：
+  #   · gitleaks：正则 + 熵。快、覆盖推送范围内的历史，误报多（测试夹具、文档示例
+  #     都会被报）。盲区：不像标准密钥形状的真密钥（自有格式 token）。
+  #   · trufflehog：live verification。慢、只报「验证通过、真的需要轮换」的，误报
+  #     极低。盲区：验证不了的格式（内网服务、自建 token）默认不报。
+  #   两者盲区方向相反 ⇒ 只跑一个必然漏一类。
+  #
+  # 为什么在 CI 而不是 pre-commit：`git commit --no-verify` 能绕过 hook，CI 是
+  # 唯一不可绕过的兜底（报告 §一.3）。
+  #
+  # ⚠️ 严禁给这两步加 continue-on-error / `|| true`：密钥扫描「红但被吞掉」比不扫
+  #    更坏 —— 它给人一种「已经扫过了」的错觉。
+  # ===========================================================================
+  secret-scan:
+    name: Secret scan (gitleaks + trufflehog)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # 必须全历史：只扫本次 diff 会漏掉「曾经提交过、后来删掉但仍在历史里」的
+          # 密钥 —— 那类恰恰是**已经泄露、必须轮换**的。
+          fetch-depth: 0
+
+      - name: gitleaks（正则 + 熵；快、误报多）
+        # 用官方 action：自带默认规则集与 PR 注解。扫描范围 = 本次推送的提交区间
+        # （首次推送/新分支时 before 为空 ⇒ 退化为全历史）。
+        # W93 裁决（外审 P2-4）：`workflow_dispatch` 没有 `before` ⇒ 同样退化为全历史，
+        # 会命中 `.gitleaks.toml` 未放行的历史样例 ⇒ 该事件下本 job 判红属**已知行为**。
+        # 不给全部事件加 `--log-opts`（那会把 push 的区间扫描也改成单提交，弱化判据）。
+        # ⇒ **dispatch 的结论不作验收依据**，验收路径只有 push run。
+        # ⚠️ 组织账号需要 GITLEAKS_LICENSE；本仓是个人账号，无需。若将来迁到组织
+        #    名下，要么加该 secret（那会破坏本文件头的「零密钥」约束），要么改用
+        #    官方二进制 —— 两者取其一，**不要**把本步骤改成 continue-on-error。
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          # 用 github.token（上下文）而不是 secrets.GITHUB_TOKEN：本工作流禁止
+          # 引用 secrets.*（文件头约束 1），两者取值相同。
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Install trufflehog
+        run: |
+          set -uo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh \
+            | sh -s -- -b "$HOME/.local/bin"
+          "$HOME/.local/bin/trufflehog" --version
+
+      - name: trufflehog（live verification；慢、只报真需要轮换的）
+        # `git file://$PWD` = 扫全历史；`--only-verified` = 只报验证通过的（对应
+        # roadmap 的 trufflehog --only-verified 口径）；`--fail` = 有命中即以
+        # 183 退出 —— 这是本步骤判红的唯一依据（不靠解析输出文本）。
+        # `--no-update` 关掉自更新：门禁中途不该换掉自己的版本。
+        run: |
+          set -uo pipefail
+          "$HOME/.local/bin/trufflehog" git "file://$PWD" \
+            --only-verified \
+            --no-update \
+            --fail
+
+  # ---------------------------------------------------------------------------
+  # 关于 roadmap §5.3 里的 `strings` job（G16 + TextRef↔strings.xml 双向差集）
+  # ---------------------------------------------------------------------------
+  # 本波**不建**这个 job，理由写在这里而不是留空：
+  #   · G16（中文硬编码棘轮）已经在 arch-guard job 里跑 —— 再建一个 job 跑同一条
+  #     守卫，只会让同一个违规报两次红，信号不增量。
+  #   · TextRef↔strings.xml 的**双向差集**目前必然恒红：TextRef 在 main 源集里
+  #     **零使用**（`grep -rn TextRef --include=*.kt` 只命中定义文件），反向差集
+  #     （strings.xml 的 key 有没有被引用）会把 12 个 key 全判成「无人引用」。
+  #     造一个永远红的 job = 训练所有人忽略红 —— 比没有这个 job 更坏。
+  #   · 接线（W8：core-* 返回 TextRef.Res，:app 解析）完成后，这个 job 才有判据。
+  #     到时的判据应是**双向**的：
+  #       正向：TextRef.Res 引用到的 R.string key ⊆ strings.xml 的 key 集（防悬空引用）
+  #       反向：strings.xml 的 key 集 ⊆ 被引用集（防僵尸文案）
+  #     两者都只在「有引用」时才有意义，所以必须与接线同波落地。
+  # ---------------------------------------------------------------------------
+
+  # ===========================================================================
+  # Job 5：lint 门禁（独立并行，不挤占构建关键路径）
+  #
+  # 首轮允许 baseline（app/lint-baseline.xml），但**报告先行**：
+  #   第一轮 —— 本 job 的 \`Upload lint baseline\` artifact 拿到 lint 自己生成的
+  #             app/lint-baseline.xml（⛔ 不要手工从 lint-results XML 合成：
+  #             报告里的 file 属性是 CI 绝对路径，形态与 baseline 不一致，猜错
+  #             就是门禁失效），提交进仓库。
+  #   第二轮 —— 提交基线后由 app 模块把 lint{} 翻成 abortOnError=true
+  #             （+ warningAsErrors，只翻 abortOnError 门禁面太窄），本 job 转硬门禁。
+  # 维护纪律：baseline 只许**缩**（修掉存量 ⇒ 删条目），绝不许涨（regen 把新问题
+  # 冻进 baseline = 僵尸豁免）。
+  # ⚠️ 教训：lint 步骤带 continue-on-error 时，「CI 双绿」**不等于**「lint 通过」——
+  #    失败只红 step 不红 job。判定 lint 真实状态必须读 \`lint-reports-\` artifact。
+  # ===========================================================================
+  lint:
+    name: Lint (baseline gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Bootstrap Android SDK and accept licenses
+        # lint 需要 android.jar（compileSdk 对应 platform）与 AAPT2。
+        run: |
+          sdk_root="${ANDROID_HOME:-}"
+          if [ -z "$sdk_root" ] || [ ! -d "$sdk_root" ]; then
+            for candidate in "$HOME/android-sdk" "/usr/local/lib/android/sdk" "$HOME/Android/Sdk" "/opt/android-sdk"; do
+              if [ -d "$candidate" ]; then sdk_root="$candidate"; break; fi
+            done
+          fi
+          if [ -z "$sdk_root" ]; then sdk_root="$HOME/android-sdk"; fi
+
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          echo "::notice::Android SDK root = $sdk_root"
+
+          mkdir -p "$sdk_root/licenses"
+          printf '%s\n%s\n' \
+            '24333f8a63b6825ea9c5514f83c2829b004d1fee' \
+            '8933bad161af4178b1185d1a37fbf41ea5269c55' \
+            > "$sdk_root/licenses/android-sdk-license"
+          printf '%s\n' '84831b9409646a7e0bab842799117058b6a3a0a6' \
+            > "$sdk_root/licenses/android-sdk-preview-license"
+          printf '%s\n' 'd975f751698a77b662f1254ddbeed3901e976f5a' \
+            > "$sdk_root/licenses/intel-android-extra-license"
+          printf '%s\n' '601085b94cd77f0b54ff86406957099beebea79f5' \
+            > "$sdk_root/licenses/android-googletv-license"
+
+          if [ -x "$sdk_root/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$sdk_root/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+          ls -la "$sdk_root/licenses" || true
+
+      - name: Install CI Gradle properties
+        run: |
+          mkdir -p "$HOME/.gradle"
+          if [ -f .github/ci-gradle.properties ]; then
+            cat .github/ci-gradle.properties > "$HOME/.gradle/gradle.properties"
+            echo "::group::Effective CI gradle.properties"
+            cat "$HOME/.gradle/gradle.properties"
+            echo "::endgroup::"
+          else
+            echo "::warning::.github/ci-gradle.properties not found, using project defaults"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.7.1'
+          validate-wrappers: false
+          cache-cleanup: on-success
+          add-job-summary: 'on-failure'
+
+      - name: Toolchain diagnostics
+        run: |
+          echo "::group::java -version"
+          java -version 2>&1 || true
+          echo "::endgroup::"
+          if ! command -v gradle > /dev/null 2>&1; then
+            echo "::error::'gradle' is not on PATH — gradle/actions/setup-gradle failed to install it."
+            exit 1
+          fi
+          gradle --version
+
+      - name: Run Android Lint
+        # :app:lintDebug 单次调用覆盖 :app 及其全部 library 依赖的源码
+        # （前提：app 模块 lint{} 里 checkDependencies=true），不必每个模块各跑一遍
+        # ——后者并行展开会成倍拉高 runner 占用。不加 --continue：单任务无此语义。
+        # 首轮 baseline 尚未提交时，lint 会以
+        # 「Aborting build since new baseline file was created」失败 —— 这是 lint 的
+        # 设计行为（生成基线后强制中止，逼你提交基线再重跑），不是缺陷。
+        run: |
+          gradle \
+            --no-daemon \
+            --stacktrace \
+            "-Dorg.gradle.jvmargs=${GRADLE_JVM_ARGS}" \
+            :app:lintDebug
+
+      - name: Regenerate lint baseline if missing
+        # 兜底：某些 AGP/lint 版本只在 updateLintBaseline 任务里写 baseline，普通
+        # :app:lintDebug 不落盘。⚠️ 本步是**诊断性兜底不是门禁**（门禁是上面那步），
+        # 故保留 continue-on-error + `|| true`：只在异常态才真正执行，不让
+        # 「修不了基线」这一件事把整条流水线的信号淹没。
+        id: regen
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ -f app/lint-baseline.xml ]; then
+            echo "::notice::app/lint-baseline.xml 已存在，跳过兜底再生。"
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::warning::lint 未落盘 baseline，尝试 :app:updateLintBaseline 兜底再生"
+          gradle \
+            --no-daemon \
+            --stacktrace \
+            "-Dorg.gradle.jvmargs=${GRADLE_JVM_ARGS}" \
+            :app:updateLintBaseline || true
+          echo "skipped=false" >> "$GITHUB_OUTPUT"
+
+      - name: Locate lint baseline
+        id: baseline
+        if: always()
+        run: |
+          path="$(find . -path ./.git -prune -o -type f -name 'lint-baseline.xml' -print 2>/dev/null | head -n 1 || true)"
+          if [ -n "$path" ]; then
+            echo "path=$path" >> "$GITHUB_OUTPUT"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::group::lint-baseline.xml ($path)"
+            echo "bytes: $(wc -c < "$path") / issue 条目: $(grep -c '<issue' "$path" || true)"
+            head -n 25 "$path" || true
+            echo "::endgroup::"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未找到 app/lint-baseline.xml —— 首轮需要用 'Upload lint baseline' artifact 取回并提交；若已有基线，检查 :app:lintDebug 是否真的跑了。"
+          fi
+
+      - name: Upload lint baseline
+        # 首轮的唯一目的：把 lint 自己生成的 baseline 回传，提交进仓库。
+        if: always() && steps.baseline.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-baseline-${{ github.sha }}
+          path: ${{ steps.baseline.outputs.path }}
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload lint reports
+        # 报告无论红绿都上传：供与基线核对「存量是否被完整吸收」。
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-reports-${{ github.sha }}
+          path: |
+            **/build/reports/lint-results-*.html
+            **/build/reports/lint-results-*.xml
+            **/build/reports/**
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Write job summary
+        # 所有分支都有兜底，本步自身绝不失败（不能让 summary 反过来打红 job）。
+        if: always()
+        run: |
+          {
+            echo "## Android Lint (baseline gate)"
+            echo ""
+            echo "| Item | Value |"
+            echo "|---|---|"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| Baseline | ${{ steps.baseline.outputs.exists }} |"
+            echo ""
+            xml="$(find . -path ./.git -prune -o -type f -name 'lint-results-debug.xml' -print 2>/dev/null | head -n 1 || true)"
+            if [ -n "$xml" ] && [ -f "$xml" ]; then
+              count="$(sed -n 's/.*issues[^>]*count="\([0-9]*\)".*/\1/p' "$xml" | head -n 1)"
+              echo "Issues found: **${count:-0}** —— 完整报告见 artifact \`lint-reports-\`。"
+            else
+              echo "未找到 lint XML 报告 —— 检查上方 \`Run Android Lint\` 日志。"
+            fi
+            echo ""
+            echo "> 🔴 判定 lint 是否真的通过，**必须读 \`lint-reports-\` artifact**（真实 issue 集），"
+            echo "> 不能只看 job 颜色。baseline 只许缩不许涨。"
+          } >> "$GITHUB_STEP_SUMMARY"

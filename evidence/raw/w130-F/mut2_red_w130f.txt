@@ -1,0 +1,30 @@
+================ W130-F 坞按钮对齐 · 证据身份 ================
+base = 58a87f6717baaa44dff12f802aac6ac40318ec5b  dirty = yes（5 文件：4 改 + 1 新，未提交态）
+at = 2026-12-16T10:50:18Z  worktree = wt-w130-F  branch = w130-F
+本机路径 / 代理端口 / 设备标识已脱敏；相对路径 = 仓库根
+变异实证 2/2（必红）
+-------------------------------------------------------------------
+变异 2：app/.../TabDockHost.kt 删 `size = TabDockButtonSize` 实参（回退组件默认值 48dp）
+判据：app test TabDockHostGeometryTest.collapsedButtonBindsSizeToTabDockButtonSize
+实测 XML = app/build/test-results/testDebugUnitTest/
+  TEST-com.rickeal.liquidharness.ui.TabDockHostGeometryTest.xml
+  tests="1" skipped="0" failures="1" errors="0"
+  <failure message="java.lang.AssertionError: 坞按钮必须且只需一次显式传 `size = TabDockButtonSize`（收口双源）；删该行回退组件默认值 ⇒ 本条必红 expected:<1> but was:<0>">
+命令：sh ./gradlew :app:testDebugUnitTest --no-daemon --offline -q  ⇒ rc=1
+还原：cp 仓外备份精确还原，sha256 = b5fd0237a1e798e78bdc820890c7197125fd4e30a44172a0a113490cf1a892ef（逐字节一致）
+
+--- gradle 原始输出（脱敏后）---
+xargs: environment is too large for exec
+
+33 tests completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file://<workspace>/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 52s

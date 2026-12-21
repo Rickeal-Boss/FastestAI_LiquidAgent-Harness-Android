@@ -1,0 +1,24 @@
+# 已豁免测试模块登记表（W92 新增）
+#
+# 背景（W92 外审发现①「测试面板裂缝」）：
+#   `scripts/fulltest.sh` 汇总 TEST-*.xml 时，「覆盖模块数」与 `settings.gradle.kts`
+#   的 include 条目数不一致 ⇒ 打 `::warning::`。W87 结构专波拆出 :core-kernel /
+#   :core-overlay 后，该 warning 连挂五波（W87–W91）无人处理 —— 差值被 `978 全绿`
+#   这个漂亮数字盖住，而「有测试的模块」实际只有 16 个。
+#
+# 本表的作用**不是提高覆盖率**，而是让差值**有归属、可复核**：
+#   · 表内模块 = 经显式登记「本模块无 JVM 可测纯逻辑」，warning 降为一行说明；
+#   · 表外模块出现「无 TEST-*.xml」⇒ 仍然 warning 且**列出模块名**（新增缺口必红眼）。
+#
+# 判据语义（与 G10 的 EXCEPTIONS 表同款）：
+#   - 格式：`<模块名>|<理由>`，一行一条；`#` 起首为注释；空行忽略。
+#   - 模块名必须与 `settings.gradle.kts` 的 include 名一致（去掉前导 `:`）。
+#   - 表内模块**不是**「已通过」：它只是「已知无测试源集」。任何一天往里搬进
+#     可测逻辑，必须同波补最小测试源集并**从本表删除** —— 否则本表就是新的假绿面。
+#
+# 复核：`bash scripts/fulltest.sh --summary-only`（不重跑，只汇总现有 XML）
+#      期望输出「豁免模块 N 个（见 scripts/test-module-exemptions.txt）」。
+#
+# 登记（W92，2026-12-05）：
+core-overlay|两个文件（AppNavigationBars / ConversationDrawer）均为 Compose 覆盖层组件，无可 JVM 测的纯逻辑；文案与图标由调用方注入，行为面靠 :app 装配与真机回归覆盖
+feature-skills|W101 从 :feature-settings 拆出的技能页（Compose 列表 + 新建表单）与 ViewModel；纯逻辑（名称/路径/长度校验、落盘、解析往返）全部在 :core-skills 的 SkillWriter，由 SkillWriterTest 4 条覆盖。W102 订正射程：本模块**并非全无逻辑** —— `SkillViewModel.reasonRes` 是纯映射，但它依赖本模块 `R`（资源 id）且 ViewModel 构造要 `AppContainer`（本仓无 fake container / 无 robolectric）⇒ 当前不可 JVM 测。本条 = 「已知无测试源集」，不是「已通过」；哪天把 AppContainer 换成窄接口或引入 fake，必须同波补测试并从本表删除

@@ -1,0 +1,25 @@
+# W102 CI 四字段（公开 API 实取；`?_t=` 破缓存）
+
+> 口径：`id / workflow / status / conclusion / event / head`。
+> 取数时点：2026-12-08T00:25Z 前后（代码批双 run 完成后）。
+> **权威登记面** = `docs/w102-dispatch.md` §五（本件为同一批的时点快照，两者内容一致）。
+> 空命中语义（如实）：`--check-runs` 对**输入里没有任何 run id** 的形态返回 `run_ids=0 rc=0`
+> —— 属既定语义；上游 `gen-ci-runs.py` 对「本波 head 0 匹配」判 FAULT/rc≠0，故 CI 链不会产生空输入。
+> 本波 BASE_SHA = `60150f8`，**应有 1 条 run**（Secret scan；纯文档批 Build 按 paths-ignore 为 0），实取 1 条。
+
+## 一、W101 收尾批 tip（W102 首笔补登记）
+
+| run id | workflow | status / conclusion / event | head | 归属 |
+|---|---|---|---|---|
+| `47885438183` | Secret scan | completed / success / push | `60150f8` | W101 收尾登记批（Build 0 run 属 `paths-ignore`） |
+
+## 二、W102 代码批（首笔，`61acb55`）
+
+| run id | workflow | status / conclusion / event | head | 归属 |
+|---|---|---|---|---|
+| `47949200847` | Build | completed / success / push | `61acb55` | 五 job 全 success（含 `--check-runs` 差集，本次 BASE = `60150f8`） |
+| `47949200967` | Secret scan | completed / success / push | `61acb55` | 同 head 绿 |
+
+> 与 W101 首推的差别：W101 首推（`b588601`）真红，因为 BASE（`da54baca`）的双 run 还没进 docs 表；
+> 本波把 tip run 行放进**同一笔**（`61acb55` 内的 `docs/w101-dispatch.md` §五），首推即绿。
+> 契约㉒ 补句：最后一批纯文档 tip 的 run 由下一波**首笔同批**补登记。

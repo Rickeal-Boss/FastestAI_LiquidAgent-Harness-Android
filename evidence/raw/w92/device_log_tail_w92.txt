@@ -1,0 +1,7 @@
+W92 真机判据行（从设备侧 logcat 落盘件提取，非整段 logcat）
+提取口径：ChooserActivity / clip={...U(content)} / OplusResolverDialogHelper sort / ShareActivity
+设备型号、序列号、端点标识、凭据、未打码账号字段一律不回灌
+===ENC===
+12-05 14:06:03.353  2246  2616 I ActivityTaskManager: START u0 {act=android.intent.action.CHOOSER flg=0x1 cmp=android/com.android.internal.app.ChooserActivity clip={text/plain {U(content)}} (has extras) mCallingUid=10307} from uid 10307
+12-05 14:06:03.507 21148 21148 D OplusResolverDialogHelper: init [], Intent { act=android.intent.action.SEND typ=text/plain flg=0x8080001 clip={text/plain {U(content)}} (has extras) }
+12-05 14:06:03.782 21148 21148 D OplusResolverDialogHelper: sort [ResolveInfo{81a5503 com.oplus.owork/.ui.send.SendEntranceActivity m=0x608000}, ResolveInfo{e396f50 com.android.mms/.ui.conversationlist.ShareIntentActivity m=0x608000}, ResolveInfo{c28a8e4 com.chinamobile.mcloud/.client.business.plugin.FileSharePluginActivity m=0x608000}, ResolveInfo{51d914d com.chinamobile.mcloud/.client.note.LinkToNoteActivity m=0x608000}, ResolveInfo{e6a8402 com.coloros.filemanager/com.oplus.filemanager.filecho

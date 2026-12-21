@@ -1,0 +1,11 @@
+W76 journal 配对（设备侧 run-as 读取，行数口径）
+- 基线：34 行（W75 末态）。
+- 本波终态：48 行，新增 7 对 started/settled：
+  runId=da80696da78641129befdaea0d1c2069  activeMs=2528  frozenMs=0 cancelled=false  (题面 1 回声, 端点 A)
+  runId=5a580157c12244fab8e4a0a4b2ba4c68  activeMs=2813  frozenMs=0 cancelled=false  (题面 2 回声, 端点 A)
+  runId=1bd5f3920108418d8b8f728e4472ecc5  activeMs=2262  frozenMs=0 cancelled=false  (题面 3 回声, 端点 B)
+  runId=f3bd376a13cf45ac8024ea0f7587f862  activeMs=962   frozenMs=0 cancelled=false  (题面 4 回声, 端点 C)
+  runId=27fca77ef00b4601819edf3af5f13d66  activeMs=775   frozenMs=0 cancelled=false  (算术题, 端点 C)
+  runId=e9242500d30c45d6928776d51789b567  activeMs=2144  frozenMs=0 cancelled=false  (重启进程后回声, 端点 A)
+  runId=6cace7c772a34ef78bffafaa412b30c0  activeMs=1255  frozenMs=0 cancelled=false  (终态包重装后复测)
+- 7/7 配对完整，无孤儿 started / 无孤儿 settled。

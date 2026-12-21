@@ -1,0 +1,10 @@
+W71 确定性出包（DET-1 / DET-2）
+================================================
+改代码批：app/build.gradle.kts 显式 :core-design + app/strings.xml 单源化删 8 条 drawer_*。
+构建：bash scripts/localbuild.sh（两轮，各先删 APK 再编）。
+SHA_A（run1）= a0c94660aaee841c8b679fef1fccf3b6f3aac3c075766ef265d0be4cd2086e37
+SHA_B（run2）= a0c94660aaee841c8b679fef1fccf3b6f3aac3c075766ef265d0be4cd2086e37
+DET-1 = PASS（A == B，同源码双编逐字节一致）
+DET-2 = PASS（真机装机包 sha256 实算 = a0c94660… = 交付 APK）
+安装：adb install -r → Success；设备侧 sha256sum base.apk = a0c94660…
+APK 交付路径：app/build/outputs/apk/debug/app-debug.apk

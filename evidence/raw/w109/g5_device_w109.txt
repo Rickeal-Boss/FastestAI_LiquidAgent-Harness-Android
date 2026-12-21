@@ -1,0 +1,30 @@
+head = 3532d06de0d9650da279071395a98602fb489491
+dirty = yes（W109 取证于提交前基线 3532d06；本纸只记本波真机动作与本波 journal 增量）
+cmd  = 有线 adb（工作空间绝对路径 adb.exe）；设备侧 logcat 落盘 /data/local/tmp/verify.log 后 exec-out pull；journal run-as 读 files/harness/run-journal.jsonl
+at   = 2026-12-09T14:52Z
+note = 冷启发送正控：journal 基线 414 行 → 本波后 416 行（+2 = 1 对 run_started/run_settled，0 孤儿）；本波新 run inputChars=18 / tools=0 / cancelled=false / activeMs=1151（简单问候直答，未触发工具，符合预期；非「工具未行使被写成通过」）。**设备侧日志仅回灌 3 行脱敏 deviceLogTail（经 pre_send_gate.sh PASS，rescan hits=none），整段 logcat 未回灌**；设备型号 / serial / 端点名 / 账号字段未复述。MCP 端到端按用户字面 ⛔vacuous 未测。
+-------------------------------------------------------------------
+一、装包与冷启
+  pm install -r -t：Success（APK 68914134 字节，与 W108 同字节 —— 生产行为零变化）
+  am force-stop + am start com.rickeal.liquidharness.debug/…MainActivity；topResumedActivity = MainActivity（前台确认）
+  唤醒 WAKEUP + MENU；uiautomator dump 动态取输入栏与发送键 bounds（不写死坐标；IME 收起后布局漂移已重取）
+
+二、本波 journal 增量（run-as exec-out tail -n 2，仅本波 1 对，0 孤儿）
+  run_started runId=b40409ad3ab64d91a06e274b0dd78c6c inputChars=18 at=1796827868290
+  run_settled runId=b40409ad3ab64d91a06e274b0dd78c6c activeMs=1151 frozenMs=0 tools=0 cancelled=false at=1796827869442
+  配对核验：started=1 / settled=1 / 同 runId / 0 孤儿；cancelled=false（未被用户停止）；tools=0 为简单问候直答，不是端点失败（run 正常 settled）。
+  ⚠️ 基线口径：本波起始 journal 414 行（查询时点实测值）——W108 纸止于 413，中间 1 行属跨波设备侧非交付 run（见 g0_errata_index_w109.txt §二），本波以实测基线为准，不写死「400 行窗口」残留口径。
+
+三、deviceLogTail（3 行，pre_send_gate.sh 脱敏 + rescan 复扫 PASS，无隐私形态命中）
+  <脱敏后 3 行：
+   I Quality : Skipped: false 1 cost 11.967998 refreshRate 11020268 bit true processName <APP_PKG>
+   I Quality : Skipped: false 3 cost 37.99594 refreshRate 11019660 bit true processName <APP_PKG>
+   I Quality : Skipped: true 1 cost 17.650536 refreshRate 11022045 bit true processName <APP_PKG>  （包名已脱敏占位）>
+
+四、判定四态
+  ✅ 冷启发送 + journal 1 对 0 孤儿 + 装包成功（APK 同字节）；
+  ⚠️ plan_set 审批放行本波未单独构造（本波 run tools=0 简单直答；W107/W108 已行使该面，本波零生产 Kotlin 改动、APK 同字节，不构成回归）；
+  ⛔vacuous MCP 端到端（用户明示暂不测）；
+  ⛔ 锁态 ACQ/REL：现役树无 PowerManager / newWakeLock，判据不适用（W100 路线项落地后再启用）。
+-------------------------------------------------------------------
+判定：✅ 冷启发送正控与 journal 配对成立（本波 1 对 0 孤儿）；deviceLogTail 3 行过脱敏门、整段 logcat 未回灌；未触发面如实标 ⚠️/⛔vacuous/⛔，不写成通过。

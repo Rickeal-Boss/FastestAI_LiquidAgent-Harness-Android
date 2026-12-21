@@ -1,0 +1,28 @@
+head = d771e9a79801decd719e762fa3d394c8419ae95d
+dirty = yes（W108 取证于提交前基线；设备装机包 = 本波 :app:assembleDebug 产物，字段 68914134 字节）
+cmd  = 有线 adb（工作空间 _j2env/sdk/platform-tools/adb.exe）：push + pm install -r → 冷启 am start → uiautomator dump 取坐标 → input tap/text → run-as 读 journal 与诊断日志；deviceLogTail 过 pre_send_gate.sh 脱敏门
+at   = 2026-12-09T08:17Z
+note = 真机功能回归（判据修补波：验证作用域收窄 + G9 值对账后 UI 路径仍可用）。不截图；deviceLogTail 仅 3 行诊断尾行；整段 logcat 未回灌；端点标识 / 设备型号 / serial / 凭据不复述。
+-------------------------------------------------------------------
+一、装机与冷启动
+  · 装机包 = harness-v2/app/build/outputs/apk/debug/app-debug.apk（68914134 字节），pm install -r ⇒ Success
+  · am start（MainActivity）⇒ mCurrentFocus 为本应用 MainActivity；uiautomator dump 取输入框 [240,1897][816,2041] / 发送 [870,1896][1014,2040]（键盘弹起后重取，bounds 未漂移）
+
+二、冷启发送正控（审批闸门 + 工具循环 + 正常收敛）
+  · input text "W108 smoke test"（ASCII；空格 %s）→ keyevent 4 收键盘 → tap 发送
+  · 弹出「工具 plan_set 请求授权」→ 点「允许一次」（bounds 动态取 [114,1494][528,1638]）
+  · journal：run_started inputChars=15 / run_settled activeMs=38114 frozenMs=0 tools=8 cancelled=false（配对完整，无孤儿）
+  · tools=8 为模型自主工具调用（含 plan_set），不外推六面。
+
+三、诊断日志 3 行（deviceLogTail，已过脱敏门，原文）
+  2026-12-09T08:15:35.545101Z INFO prefix fp=2031fc09 changed=none prompt=976 cached=n/a-usage
+  2026-12-09T08:15:38.080146Z INFO prefix fp=88c9a7eb changed=HISTORY prompt=2225 cached=0(cumulative)
+  2026-12-09T08:15:40.138289Z INFO prefix fp=e0471a92 changed=HISTORY prompt=2349 cached=0(cumulative)
+  · 另见 auto_compact=noop reason=below_trigger（字符维未越线的正确行为，非缺陷）——该两行在完整诊断尾中，未逐行回灌（只摘 3 行 changed 面）。
+  · changed=HISTORY 两段 ⇒ 气泡→线上 history 重建走搬迁后的 :core-chat-history 的 toHistoryMessages(compression) 主路径，证明搬迁代码在真机可达。
+
+四、journal 与崩溃
+  · files/harness/run-journal.jsonl：412 → **413**（本波 1 个 run = started/settled 一对，孤儿 0）
+  · logcat -b crash 中本应用记录 = 0（400 行窗口内 grep），无 FATAL/异常栈。
+-------------------------------------------------------------------
+判定：✅ 真机正控通过（run settled、tools=8、cancelled=false、journal 配对 0 孤儿、changed=HISTORY 搬迁路径被行使、无崩溃）；首条 run 本波仅一次且收敛成功（无端点 give-up）。deviceLogTail 3 行过脱敏门；整段 logcat 与截图未回灌。

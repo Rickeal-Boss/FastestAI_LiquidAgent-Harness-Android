@@ -1,0 +1,33 @@
+W86 真机探针（Android 13 有线 adb / 唤醒三步法；端点用代称，不含端点标识）
+head = e63cd0b1b4ecc63597d813181cf18a95af3666a7（代码基线）
+at = 2026-12-03T16:07:36Z
+-------------------------------------------------------------------
+== 出包 DET ==
+DET-1 删包重建两次同 sha: e1ec0bb144674c936a48b3568232f55399ed50fc6baec09c533ae1de815a8c60 / 68558522 B（两次逐字节一致）
+DET-2 装机包 pm path 拉回同 sha（e1ec0bb1…）
+-------------------------------------------------------------------
+== 多模型矩阵：4B 小模型智商判定（同波同机对照，题面英文 ASCII）==
+对照组（大模型端点 X，W86 T1-T3 全对）：
+  T1 'Reply tone verbatim: W86ECHO1' -> W86ECHO1 (逐字, inputChars=29)
+  T2 'What is 2+2? Reply with the number only.' -> 4 (inputChars=40)
+  T3 两轮 'My favorite color is violet...' -> 'What is my favorite color?' -> violet
+4B 端点 Y（模型档 4B）：
+  T1 同题面 -> 'This is the final answer' (canned answer, 非逐字; 1.4k in/6 out, 98% cached)
+  T2 同题面 -> 'This is the final answer\n4' (canned 前缀 + 正确数字, 未遵循 number-only)
+  T3 两轮 -> 输出正文空白 (usage 30/16 out 正常, run 结算 cancelled=false); 对照组同题为 violet
+  结论: 对照组三题全对证明 app 通路正常; 4B 三题均内容级失败(canned/不遵循/空白)且非超时/连接错误
+  【实测】判定 = 模型侧智商问题(⛔不适用), 非 app 缺陷; 建议未来不测该 4B 模型(随交接呈用户, 不代销账)
+  注: W83 历史同档曾固定输出 canned answer, 本波同波对照重取非跨波外推
+-------------------------------------------------------------------
+== 停止收敛（W80 回归）==
+题面长输出(inputChars=81) -> 5s 点停止:
+  证1 UI 回发送态
+  证2 journal runId=2a47ed9a… activeMs=7796 cancelled=true
+  证3 设备侧 agent-0.log 新行 run cancelled: chars=1826 rounds=1
+  首次尝试因跨工具时序点停止过晚(activeMs=10764 cancelled=false), 判操作问题非 app 缺陷, 已重取
+-------------------------------------------------------------------
+== journal 配对 ==
+196 行 / 98 started / 98 settled / 0 孤儿; cancelled=true 12 / false 86
+-------------------------------------------------------------------
+== 未行使/边界 ==
+MCP ⛔vacuous（U4 仅理论）; 1M 满窗 R4 不写通过; doze/端点 D 未测; 截图未回灌; 整段 logcat/凭据未回灌

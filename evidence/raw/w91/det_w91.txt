@@ -1,0 +1,27 @@
+W91 DET — 删包重建两次 + 装机包拉回（机器输出，审查修复后终态）
+=
+口径（W73/W82）：DET 锚一律取删包重建值（首编/增量构建残留不作锚）。
+命令：rm -rf app/build/outputs/apk/debug && bash scripts/localbuild.sh :app:assembleDebug（×2）
+      + adb install -r -t <clean apk> + pm path + adb pull + sha256sum
+
+start: 2026-12-04T19:20:00Z
+build1_rc=0
+build1_bytes=68593002
+39b9121bd62cf727f3a4b2f50345c92484d3668e8a23da8ff3969d912b3f8844 *app/build/outputs/apk/debug/app-debug.apk
+build2_rc=0
+build2_bytes=68593002
+39b9121bd62cf727f3a4b2f50345c92484d3668e8a23da8ff3969d912b3f8844 *app/build/outputs/apk/debug/app-debug.apk
+Success
+pm_path=/data/app/~~…==/com.rickeal.liquidharness.debug-…==/base.apk（路径已脱敏为 …）
+end: 2026-12-04T19:21:45Z
+DET_DONE
+
+装机包拉回（装入 clean build 后，Windows 盘符路径重拉）：
+installed_bytes=68593002
+39b9121bd62cf727f3a4b2f50345c92484d3668e8a23da8ff3969d912b3f8844 *apk_installed_final.apk
+
+判定：两次删包重建同 sha；装机包拉回同 sha / 同字节（三证一致）。
+锚：39b9121bd62cf727f3a4b2f50345c92484d3668e8a23da8ff3969d912b3f8844 / 68,593,002 B
+
+首编不作锚（如实登记）：开发席增量构建 69,162,784 B / 2041e78c…（与 clean 重建差 569,782 B，W82 同型）；
+审查修复前 clean 重建 cf41cbaa… / 68,593,038 B（修复后代码变更 ⇒ 旧值作废）。

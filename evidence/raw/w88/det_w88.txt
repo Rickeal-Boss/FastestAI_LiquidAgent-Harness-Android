@@ -1,0 +1,55 @@
+DET — W88（删包重建两次比 sha + 装机包拉回，机器输出件）
+================================================================
+口径：W82 DET 三腿 —— 首编（增量残留）不作锚；删包重建两次比 sha256
+才算锚（W82 实测首编与重建可差 406KB）；装机包 `pm path` 拉回比 sha。
+本波为 W87 结构专波（16→18 模块，改 APK 内容）后的首个波次，本件同时
+作为 W87 DET 锚 dc0071ca…/68,558,522 B 的独立机器证据补位（W87 波内
+三件 det_build*.txt 为 localbuild 日志、无 sha 行 —— 已在 W88 交接登记
+为 W87 证据面缺口，本件按 W88 时点机器输出补齐）。
+
+DET-1 第一次删包重建
+----------------------------------------------------------------
+$ rm -rf app/build/outputs/apk/debug && bash scripts/localbuild.sh :app:assembleDebug
+rc=0
+$ sha256sum app/build/outputs/apk/debug/app-debug.apk
+dc0071ca60e985d6a60aa5f2879d9ecf98648000ce1650c3ff1885dd8489e6ed *app/build/outputs/apk/debug/app-debug.apk
+$ stat -c%s app/build/outputs/apk/debug/app-debug.apk
+68558522
+
+DET-2 第二次删包重建
+----------------------------------------------------------------
+$ rm -rf app/build/outputs/apk/debug && bash scripts/localbuild.sh :app:assembleDebug
+rc=0
+$ sha256sum app/build/outputs/apk/debug/app-debug.apk
+dc0071ca60e985d6a60aa5f2879d9ecf98648000ce1650c3ff1885dd8489e6ed *app/build/outputs/apk/debug/app-debug.apk
+$ stat -c%s app/build/outputs/apk/debug/app-debug.apk
+68558522
+
+两次删包重建 sha256 逐字节一致 = DET-1 == DET-2 ✅
+
+DET-3 装机包拉回（pm path + exec-out 全量字节）
+----------------------------------------------------------------
+$ adb shell pm install-create -r
+Success: created install session [1576872702]
+$ adb shell pm install-write -S 68558522 1576872702 base_apk /data/local/tmp/w88.apk
+Success: streamed 68558522 bytes
+$ adb shell pm install-commit 1576872702
+Success
+$ adb shell pm path com.rickeal.liquidharness.debug
+package:<pm-path 已脱敏——安装路径含随机串形态，按隐私纪律不回灌>
+$ adb exec-out cat <pm path> > pulled_base.apk
+$ sha256sum pulled_base.apk
+dc0071ca60e985d6a60aa5f2879d9ecf98648000ce1650c3ff1885dd8489e6ed
+$ stat -c%s pulled_base.apk
+68558522
+
+装机包拉回 sha256 == 本地两次重建值 ✅（DET-2 满足）
+
+结论
+----------------------------------------------------------------
+本波 DET 锚 = dc0071ca60e985d6a60aa5f2879d9ecf98648000ce1650c3ff1885dd8489e6ed
+/ 68,558,522 B；与 W87 文档锚一致（W87 波声称的删包重建两次同 sha 本件
+在 W88 时点以机器输出复核成立；W87 波内无独立证据件属该波证据面缺口，
+由本件补位，不回改 W87 冻结件字节）。
+head = <生成时 HEAD 由 git rev-parse 注入，见同波登记>
+at = 2026-12-04T07:35:00Z

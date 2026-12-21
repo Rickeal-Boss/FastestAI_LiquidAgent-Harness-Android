@@ -1,0 +1,30 @@
+W94 DET — 两次「真 clean」构建同 sha + 装机包拉回同值
+at = 2026-12-05T11:00:00Z–11:03:00Z
+包路径（仓内相对）= app/build/outputs/apk/debug/app-debug.apk
+
+=== 口径（W91 教训：首编不作锚；W93 教训：只用 gradle clean，禁 rm 模块目录） ===
+「真 clean」判据 = 构建日志 `342 actionable tasks: 342 executed / 0 up-to-date`。
+两轮均 `bash scripts/localbuild.sh clean` → `:app:assembleDebug`，clean rc=0。
+
+=== 轮 A ===
+command = bash scripts/localbuild.sh clean && bash scripts/localbuild.sh :app:assembleDebug
+actionable = 342 executed / 0 up-to-date
+sha256     = 5d841bcd0ad8a4f5de1f310310032884f31ae3ff7e846c054cc6f27d5bb6737d
+bytes      = 68610218
+
+=== 轮 B ===
+command = 同轮 A（二次 clean）
+actionable = 342 executed / 0 up-to-date
+sha256     = 5d841bcd0ad8a4f5de1f310310032884f31ae3ff7e846c054cc6f27d5bb6737d
+bytes      = 68610218
+
+=== 结论 ===
+runA_sha == runB_sha == 5d841bcd0ad8a4f5de1f310310032884f31ae3ff7e846c054cc6f27d5bb6737d
+size 一致 = 68,610,218 B
+
+=== 装机包拉回 ===
+安装方式 = pm install -r（本机 adb 不支持 install-create/write/commit 三步法；设备已唤醒故无挂起）
+设备侧 lastUpdateTime = 2026-12-05 19:02:55（本地时区）
+拉回 sha256 = 5d841bcd0ad8a4f5de1f310310032884f31ae3ff7e846c054cc6f27d5bb6737d
+拉回 bytes = 68610218
+数据保留 = endpoints.json / secrets/ / workspace/ 均在（密钥留设备，零重录）

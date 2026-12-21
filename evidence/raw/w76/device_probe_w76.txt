@@ -1,0 +1,53 @@
+W76 真机探针（脱敏整理摘要件，非整段 logcat / 非原始截图）
+目标：Android 13（SDK 33 有 AGSL），有线 adb；应用包 com.rickeal.liquidharness.debug。
+时点：2026-12-01 19:0x..19:2x CST。应用栏名称、端点名、模型名、URL、凭据一律不记录（设备型号 / 序列号不入档）。
+唤醒：KEYCODE_WAKEUP + KEYCODE_MENU + 截图 mean_lum=141.7（非全黑 AOD）。
+插曲如实登记：会话中断约 6 小时后 adb 首连 unauthorized 一次，kill-server + start-server 后恢复 device 态，非缺陷。
+
+§1 装机字节（DET-2，W75 终态包复验——本波补 W75 遗留缺口）
+- 交付 APK sha256 = 6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c / 68,525,278 B（本波 localbuild 未改源码重建，与 W75 终态交付包同 hash，第 3 次同值）。
+- 装机：adb push 到 /data/local/tmp 后 pm install -r → Success。
+- 设备侧核验：pm path 取 /data/app/.../base.apk → adb exec-out run-as cat 回主机 → sha256 = 6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c / 68,525,278 B，**与交付包逐字节一致 ⇒ 终态装机包 = 交付包**。
+- 取证手法如实登记（踩坑留痕）：首次用 `adb shell "run-as ... cat" > file` 拉回得 69,749,649 B / 20f1972f…，体积偏大是 shell 通道做了 LF→CRLF 翻译毁坏二进制；改用 `adb exec-out` 后字节数与哈希精确对上。⇒ 读设备二进制必须 exec-out，本波实证。
+- 本波零代码改动，因此 §2–§7 的真机行为全部跑在这个终态包上；不存在「取证跑中间态包」缺口（W75 存在该缺口，本文件即为补证）。
+- W75 证据纸 g1 :27 原句「最终包装机复验见 device_probe_w75.txt §1」为悬空指路（该文件无终态 hash）；本 §1 为该悬空指路的实体落位。
+
+§2 功能回声（UI dump 逐字，非自述）
+- 题面 1：`Reply with exactly W76PONG` → 气泡最终文本 `W76PONG`；usage 1.8k in / 142 out (0 cached, 0.0%)。
+- 题面 2：`Reply with exactly W76TAIL` → 气泡最终文本 `W76TAIL`；usage 1.8k in / 66 out。
+- 题面 3（§1 重装终态包后复测）：`Reply with exactly W76INSTALL` → 气泡最终文本 `W76INSTALL`，runId `6cace7c7…` 配对完整 ⇒ 装机包功能可用。
+- 流程如实：第一轮输入因会话中断后输入框残留旧题面叠加，force-stop 重启后干净复测；非缺陷、已如实登记。
+
+§3 journal 配对
+- 基线 34 行（W75 末态）；本波后 48 行，新增七对（含 §1 重装后复测一对）：
+  - da80696d…：W76PONG，activeMs=2528、frozenMs=0、cancelled=false；
+  - 5a580157…：W76TAIL，activeMs=2813、frozenMs=0、cancelled=false；
+  - 1bd5f392…：W76N2（端点 B），activeMs=2262、frozenMs=0、cancelled=false；
+  - f3bd376a…：W76B1 回声（端点 C 回答 `This is the final answer`，未逐字回声——语义等效回答、run 正常 settled，如实登记不写「回声通过」）；
+  - 27fca77e…：端点 C 算术题 `What is 2+3?` → `5`（1.4k in / 2 out，cached 96.2%——跨轮前缀缓存命中，切换端点后第二轮生效）；
+  - e9242500…：W76REBOOT（force-stop 重启后回声），activeMs=2144、frozenMs=0、cancelled=false。
+- 六对均 started/settled 配对完整，无孤儿行。
+
+§4 抽屉开 / 关
+- 点「打开对话列表」后 UI dump 见「本地工作区」；点遮罩（x1000,y1200）后同一关键字 0 命中。PASS。
+
+§5 shader 路径设备侧证据（W24-01 触发信号第③项，W76 复核）
+- 成功路径一次性日志命中 1 次：`D LiquidGlass: lens refraction active: AGSL shader compiled and applied on API 33`（19:26:59.691，force-stop 重启进程后）。
+- 降级路径日志 0 命中（API 33 有 AGSL，正确）。
+- AtomicBoolean 进程级语义如实复核：同进程内第二/三/四次会话（端点 B / 端点 C / 算术）0 新增命中是**预期行为**（一次性探针防逐帧刷屏的设计），非「探针失效」；force-stop 重启后新进程再命中 1 次，进程级判定语义成立。空命中 ⇒ RED 的判别力由重启后命中 1 次 + 降级 0 闭环背书。
+- logcat 缓冲区滚动如实登记：19:04 的首次命中在后续取证时已被系统日志滚动覆盖（buffer 最早可见 19:18:13），故以 force-stop 重启后的新命中为准；不冒充「全部历史命中可回放」。
+
+§6 深浅两态数值判据（W70 框：x 6%..95% / y 22%..39% 面板、y 88%..97% 底栏；RED⇒rc=1 同口径）
+- 深色思考面板（收起）P3=16/P50=36/P97=141/C=105 ⇒ PASS；
+- 深色底栏 P3=15/P50=21/P97=107/C=86 ⇒ PASS；
+- 浅色底栏 P3=180/P50=235/P97=250/C=55 ⇒ PASS；
+- 浅色思考面板（展开）P3=63/P50=243/P97=244/C=180 ⇒ PASS；
+- 深色思考面板（展开）P3=16/P50=37/P97=183/C=146 ⇒ PASS。
+- 五格全 PASS（W69–W72 同型判据延续，本波新增浅色/深色「展开态」两格，补齐 W69 顺带未系统行使的展开态数值面）。
+
+§7 多模型矩阵（免费端点池，本波真机行使）
+- 端点 A（主力池，首选模型）：回声两轮 W76PONG / W76TAIL / W76REBOOT 全逐字 PASS。
+- 端点 B（同池第二模型）：W76N2 逐字 PASS。
+- 端点 C（同池第三模型）：W76B1 回声题回答 `This is the final answer`（非逐字，模型遵从性差异，不判缺陷）；算术题 `2+3` → `5` PASS；切换后第二轮缓存命中 96.2%（前缀缓存跨轮重建后生效，与「确认切换」对话框的缓存提示语义一致）。
+- 端点 D（异构供应商池 A，第四模型）：在位，本波未行使（40rpm 池共享，避免占用），如实登记不写「已验证」。
+- 模型切换走设置 → 端点管理 → 设为当前 → 「确认切换」对话框（缓存重建费用提示）→ 生效；顶栏副标题随切换更新（三个模型名逐次变化，判据为「副标题文本随切换变化且与所选一致」）。

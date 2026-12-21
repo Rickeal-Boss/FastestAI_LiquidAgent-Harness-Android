@@ -1,0 +1,86 @@
+# W101 证据勘误（W102 生成；不改写 W101 原件）
+
+> 用途：四份外审件对 W101 证据面提出的疑点，逐条给**机器可复现的勘误**。
+> 原则：**历史证据件不重写**（重写会破 `MANIFEST_w101.txt` 与已交付锚的哈希）；差异以本件登记，
+> 本波自己的证据（`g1`–`g6`）在 `61acb55` 干净树上重取。
+> 生成：`git show` / `git grep` / `git ls-tree` 只读命令；路径一律 POSIX `/`。
+
+## E1　`g6_selftest_w101.txt` 的 head / dirty 标注错误（硬伤，非能力造假）
+
+| 事实 | 机器输出 |
+|---|---|
+| 纸头 `head = b588601…`、`dirty = no`、`cmd = …（44 条用例，含 W101 新增「G11 例外键唯一性」）` | `head -1 evidence/raw/w101/g6_selftest_w101.txt` |
+| 纸内打印「**40** 个变异自证 case」、末尾「**44/44 PASS**」 | `grep -n "个变异自证 case\|selftest:" g6_selftest_w101.txt` |
+| `b588601` 的 selftest 脚本 `CASES` 数组 = **39** 条，`m_g11_overload` **0** 处 | `git show b588601:scripts/arch-guard-selftest.sh \| sed -n '/^CASES=(/,/^)/p' \| grep -c '^  "'` |
+| `9eced44` 起 = **40** 条、`m_g11_overload` 在（`9eced44` 提交于 17:49:58Z，纸内 `at=17:33:17Z`/17:42:21Z 早于它） | 同上（`git show 9eced44:…`） |
+
+**结论**：该纸只能出自「`b588601` + 未提交的 `9eced44` 改动」的树（`dirty=no` 误标）。
+若真在 `b588601` 树上跑，纸面应为 `39 + 4 = 43/43`。**44 = 40 条 CASES + 4 条循环外独立控制**
+（VAC-G1b / VAC-G21 / G11 表达式体正控①②）—— 所以「40 vs 44 账实不符」的说法不成立，
+真问题是 head 标注，不是计数。
+
+**处置**：W101 原件不动；W102 在 `61acb55` 干净树重跑 selftest ⇒ `g6_selftest_w102.txt`（46/46）。
+
+## E2　`ci_runs_w101.txt` 是**时点快照**，不是终态清单
+
+- 实物：22 行 / 4 条 run（`47848342646`、`47848342625`、`47877364389`、`47877364388`），取数时点早于收尾批。
+- 缺：`31a8563` 双 run（`47884554864` Build / `47884555162` Secret）与收尾批自身的 `47885438183`（Secret）。
+- **权威登记面 = `docs/w101-dispatch.md` §五**（W102 已补到 7 条），证据件按时点快照身份读。
+
+## E3　交付锚三角色（不是「四个口径」）
+
+| 角色 | 提交 | 依据 |
+|---|---|---|
+| 代码锚（判据终态） | `9eced44` | 生产代码在 `b588601..60150f8` **零差异**：`git diff --stat b588601 60150f8 -- '*/src/main/*.kt'` 输出为空 |
+| 证据批（双绿） | `31a8563` | Build `47884554864` + Secret `47884555162` |
+| 收尾登记批 | `60150f8` | 纯文档 ⇒ Build 0 run；Secret `47885438183` success |
+| 取证树（**不是锚**） | `b588601` | `g3`/`g5`/`g6` 的 head；它们与代码锚等价，但**不能**当复现入口 |
+
+> 复现入口：`git archive 61acb55`（W102 代码锚）或 `git archive 9eced44`（W101 代码终态）。
+
+## E4　`@Test` 双口径（不是缺口）
+
+- 严格 `^\s*@Test\b`：W101 = **1072**（= `EXPECTED_TESTS`）；宽松 `@Test` = **1078**。
+- 差 6 行**全部是注释/KDoc 字样**：`AgentRunnerTest:201`、`EngineBackedSummarizerTest:127`、
+  `GenerationRoundOverflowRecoveryTest:293`、`:337`、`LensCanvasGuardTest:58`、`SandboxFilesTest:85`。
+- W102 同型复核：严格 **1075** / 宽松 **1081**，差仍是同一批 6 行（未新增噪声）。
+
+## E5　扩容账目的「硬数 vs 估值」
+
+| 提交 | `src/main/**/*.kt` 总行 | 相对上一提交 |
+|---|---|---|
+| `9c5b87d`（清理批 A） | 42423 | −77 |
+| `8194535`（遗留修复 + 结构拆分） | 42638 | +215 |
+| `b588601`（批 E+F 含同批压缩） | 43417 | **+779** |
+| `9eced44`（判据收尾） | 43417 | 0 |
+
+裁决件宣称的「压缩 59+14=73」「43473 → 43417」是**未提交中间态的过程估值**，不可从提交史复现；
+实测净降 **56**，差的 **17** 行是同批压缩时接回的判据注记与接线。**终态 43417 与 +779 是硬数。**
+
+## E6　`b588601` 的 CI 红因（证据）
+
+同一步骤内两条命令的机器输出（job `146832561177` / run `47877364389`）：
+
+```
+summary: manifests=42 rows=580 ok=579 bad=0 selfref=1 faults=0 rc=0     ← verify-manifests.py 绿
+summary: run_ids=2 unregistered=2 rc=1                                  ← --check-runs 红（上一 tip 双 run 未登记）
+```
+
+**结论**：红因是「上一 tip 的 run 未进 docs 表」，不是 MANIFEST 校验失败。
+（步骤名同为 `Verify evidence manifests`，故光看步骤名无法区分 —— 需看这两行 summary。）
+
+## E7　`43300` / `43500` 在 W101 tip 的真实分布
+
+| 值 | 行数（`git grep -c` 逐文件求和 @ `60150f8`） | 分布 |
+|---|---|---|
+| `43300` | **15** | ledger 1 / acceptance 1 / handoff 1 / ruling 6 / dispatch 2 / `arch-guard.sh` 3 / `01-architecture.md` 1 |
+| `43500` | **23** | `01-architecture.md` 2 / ledger 2 / acceptance 2 / handoff 4 / ruling 5 / dispatch 4 / `arch-guard.sh` 4 |
+
+其中多数是**历史叙述**（`42500→43300→43500`、「同波修订」），必须保留；真缺陷只有三处**终态句式**
+（护栏 1「冻结在 43300」、护栏 2「实测若 < 43300」、主表标题「合计上限 ≈ 43 300」）。
+W102 已把三处统一到 43500，并加机械对账（射程见 `arch-guard.sh` G10 段 KDoc）。
+
+## E8　不能写成「通过」的项（沿用 W101 自我声明）
+
+MCP 端到端、RunnerCache 并发 BUSY、PLAN→AGENT 继续执行、`blocked`/`skipped` 真机、
+`skill_create` 模型侧、`branch()` UI、`toolsGraph` 严格 per-session —— W101 的 ⛔/⚠️ 全部维持。

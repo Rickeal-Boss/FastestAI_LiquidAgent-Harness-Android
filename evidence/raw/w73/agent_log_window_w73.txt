@@ -1,0 +1,7 @@
+# W73 真机应用日志本波时间窗（脱敏；来源 = 设备侧 files/harness/logs/agent-0.log tail）
+# 形态白名单：prefix / auto_compact（W72 同口径）；不含端点名 / URL / 账号字段 / 本机路径
+2026-11-30T11:27:12.153062Z INFO prefix fp=0358e2cb changed=none prompt=1079 cached=n/a-usage
+2026-11-30T11:27:14.439001Z WARN auto_compact=noop reason=below_trigger
+2026-11-30T11:27:14.439064Z INFO auto_compact=noop reason=below_trigger
+# 注：两条 auto_compact 同秒内 WARN(439001) 先于 INFO(439064) 落盘，原样保留、不排序、不推断成因
+# （W72 同型现象已在 device_probe_w72 留痕；属日志 appender 写入顺序，不影响判据）。

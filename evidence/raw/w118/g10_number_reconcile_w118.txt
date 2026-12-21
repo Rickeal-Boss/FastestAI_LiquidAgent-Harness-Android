@@ -1,0 +1,21 @@
+# g10 — 数字对账机器化 + 仓内正/负控自证
+wave = w118
+head = c645a9a0c009a20caec58082c12264f7db3d37fe
+commit = 4a657ce3da6ae5a1f3cbd6636a4a81d977938249（W118 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证：全部证据件 + 绿纸落盘后终跑）
+cmd  = python3 scripts/number-reconcile.py --wave 118 --expect-checks 6 --expect-targets 30 --expect-spec-sha 6788c8449948c5e1b56111392039b75eca0611606c01ff703554c0a2566efa9e && python3 scripts/number-reconcile.py --selftest
+at   = 2026-12-12T09:10Z
+note = **6 指标 0 mismatch / 30 targets / rc=0**（含 verify 第 6 键 + 台账 W118 段窄 pattern + `--expect-spec-sha` 覆盖面指纹锚）；`--selftest` **8/8 形态符合预期**（同值重复正控 ×2 / 异值 strict 必红 / 比例篡改元组必红 / 漏登 target 必红 / 覆盖锚不符必红 / 覆盖指纹正控 / 换靶必红负控）——外审 E-118-03 可按纸复跑。W117 锁定 spec 回归 rc=0（6/30/0/0，旧口径兼容）。过程如实：初跑曾抓到 scanned 源（g7 中间值 1960）与目标（台账/dispatch 1962）不一致 ⇒ MISMATCH ×2 rc=1——strict-source + T⊆S 判据真实行使后统一终值 1965 复跑绿。
+-------------------------------------------------------------------
+summary: wave=w118 checks=6 targets=30 mismatches=0 faults=0 rc=0
+
+---------------- number-reconcile --selftest ----------------
+PASS   同值重复正控                       rc=0（期望 0）
+PASS   同值重复不算多值                     rc=0（期望 0）
+PASS   异值源 strict 必红                rc=2（期望 2）
+PASS   比例篡改必红（元组）                   rc=1（期望 1）
+PASS   漏登 target 必红                 rc=2（期望 2）
+PASS   覆盖锚 checks 不符必红              rc=2（期望 2）
+PASS   覆盖指纹正控                       rc=0（期望 0）
+PASS   换靶必红（指纹不符）                   rc=2（期望 2）
+selftest: 8/8 形态符合预期

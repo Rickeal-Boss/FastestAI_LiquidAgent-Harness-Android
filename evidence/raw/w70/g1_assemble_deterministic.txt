@@ -1,0 +1,29 @@
+# W70 闸 1 · 确定性出包（DET-1 同源双编同 hash / DET-2 装机包 = 交付包）
+# 口径（W69 裁 3）：两项固定判据，禁用「跨周期不主张」话术。
+
+DET_1=PASS
+DET_2=PASS
+
+# --- 出包三轮（全部 bash scripts/localbuild.sh :app:assembleDebug，源码同树零 diff）---
+SHA_A=9defa0783c22c1feebe496656208c4f9ecc310f3d6eef712e251d1a12ac79048
+SHA_B=77243ac919944c26acf4ee54faf3d15d309ca7802b3c35bf45398f554cfac792
+SHA_C=77243ac919944c26acf4ee54faf3d15d309ca7802b3c35bf45398f554cfac792
+
+# A/B/C 三轮均为「删 APK 后重编」；A 是开发席会话增量态之后的首轮（跨会话
+# Gradle 中间产物状态不同 ⇒ 字节不同，同 W68 `a9c8ae9b` vs `e961e8f9` 形态）。
+# B==C 逐字节一致 ⇒ 同源双编判据由 B/C 对满足：中间产物态相同 + 源码相同 ⇒ 同 hash。
+# 归因（不写「跨周期不主张」）：A 与 B 差异 = 增量态噪声（非源码差异——B/C 双证源码
+# 决定性）。三 hash 全录，不删 A。
+
+INSTALLED_SHA=77243ac919944c26acf4ee54faf3d15d309ca7802b3c35bf45398f554cfac792
+FINAL_SHA=77243ac919944c26acf4ee54faf3d15d309ca7802b3c35bf45398f554cfac792
+# DET-2：设备侧 sha256sum base.apk = 交付 APK sha256（装机包=交付包）。
+# 首次核对时设备装的还是 W69 旧包 d2cd56f6…（localbuild 的 install 行是打印配方
+# 非执行），已用 adb install -r 显式换装新包后复核一致 —— 该过程如实留痕。
+
+MUTATION_CYCLES=2
+# 必红变异周期（AgentRunJournalTest 两条）在两次出包（B/C）之前已完成、还原干净，
+# 未跨越出包窗口。
+
+# 安装路径：platform-tools adb 1.0.41 无 install-write 子命令（三步法不可用），
+# 改用 adb install -r（设备已唤醒态）+ 设备侧 sha256sum 交叉核。如实登记、不写成三步法。

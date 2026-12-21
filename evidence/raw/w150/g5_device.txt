@@ -1,0 +1,33 @@
+# g5 — W150 真机行使（工具循环全链；RunState/GenerationRound/ToolCallExecutor 真机路径）
+wave = w150
+head = 0d596912aad42957326e9e9fce58bd99fb9e5cd4
+at = 2026-12-21T08:20Z
+dirty = yes（真机测试时工作树 = 主批待提交态；APK = 工作树构建）
+---
+
+## 包
+
+- 变体：debug（com.rickeal.liquidharness.debug）
+- APK：72684272 B；sha256 0680a28f5fd116a08e8d2dc3a2452bff0ae5b2238a41ba844ce964a467f0ba56（与 W149 同值——本波 main 代码仅 KDoc 订正，编译产物等价；装机回读同值 ✓）
+- 环境：开测前 `svc wifi disable/enable`（设备 DNS 历史 ICS 宿主问题，同 W147–W149），恢复后 ping 解析正常。
+
+## F1 修复面相关：工具循环全链（4 连击）
+
+- 消息：`use the datetime tool once, then the calculator tool for 77*66, then datetime again, then calculator for 1234+4321. Wait for each result. Then summarize all four results in one short line.`
+- 结果（目检）：
+  - datetime 3ms：2026-12-21 16:14:10（epochMillis 1797840850107）✓
+  - calculator 50ms：`{"expression":"77*66"}` → **5082** ✓
+  - datetime 2ms：2026-12-21 16:14:13（epochMillis 1797840853509）✓
+  - calculator（5555 上屏）→ **1234+4321=5555** ✓
+  - 4 轮工具循环逐轮执行（RunState.round 推进 / ToolCallExecutor 串行审批链 / 结果落工作副本）全部正确
+- usage：2.7k in / 216 out（**2688 cached, 96.6%**）——多轮同前缀请求的 prompt cache 真机实证（RunState system 缓存 + ContextBudget 工具面 run 内快照 + 稳定派生 id 的直接收益）
+- gfxinfo（reset→发送→收完）：Total 1380 帧 / Janky 11.88% / p50 20 / p90 30 / p95 42 / p99 57 / GPU p50 5ms / p90 6ms（W146 噪声带内无回归）
+
+## 未行使（如实）
+
+- 审批卡真机弹卡（本波无 dangerous 工具调用样本；审批三陷阱由 ToolApprovalFlowTest 14 例覆盖）。
+- 400 自愈压缩（需构造超窗请求，W93 路径由 GenerationRoundOverflowRecoveryTest 覆盖）。
+
+## 结论
+
+F1 修复包（KDoc 订正 + 判据钉）真机全链通过：工具循环 4 连击全对、缓存命中 96.6%、gfxinfo 无回归。

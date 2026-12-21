@@ -1,0 +1,42 @@
+W93 真机判据（Android 13 有线 adb；设备型号属隐私边界不复述）
+at = 2026-12-05T08:30:00Z 附近
+装机包 = DET clean 锚 f1c23e79… / 68,593,002 B（install-create/write/commit，lastUpdateTime 16:22:56 本地）
+数据保留 = files/harness/endpoints.json + secrets/ 均在（密钥留设备，零重录）
+
+=== 1. 单模型回声（本波只测一个免费端点，密钥留真机） ===
+输入         = w93echo（7 字符）
+run_id       = 6488c45a03cd4b369ddb6a03029e9aa4
+journal      = run_started → run_settled，activeMs=3712，tools=0，cancelled=false
+UI 终态      = 用户气泡 + 「思考过程」+ 助手正文 **w93echo**（严格逐字）
+用量条       = 1.8k in / 140 out（0 cached，0.0%）
+上下文条     = 1.9K / 27.9K
+判定         = ✅ 逐字（非「非逐字」登记项）
+
+=== 2. 分享字节级闭环（W92 P2-5 的未闭终点） ===
+源文件       = files/harness/workspace/output.txt（9 B，设备侧 toybox sha256sum 实算）
+源 sha256    = 5163fa5ecfbdceb397d04ab09d3a2b4680b78804d0450c3a7d9bea23c6295918
+chooser      = topResumedActivity=android/com.android.internal.app.ChooserActivity
+SEND intent  = act=android.intent.action.SEND typ=text/plain flg=0x8080001
+               clip={text/plain {U(content)}}（含 GRANT_READ；ClipData 载体在位）
+接收方       = com.coloros.filemanager/com.oplus.filemanager.filechoose.ui.share.ShareActivity（「保存到文件管理」）
+落盘路径     = /sdcard/Download/com_account_usercenter_new/output.txt（16:28，9 B）
+落盘 sha256  = 5163fa5ecfbdceb397d04ab09d3a2b4680b78804d0450c3a7d9bea23c6295918
+判定         = ✅ 字节级闭环（源 sha256 == 落盘 sha256；W92 的「未读回」本波已闭）
+
+=== 3. W9-08 内核级 400 自愈（真机构造成因） ===
+判定         = ⚠️ 未行使（不得写成通过）
+原因（如实）：要拿到**真实 400**，必须同时满足「端点声明窗口 > 信封请求」与「provider 真实窗口 < 请求」。
+现役六个免费端点声明 128K–1M，真实窗口同量级；可构造的最小请求受 IME 输入成本限制（数十万字符量级
+不可行）。把端点声明窗口调小只会先撞 `PreStepBudget` 的 `context_overflow_prevented`（那是 W14-10 面的
+另一条路径），不是 400 自愈面。
+本波对 W9-08 的判据因此只在 JVM 层行使：`GenerationRoundOverflowRecoveryTest` 5 条（含「估算远低于
+软预算仍按实际请求大小压缩」）全绿，device 侧零 `overflow_forced_compress` 行（本波未触发，非失败）。
+
+=== 4. journal 配对 ===
+started = 125 / settled = 125 / orphans = 0
+
+=== 5. 未行使 / 不测（硬边界） ===
+MCP 端到端 ⛔vacuous（0 server、usesCleartextTraffic=false 未解，仅理论推演）
+1M 满窗真压 R4 永久边界；4B 模型 / 第三方端点不测（恢复条件 = 用户显式要求）
+停止三证未行使（本轮 run 3.7s 内结算）
+截图未回灌；整段 logcat / 凭据 / 未打码账号字段 / 端点标识 零回灌

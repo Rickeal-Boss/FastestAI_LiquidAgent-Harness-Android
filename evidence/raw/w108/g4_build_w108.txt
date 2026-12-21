@@ -1,0 +1,12 @@
+head = d771e9a79801decd719e762fa3d394c8419ae95d
+dirty = yes（W108 取证于提交前基线）
+cmd  = bash scripts/localbuild.sh :app:assembleDebug
+at   = 2026-12-09T08:09Z
+note = 本地编译（JDK 21 / SDK / Gradle 走 _j2env + localbuild.sh）；端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+438 actionable tasks: 21 executed, 417 up-to-date
+BUILD SUCCESSFUL in 37s
+[localbuild] 成功 (rc=0)
+APK: app/build/outputs/apk/debug/app-debug.apk = 68914134 字节（= 装机包，见 g5_device_w108.txt）
+-------------------------------------------------------------------
+判定：✅ BUILD SUCCESSFUL；APK 68914134 字节（与 W107 同字节 —— coroutines 作用域收窄不改最终产物，其它模块已带 coroutines-android 进运行时）。

@@ -1,0 +1,24 @@
+head = 3ddcbd83ea4f43ec6504b178eb02e8eb1eee5e77
+dirty = docs+scripts-only（生产 Kotlin 零差；本波为遗留修复+判据批，行为与 W103 同）
+cmd  = 有线 adb；设备侧 agent-0.log 尾 + run-journal.jsonl 摘要（不截图、不回灌整段 logcat）
+at   = 2026-12-08T11:08Z
+note = 真机回归：冷启发送正控（门闩修复后发送链）+ 诊断尾。端点标识/设备型号/serial/凭据按隐私边界不复述。
+-------------------------------------------------------------------
+D1 冷启发送正控（W104 回归；ASCII 题面 W104D1 probe）
+  操作：am start MainActivity → 动态 dump 定位输入框/发送（键盘弹起后 bounds 从 y1897 漂移到 y1285，重取坐标）
+  观测：journal 390 → 392（+1 对 run_started/run_settled）
+        run_started runId=<id> inputChars=11
+        run_settled runId=<id> activeMs=10157 frozenMs=0 tools=3 cancelled=false
+  判定：✅ 门闩修复后冷启发送链正常（结构 + JVM 判据 + 本波正控）；毫秒窗口 stop 仍 ⚠️ 不可 adb 构造
+
+诊断尾（agent-0.log 新增 6 行，脱敏门 --check rc=0 零命中；本波时间戳 11:08Z）：
+2026-12-08T11:08:14.847813Z INFO prefix fp=3248ac98 changed=none prompt=975 cached=n/a-usage
+2026-12-08T11:08:16.811591Z INFO prefix fp=d37c0299 changed=HISTORY prompt=2215 cached=0(cumulative)
+2026-12-08T11:08:18.291047Z INFO prefix fp=e9a79186 changed=HISTORY prompt=2321 cached=0(cumulative)
+2026-12-08T11:08:19.840239Z INFO prefix fp=e9a79186 changed=none prompt=2365 cached=0(cumulative)
+2026-12-08T11:08:25.110112Z WARN auto_compact=noop reason=below_trigger
+2026-12-08T11:08:25.110784Z INFO auto_compact=noop reason=below_trigger
+
+说明：auto_compact=noop reason=below_trigger 为正确行为（字符维未越触发线，非缺陷）；
+prefix changed=HISTORY/none 为稳定形态。以上仅诊断尾 6 行，未回灌整段日志（agent-0.log 全文 75 行仅取尾）；
+设备侧 logcat（/data/local/tmp/w104.log 系全系统 41465 行）未回灌、未入仓。

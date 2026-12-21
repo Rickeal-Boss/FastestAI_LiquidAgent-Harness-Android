@@ -1,0 +1,20 @@
+W91 deviceLogTail — 脱敏后摘录（pre_send_gate PASS，三类判据 LINE）
+=
+口径：auto_compact=noop below_trigger / prefix fp changed=none·HISTORY / cached=n/a-usage·cumulative
+
+2026-12-04T18:43:36.810796Z WARN auto_compact=noop reason=below_trigger
+2026-12-04T18:43:36.810843Z INFO auto_compact=noop reason=below_trigger
+2026-12-04T18:49:00.220754Z INFO prefix fp=ec3dc64e changed=none prompt=1085 cached=n/a-usage
+2026-12-04T18:49:10.362357Z WARN auto_compact=noop reason=below_trigger
+2026-12-04T18:49:10.363244Z INFO auto_compact=noop reason=below_trigger
+2026-12-04T18:51:04.024935Z INFO prefix fp=e27859f3 changed=none prompt=1085 cached=n/a-usage
+2026-12-04T18:51:07.814431Z WARN auto_compact=noop reason=below_trigger
+2026-12-04T18:51:07.814431Z INFO auto_compact=noop reason=below_trigger
+2026-12-04T18:53:11.895118Z INFO prefix fp=e517b8b8 changed=none prompt=1094 cached=n/a-usage
+2026-12-04T18:53:42.960854Z INFO prefix fp=51cc6d1a changed=HISTORY prompt=1955 cached=1376(cumulative)
+2026-12-04T18:53:44.041865Z INFO prefix fp=1013c64b changed=HISTORY prompt=2002 cached=2816(cumulative)
+2026-12-04T18:53:48.190688Z INFO auto_compact=noop reason=below_trigger
+2026-12-04T18:53:48.191355Z WARN auto_compact=noop reason=below_trigger
+2026-12-04T19:00:56.387307Z INFO prefix fp=fa08afbd changed=none prompt=1084 cached=n/a-usage
+2026-12-04T19:00:57.629839Z INFO auto_compact=noop reason=below_trigger
+2026-12-04T19:00:57.629743Z WARN auto_compact=noop reason=below_trigger

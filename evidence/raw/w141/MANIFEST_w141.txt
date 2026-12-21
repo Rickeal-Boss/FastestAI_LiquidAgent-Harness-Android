@@ -1,0 +1,21 @@
+# MANIFEST W141 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+1d674a2bcb9d197b26cb26948c01324ea6e60087e71bf98515aef494341ae5c2  7650  evidence/raw/w141/g10_python_tests_w141.txt
+e02e6675903822f2387267bdae7d08dc49499fb439eb410b2441c9cc716282dc  4933  evidence/raw/w141/g1_archguard_w141.txt
+498206b5459ab44c3b679ad1c8da23154f2908c368bf48a140dc570bf724fd06  559  evidence/raw/w141/g2_w55_w141.txt
+29495a31720ae50c92a0b6ff553b2b9af99b3703a6b41584f675940e0da8694b  33509  evidence/raw/w141/g3_fulltest_w141.txt
+7077776415025cce0087901f68d726e5e6a2973312a5c904ab92b8db77877d25  29933  evidence/raw/w141/g4_build_w141.txt
+319b010e41894cde8b6c5b7f86e5e24a7706081837544fc1be5a683c37f1953f  5517  evidence/raw/w141/g5_device_w141.txt
+c691a7fed9b7a0274d9c588b00fee2ab2cb3e9a96af05b12da2e102d7c4bd81f  6201  evidence/raw/w141/g6_selftest_w141.txt
+2adfc65982cc578728279392a6e341bd379dd9119ce9200337ef7f816c5d9117  530  evidence/raw/w141/g7_secretgate_w141.txt
+5f21588a8dab198f2dd822fbdccabd33837f4f16ff2683fa56551b2c28cb4f19  515  evidence/raw/w141/g9_funcshare_w141.txt
+2d2a2dc0e9abc5bab1b91b1b72855fe5fb0e3f5592cac53073102581c3bef57c  6488  evidence/raw/w141/index.md
+9d2f54fc652338406dccde460bed15c45cb201666bc76a77b7509e600f263d59  5860  evidence/raw/w141/numbers.json
+6d8ccd2d03e47e24ca9e809ef50783b3f4cf0d4ef9cd4bf5808bebc2aa465c92  607531  evidence/raw/w141/shot_w141_chat_photo_dark.png
+7559275b6e5ac78051a7d8e22901b016d58da34e39da8bd7ace10e49bf59edc8  295567  evidence/raw/w141/shot_w141_chat_photo_light.png
+1b058f46fa02a7ee279bc1dd0e709d05acdf8ca73b266fb34bc4f1d21305b93e  533871  evidence/raw/w141/shot_w141_round_dark.png
+163e48c455f2ed5d8662feb31e75a66c8c34931a6cfecf38e5d59aecc0d88523  531324  evidence/raw/w141/shot_w141_round_light.png
+1e5e247c9d5f3712ce32ccece78816b88a83db121a984f93cd1277a26b96e575  821397  evidence/raw/w141/shot_w141_settings_photo_dark.png
+5dc99bb4ee7521ac2499df9201aec675e6f28bf9f1b24827c618bd2aa1ae04de  841955  evidence/raw/w141/shot_w141_settings_photo_light.png

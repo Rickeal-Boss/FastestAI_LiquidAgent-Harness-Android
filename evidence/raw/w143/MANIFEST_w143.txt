@@ -1,0 +1,17 @@
+# MANIFEST W143 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+6689195fbf9889f73bebd1960f827c6008445e415eca308e3d2c1395933c026e  7635  evidence/raw/w143/g10_python_tests_w143.txt
+745d7f65e15230640ab8418f8a1d14477013bc77fac605df88acf620d1e06124  4883  evidence/raw/w143/g1_archguard_w143.txt
+6d59de7c0130853400a3c5499070c56b8eee5d99737d6e6363dc0f7579c73ce9  559  evidence/raw/w143/g2_w55_w143.txt
+801a5208a6f1b5cf3b69cafcd91a76a890ab49fb51e707c00384f116065c5e2b  33443  evidence/raw/w143/g3_fulltest_w143.txt
+7cfbfa0c10905bb21b877bab3e1a1e3c9e1e90072e81d374b4d5054198d66c1c  29961  evidence/raw/w143/g4_build_w143.txt
+6a8c1a9af0938f14569805934ad07f3b3e98107c4e98d6963c79157a0b81e8af  3526  evidence/raw/w143/g5_device_w143.txt
+5bde6caf252d722ae72ec9ce67f423f17853432a7a91b0c97f4f6921dd03def5  6201  evidence/raw/w143/g6_selftest_w143.txt
+97b8a77d6c018fbf9906a7d9046ac61099261afc58199dde3ae9063193831229  552  evidence/raw/w143/g7_secretgate_w143.txt
+4363ffefb938f6bc10dc08c9642db992ce4e5e4669a00ac51aa2e8ed7f3b5b8e  530  evidence/raw/w143/g9_funcshare_w143.txt
+610abb958c98184689a150d49783b44c560552012548a6e8f4d8a1d6af4cf252  3045  evidence/raw/w143/index.md
+bc8dd99cb3a0093a1f58ed65b72a59345122a898b77f5ddfa89d83cb00d7ad5e  4026  evidence/raw/w143/numbers.json
+117c36c7a11315109867a818a774f7b1a7c46101ea2c5d53366a37781cdb2cef  348557  evidence/raw/w143/shot_w143_exif6_chat.png
+94eb4a84eccfc86861475609b7d793fa44325ab94e13f6022b8c157318ef5106  797629  evidence/raw/w143/shot_w143_exif6_settings.png

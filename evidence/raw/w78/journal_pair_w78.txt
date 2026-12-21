@@ -1,0 +1,12 @@
+W78 journal 配对（设备侧 run-as 读取；行数口径 = 文本行数）
+- 基线（W78 装机前）：62 行 = 31 对 started/settled。
+- 终态（本波真机矩阵 + 审批 + 停止后）：74 行 = 37 对；孤儿 settle = 0，孤儿 start = 0。
+- 本波新增 6 对：
+  1. runId=4cf4cb4082034c7b8bfef8143309809e inputChars=31 cancelled=false tools=0 frozenMs=0
+  2. runId=8a344b8dabf34cfc9ea926448ebe3fe7 inputChars=26 cancelled=false tools=0 frozenMs=0
+  3. runId=0692e8480d914515b664413d05874141 inputChars=26 cancelled=false tools=0 frozenMs=0
+  4. runId=29da46a44e724c2598647ebbb800b11f inputChars=27 cancelled=false tools=0 frozenMs=0
+  5. runId=74ab3ba6fd6d4a9ba3e20e05a8763fa9 inputChars=61 cancelled=true tools=0 frozenMs=0
+  6. runId=6b919888d4bf4246b5d99965e303ab50 inputChars=47 cancelled=true tools=0 frozenMs=0
+- 其中 cancelled=true 两对分别对应：memory_write 审批待决时开新对话、长回答点停止。没有孤儿行。
+- 本文件不复述 UI 结论；UI 结论见 device_probe_w78.txt。

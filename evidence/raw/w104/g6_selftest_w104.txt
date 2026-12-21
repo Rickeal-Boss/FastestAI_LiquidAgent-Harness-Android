@@ -1,0 +1,66 @@
+head = 3ddcbd83ea4f43ec6504b178eb02e8eb1eee5e77
+dirty = docs+scripts-only（生产 Kotlin 与 3ddcbd8 零差；本波判据批 + 契约㉒ 补登）
+cmd  = bash scripts/arch-guard-selftest.sh（44 条 CASES + 4 条循环外独立控制 = 48；repo/work 由脚本自脱敏）
+at   = 2026-12-08T19:37Z
+note = 守卫变异自证；W104 新增 m_g10_cap4（第三句式整行删除必红，独立树防与 cap3 互抹），总数 47→48
+-------------------------------------------------------------------
+arch-guard-selftest: head = 3ddcbd83ea4f43ec6504b178eb02e8eb1eee5e77  at = 2026-12-08T11:27:55Z
+================ arch-guard-selftest（44 个变异自证 case） ================
+repo = <workspace>
+mode = batch   work = <temp>/arch-guard-selftest.XXXXXX（--keep 打印实际路径）
+-------------------------------------------------------------------
+[selftest] 注入变异（batch：全部落在同一棵树，各变异落在不同判据域）
+[selftest] arch-guard 退出码 = 1（预期非 0：注入了 20+ 处违规）
+PASS  G1    网络栈收口：core-model 里 import okhttp3（只许在 core-net）
+PASS  G1b   传输层不认识供应商：core-net 引用 core.engine
+PASS  G2    禁进程执行：core-model 里 Runtime.getRuntime()
+PASS  G3    禁动态代码加载：core-model 里 DexClassLoader
+PASS  G4a   禁依赖黑名单(.kts)：core-model 加 retrofit 依赖
+PASS  G4b   禁依赖黑名单(toml)：版本目录加 retrofit 条目
+PASS  G5a   禁 jitpack：settings 里加 jitpack 仓库
+PASS  G5b   仓库收口声明：删掉 repositoriesMode.FAIL_ON_PROJECT_REPOS
+PASS  G6    模块边界：core-model 依赖 :core-net（禁止边）
+PASS  G6    模块边界：core-model 依赖 :core-log（W89 补禁边）
+PASS  G6    模块边界：core-kernel 依赖 :core-log（W89 补禁边）
+PASS  G6    模块边界：core-log 依赖 :core-kernel（W89 补禁边）
+PASS  G6    模块边界：core-agent 依赖 :core-agent-loop（W95 回环禁边）
+PASS  G6    模块边界：core-data 依赖 :core-chat-state（W95 回环禁边）
+PASS  G7    设计系统零业务：core-design 引用 core.model
+PASS  G7    设计系统零业务：core-design-liquid 引用 core.agent
+PASS  G8    契约层纯 Kotlin：core-model 里 import android.content
+PASS  G9    模块数一致：settings 多一个 include(:ghost-module)
+PASS  G10   行数闸门：core-model 放一个 400 行文件（上限 300）
+PASS  G10   行数闸门：缺尾换行的末行必须计入（301 行内容；旧 wc -l 数成 300）
+PASS  G10   冻结值对账：护栏条文写回 43300 必红（主值仍是 43500）
+PASS  G10   冻结值对账：不结转护栏写回 43300 必红（第二种句式）
+PASS  G10   冻结值对账：架构主表写回 43300 必红（第三种句式）
+PASS  G11   方法体积：core-model 放一个 130 行方法（上限 120）
+PASS  G11   形态盲区：private fun 180 行必红（旧裸 fun 正则漏扫）
+PASS  G11   形态盲区：suspend private fun 180 行必红
+PASS  G11   形态盲区：override fun 180 行必红
+PASS  G11   形态盲区正控：裸 fun 180 行仍必红（原路径未回退）
+PASS  G11   例外键唯一：已豁免方法追加同名重载必红
+PASS  G12   AgentRunner 门面：把 AgentRunner.kt 撑到 210 行（上限 200）
+PASS  G13   测试方法形态：@Test 方法带返回类型 Int
+PASS  G14   lint baseline 只缩：baseline 里再加一条 issue
+PASS  G15a  INTERNET 权限：从 manifest 删掉该权限
+PASS  G15b  禁明文流量：从 manifest 删掉 usesCleartextTraffic=false
+PASS  G15c  禁备份：把 manifest 的 allowBackup=false 改成 true
+PASS  G15c  禁备份排除面：从 manifest 删掉 dataExtractionRules 属性
+PASS  G16   中文硬编码棘轮：core-model 里写死一句中文文案
+PASS  G17   禁密钥字段：@Serializable 类里加 val apiKey
+PASS  G18   引擎调用点收口：core-model 里调 engine.generate(
+PASS  G19   日志不得拼接凭据：core-engine 里 log("Authorization=" + secret)
+PASS  G20   挂账不丢失：从台账副本删掉 W3-05 那一行
+PASS  G22   切换守卫被调用：删掉 SettingsViewModel 里全部 evaluateSwitch 调用行
+PASS  G23   自动压缩被调用：删掉 ChatViewModel 里 .autoCompactOnSettled( 调用行
+[selftest] VACUOUS 机制自证（独立一棵树：清空一个扫描目标）
+PASS  VAC-G1b 清空扫描目标 ⇒ G1b 报 VACUOUS（不是 OK）
+PASS  VAC-G21 空转条数超基线 ⇒ G21 棘轮判红
+[selftest] G11 表达式体正控（独立一棵树：块体孪生必红 + 表达式体不误报）
+PASS  G11   表达式体正控①：同文件块体孪生 180 行必红（守卫未空转）
+PASS  G11   表达式体正控②：150 行表达式体不误报
+[selftest] G10 载体缺失正控（独立一棵树：删除架构主表终态句式整行）
+PASS  G10   冻结值对账：架构主表终态句式整行删除必红（载体缺失，文件仍在）
+-------------------------------------------------------------------
+selftest: 48/48 PASS  （590s）

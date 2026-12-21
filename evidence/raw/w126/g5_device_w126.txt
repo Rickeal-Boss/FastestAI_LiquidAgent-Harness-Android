@@ -1,0 +1,31 @@
+# g5 — 真机行使（W126 批A-⑩基建 / 批B-① / 批C-③ / 批D-⑦ / ② 补课）
+wave = w126
+head = 05e795092bfeb4bf3828c7d5d12195bd86794552
+commit = （W126 主批交付树）
+at = 2026-12-14T17:46Z
+cmd = adb（工作区绝对路径 _j2env/sdk/platform-tools/adb.exe）；screencap + run-as journal
+note = 装机身份核验通过后行使；截图 8 张脱敏入仓（端点名非端点标识、无本机路径/凭据/账号字段）；未回灌整段 logcat。
+---
+## 行使清单（全部 ✅ 正控）
+1. ① 端点徽标：输入栏下角端点徽标（模型名 + 供应商路径，shot_01）渲染。
+2. ① 一段：4 端点列表 + 当前选中勾 +「当前使用」+ 配置入口（shot_02）。
+3. ① 二段：思考强度置灰说明（reasoningStyle=NONE）+ 上下文档位 6 档；点 128K 勾移动（写盘，设置页回读一致 shot_07）。
+4. ① 真机缺陷拦截：二段 actions 三按钮挤压「完成」→ 省略号（shot_04 像素实锤）→ compact contentPadding + 短文案修复 → 复测三按钮完整（shot_25）。
+5. ⑦ 外观组：GlassSegmented 通透/均衡/浓郁，默认 BALANCED 选中（shot_08）；切浓郁全局生效（shot_09/10）；**重启 app 后浓郁仍选中 = DataStore 读回灌 override 链路 ✅**（shot_23）；切通透对比（shot_24）。
+6. ⑦ veil 随档：浓郁档设置页底部雾化带明显（文字渐隐进页签玻璃），通透档雾化减弱（shot_23 vs shot_24）。
+7. ③ 自绘抽屉：菜单键打开，scrim 随进度渐入，300dp 内容完整（shot_12）；点 scrim 关闭 ✅。
+8. ② 补课（W125 未验面）：输入 `/` → 玻璃面板在输入框上方弹出（面板底边对齐输入框顶边，W125 offset 设计实证）→ 5 项 skill 列表 → 点选中回填 `@notes-organizer` → IME 弹着面板层级正确 → 面板可关闭（shot_16/17）。
+9. 覆盖层深度模糊：sheet 开时背景整体糊化 + scrim（shot_21，GlassConfig.overlayBlurRadius 链路 ✅）。
+## deviceLogTail（run-journal.jsonl 尾 6 行，脱敏后原样；无凭据/账号/本机路径）
+run_started runId=7c8660ed6e8144dbb392d51fbed3a63d inputChars=41 rev=14 mode=AGENT at=1797166634677
+run_settled runId=7c8660ed6e8144dbb392d51fbed3a63d activeMs=6336 frozenMs=0 tools=0 cancelled=false at=1797166641014
+run_started runId=d5631a991d3a4b2181f458c6795bfeb4 inputChars=124 rev=16 mode=AGENT at=1797183817843
+run_settled runId=d5631a991d3a4b2181f458c6795bfeb4 activeMs=26624 frozenMs=0 tools=1 cancelled=false at=1797183844467
+run_started runId=f0fee4087ce14d93b8d6605889353999 inputChars=22 rev=16 mode=AGENT at=1797183967378
+run_settled runId=f0fee4087ce14d93b8d6605889353999 activeMs=20431 frozenMs=0 tools=1 cancelled=false at=1797183987810
+（注：本波为纯 UI 行使波，无新 run；journal 尾为最近历史 run，形态与脱敏口径同 W125。）
+## 未决（如实）
+- ② 「点面板外收起」未获决定性正控（tap 坐标三次均命中面板项触发选中回填；面板关闭语义已由「选中后关闭」证实，外部点击 dismiss 路径留 W127 精确构造）。
+- ⑩ LiquidPopup 为基建组件，本波无调用方（探路件顺序依赖：⑩ 先落、①② 接线在后续波），blob 动画真机逐帧判据随接线波行使。
+- ⑤ 回弹时长两轴对称性仍未做高速录屏复测（W125 外审 P3-3 订正后如实保留）。
+- 抽屉 220ms 动画中间帧未捕到（screencap 时序），动画存在性由打开态 + 返回键/scrim 关闭路径证实。

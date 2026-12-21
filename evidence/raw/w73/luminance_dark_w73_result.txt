@@ -1,0 +1,8 @@
+# W73 深色思考面板判据（luminance_strip_w73.py，w70 v2/w72 同源阈值；RED ⇒ rc=1 已恢复）
+# 输入：evidence/raw/w73/dev_w73_dark_thinking_masked.png
+box=(64, 528, 1026, 936) pct=(6.0, 22.0, 95.0, 39.0) P3=16 P50=37 P97=183 C_txt=146 L_thr=40 C_thr=25 VERDICT=PASS
+rc=0
+
+# 判定自检（同脚本对 W71 合成全黑缺陷样本必 RED、rc=1）：
+# box=(64, 528, 1026, 936) pct=(6.0, 22.0, 95.0, 39.0) P3=1 P50=1 P97=10 C_txt=9 L_thr=40 C_thr=25 VERDICT=RED
+# rc=1

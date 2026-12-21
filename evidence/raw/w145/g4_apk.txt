@@ -1,0 +1,14 @@
+# g4 — APK 构建与装机对账（W145；2026-12-21）
+wave = w145
+head = cf895bacda97c41957f672df7b192d77cfb24e0f
+at = 2026-12-20T16:50Z
+dirty = yes（证据纸生成于主批工作树；head = BASE = index base）
+---
+
+构建：:app:assembleDebug（本地，j2env JDK 21）
+APK 大小：72684272 B
+APK 72684272 B（机器格式行供 number-reconcile source 自校验）
+APK sha256：1cebcd705406061e54653dfb4788d6857447dcdfe2e586700b81a2510fd78f7c
+装机：pm path = /data/app/~~Arz7WdnKjmz8xzx6cMFLog==/com.rickeal.liquidharness.debug-irN2Qbqz5J6SKIZP4xsKBg==/base.apk
+装机回读：adb exec-out cat <pm path> | sha256sum = 1cebcd705406061e54653dfb4788d6857447dcdfe2e586700b81a2510fd78f7c *
+说明：装机包与构建产物逐字节一致（大小 72684272 B）；设备为 Android 13（SDK 33）/ 1080×2400（型号属隐私边界不复述）。

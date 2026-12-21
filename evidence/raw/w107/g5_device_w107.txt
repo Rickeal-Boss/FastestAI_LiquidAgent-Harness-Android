@@ -1,0 +1,34 @@
+head = c9acb255d5ab748deea84c8bace01a077dd681ee
+dirty = yes（W107 结构专波，取证于提交前基线；设备装机包 = 本波 :app:assembleDebug 产物，字段 68914134 字节）
+cmd  = 有线 adb（工作空间 _j2env/sdk/platform-tools/adb.exe）：push + pm install -r → 冷启 am start → uiautomator dump 取坐标 → input tap/text → run-as 读 journal 与诊断日志
+at   = 2026-12-08T17:19Z
+note = 真机功能回归（纯搬迁波：验证历史映射/压缩/流缓冲搬模块后 UI 路径仍可用）。不截图；deviceLogTail 仅 3 行诊断尾行；整段 logcat 未回灌；端点标识 / 设备型号 / serial / 凭据不复述。
+-------------------------------------------------------------------
+一、装机与冷启动
+  · 装机包 = harness-v2/app/build/outputs/apk/debug/app-debug.apk（68914134 字节），pm install -r -t ⇒ Success
+  · am force-stop → am start（MainActivity）⇒ mCurrentFocus 为本应用 MainActivity；uiautomator dump 取输入框 [240,1897][816,2041] / 发送 [870,1896][1014,2040]
+
+二、首条消息（如实：端点侧不可达，非 app 缺陷）
+  · 发送后 UI 显示「网络抖动，正在重试…」；诊断日志尾行：
+      ERROR run failed: giving up after 1 retries [engine:give-up]
+  · journal：run_started … inputChars=12 / run_settled … activeMs=95335 tools=0 cancelled=false（配对完整，无孤儿）
+  · 判读：属端点/网络侧（免费池波动），**不归属本波改动**；本波零功能增量、零算法改动，且同一条请求已走完气泡→history 重建（见下 changed=HISTORY）后仅在网络层失败。
+
+三、第二条消息（正控：审批闸门 + 工具循环 + 正常收敛）
+  · 发送后弹出「工具 plan_set 请求授权」→ 点「允许一次」
+  · journal：run_started runId=95e2d3f9… inputChars=8 / run_settled runId=95e2d3f9… activeMs=269519 frozenMs=0 tools=6 cancelled=false
+  · 诊断日志 3 行（尾部）：
+      INFO prefix fp=8ca87bba changed=none prompt=2571 cached=0(cumulative)
+      INFO auto_compact=noop reason=below_trigger
+      WARN auto_compact=noop reason=below_trigger
+  · 判读：tools=6 为模型自主工具调用（含 plan_set），不外推六面；auto_compact=noop below_trigger 是字符维未越线的**正确行为**（非缺陷）。
+
+四、搬迁代码路径被真实行使（不是「装了就算」）
+  · 诊断日志中三条 prefix fp=… changed=HISTORY prompt=2245/2397/2571 —— history 段由 :core-chat-history 的 toHistoryMessages(compression) 重建产生（气泡→线上消息），证明搬迁后主路径可达。
+  · 上下文条读数 2K / 123.9K（会话档位 128K 档）⇒ 压缩判定路径在同一 run 内被执行（noop=below_trigger）。
+
+五、journal 与崩溃
+  · files/harness/run-journal.jsonl：396 → **400**（本波 2 个 run = started/settled 两对，孤儿 0）
+  · logcat -b crash 中本应用记录 = 0；FATAL/AndroidRuntime = 0（400 行窗口内 grep）
+-------------------------------------------------------------------
+判定：✅ 真机正控通过（第二条 run settled、tools=6、cancelled=false、journal 配对 0 孤儿、无崩溃）；⚠️ 首条 run 因端点侧 give-up 失败，如实登记、不计为本波功能失败，也不写成「真机全绿」。

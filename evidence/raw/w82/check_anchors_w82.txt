@@ -1,0 +1,28 @@
+W82 绿纸锚点机械校验（check-anchors.py）
+at = 2026-12-02T16:35:30Z
+head = 1d4c1aa34a0f72f9bb5d5c26b3e79b10879bc97b
+
+== --selftest（三组历史错值必须判红）==
+RED(期望): W81 sha256(CRLF)
+RED(期望): W81 bytes(CRLF 1864)
+RED(期望): W81 head(首版 652b860)
+GREEN(期望): W81 正控 sha256
+GREEN(期望): W81 正控 bytes
+GREEN(期望): W81 正控 head
+SELFTEST_FAILS=0
+selftest_rc=0
+
+== 实跑 docs 全部绿纸锚点 ==
+OK   docs\06-deferred-ledger.md -> evidence/raw/w78/verify_manifests_w78_final.txt
+OK   docs\06-deferred-ledger.md -> evidence/raw/w79/verify_manifests_w79_final.txt
+OK   docs\06-deferred-ledger.md -> evidence/raw/w80/verify_manifests_w80_final.txt
+OK   docs\06-deferred-ledger.md -> evidence/raw/w81/verify_manifests_w81_final.txt
+OK   docs\handoff-20261201-wave78.md -> evidence/raw/w78/verify_manifests_w78_final.txt
+OK   docs\handoff-20261202-wave79.md -> evidence/raw/w79/verify_manifests_w79_final.txt
+OK   docs\handoff-20261202-wave80.md -> evidence/raw/w80/verify_manifests_w80_final.txt
+OK   docs\handoff-20261202-wave81.md -> evidence/raw/w81/verify_manifests_w81_final.txt
+OK   docs\analysis\w79-acceptance.md -> evidence/raw/w79/verify_manifests_w79_final.txt
+OK   docs\analysis\w80-acceptance.md -> evidence/raw/w80/verify_manifests_w80_final.txt
+OK   docs\analysis\w81-acceptance.md -> evidence/raw/w81/verify_manifests_w81_final.txt
+summary: entries=23 mismatches=0
+run_rc=0

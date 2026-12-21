@@ -1,0 +1,24 @@
+head = 883c5f9
+dirty = code-tree-clean
+cmd  = git show 61acb55 --stat（W102 批A 改写集）+ 人工核对
+at   = 2026-12-08T04:55Z
+note = W103 补登记（外审 P2-3）：W101 交付文档被 W102 就地改写的清单。g0_w101_errata.txt 已入
+       MANIFEST 锁哈希不可改，本件为独立补登记；W102 改写处均带「W102 订正」标记，原件可按
+       W101 交付锚（31a8563 / 60150f8）取回。
+-------------------------------------------------------------------
+W102 批A（61acb55）就地改写的 W101 交付文档（每处带「W102 订正」标记）：
+
+1. docs/analysis/w101-acceptance.md          (+8 −2)   交付锚三角色订正（b588601 = 取证树）
+2. docs/handoff-20261208-wave101.md          (+4 −1)   交付锚三角色订正
+3. docs/notes/w101-line-budget-ruling.md     (+26 −2)  §5.1 硬数 vs 估值口径 + 护栏同步注记
+4. docs/w101-dispatch.md                     (+8 −2)   tip run 表内行进首笔 + 自查订正 7 条
+5. docs/01-architecture.md                   (+7 −2)   冻结值三载体统一 43500
+
+W103 自身对已交付文档的进一步订正（均带「W103 订正」标记，原件按 1fb6f53 取回）：
+
+6. docs/w102-dispatch.md   §五 补 W102 tip 双 run 表内行 + 契约㉒ 订正；§〇 #7 制品清单位置注记
+7. docs/01-architecture.md 扩容段补 773/43473/−56 过程估值标注（:142 载体句逐字未动）
+8. docs/notes/w101-line-budget-ruling.md  §五 补过程估值标注（护栏句式未动）
+
+影响面：MANIFEST_w101.txt 锁 evidence/raw/w101/*（7 行）—— 全部未动，verify 仍 verified=7；
+docs/*.md 不在 MANIFEST 锁定范围（W102 已实证改写不破哈希链）。

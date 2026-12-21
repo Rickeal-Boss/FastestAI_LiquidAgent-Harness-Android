@@ -1,0 +1,516 @@
+[fulltest] head = 06ca881c39b3d52d2a99d00191de27535ba4d1e9  at = 2026-11-30T11:14:09Z
+[fulltest] launcher=./gradlew  task=test  （固定带 --continue，禁用 fail-fast 残缺口径）
+[fulltest] 期望模块数（settings include 条目）= 16
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core-kernel:preBuild UP-TO-DATE
+> Task :core-engine:preBuild UP-TO-DATE
+> Task :feature-chat:preBuild UP-TO-DATE
+> Task :feature-settings:preBuild UP-TO-DATE
+> Task :core-design:preBuild UP-TO-DATE
+> Task :core-context:preBuild UP-TO-DATE
+> Task :core-chat:preBuild UP-TO-DATE
+> Task :core-mcp:preBuild UP-TO-DATE
+> Task :core-skills:preBuild UP-TO-DATE
+> Task :core-net:preBuild UP-TO-DATE
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-overlay:preBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :core-model:preBuild UP-TO-DATE
+> Task :feature-tools:preBuild UP-TO-DATE
+> Task :core-agent:preBuild UP-TO-DATE
+> Task :feature-settings:preDebugBuild UP-TO-DATE
+> Task :core-chat:preDebugBuild UP-TO-DATE
+> Task :core-skills:preDebugBuild UP-TO-DATE
+> Task :core-kernel:preDebugBuild UP-TO-DATE
+> Task :core-design:preDebugBuild UP-TO-DATE
+> Task :core-engine:preDebugBuild UP-TO-DATE
+> Task :core-mcp:preDebugBuild UP-TO-DATE
+> Task :core-net:preDebugBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :core-overlay:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :core-model:preDebugBuild UP-TO-DATE
+> Task :core-agent:preDebugBuild UP-TO-DATE
+> Task :core-context:preDebugBuild UP-TO-DATE
+> Task :feature-tools:preDebugBuild UP-TO-DATE
+> Task :feature-chat:preDebugBuild UP-TO-DATE
+> Task :core-design:processDebugNavigationResources UP-TO-DATE
+> Task :core-design:generateDebugResources UP-TO-DATE
+> Task :core-design:packageDebugResources UP-TO-DATE
+> Task :core-design:parseDebugLocalResources UP-TO-DATE
+> Task :core-design:generateDebugRFile UP-TO-DATE
+> Task :feature-chat:processDebugNavigationResources
+> Task :app:generateDebugResources
+> Task :feature-settings:processDebugNavigationResources
+> Task :core-model:processDebugNavigationResources
+> Task :core-mcp:processDebugNavigationResources
+> Task :core-skills:processDebugNavigationResources
+> Task :core-data:processDebugNavigationResources
+> Task :core-engine:processDebugNavigationResources
+> Task :core-agent:processDebugNavigationResources
+> Task :core-chat:processDebugNavigationResources
+> Task :feature-tools:processDebugNavigationResources
+> Task :core-net:processDebugNavigationResources
+> Task :core-kernel:processDebugNavigationResources
+> Task :core-context:processDebugNavigationResources
+> Task :core-overlay:processDebugNavigationResources
+> Task :feature-settings:generateDebugResources
+> Task :core-net:generateDebugResources
+> Task :core-context:generateDebugResources
+> Task :core-agent:generateDebugResources
+> Task :core-model:generateDebugResources
+> Task :core-skills:generateDebugResources
+> Task :core-engine:generateDebugResources
+> Task :core-kernel:generateDebugResources
+> Task :core-overlay:generateDebugResources
+> Task :core-chat:generateDebugResources
+> Task :core-mcp:generateDebugResources
+> Task :feature-tools:generateDebugResources
+> Task :feature-chat:generateDebugResources
+> Task :core-data:generateDebugResources
+> Task :feature-tools:javaPreCompileDebug
+> Task :core-overlay:javaPreCompileDebug
+> Task :core-chat:javaPreCompileDebug
+> Task :core-data:javaPreCompileDebug
+> Task :core-mcp:javaPreCompileDebug
+> Task :core-kernel:javaPreCompileDebug
+> Task :feature-chat:javaPreCompileDebug
+> Task :core-data:writeDebugAarMetadata
+> Task :core-chat:writeDebugAarMetadata
+> Task :core-kernel:writeDebugAarMetadata
+> Task :core-mcp:writeDebugAarMetadata
+> Task :core-overlay:writeDebugAarMetadata
+> Task :feature-tools:writeDebugAarMetadata
+> Task :feature-chat:writeDebugAarMetadata
+> Task :core-chat:extractDeepLinksDebug
+> Task :core-data:extractDeepLinksDebug
+> Task :core-mcp:extractDeepLinksDebug
+> Task :core-kernel:extractDeepLinksDebug
+> Task :core-overlay:extractDeepLinksDebug
+> Task :feature-chat:extractDeepLinksDebug
+> Task :feature-tools:extractDeepLinksDebug
+> Task :core-agent:packageDebugResources
+> Task :core-context:packageDebugResources
+> Task :core-skills:packageDebugResources
+> Task :core-net:packageDebugResources
+> Task :core-model:packageDebugResources
+> Task :core-engine:packageDebugResources
+> Task :feature-settings:packageDebugResources
+> Task :app:packageDebugResources
+> Task :core-data:packageDebugResources
+> Task :core-mcp:packageDebugResources
+> Task :core-model:javaPreCompileDebug
+> Task :core-context:javaPreCompileDebug
+> Task :core-context:parseDebugLocalResources
+> Task :core-net:parseDebugLocalResources
+> Task :core-skills:parseDebugLocalResources
+> Task :core-agent:parseDebugLocalResources
+> Task :core-engine:parseDebugLocalResources
+> Task :core-model:parseDebugLocalResources
+> Task :core-agent:javaPreCompileDebug
+> Task :core-kernel:packageDebugResources
+> Task :core-engine:javaPreCompileDebug
+> Task :core-data:parseDebugLocalResources
+> Task :core-mcp:parseDebugLocalResources
+> Task :core-kernel:parseDebugLocalResources
+> Task :core-chat:packageDebugResources
+> Task :feature-chat:processDebugManifest
+> Task :core-data:generateDebugRFile
+> Task :core-overlay:processDebugManifest
+> Task :core-model:generateDebugRFile
+> Task :core-chat:processDebugManifest
+> Task :core-kernel:processDebugManifest
+> Task :core-net:generateDebugRFile
+> Task :core-context:generateDebugRFile
+> Task :core-agent:generateDebugRFile
+> Task :core-engine:generateDebugRFile
+> Task :core-mcp:processDebugManifest
+> Task :core-mcp:generateDebugRFile
+> Task :core-data:processDebugManifest
+> Task :core-chat:parseDebugLocalResources
+> Task :feature-tools:processDebugManifest
+> Task :core-net:javaPreCompileDebug
+> Task :core-agent:writeDebugAarMetadata
+> Task :core-context:writeDebugAarMetadata
+> Task :core-engine:writeDebugAarMetadata
+> Task :core-kernel:generateDebugRFile
+> Task :core-net:writeDebugAarMetadata
+> Task :core-agent:extractDeepLinksDebug
+> Task :core-chat:mapDebugSourceSetPaths
+> Task :core-kernel:mapDebugSourceSetPaths
+> Task :feature-settings:javaPreCompileDebug
+> Task :core-context:extractDeepLinksDebug
+> Task :core-data:mapDebugSourceSetPaths
+> Task :core-engine:extractDeepLinksDebug
+> Task :core-net:extractDeepLinksDebug
+> Task :feature-settings:writeDebugAarMetadata
+> Task :core-mcp:mapDebugSourceSetPaths
+> Task :feature-settings:parseDebugLocalResources
+> Task :core-skills:javaPreCompileDebug
+> Task :feature-settings:extractDeepLinksDebug
+> Task :core-skills:generateDebugRFile
+> Task :core-skills:writeDebugAarMetadata
+> Task :core-skills:extractDeepLinksDebug
+> Task :core-mcp:compileDebugLibraryResources
+> Task :core-data:compileDebugLibraryResources
+> Task :core-kernel:compileDebugLibraryResources
+> Task :core-mcp:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-kernel:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-data:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-chat:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-chat:compileDebugLibraryResources
+> Task :core-chat:javaPreCompileDebugUnitTest
+> Task :core-chat:generateDebugRFile
+> Task :core-agent:mapDebugSourceSetPaths
+> Task :core-engine:mapDebugSourceSetPaths
+> Task :core-overlay:packageDebugResources
+> Task :core-agent:processDebugManifest
+> Task :feature-tools:packageDebugResources
+> Task :feature-chat:packageDebugResources
+> Task :core-engine:processDebugManifest
+> Task :core-agent:compileDebugLibraryResources
+> Task :core-context:mapDebugSourceSetPaths
+> Task :core-net:mapDebugSourceSetPaths
+> Task :core-net:processDebugManifest
+> Task :core-agent:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-settings:generateDebugRFile
+> Task :core-overlay:parseDebugLocalResources
+> Task :core-context:compileDebugLibraryResources
+> Task :core-kernel:generateDebugUnitTestStubRFile
+> Task :core-engine:compileDebugLibraryResources
+> Task :core-kernel:javaPreCompileDebugUnitTest
+> Task :core-context:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-skills:mapDebugSourceSetPaths
+> Task :core-net:compileDebugLibraryResources
+> Task :core-engine:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-overlay:mapDebugSourceSetPaths
+> Task :feature-tools:parseDebugLocalResources
+> Task :core-context:processDebugManifest
+> Task :feature-chat:parseDebugLocalResources
+> Task :core-skills:compileDebugLibraryResources
+> Task :core-net:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-chat:mapDebugSourceSetPaths
+> Task :core-skills:processDebugManifest
+> Task :core-agent:javaPreCompileDebugUnitTest
+> Task :core-skills:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-settings:mapDebugSourceSetPaths
+> Task :feature-tools:mapDebugSourceSetPaths
+> Task :core-agent:generateDebugUnitTestStubRFile
+> Task :core-context:generateDebugUnitTestStubRFile
+> Task :feature-settings:processDebugManifest
+> Task :core-context:javaPreCompileDebugUnitTest
+> Task :core-chat:generateDebugUnitTestStubRFile
+> Task :core-mcp:javaPreCompileDebugUnitTest
+> Task :feature-settings:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-net:javaPreCompileDebugUnitTest
+> Task :feature-settings:compileDebugLibraryResources
+> Task :core-engine:generateDebugUnitTestStubRFile
+> Task :core-engine:javaPreCompileDebugUnitTest
+> Task :core-net:generateDebugUnitTestStubRFile
+> Task :core-skills:javaPreCompileDebugUnitTest
+> Task :core-overlay:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-overlay:compileDebugLibraryResources
+> Task :core-mcp:generateDebugUnitTestStubRFile
+> Task :core-skills:generateDebugUnitTestStubRFile
+> Task :core-overlay:javaPreCompileDebugUnitTest
+> Task :feature-chat:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-tools:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-chat:compileDebugLibraryResources
+> Task :feature-tools:compileDebugLibraryResources
+> Task :feature-chat:javaPreCompileDebugUnitTest
+> Task :feature-tools:javaPreCompileDebugUnitTest
+> Task :core-overlay:generateDebugRFile
+> Task :feature-tools:generateDebugRFile
+> Task :feature-chat:generateDebugRFile
+> Task :core-data:javaPreCompileDebugUnitTest
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug
+> Task :app:parseDebugLocalResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources
+> Task :core-data:generateDebugUnitTestStubRFile
+> Task :app:generateDebugRFile
+> Task :feature-settings:javaPreCompileDebugUnitTest
+> Task :core-overlay:generateDebugUnitTestStubRFile
+> Task :feature-settings:generateDebugUnitTestStubRFile
+> Task :feature-tools:generateDebugUnitTestStubRFile
+> Task :feature-chat:generateDebugUnitTestStubRFile
+> Task :core-model:writeDebugAarMetadata
+> Task :core-design:javaPreCompileDebug UP-TO-DATE
+> Task :core-model:extractDeepLinksDebug
+> Task :core-design:writeDebugAarMetadata
+> Task :core-design:extractDeepLinksDebug
+> Task :core-model:mapDebugSourceSetPaths
+> Task :core-design:mapDebugSourceSetPaths
+> Task :core-model:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-model:compileDebugLibraryResources
+> Task :core-design:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-design:compileDebugLibraryResources
+> Task :core-model:processDebugManifest
+> Task :core-model:javaPreCompileDebugUnitTest
+> Task :core-model:generateDebugUnitTestStubRFile
+> Task :core-design:processDebugManifest
+> Task :core-design:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :core-design:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :core-design:compileDebugKotlin
+> Task :core-design:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-design:processDebugJavaRes UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests
+> Task :core-design:bundleLibRuntimeToJarDebug
+> Task :app:extractDeepLinksDebug
+> Task :core-design:bundleLibCompileToJarDebug
+> Task :app:checkDebugAarMetadata
+> Task :core-design:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :core-design:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-design:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:processDebugMainManifest
+> Task :app:mergeDebugResources
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugManifestForPackage
+> Task :core-design:testDebugUnitTest
+> Task :core-design:test
+
+> Task :core-overlay:compileDebugKotlin
+w: file:///<workspace>/harness-v2/core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/ConversationDrawer.kt:70:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///<workspace>/harness-v2/core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/ConversationDrawer.kt:71:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :app:processDebugResources
+> Task :core-overlay:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-overlay:bundleLibCompileToJarDebug
+> Task :core-overlay:bundleLibRuntimeToJarDebug
+> Task :core-overlay:processDebugJavaRes
+> Task :core-overlay:compileDebugUnitTestKotlin NO-SOURCE
+> Task :core-overlay:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-overlay:processDebugUnitTestJavaRes NO-SOURCE
+> Task :core-overlay:testDebugUnitTest NO-SOURCE
+> Task :core-overlay:test UP-TO-DATE
+> Task :core-model:compileDebugKotlin
+> Task :core-model:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-model:processDebugJavaRes
+> Task :core-model:bundleLibCompileToJarDebug
+> Task :core-model:bundleLibRuntimeToJarDebug
+> Task :core-kernel:compileDebugKotlin
+> Task :core-kernel:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-kernel:processDebugJavaRes
+> Task :core-kernel:bundleLibCompileToJarDebug
+> Task :core-kernel:bundleLibRuntimeToJarDebug
+
+> Task :core-model:compileDebugUnitTestKotlin
+w: file:///<workspace>/harness-v2/core-model/src/test/java/com/rickeal/liquidharness/core/model/JsonFormatCheckTest.kt:129:30 No cast needed.
+w: file:///<workspace>/harness-v2/core-model/src/test/java/com/rickeal/liquidharness/core/model/JsonFormatCheckTest.kt:157:30 No cast needed.
+
+> Task :core-model:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-model:processDebugUnitTestJavaRes
+> Task :core-net:compileDebugKotlin
+> Task :core-net:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-net:bundleLibCompileToJarDebug
+> Task :core-net:bundleLibRuntimeToJarDebug
+> Task :core-net:processDebugJavaRes
+> Task :core-kernel:compileDebugUnitTestKotlin
+> Task :core-model:testDebugUnitTest
+> Task :core-model:test
+> Task :core-kernel:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-kernel:processDebugUnitTestJavaRes
+> Task :core-kernel:testDebugUnitTest
+> Task :core-kernel:test
+> Task :core-net:compileDebugUnitTestKotlin
+> Task :core-net:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-net:processDebugUnitTestJavaRes
+> Task :core-context:compileDebugKotlin
+> Task :core-context:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-context:bundleLibCompileToJarDebug
+> Task :core-net:testDebugUnitTest
+> Task :core-context:bundleLibRuntimeToJarDebug
+> Task :core-net:test
+> Task :core-context:processDebugJavaRes
+> Task :core-engine:compileDebugKotlin
+> Task :core-engine:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-engine:bundleLibCompileToJarDebug
+> Task :core-engine:bundleLibRuntimeToJarDebug
+> Task :core-engine:processDebugJavaRes
+
+> Task :core-context:compileDebugUnitTestKotlin
+w: file:///<workspace>/harness-v2/core-context/src/test/java/com/rickeal/liquidharness/core/agent/context/StructuredSummaryTest.kt:48:25 No cast needed.
+w: file:///<workspace>/harness-v2/core-context/src/test/java/com/rickeal/liquidharness/core/agent/context/StructuredSummaryTest.kt:66:43 No cast needed.
+w: file:///<workspace>/harness-v2/core-context/src/test/java/com/rickeal/liquidharness/core/agent/context/StructuredSummaryTest.kt:78:30 No cast needed.
+w: file:///<workspace>/harness-v2/core-context/src/test/java/com/rickeal/liquidharness/core/agent/context/StructuredSummaryTest.kt:94:28 No cast needed.
+w: file:///<workspace>/harness-v2/core-context/src/test/java/com/rickeal/liquidharness/core/agent/context/StructuredSummaryTest.kt:113:44 No cast needed.
+w: file:///<workspace>/harness-v2/core-context/src/test/java/com/rickeal/liquidharness/core/agent/context/StructuredSummaryTest.kt:153:40 No cast needed.
+w: file:///<workspace>/harness-v2/core-context/src/test/java/com/rickeal/liquidharness/core/agent/context/StructuredSummaryTest.kt:171:44 Unnecessary non-null assertion (!!) on a non-null receiver of type 'StructuredSummary'.
+w: file:///<workspace>/harness-v2/core-context/src/test/java/com/rickeal/liquidharness/core/agent/context/StructuredSummaryTest.kt:187:25 No cast needed.
+
+> Task :core-engine:compileDebugUnitTestKotlin
+w: file:///<workspace>/harness-v2/core-engine/src/test/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngineStreamFailureTest.kt:123:30 Unnecessary non-null assertion (!!) on a non-null receiver of type 'GenerationEvent.Failed'.
+
+> Task :core-engine:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-context:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-engine:processDebugUnitTestJavaRes
+> Task :core-context:processDebugUnitTestJavaRes
+> Task :core-context:testDebugUnitTest
+> Task :core-context:test
+> Task :core-agent:compileDebugKotlin
+> Task :core-agent:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent:processDebugJavaRes
+> Task :core-agent:bundleLibCompileToJarDebug
+> Task :core-agent:bundleLibRuntimeToJarDebug
+> Task :core-engine:testDebugUnitTest
+> Task :core-engine:test
+> Task :core-chat:compileDebugKotlin
+> Task :core-chat:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-chat:bundleLibCompileToJarDebug
+> Task :core-chat:bundleLibRuntimeToJarDebug
+> Task :core-chat:processDebugJavaRes
+> Task :core-skills:compileDebugKotlin
+> Task :core-skills:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-skills:bundleLibCompileToJarDebug
+> Task :core-skills:bundleLibRuntimeToJarDebug
+> Task :core-skills:processDebugJavaRes
+> Task :core-mcp:compileDebugKotlin
+> Task :core-mcp:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-mcp:bundleLibCompileToJarDebug
+> Task :core-mcp:bundleLibRuntimeToJarDebug
+> Task :core-mcp:processDebugJavaRes
+> Task :core-chat:compileDebugUnitTestKotlin
+> Task :core-chat:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-chat:processDebugUnitTestJavaRes
+
+> Task :core-skills:compileDebugUnitTestKotlin
+w: file:///<workspace>/harness-v2/core-skills/src/test/java/com/rickeal/liquidharness/core/skills/SkillImportValidatorTest.kt:19:26 No cast needed.
+w: file:///<workspace>/harness-v2/core-skills/src/test/java/com/rickeal/liquidharness/core/skills/SkillImportValidatorTest.kt:76:25 No cast needed.
+w: file:///<workspace>/harness-v2/core-skills/src/test/java/com/rickeal/liquidharness/core/skills/SkillParserTest.kt:94:24 No cast needed.
+w: file:///<workspace>/harness-v2/core-skills/src/test/java/com/rickeal/liquidharness/core/skills/SkillParserTest.kt:99:24 No cast needed.
+
+> Task :feature-tools:compileDebugKotlin
+> Task :feature-tools:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-tools:bundleLibCompileToJarDebug
+> Task :feature-tools:bundleLibRuntimeToJarDebug
+> Task :feature-tools:processDebugJavaRes
+> Task :core-skills:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-skills:processDebugUnitTestJavaRes
+
+> Task :core-mcp:compileDebugUnitTestKotlin
+w: file:///<workspace>/harness-v2/core-mcp/src/test/java/com/rickeal/liquidharness/core/mcp/JsonRpcTest.kt:43:17 No cast needed.
+w: file:///<workspace>/harness-v2/core-mcp/src/test/java/com/rickeal/liquidharness/core/mcp/JsonRpcTest.kt:54:17 No cast needed.
+w: file:///<workspace>/harness-v2/core-mcp/src/test/java/com/rickeal/liquidharness/core/mcp/JsonRpcTest.kt:64:29 No cast needed.
+w: file:///<workspace>/harness-v2/core-mcp/src/test/java/com/rickeal/liquidharness/core/mcp/JsonRpcTest.kt:72:43 No cast needed.
+w: file:///<workspace>/harness-v2/core-mcp/src/test/java/com/rickeal/liquidharness/core/mcp/JsonRpcTest.kt:79:50 No cast needed.
+w: file:///<workspace>/harness-v2/core-mcp/src/test/java/com/rickeal/liquidharness/core/mcp/JsonRpcTest.kt:112:34 No cast needed.
+
+> Task :core-chat:testDebugUnitTest
+> Task :core-chat:test
+> Task :core-mcp:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-mcp:processDebugUnitTestJavaRes
+> Task :core-skills:testDebugUnitTest
+> Task :core-skills:test
+> Task :feature-tools:compileDebugUnitTestKotlin
+> Task :feature-tools:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature-tools:processDebugUnitTestJavaRes
+> Task :core-mcp:testDebugUnitTest
+> Task :core-mcp:test
+> Task :feature-tools:testDebugUnitTest
+> Task :feature-tools:test
+
+> Task :core-agent:compileDebugUnitTestKotlin
+w: file:///<workspace>/harness-v2/core-agent/src/test/java/com/rickeal/liquidharness/core/agent/loop/ContextBudgetTest.kt:361:21 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Int'.
+w: file:///<workspace>/harness-v2/core-agent/src/test/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizerTest.kt:91:48 No cast needed.
+w: file:///<workspace>/harness-v2/core-agent/src/test/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizerTest.kt:104:28 No cast needed.
+w: file:///<workspace>/harness-v2/core-agent/src/test/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizerTest.kt:115:25 No cast needed.
+w: file:///<workspace>/harness-v2/core-agent/src/test/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizerTest.kt:146:46 No cast needed.
+w: file:///<workspace>/harness-v2/core-agent/src/test/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizerTest.kt:156:45 No cast needed.
+w: file:///<workspace>/harness-v2/core-agent/src/test/java/com/rickeal/liquidharness/core/agent/loop/PreStepBudgetTest.kt:294:16 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Int'.
+w: file:///<workspace>/harness-v2/core-agent/src/test/java/com/rickeal/liquidharness/core/agent/tool/ToolExecutionGuardTest.kt:37:30 No cast needed.
+
+> Task :core-data:compileDebugKotlin
+> Task :core-data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-data:processDebugJavaRes
+> Task :core-agent:processDebugUnitTestJavaRes
+> Task :core-data:bundleLibCompileToJarDebug
+> Task :core-data:bundleLibRuntimeToJarDebug
+
+> Task :core-data:compileDebugUnitTestKotlin
+w: file:///<workspace>/harness-v2/core-data/src/test/java/com/rickeal/liquidharness/core/data/StreamTruncationRetryTest.kt:69:25 Unnecessary non-null assertion (!!) on a non-null receiver of type 'AgentEvent.Finished'.
+
+> Task :core-data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-data:processDebugUnitTestJavaRes
+> Task :core-agent:testDebugUnitTest
+> Task :core-agent:test
+> Task :feature-chat:compileDebugKotlin
+> Task :feature-chat:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-chat:bundleLibCompileToJarDebug
+> Task :feature-chat:processDebugJavaRes
+> Task :feature-chat:bundleLibRuntimeToJarDebug
+
+> Task :feature-settings:compileDebugKotlin
+w: file:///<workspace>/harness-v2/feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SkillListScreen.kt:101:49 Unnecessary safe call on a non-null receiver of type 'Function0<Unit>'.
+
+> Task :feature-settings:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-settings:processDebugJavaRes
+> Task :feature-settings:bundleLibCompileToJarDebug
+> Task :feature-settings:bundleLibRuntimeToJarDebug
+> Task :feature-chat:compileDebugUnitTestKotlin
+> Task :feature-chat:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature-chat:processDebugUnitTestJavaRes
+> Task :core-data:testDebugUnitTest
+> Task :core-data:test
+> Task :feature-chat:testDebugUnitTest
+> Task :feature-chat:test
+> Task :feature-settings:compileDebugUnitTestKotlin
+> Task :feature-settings:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature-settings:processDebugUnitTestJavaRes
+
+> Task :app:compileDebugKotlin
+w: file:///<workspace>/harness-v2/app/src/main/java/com/rickeal/liquidharness/ui/AppNavigation.kt:39:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :feature-settings:testDebugUnitTest
+> Task :feature-settings:test
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+> Task :app:test
+
+BUILD SUCCESSFUL in 2m 16s
+321 actionable tasks: 310 executed, 11 up-to-date
+-------------------------------------------------------------------
+[fulltest] 汇总 94 个 TEST-*.xml（真实用例数口径，非 gradle 的「N tests completed」）：
+[fulltest] tests=929 failures=0 errors=0 skipped=0
+[fulltest]   - app: tests=19 failures=0 errors=0
+[fulltest]   - core-agent: tests=286 failures=0 errors=0
+[fulltest]   - core-chat: tests=38 failures=0 errors=0
+[fulltest]   - core-context: tests=61 failures=0 errors=0
+[fulltest]   - core-data: tests=79 failures=0 errors=0
+[fulltest]   - core-design: tests=34 failures=0 errors=0
+[fulltest]   - core-engine: tests=95 failures=0 errors=0
+[fulltest]   - core-kernel: tests=6 failures=0 errors=0
+[fulltest]   - core-mcp: tests=35 failures=0 errors=0
+[fulltest]   - core-model: tests=100 failures=0 errors=0
+[fulltest]   - core-net: tests=39 failures=0 errors=0
+[fulltest]   - core-skills: tests=31 failures=0 errors=0
+[fulltest]   - feature-chat: tests=67 failures=0 errors=0
+[fulltest]   - feature-settings: tests=31 failures=0 errors=0
+[fulltest]   - feature-tools: tests=8 failures=0 errors=0
+[fulltest] TEST-*.xml mtime 范围：最早 2026-11-30 19:15:36  最晚 2026-11-30 19:16:27
+[fulltest] 覆盖模块数：15（settings include 条目 = 16）
+::warning::汇总到的模块数 = 15，与 settings 的 include 数 16 不一致 —— 可能有模块未跑 / 结果目录缺失 / 该模块本就没有测试源集，请人工核对
+-------------------------------------------------------------------
+[fulltest] 通过：tests=929 failures=0 errors=0 skipped=0（全部用例绿）

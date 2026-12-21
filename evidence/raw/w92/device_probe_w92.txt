@@ -1,0 +1,25 @@
+W92 真机探针（Android 13 有线 adb；设备型号属隐私边界不复述）
+at = 2026-12-05T06:25:31Z
+serial = <设备序列号>（脱敏占位）
+package = com.rickeal.liquidharness.debug
+=== 装机版本 ===
+    versionName=0.1.0-debug
+    lastUpdateTime=2026-12-05 14:02:31
+=== 沙箱根（设备侧实读）===
+total 286
+-rw-rw-rw- 1 u0_a307 u0_a307 60000 2026-11-19 23:14 big60k.txt
+-rw------- 1 u0_a307 u0_a307     9 2026-11-23 13:45 output.txt
+-rw------- 1 u0_a307 u0_a307     5 2026-11-21 15:46 probe_w40.txt
+-rw------- 1 u0_a307 u0_a307     5 2026-11-21 18:22 probe_w41.txt
+-rw------- 1 u0_a307 u0_a307     5 2026-11-21 22:15 probe_w42.txt
+=== 分享判据（chooser + ClipData + 接收方）===
+tap share at [756,842][864,986] -> topResumedActivity=android/com.android.internal.app.ChooserActivity
+logcat: clip={text/plain {U(content)}} flg=0x8080001 (GRANT_READ)
+tap 文件管理 -> topResumedActivity=com.coloros.filemanager/...ShareActivity（接收方已读到 URI，出现保存页）
+=== 端点矩阵（型号/URL/provider 不回灌，仅代称）===
+端点数=6（厂商节点 4 + 第三方免费池 2）；密钥在设备侧 Keystore 密文，未回灌
+端点A（厂商节点/30B/TEXT）：逐字 w92 zulu（1.8k in / 73 out，缓存 0）
+端点B（厂商节点/高代码档）：非逐字 'This is the final answer'（模型侧指令遵循，如实登记）
+端点切换弹窗：empty_session char_floor_unmeasured 诊断可见
+=== 未行使 ===
+MCP ⛔vacuous（本波不测，仅理论推演）；1M 满窗真压 R4 永久边界；4B / 端点4 不测；停止三证未行使

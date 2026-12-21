@@ -1,0 +1,16 @@
+test_declared_count_mismatch_is_fault (test_verify_manifests.ParseTests.test_declared_count_mismatch_is_fault) ... ok
+test_duplicate_path_is_fault (test_verify_manifests.ParseTests.test_duplicate_path_is_fault) ... ok
+test_hash_mismatch_is_bad (test_verify_manifests.ParseTests.test_hash_mismatch_is_bad) ... ok
+test_malformed_hex_row_is_fault_not_silently_skipped (test_verify_manifests.ParseTests.test_malformed_hex_row_is_fault_not_silently_skipped) ... ok
+test_new_format_accepts_two_and_four_spaces (test_verify_manifests.ParseTests.test_new_format_accepts_two_and_four_spaces) ... ok
+test_old_pipe_format_is_fully_parsed (test_verify_manifests.ParseTests.test_old_pipe_format_is_fully_parsed) ... ok
+test_own_verify_output_is_counted_not_hidden (test_verify_manifests.ParseTests.test_own_verify_output_is_counted_not_hidden) ... ok
+test_path_escape_is_fault (test_verify_manifests.ParseTests.test_path_escape_is_fault) ... ok
+test_w59_old_table_parses_all_21 (test_verify_manifests.RealManifestTests.test_w59_old_table_parses_all_21) ... ok
+test_w70_four_space_alignment_parses_all_15 (test_verify_manifests.RealManifestTests.test_w70_four_space_alignment_parses_all_15) ... ok
+test_w73_self_reference_is_explicit (test_verify_manifests.RealManifestTests.test_w73_self_reference_is_explicit) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.185s
+
+OK

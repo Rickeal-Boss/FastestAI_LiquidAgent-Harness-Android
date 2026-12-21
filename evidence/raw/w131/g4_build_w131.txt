@@ -1,0 +1,10 @@
+# g4 — 编译与装机身份（W131）
+wave = w131
+head = 535e83da53d3235d33a07147f278aae4fa2bc865
+at = 2026-12-17T08:30Z
+cmd = bash scripts/localbuild.sh :app:assembleDebug（工作区 _j2env；JDK 21 / SDK 注入）
+---
+BUILD SUCCESSFUL（localbuild.sh :app:assembleDebug，终态树）
+APK 71160304 B
+sha256 25e1ecb752a3cd6d7e90ed34f15ccba6ef3177e5df6d0d94eaf489a619019b81
+装机：adb install -r Success；pm path → exec-out cat sha256 与本地逐字节一致（25e1ecb752a3cd6d7e90ed34f15ccba6ef3177e5df6d0d94eaf489a619019b81）。

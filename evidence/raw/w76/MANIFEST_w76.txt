@@ -1,0 +1,22 @@
+# MANIFEST W76 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类（`*.png`）按原始字节实算、禁止归一（W72 同型坑）。
+> 15 件全覆盖；机械复核：`python scripts/verify-manifests.py`。
+> 本清单不列入 verify 输出（W74 断自指沿用）；终态绿纸另存 `verify_manifests_w76_final.txt`，只按 git blob 复核、不进本清单。
+> 本波起路径统一正斜杠（P2-4 根因修在工具展示层，见 `tool_fix_manifest_paths_w76.txt`；历史纸字节不动）。
+
+c311aac463b17bd6a26bf20112183f86979dd0d71f9c8952057af88df182ff88  228864  evidence/raw/w76/dev_w76_dark_thinking_masked.png
+c0882316f8ada91565199dc020a5151fa96bd0dad893df102dbd10a34f88b689  227613  evidence/raw/w76/dev_w76_endpoint_a_echo_masked.png
+a5c9cd5deef9c09a0bfc9e333bdbce52d99f6f232a8bc48e8c0c62cc03b47a3a  221918  evidence/raw/w76/dev_w76_light_bottom_masked.png
+7078e4820a4442fc2e7d519e8d5f5de13fd50a725b19a97465e1c00b2377f82f  713  evidence/raw/w76/deviceLogTail_w76.txt
+a7a70de0ff44237567aa3ff36c79e57a39c1018cb2ed5c92df8f51ec1ca9692a  5979  evidence/raw/w76/device_probe_w76.txt
+a5d7e6d8c05f88f88edf6c235eb70865fe63e4e70c49c5e07e349f7f5142cb00  169  evidence/raw/w76/g0_secret_gate.txt
+77e5477b8f71f2af126d232787fedc2a74a2f9c1e822cddcae3b4e6109aebe9a  2389  evidence/raw/w76/g1_assemble_deterministic.txt
+382e050b8ed42facc0d84ce12282cb92745814e517bdfb1035eab79e987bbd15  3767  evidence/raw/w76/g2_arch_guard_w76.txt
+d275d1e2c212a6b7c455fb28bd45ecfcc78c6a6105e8893e321680ed462d0818  3148  evidence/raw/w76/g3_selftest_w76.txt
+0bcec7b2975e54b5f3117adddfcd3aae456729565acf56c1ee71f6a1ca3ebb6c  989  evidence/raw/w76/g4_fulltest_w76.txt
+b438059ea70f719d4784c261703784ae8b8138ce5214eae6b2a350d180661e9b  1010  evidence/raw/w76/journal_pair_w76.txt
+7358bcf82bc8ceab046726f9b9d2ae21728c10ed3cb4470875b24cebd7e20ada  572  evidence/raw/w76/luminance_results_w76.txt
+b201f8b1a250dec54103e68f858ab2d180a2c19fa03694de5abf1aa97e30ceec  566  evidence/raw/w76/mask_check_w76.txt
+9fdf456d304d7190ddf00e31b25190c089bba381ea8decc1c5578abd1a69f4ac  194  evidence/raw/w76/python_test_w76.txt
+648062f2a783ebda245cff1cf202be0c1b696516445cf3a4d824cb179cad059f  2161  evidence/raw/w76/tool_fix_manifest_paths_w76.txt

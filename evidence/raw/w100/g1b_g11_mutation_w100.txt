@@ -1,0 +1,20 @@
+head = 7942395438956adbc749f3f1cb232867eb578c00  dirty = yes（变异态，取证后已还原）  at = 2026-12-07T14:38:34Z
+目的：证明 G11 例外**有行数上限** —— 给已登记豁免的方法追加 8 行后必须判 VIOLATION。
+原文件 sha256 = db0c0e59c999148e4547463ed233e8d81d08bd34d37e23dde9405a9830588287
+
+cmd = bash scripts/arch-guard.sh（变异态）
+[G11] 方法体积           VIOLATION
+      feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt:60  ChatInputBar() = 140 行（上限 120）
+      ⇒ 上限 120 行；超限 = 拆方法，不是加注释（roadmap G11）
+      （另有 6 条已登记例外被跳过）
+[G12] AgentRunner 门面     OK  (183 行 ≤ 200)
+违规项：G10 G11
+[arch-guard] result=FAIL ok=25 vacuous=1 violation=2 fault=0
+
+还原后 sha256 = db0c0e59c999148e4547463ed233e8d81d08bd34d37e23dde9405a9830588287
+sha256_match = yes
+cmd = bash scripts/arch-guard.sh（还原后）
+（变异态同时触发 G10：全仓 +8 行 ⇒ 42508 > 42500，印证本波零余量）
+      [G10] 全仓合计 42500/42500（各模块行数见上）
+[G11] 方法体积           OK  (已登记例外 7 条，见 EXCEPTIONS 表)
+[arch-guard] result=PASS ok=27 vacuous=1 violation=0 fault=0

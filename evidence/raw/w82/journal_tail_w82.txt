@@ -1,0 +1,14 @@
+W82 journal 尾段（本波 4 对 run）
+at = 2026-12-02T16:35:18Z
+head = 1d4c1aa34a0f72f9bb5d5c26b3e79b10879bc97b
+
+run_started runId=3340e8ebb072485b973560a010e8feeb inputChars=56 at=1796217121972
+run_settled runId=3340e8ebb072485b973560a010e8feeb activeMs=3393 frozenMs=0 tools=0 cancelled=false at=1796217125366
+run_started runId=6876eaa86b974e5db2a59667387b5988 inputChars=34 at=1796227651293
+run_settled runId=6876eaa86b974e5db2a59667387b5988 activeMs=1270 frozenMs=0 tools=0 cancelled=false at=1796227652564
+run_started runId=6aa222a6aabc447eb86c66dc512deef5 inputChars=34 at=1796227809952
+run_settled runId=6aa222a6aabc447eb86c66dc512deef5 activeMs=3033 frozenMs=0 tools=0 cancelled=false at=1796227812985
+run_started runId=2da327f236664428b2f8355ce0a8f506 inputChars=34 at=1796228021123
+run_settled runId=2da327f236664428b2f8355ce0a8f506 activeMs=2432 frozenMs=0 tools=0 cancelled=false at=1796228023555
+run_started runId=32ba94fdc95b43b29283172f90dc9d39 inputChars=94 at=1796228192790
+run_settled runId=32ba94fdc95b43b29283172f90dc9d39 activeMs=8156 frozenMs=0 tools=0 cancelled=true at=1796228200946

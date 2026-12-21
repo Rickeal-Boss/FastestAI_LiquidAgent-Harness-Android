@@ -1,0 +1,19 @@
+head = acda04c0864103531c8f83c4ace8aab66f8a570f
+dirty = docs-only + evidence 新增（本波生产 Kotlin 零差、判据脚本零改）
+cmd  = bash scripts/arch-guard.sh
+at   = 2026-12-08T14:22Z
+rc   = 0
+-------------------------------------------------------------------
+[G9] 模块数一致        OK  (include=21 == 数组=21 == 目录=21 == MAIN_PATHS=21 == 禁边表=21；CJK=20（app 豁免）)
+     [G10] 全仓合计 43463/43500（各模块行数见上）
+[G22] 切换守卫被调用（evaluateSwitch 赋值形态） OK  (feature-settings 内 evaluateSwitch 赋值调用 = 2 处)
+[G23] 会话级自动压缩被调用（唯一调用点 + 事件分流） OK  (.autoCompactOnSettled( = 1 处（唯一）、shouldEvaluate( = 1 处)
+-------------------------------------------------------------------
+OK=27  VACUOUS=1  VIOLATION=0  SELF_FAULT=0
+空转项（VACUOUS，不判红但必须可见）：G19
+[arch-guard] result=PASS ok=27 vacuous=1 violation=0 fault=0
+
+判定：✅ PASS 27/1/0/0，21 模块，全仓 43463/43500（余 37，未动、不结转）。
+  本波 0 Kotlin 行、0 判据脚本改动；三载体冻结句式（43500）未被本波文档订正触及。
+  G10 余 37 不结转；结构专波拆分经主理人实测证伪（三文件 internal 跨模块不可见 +
+  清理可安全回收≈0 + 拆分收益为零）本波不做，顺延至六面真正落地波按实测差额一并处理。

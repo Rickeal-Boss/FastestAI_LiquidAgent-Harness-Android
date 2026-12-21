@@ -1,0 +1,40 @@
+2026-11-28T12:45:23.326918Z INFO prefix fp=f207f9f6 changed=none prompt=1073 cached=n/a-usage
+2026-11-28T12:45:24.570184Z WARN auto_compact=noop reason=below_trigger
+2026-11-28T12:45:24.570284Z INFO auto_compact=noop reason=below_trigger
+2026-11-28T12:48:42.143487Z WARN manual_compress=noop reason=manual compress: nothing to drop
+2026-11-29T08:25:58.515325Z INFO prefix fp=f207f9f6 changed=none prompt=1073 cached=n/a-usage
+2026-11-29T08:25:59.951430Z WARN auto_compact=noop reason=below_trigger
+2026-11-29T08:25:59.951687Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T08:33:30.252989Z INFO prefix fp=f207f9f6 changed=none prompt=1073 cached=n/a-usage
+2026-11-29T08:33:31.708030Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T08:33:31.707972Z WARN auto_compact=noop reason=below_trigger
+2026-11-29T08:35:51.804462Z INFO prefix fp=689c60dc changed=none prompt=1082 cached=n/a-usage
+2026-11-29T08:35:53.389876Z WARN auto_compact=noop reason=below_trigger
+2026-11-29T08:35:53.390416Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T08:48:02.658156Z INFO prefix fp=689c60dc changed=none prompt=1082 cached=n/a-usage
+2026-11-29T08:48:50.298635Z INFO prefix fp=689c60dc changed=none prompt=1082 cached=n/a-usage
+2026-11-29T08:49:37.708923Z ERROR run failed: giving up after 1 retries [engine:give-up]
+2026-11-29T08:53:06.189934Z INFO prefix fp=f207f9f6 changed=none prompt=1073 cached=n/a-usage
+2026-11-29T08:53:07.157574Z WARN auto_compact=noop reason=below_trigger
+2026-11-29T08:53:07.157650Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T10:28:00.935693Z INFO prefix fp=caa0a62f changed=none prompt=1077 cached=n/a-usage
+2026-11-29T10:28:03.366236Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T10:28:03.366154Z WARN auto_compact=noop reason=below_trigger
+2026-11-29T10:36:50.030846Z INFO prefix fp=e53d069e changed=none prompt=1095 cached=n/a-usage
+2026-11-29T10:36:51.774233Z INFO prefix fp=dfd5bfd3 changed=HISTORY prompt=2559 cached=0(cumulative)
+2026-11-29T10:36:53.006610Z INFO prefix fp=ce133dfa changed=HISTORY prompt=2778 cached=0(cumulative)
+2026-11-29T10:36:55.048924Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T10:36:55.049656Z WARN auto_compact=noop reason=below_trigger
+2026-11-29T11:54:31.161688Z INFO prefix fp=f207f9f6 changed=none prompt=1073 cached=n/a-usage
+2026-11-29T11:54:32.948233Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T11:54:32.948841Z WARN auto_compact=noop reason=below_trigger
+2026-11-29T12:23:10.271955Z INFO prefix fp=f207f9f6 changed=none prompt=1073 cached=n/a-usage
+2026-11-29T12:23:11.613786Z WARN auto_compact=noop reason=below_trigger
+2026-11-29T12:23:11.613906Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T14:47:17.746224Z INFO prefix fp=f207f9f6 changed=none prompt=1073 cached=n/a-usage
+2026-11-29T14:47:20.518643Z INFO prefix fp=bf29bfaa changed=HISTORY prompt=2394 cached=0(cumulative)
+2026-11-29T14:47:22.994230Z WARN auto_compact=noop reason=below_trigger
+2026-11-29T14:47:22.995145Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T16:16:04.749790Z INFO prefix fp=f207f9f6 changed=none prompt=1073 cached=n/a-usage
+2026-11-29T16:16:08.528219Z INFO auto_compact=noop reason=below_trigger
+2026-11-29T16:16:08.528104Z WARN auto_compact=noop reason=below_trigger

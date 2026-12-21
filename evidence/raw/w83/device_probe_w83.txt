@@ -1,0 +1,44 @@
+W83 真机探针（Android 13 / 有线 adb / 唤醒三步法；端点以 A–C 代称，不含端点标识）
+head = c06463b63dc171eb560dc730740b68b2adecc611（代码批；证据文件未提交，dirty=yes）
+at = 2026-12-03T03:16Z
+
+== 出包 DET ==
+DET-1 删包重建两次同 sha: d3f25e58b58295ae4df1ca8c3c429124721b38cc152cd1fbb850d521e33ea5ae
+  两次均 68,558,522 B
+DET-2 装机包同 sha: pm path 拉回 base.apk（exec-out 二进制安全）实测同值
+  【本波零 .kt 改动】首编即 d3f25e58…（与 W82 DET-1 同值），无增量打包残留。
+
+== 多模型池矩阵（同节点多模型，逐字回声判据）==
+模型 A（端点 A，大模型档）：题面 `Reply with verbatim only: W83ECHO1`
+  → 输出 `W83ECHO1` 逐字；usage 1.8k in / 85 out (0 cached)
+模型 B（端点 A，E4B 档）：题面 `Reply with verbatim only: W83ECHO2`
+  → 输出 `This is the final answer`（未逐字）；usage 1.4k in / 6 out (0 cached)
+  重试 `Output EXACTLY this and nothing else: W83ECHO2B` → 仍输出 `This is the final answer`；
+  usage 1.4k in / 6 out (1376 cached, 96.0%)
+  【如实登记】模型 B 固定输出该句、不遵循逐字指令，属**模型行为**（非 app 缺陷）；
+  usage/缓存命中正常，链路通。逐字判据在模型 B 上 ⛔ 不成立（模型侧）。
+模型 C（端点 A，大模型档）：题面 `Reply with verbatim only: W83ECHO3`
+  → 输出 `W83ECHO3` 逐字；usage 1.9k in / 169 out (0 cached)
+模型切换路径：设置 → 端点管理 → 「设为当前」→ 确认切换弹窗（诊断 unverified_window
+  char_floor_unmeasured）→ 顶栏模型名同步。三次切换均一次命中（本波无 W82 的三次尝试问题）。
+
+== 停止收敛（真机行为回归）==
+题面 `Write a detailed 500 word essay about Android app performance optimization. Do not stop early.`
+  发送后第 5s 命中「停止」按钮 → 点击（03:10:29Z）
+  UI：点击后 5s 内回「发送」态
+  journal：`run_settled runId=8bc16958… activeMs=21374 frozenMs=0 tools=0 cancelled=true`
+  设备日志：`2026-12-03T03:10:33.651760Z INFO run cancelled: chars=3480 rounds=1`
+  三证齐（UI + journal + 日志）
+对照：本波前序回声请求均自然完成（cancelled=false），全库 69 对 run 中 cancelled=true 9 / false 60
+  ⇒ 「cancelled=true」不是恒真
+
+== journal 配对 ==
+128 行（本波起点）→ 138 行，+10 = 5 对（3 回声 + 1 重试 + 1 停止）
+全库核：69 started / 69 settled，0 孤儿
+
+== 未行使 / 边界 ==
+MCP 端到端未测（用户明确仅理论推演）⇒ ⛔vacuous，不写成通过
+1M 满窗真压未行使（R4 永久不得写通过）
+doze 强杀 / 前台服务路径未行使（沿用 W70 关账口径）
+端点 D（OR 免费格）本波未测（用户指定集中在免费多模型池节点）
+截图未回灌（用户本波明确不回灌截图）

@@ -1,0 +1,16 @@
+W86 变更报告（代码波：retryMillis 消费）
+head = e63cd0b1b4ecc63597d813181cf18a95af3666a7
+at = 2026-12-03T16:07:47Z
+range = e63cd0b..工作树（未提交）
+-------------------------------------------------------------------
+代码批（本波唯一代码改动，2 文件 + build.yml 计数）：
+  M core-engine/.../RemoteLlmEngine.kt (+28 行: mergeRetryMillis 纯函数 + SSE retry 捕获 + 五处 Retryable 合并)
+  A core-engine/.../RemoteLlmEngineSseRetryTest.kt (3 @Test: 正控1/正控2/纯函数)
+  M .github/workflows/build.yml (EXPECTED_TESTS 958->961 + W86 注释)
+证据批（evidence/raw/w86/）：
+  g0_secret_gate / g2_arch_guard / g2b_arch_guard_selftest / g3_secret_gate_selftest / g4_fulltest / g5_verify_manifests / g6_python_unittest / check_anchors / check_anchors_selftest / det / device_probe / device_log_tail / journal_tail
+  （脱敏前诊断件 g0/g3_predesens 保留，记录本机路径触发门禁红的根因与修法）
+收尾批（待落笔）：handoff / w86-acceptance / 台账 W86 段 / 派单卡 / 绿纸
+-------------------------------------------------------------------
+summary: added=1 modified=2（代码面）; 证据件=15
+严格 @Test: 958 -> 961 (+3); 全仓 main 40224 -> 40252 (+28)

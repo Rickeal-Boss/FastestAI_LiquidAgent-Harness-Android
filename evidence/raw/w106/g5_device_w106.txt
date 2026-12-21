@@ -1,0 +1,37 @@
+head = dc39eb52e21bf986d991625dce07850487137c02
+dirty = yes（本波纯文档订正，生产 Kotlin 零差；取证于提交前基线）
+cmd  = adb（工作空间绝对路径）+ 设备侧 logcat 落盘 + journal + dumpsys
+at   = 2026-12-08T15:23Z
+note = 真机冷启发送正控回归。设备型号 / serial / 端点标识 / 凭据 / 本机路径不复述；不截图、未回灌整段 logcat。
+-------------------------------------------------------------------
+一、Phase 0 基线
+  adb devices：一台在线设备（serial 属隐私边界，不复述）
+  包：com.rickeal.liquidharness.debug / versionName 0.1.0-debug（与交付 APK 同版，0 Kotlin 行差 ⇒ 未重装）
+  journal 基线：files/harness/run-journal.jsonl = 394 行
+  设备侧 logcat 落盘：/data/local/tmp/verify_w106.log（33579 行 / 5.6 MB，仅设备侧，未回灌）
+
+二、Phase 2 动作（ASCII 题面，坐标动态 dump 重取）
+  force-stop + am start MainActivity → 冷启
+  uiautomator dump：EditText bounds [240,1285][816,1429]、发送 content-desc bounds [870,1284][1014,1428]（键盘弹起态）
+  input text "W106D1 probe ok"（空格 %s，15 字符）
+  input tap（发送中心 942,1356）+ 保屏 + 等待生成
+
+三、Phase 3 取证（journal 判据）
+  journal 394 → 396（+1 对 run_started/settled，配对无孤儿）：
+    run_started runId=<脱敏> inputChars=15 at=<ts>
+    run_settled runId=<脱敏> activeMs=9262 frozenMs=0 tools=2 cancelled=false at=<ts>
+  判定：✅ 正控通过——冷启首条发送触发完整 run，started/settled 成对、cancelled=false。
+  tools=2 为模型自主工具调用（本波回归只看 run 闭环，不外推六面任何一面）。
+
+四、Phase 3.5 脱敏门（deviceLogTail）
+  原始 tail 30 行（限长 <300 字符）→ pre_send_gate.sh：
+    redact selftest: SELFAILED=0（各规则独立必红、幂等）
+    gate: PASS output=3 行 deviceLogTail，rescan hits=none
+  入仓 deviceLogTail（3 行，系统尾行，无 app 隐私面）：
+    12-08 23:23:30.788  1394  1506 I DispPerfService: NOTIFY_UNBLOCKSCREEN
+    12-08 23:23:30.788  2249  3402 I OplusJoystickManager: read game pad state for game manager -> false
+    12-08 23:23:30.788  2249  3402 W OplusJoystickManager: mInterceptGamepadKey is false
+  【纪律】整段 logcat（33579 行）仅设备侧落盘后 pull 到仓外临时区过门，未入仓、未回灌；截图未取。
+
+五、判定
+  ✅ journal 正控 / 配对完整 / deviceLogTail 过门；无截图、无整段 logcat 回灌、无隐私字面入仓。

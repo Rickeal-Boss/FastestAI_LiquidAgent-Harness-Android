@@ -1,0 +1,26 @@
+# MANIFEST W78 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类（`*.png`）按原始字节实算、禁止归一。
+> 机械复核：`python scripts/verify-manifests.py`；终态绿纸另存 `verify_manifests_w78_final.txt`。
+
+050e440bd75c475c7b303325f20749aede4a4fb1ff0d5e32bb70328387999968  764  evidence/raw/w78/apk_sha256_w78.txt
+307609ea22588b04852aa5bdc59aa3862060106c8bb8bc95652c895a636eb758  1536  evidence/raw/w78/changed_files_report_w78.txt
+9715dc5037bbba2b47c3e947825f9bf4719c1e27c1b359361db2574e5062b5a3  216570  evidence/raw/w78/dev_w78_echo_a_masked.png
+6ac3c5ca275ae72ce22aca162459e4e43ca5adb04f2ebea91293a922a3d55f9c  220855  evidence/raw/w78/dev_w78_echo_b_masked.png
+3aff1d92fd3ee3fcdacd7633dbd687f2bac064ee60e4483b93b22fb490a5caa3  182672  evidence/raw/w78/dev_w78_echo_c_masked.png
+3c6cc1bbf3e8d821e2e35f1186f87664f1f411e6b764d0bfbda5b2868437ff43  218408  evidence/raw/w78/dev_w78_echo_d_masked.png
+dbf40496c90dbc391b6dd7eeba9980ae7669350fd44943b68bd20d14f3ec2754  393913  evidence/raw/w78/dev_w78_memory_approval_masked.png
+d1a033bab6ef3b0acc08716bc83a94a185ec6c48dd94a3965abcac3c69c0e6d1  174126  evidence/raw/w78/dev_w78_stop_masked.png
+514dc72833d3f91cf34bf7c50c3b1731589fa30c7f294139c0e97db431faf24c  1673  evidence/raw/w78/device_log_tail_w78.txt
+c21c7310cc8aa0553b14359a8661e547640c2d369fcb3a74064ac52c4967fb03  2871  evidence/raw/w78/device_probe_w78.txt
+3c5bedff06ad7db614bc3b0b6208cd36fdf2d1d4ecab3d40a8f9928e0e961436  297  evidence/raw/w78/g0_secret_gate_w78.txt
+64cbc3e7b57b8bdffd6cb0782770e76843afbc53e0785a058c9f6a5d8f49ae1c  3572  evidence/raw/w78/g2_arch_guard_w78.txt
+7b798e66d3e86f2ee375c099285f541adfea190e8a4d81c13b18e7a3698c975c  2985  evidence/raw/w78/g3_selftest_w78.txt
+558fa3ce7121e4ed8a5360ac7985510510a978d7de1ad572981b8d4f5410337d  24133  evidence/raw/w78/g4_fulltest_w78.txt
+d3563acd596ebf875e5fee0b28fbf349b5f1a193e82284c923dab55ad37f9965  1229  evidence/raw/w78/journal_pair_w77_recount.txt
+cab3f72f2d9610c933a059cbad5adb8abc41794eeca48463c72fc5dad4bed076  1035  evidence/raw/w78/journal_pair_w78.txt
+a94e745dd3b7802153cb113459fcb260abbe4513fb448599f985b784ead74b40  593  evidence/raw/w78/mask_check_w78.txt
+37515a44981658b935a86d11ac4a866885ea5ade57fb5bd897f1b3ebd7b90f44  1925  evidence/raw/w78/mutation_beginrun_wiring.txt
+83721fc80f0c458a1d2ff73eb2a0ecc412e860d2442cb6ffc30ab3cd4be10b5c  1264  evidence/raw/w78/mutation_behavior_w78.txt
+9a5ec41606175147b61ccd696c3a3c72fcef23d91ba5c5688be58dcffa6b3d22  1106  evidence/raw/w78/mutation_summary_w78.txt
+e371929d379f6174f3532bce16b5fb0975779ea71c5d5843a17484a5df9fee6d  114  evidence/raw/w78/python_tests_w78.txt

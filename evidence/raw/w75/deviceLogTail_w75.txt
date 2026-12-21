@@ -1,0 +1,7 @@
+W75 deviceLogTail（脱敏摘要件，非整段 logcat；完整原始日志仅存仓外）
+窗口：2026-12-01 11:50..12:19 CST（终态复验 12:18:39）；只摘录与本波判据相关的行。
+
+12-01 12:18:39.771 19618 19618 D LiquidGlass: lens refraction active: AGSL shader compiled and applied on API 33
+
+说明：应用成功路径绝大多数不打业务日志；shader 行使由上方 W75 一次性探针行背书。
+不把「无其它业务日志」写成「无执行」；功能判据以 UI dump + journal 为准。

@@ -1,0 +1,25 @@
+head = d771e9a79801decd719e762fa3d394c8419ae95d
+dirty = yes（W108 取证于提交前基线；core-chat-history/build.gradle.kts 作用域收窄）
+cmd  = grep 逐文件 / 版本目录 alias 复核 / localbuild :app:assembleDebug
+at   = 2026-12-09T07:50Z
+note = P3-4 作用域收窄证据：main 三文件零 kotlinx.coroutines 引用，仅随迁测试用 runBlocking；端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+一、main 源集引用面（grep -rn 'kotlinx.coroutines' core-chat-history/src/main --include=*.kt）
+  ManualCompress.kt           : 0 处
+  ChatHistoryMapper.kt        : 0 处
+  StreamFlushBuffer.kt        : 1 处（KDoc 注释「kotlinx-coroutines-test 也没有 Robolectric」，非 import/调用）
+  ⇒ 生产代码零真实 coroutines 引用。
+
+二、测试源集引用面（grep -rn 'runBlocking' core-chat-history/src/test）
+  ManualCompressTest.kt : import kotlinx.coroutines.runBlocking + 11 处调用 = 12 处
+
+三、改动（core-chat-history/build.gradle.kts）
+  改前：implementation(libs.kotlinx.coroutines.android)
+  改后：testImplementation(libs.kotlinx.coroutines.android)
+  理由：main 零引用 ⇒ Android coroutines 不进主运行时类路径，与模块「零 Android / 可 JVM 直测」自述一致。
+  alias 选择：保留已验证的 android alias（版本目录 kotlinx-coroutines-core = libs.kotlinx.coroutines.core 存在，但仓内 0 处使用先例 ⇒ 不冒险换 alias，只收窄 configuration）。
+
+四、编译验证
+  bash scripts/localbuild.sh :app:assembleDebug ⇒ BUILD SUCCESSFUL（APK 68914134 字节，见 g4_build_w108.txt）
+-------------------------------------------------------------------
+判定：✅ P3-4 收口成立（main 零引用、测试 12 处 runBlocking、作用域收窄后 fulltest 1076 全绿 + 编译绿）。APK 字节数与 W107 相同（coroutines-android 本就由其它模块带进运行时，作用域收窄不改最终产物）。

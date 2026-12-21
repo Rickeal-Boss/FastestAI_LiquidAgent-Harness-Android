@@ -1,0 +1,19 @@
+# g9 — 功能占比（方向 2：新额度功能代码占比 ≥70% 逐波登记）
+wave = w119
+head = 44b1a7bdce275aecd98731b187724ece1594c577
+commit = f08405fa9ae8ca1414f51d4b1a7c1cd3d10aeff5（W119 主批交付树，收尾批回填；外审按此取本波改动 diff）
+dirty = yes（工作树取证：numstat 实跑）
+cmd  = git diff --numstat -- '*/src/main/*.kt' + 逐行分类（功能 / KDoc / 空行）
+at   = 2026-12-12T11:30Z
+note = 本波为纯判据 / 重构波：src/main 净增 8 行（+17/−9），其中功能净增 0、KDoc 7、空行 1。
+       ActiveSessionRegistry.kt +10（KDoc 5 / 功能 4 / 空行 1）；AppContainer.kt +7/−9（KDoc +2 /
+       原 await+return 四行折叠为两行门面调用 ⇒ 功能净 −2，与另一门面 +2 相抵）。
+       累计维持 61/200 = 30.5% ⚠️（≥70% 未达，连续六波呈字面；周期 / 截止波 / 补救 / 是否违约不代裁）。
+-------------------------------------------------------------------
+git diff --numstat -- '*/src/main/*.kt'
+10	0	core-data/src/main/java/com/rickeal/liquidharness/core/data/ActiveSessionRegistry.kt
+7	9	core-data/src/main/java/com/rickeal/liquidharness/core/data/AppContainer.kt
+合计 +17 / −9 = 净 +8
+
+逐行分类：功能 0 / KDoc 7 / 空行 1
+功能占比：本波 0/8 = 0.0%（纯判据波）；累计 61/200 = 30.5% ⚠️

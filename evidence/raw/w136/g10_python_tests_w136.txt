@@ -1,0 +1,11 @@
+# g10_python_tests_w136.txt — Python 判据套件（scripts/tests）
+wave = w136
+head = d22828f9cc31d0b4693e3c89def81dfef23046be
+at = 2026-12-18T18:20Z
+---
+cmd = python -m unittest discover -s scripts/tests（仓根）
+Ran 203 tests in 16.198s
+
+OK
+---
+与 W135 持平（203 条；本波零新增 Python 判据，修复与判据全部落 Kotlin JVM 判据）。

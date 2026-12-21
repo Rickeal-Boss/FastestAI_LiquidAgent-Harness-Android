@@ -1,0 +1,18 @@
+# W67 · 闸 1 确定性出包（删 APK 两轮独立重编）
+
+```
+cd <workspace>/harness-v2
+rm -f app/build/outputs/apk/debug/app-debug.apk && bash scripts/localbuild.sh assembleDebug
+sha256sum app/build/outputs/apk/debug/app-debug.apk
+rm -f app/build/outputs/apk/debug/app-debug.apk && bash scripts/localbuild.sh assembleDebug
+sha256sum app/build/outputs/apk/debug/app-debug.apk
+```
+
+| 轮次 | 结果 | sha256 |
+|---|---|---|
+| 1 | BUILD SUCCESSFUL / RC=0 | `3421d8ea6ecf074a99261c9ef23f79be29b476c3f3121a6a293b31123def8ca0` |
+| 2 | BUILD SUCCESSFUL / RC=0 | `3421d8ea6ecf074a99261c9ef23f79be29b476c3f3121a6a293b31123def8ca0` |
+
+判定：两轮同 hash ⇒ 确定性出包成立。
+
+补充（编译绿≠改动入包）：本波改动是否真的进包，以**真机行为变化**为准 —— 同一输入在旧包上气泡只剩 `AB`，在新包上完整显示 `AB` + 锚点正文（见 `strip_decoration_device_before.txt` 与 `device_probe_w67.txt` D5）。

@@ -1,0 +1,23 @@
+# g3 — 全量 JVM 单测（W148；2026-12-21，本地 scripts/fulltest.sh）
+wave = w148
+head = 2a02f60668bd0a72766c21cc8f9cb748f76f2569
+at = 2026-12-21T04:55Z
+dirty = yes（证据纸生成于主批工作树；head = BASE = index base）
+---
+
+suites = 162 / tests = 1387 / failures = 0 / errors = 0 / skipped = 0
+tests=1387 failures=0 skipped=0
+（TEST-*.xml 递归汇总，全模块 21 + 豁免 1；机器格式行供 number-reconcile source 自校验）
+fulltest 通过：tests=1387 failures=0 errors=0 skipped=0（全部用例绿）
+
+@Test 注解计数：1387（+4 vs W147 1383；EXPECTED_TESTS 1383→1387 同笔）
+
+新增判据：
+- ClickableRowsButtonRoleTest.bubbleCopyActionHasButtonRole（ChatBubble.kt 操作行
+  clickable 必须带 role——A11yRole 别名形态，变异删 role 必红）
+- ClickableRowsButtonRoleTest.traceGroupCardHasButtonRole（ToolTraceGroup.kt 组卡同型钉）
+- ClickableRowsButtonRoleTest.endpointSheetRowsHaveButtonRole（ModelEndpointSheet.kt
+  四行计数钉：EndpointRow / ConfigEntryRow / CapExpandRow 头行 / 档位行）
+- SessionFootprintTest.footprintCollectorSkipsUnchangedBubbles（F2 源码钉：
+  订阅侧必须 distinctUntilChanged 按 bubbles 引用 + compression 值跳过重算；
+  变异删守卫必红）

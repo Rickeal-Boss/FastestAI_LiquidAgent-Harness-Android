@@ -1,0 +1,13 @@
+=== 手动压缩noop 脱敏 UI 判据（text 属性集合，端点/runId 占位）===
+  text="<token>"
+  text="<<token>-model>"
+  text="ping"
+  text="思考过程"
+  text="pong"
+  text="复制"
+  text="检查 JSON"
+  text="1.8k in / 30 out (0 <token>, 0.0%)"
+  text="上下文 1.9K / 27.9K"
+  text="没有可压缩的内容：历史本来就装得下，或找不到安全的截断点。"
+  text="对话"
+  text="设置"

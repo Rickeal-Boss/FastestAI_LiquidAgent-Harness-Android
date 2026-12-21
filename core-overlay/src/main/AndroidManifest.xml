@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- W70 新增 :core-overlay：纯 Compose 覆盖层组件，不声明组件与权限 -->
+</manifest>

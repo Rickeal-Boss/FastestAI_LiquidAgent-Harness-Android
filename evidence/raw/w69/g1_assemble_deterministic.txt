@@ -1,0 +1,32 @@
+# W69 / 闸 1 —— assembleDebug 确定性（DET-1 同源双编 / DET-2 装机包 = 交付包）
+#
+# 口径说明（必须与本文件同处读）：
+#   * 本波变异周期（W9-09 的两轮变异+还原）**在两次出包之前**完成，故本文件的两次构建
+#     都发生在「最终源码」上，不存在 W68 那种「首次包在变异前、交付包在变异后」的缺口。
+#   * DET-1 的手法 = 删除 APK 后重编（与 W66–W68 同口径）。本波曾尝试更严的
+#     「删整个 app/build 再编」，被本环境的批量删除安全钩子拦下（一次尝试，未绕过、
+#     未改钩子），故 DET-1 的主张范围如实限定为「删 APK 重编」，不写成「干净全量重建」。
+#
+# 构建命令：bash scripts/localbuild.sh :app:assembleDebug
+#
+DET_1=PASS
+DET_2=PASS
+MUTATION_CYCLES=2
+BUILD_1_SHA256=d2cd56f694da52d44624bae95009c1790081aa84d66e961a856b825e5c490e5e
+BUILD_2_SHA256=d2cd56f694da52d44624bae95009c1790081aa84d66e961a856b825e5c490e5e
+FINAL_SHA=d2cd56f694da52d44624bae95009c1790081aa84d66e961a856b825e5c490e5e
+INSTALLED_SHA=d2cd56f694da52d44624bae95009c1790081aa84d66e961a856b825e5c490e5e
+APK_BYTES=68525278
+BUILD_1_RC=0
+BUILD_2_RC=0
+
+# ---- 细节 ----
+# 轮 1：删 app/build/outputs/apk/debug/app-debug.apk 后构建 ⇒ rc=0，APK sha256 见 BUILD_1_SHA256
+# 轮 2：再次删除同一 APK 后构建 ⇒ rc=0，APK sha256 见 BUILD_2_SHA256
+#        两轮相等 ⇒ DET_1=PASS（同源双编）
+# 装机：将 BUILD_2 产出的 APK 直接 push 到设备临时目录并以 install-write/commit 安装，
+#        设备侧对**被安装的那份文件**实算 sha256 = INSTALLED_SHA
+#        INSTALLED_SHA == FINAL_SHA ⇒ DET_2=PASS（装机包 = 交付包，行为回归与交付字节同一份）
+# 装机后 lastUpdateTime 更新、冷启动成功（详见 device_probe_w69.txt 的 D1 行）
+#
+# 空命中语义：任一轮无法产包 ⇒ SELF_FAULT（不得写 vacuous）。

@@ -1,0 +1,6 @@
+# caps 审阅基线（W109 G9 第 10 扫描面「caps 审阅基线锚」的第三锚）。
+# 口径：arch-guard.sh LINE_CAPS 22 条（mod|fcap|tcap）LC_ALL=C sort 后逐行拼接的 sha256。
+# 生成：bash scripts/gen-caps-baseline.sh —— 改 cap 时「三载体同改」之一（另两载体 =
+# LINE_CAPS 与 docs/01-architecture.md §二预算表，三者须同一笔提交同改）。
+# 请勿手工编辑本文件的 caps_sha256 行（手工改 = 绕过审阅锚，无防护意义）。
+caps_sha256=294e15788709c62d0e290c4726948607bf105563838a3dc96ba6925cdcb6e5e9

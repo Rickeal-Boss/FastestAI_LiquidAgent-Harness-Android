@@ -1,0 +1,51 @@
+# g5 — 真机取证（Android 13 / 有线 adb；工作空间绝对路径 adb；不截图）
+head = 3ca5c922cc3aa2701a23b60aeaa32db3f8269dab
+dirty = yes（W113 取证于工作树；APK = 本波编译产物 70111056 字节，mtime 00:14:25 +0800 新编；tree = d193b64b28e17213bdec0831b4909cca699ddc5c）
+pkg = com.rickeal.liquidharness.debug
+设备型号 / 序列号 / 端点标识：隐私边界，不复述。整段 logcat 未回灌。
+时序口径：本波 localbuild 先编译（00:14 +0800）→ pm install -r Success（00:16 +0800）→ 取证（00:17–00:39 +0800），取证在终态构建之后。
+-------------------------------------------------------------------
+
+## 0. 基线
+run-journal.jsonl = 442 行（W112 终态）；APK = 70111056 字节（本波新编）→
+adb install -r Success（Streamed Install）。
+设备侧 logcat 落盘 /data/local/tmp/w113verify.log（事后仅取诊断尾 2 行，整段未回灌）。
+诊断日志：files/harness/logs/agent-0.log（DiagnosticLogSink 落盘）。
+
+## 1. plan_set 回归（逐次记录——外审 P3②「第二次 plan_set 未记录」在本波修正）
+会话为恢复会话（重装数据保留；sandbox 与 W112 相同：分支共享沙箱语义）。
+prompt 与结果逐次落纸（落库原文，ASCII）：
+
+| # | prompt | 结果 | tools |
+|---|---|---|---|
+| 1 | call plan_set with eight steps: alpha..theta. then answer DONE and stop. | **模型未调工具**（activeMs=306525ms；端点时延方差；journal 如实记 tools=0） | 0 |
+| 2 | 同上（重发） | 审批卡「工具 plan_set 请求授权」→「允许一次」⇒ plan.json = alpha..theta 8 条 PENDING | 1 |
+| 5 | call plan_set with eight steps: one..eight. then answer DONE and stop. | 审批「允许一次」⇒ plan.json 替换为 one..eight 8 条 PENDING | 1 |
+
+判据：plan_set 写点生效（8 条 PENDING 两次确认）；审批闸门行使（允许一次 ×2）。
+
+## 2. persist 失败路径 tmp 清理（W112 代码修复的设备侧旁证）
+判据口径：目录占用失败路径无法在 app 沙箱内构造（JVM 判据见 W112 g8 纸变异实证）；
+设备侧行使的是**正常 persist 后无 tmp 残留**这一可观测面：
+  两轮 plan_set + 两次 plan_update 之后
+  run-as find files/harness/sandboxes -name '*.tmp.*' ⇒ 0 条
+四态：✅ 正常路径无残留；失败路径仅 JVM（W112 g8），设备侧 ⛔ 不适用（沙箱不可构造目录占用）。
+
+## 3. 关键路径唯一性（W110/W111 写点回归）
+run #3：prompt「call plan_update with params index=2,status=in_progress. then stop.」
+  ⇒ 模型偏离指令把 beta 标 **DONE**（tools=2；端点小模型行为方差，非 app 缺陷，如实登记）。
+run #4：prompt「call plan_update with params index=3,status=in_progress. Do not change any other step. then stop.」
+  ⇒ plan.json：**gamma 唯一 IN_PROGRESS**，其余 7 条非该态 ⇒ 唯一 IN_PROGRESS = 当前节点（写点降级维持，tools=1）。
+
+## 4. 分支回归（W111 isCurrent 代次门回归）
+溢出菜单 →「从当前对话分支」⇒ 分支后 UI 计划块恢复：
+  text「计划 · 已完成 1/8」+「3. gamma 进行中 current」（新 conversationId / 同 sandboxId 沿用）。
+isCurrent 门语义不变，分支后镜像刷新正控（W111 isActive 恒假误杀区）。
+
+## 5. 终态
+run-journal.jsonl = **452 行**（442 → 452：5 对 run_started/settled、0 孤儿；
+tools=0/1/2/1/1、cancelled=false 全部）。
+deviceLogTail（过脱敏门：--selftest 0 fails + 产物复扫 hits=none；仅 2 行，无端点/型号/serial/路径）：
+  2026-12-10T16:32:52.558254Z WARN plan_mirror=drift ui=0 tool=8
+  2026-12-10T16:39:13.155340Z INFO auto_compact=noop reason=below_trigger
+不截图；未回灌整段 logcat（设备侧落盘仅取诊断尾 2 行）；未复述端点 / 型号 / 序列号 / 凭据。

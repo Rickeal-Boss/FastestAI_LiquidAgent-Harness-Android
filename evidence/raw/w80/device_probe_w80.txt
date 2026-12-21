@@ -1,0 +1,41 @@
+W80 真机记录（Android 13 / 有线 adb / 唤醒三步法；截图仅脱敏件入仓）
+口径：端点一律记 A–D，不写型号名 / URL / provider 名。本文件全部判据均在**交付包**上重跑。
+
+## 交付包（DET）
+- DET-1：删除 APK 后连续两次 `:app:assembleDebug`，sha256 均 `d280932b…`、68,542,138 B（见 apk_sha256_w80.txt）
+- DET-2：`pm install -r` Success → `pm path` → 设备侧 `sha256sum base.apk` = `d280932b…`（与交付包逐字节一致）
+- 说明：更早一次增量包（`8fc8eca1…`）**作废不引用**；矩阵与停止判据全部重跑在清编包 `d280932b…` 上
+
+## 端点矩阵（免费多模型池，四个端点全行使）
+- 端点 A：`Reply with exactly: W80LIGHT2` → `W80LIGHT2`，1.8k in / 48 out，**逐字 ✅**
+- 端点 B：`Reply with exactly: W80NANO2` → `W80NANO2`，1.8k in / 74 out，**逐字 ✅**
+- 端点 C：`Output only and exactly one token: W80BOLT2` → `W80BOLT2`，1.4k in / 7 out（cached 1376，98.0%），**逐字 ✅**
+  - 同端点首轮用 `Reply with exactly: W80BOLT` 时回 `This is the final answer`（**未达**）；换更强指令后逐字。如实登记：首轮未达，不是全绿
+- 端点 D：`Reply with exactly: W80VL2` → `W80VL2`，1.8k in / 32 out，**逐字 ✅**（仅对话，**不是** 1M 满窗压缩行使）
+- W79「端点 C/D 未行使」两格本波补齐；MCP 仍未测（用户本轮明确仅理论推演）
+
+## 停止收敛（journal + 日志双证）
+- 长回答 run 中 UI 出现「停止」→ 点击 → 2s 内恢复「发送」态，半截输出保留
+- journal：`run_settled runId=8ae4d4c3… activeMs=28802 … cancelled=true`
+- harness 日志：`2026-12-02T08:21:31Z INFO run cancelled: chars=4449 rounds=1`
+- 另一次长回答（首包上）`cancelled=false` 且日志无 `run cancelled` 行 ⇒ 该次是自然完成与点击时序重叠，**不作停止判据**
+
+## journal
+- 80 行 → **104 行**、12 对、**0 孤儿**
+- 其中首包 7 对（作废，仅计数）、交付包 5 对（矩阵 4 + 停止 1）
+
+## 日志与截图
+- `device_log_tail_w80.txt`：本波窗末 12 行（prefix fp / auto_compact=noop / run cancelled），无端点标识 / 凭据 / 路径
+- `journal_tail_w80.txt`：末 12 行，仅 runId / 时间戳 / 计数
+- `dev_w80_stop_masked.png`：应用栏 y=125..330 全宽打码；带内 y=150/300/325 采样各 1 色、带外差分 0（见 mask_check_w80.txt）
+- 原始截图与整段 logcat **不入仓**
+
+## 观察项（不定因、不写成缺陷）
+- 设置页导航状态残留：从端点编辑页返回后，再进「设置」会落回上次的子页（沙箱文件 / 编辑端点），需 `am force-stop` 复位。本波以「force-stop → 设置 → 端点管理」路径规避；未查根因。
+- 端点管理列表滚动位置会改变「设为当前」与卡片命中区：自动化点击前必须逐次 dump 取实时 bounds（W79 IME 同型）。
+- 一次误触进入沙箱文件页并对 `probe_w41.txt` 弹删除确认，已点「取消」，文件未删（无副作用），登记为操作过程事实。
+
+## 边界
+- MCP 端到端：⛔vacuous（未测）
+- 1M 满窗真压：R4 永久不得写通过；端点 D 只做普通对话
+- 发现 A（thinking wire 三态）：设备四端点 `reasoningStyle=NONE` + `supportsReasoning=false`，仍不可达，⛔vacuous

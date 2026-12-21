@@ -1,0 +1,28 @@
+head = acda04c0864103531c8f83c4ace8aab66f8a570f
+dirty = docs-only（本波生产 Kotlin 零差；fulltest 与 W104 同口径）
+cmd  = eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
+at   = 2026-12-08T14:04Z（独占复跑，无并发 gradle）
+rc   = 0
+-------------------------------------------------------------------
+[fulltest] 通过：tests=1076 failures=0 errors=0 skipped=0（全部用例绿）
+[fulltest] launcher=./gradlew  task=test  （固定带 --continue，禁用 fail-fast 残缺口径）
+[fulltest] tests=1076 failures=0 errors=0 skipped=0
+[fulltest] 覆盖模块数：19（settings include 条目 = 21）
+[fulltest] 已豁免测试模块 2 个（见 scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+[fulltest] TEST-*.xml mtime 范围：最早 2026-12-08 22:04:01  最晚 2026-12-08 22:04:10
+  - app: tests=25 failures=0 errors=0
+  - core-agent: tests=205 failures=0 errors=0
+  - core-agent-loop: tests=122 failures=0 errors=0
+  - core-engine: tests=107 failures=0 errors=0
+  - core-kernel: tests=4 failures=0 errors=0
+  - core-log: tests=6 failures=0 errors=0
+  - core-mcp: tests=35 failures=0 errors=0
+  - core-model: tests=113 failures=0 errors=0
+  - core-net: tests=49 failures=0 errors=0
+  - core-skills: tests=42 failures=0 errors=0
+  - feature-chat: tests=24 failures=0 errors=0
+  - feature-settings: tests=31 failures=0 errors=0
+  - feature-tools: tests=28 failures=0 errors=0
+
+判定：✅ 1076/0/0/0，rc=0。第一次跑（与 selftest 并发）shell rc 非 0 但 tests 汇总同为
+  1076/0/0/0；独占复跑 rc=0 确认。并发 gradle 互删 test-results 是已知形态，独占即绿。

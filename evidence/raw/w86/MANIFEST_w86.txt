@@ -1,0 +1,20 @@
+# MANIFEST W86 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+f8562777b3fe1184d0bb3bdb75ceb3f9446c68368f71327402fcfc8c4d5eaa25  1247  evidence/raw/w86/changed_files_report_w86.txt
+fcda28bcf9615e560f90813bd4fb9fbaf87bf583700ea7189ff6b18621f71791  557  evidence/raw/w86/check_anchors_selftest_w86.txt
+13793e448eb948189b8004890e7dfdf08229b438cf9044e60f26e21b27265789  2384  evidence/raw/w86/check_anchors_w86.txt
+0ffac90f49237ead9929ed7218343c903f02e7d19ce847b1d320a4c1e06517ac  563  evidence/raw/w86/det_w86.txt
+a9b4883e0f4f3480e06770bf6aa40c09cdb6eda1a2e1b7b5ff88961c098267a1  767  evidence/raw/w86/device_log_tail_w86.txt
+06ed03d7c8d6bfa95d7921ee67f3cc6c470d7d2eddad52fa2be83192892d0cc0  2447  evidence/raw/w86/device_probe_w86.txt
+9591b1d460b2cf395dc1cc6605572b148f243ab29fafe9fa18cb04ae07bff3d6  273  evidence/raw/w86/g0_secret_gate_w86.txt
+2f1fcffb761528e234e28d9577a104fbe35d86fc59c5730c439b4b8cc3915bf6  280  evidence/raw/w86/g0_secret_gate_w86_predesens.txt
+72cfdfbf9cb2e17589aa8f759868d06048b8d47a16a564bede36bf6336ef71be  3561  evidence/raw/w86/g2_arch_guard_w86.txt
+c636173a68c8de9726d29750562dcea5417045b5e6b1b26803281d896a5172f3  3133  evidence/raw/w86/g2b_arch_guard_selftest_w86.txt
+af4a133491688737db429e2450a115c975f0e865d3fc78c7747921da81dd67a4  1945  evidence/raw/w86/g3_secret_gate_selftest_w86.txt
+d808377f3062ce1cbe4147c063475d804e2b9155e71b34094549ca20efbff78d  1997  evidence/raw/w86/g3_secret_gate_selftest_w86_predesens.txt
+8bd7d7ac2290e399af00df0a8841be0bbe0400a217f78f1d44475b8d06e3a319  24456  evidence/raw/w86/g4_fulltest_w86.txt
+a0e04b7ede759537344b2ba9179607c09fc8bbe626d9e1400a9012ff9ebe31b8  2497  evidence/raw/w86/g5_verify_manifests_w86.txt
+a8d4e843a849d9bfdd757674214bede30fd6efc64810424ead162ee5358225a2  115  evidence/raw/w86/g6_python_unittest_w86.txt
+e547f5c546d78d724457d902345a8f04b19124125933582f041e3c7d88f9407b  1395  evidence/raw/w86/journal_tail_w86.txt

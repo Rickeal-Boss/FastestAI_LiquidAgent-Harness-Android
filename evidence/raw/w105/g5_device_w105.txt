@@ -1,0 +1,27 @@
+head = acda04c0864103531c8f83c4ace8aab66f8a570f
+dirty = docs-only（本波为 ⓓ 翻案状态词订正 + 收尾链修补，生产 Kotlin 零差；行为与 W104 同）
+cmd  = 有线 adb；设备侧 agent-0.log 尾 + run-journal.jsonl 摘要（不截图、不回灌整段 logcat）
+at   = 2026-12-08T14:08Z
+note = 真机回归：冷启发送正控（本波纯文档波，验证发送链不回退）+ 诊断尾。端点标识/设备型号/serial/凭据按隐私边界不复述。
+-------------------------------------------------------------------
+D1 冷启发送正控（W105 回归；ASCII 题面，不截图）
+  操作：唤醒设备（mWakefulness Dozing→Awake）→ push+pm install assembleDebug APK（Success）
+        → am start MainActivity → dynamic uiautomator dump（exec-out dump /dev/tty）
+        定位输入框 [240,1897][816,2041] / 发送 [870,1896][1014,2040]
+        → 点输入框(528,1969) → input text ASCII 题面（29 字符）
+        → 键盘弹起后发送 bounds 漂移到 [870,1284][1014,1428]，动态重取坐标(942,1356) → 点发送
+  观测：journal 392 → 394（+1 对 run_started/run_settled）
+        run_started runId=<id> inputChars=29
+        run_settled runId=<id> activeMs=2651 frozenMs=0 tools=0 cancelled=false
+  判定：✅ 冷启发送链正常（纯文档波不回退）；本波不改行为，tools=0 为纯文本回答，未触发计划工具面属预期。
+        毫秒窗口 stop / 计划六面真机面 ⛔ 顺延（本波不落地六面生产代码）。
+
+诊断尾（agent-0.log 本波 14:07Z 三行，脱敏门 pre_send_gate PASS、rescan hits=none）：
+2026-12-08T14:07:17.838755Z INFO prefix fp=f40c8eac changed=none prompt=980 cached=n/a-usage
+2026-12-08T14:07:20.565232Z INFO auto_compact=noop reason=below_trigger
+2026-12-08T14:07:20.565853Z WARN auto_compact=noop reason=below_trigger
+
+说明：auto_compact=noop reason=below_trigger 为正确行为（字符维未越触发线，非缺陷）；
+prefix changed=none 为稳定形态。以上仅诊断尾 3 行（本波时间戳段），未回灌整段日志；
+设备侧 logcat（/data/local/tmp/w105_verify.log 全系统 34358 行）未回灌、未入仓，
+原始字节只在 _scratch 临时目录过门，过门即弃；无截图。

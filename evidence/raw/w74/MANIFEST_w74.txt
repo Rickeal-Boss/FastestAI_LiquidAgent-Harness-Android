@@ -1,0 +1,25 @@
+# MANIFEST W74 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类（`*.png binary`）按原始字节实算、禁止归一。
+> 16 件全覆盖；机械复核：`python scripts/verify-manifests.py`。
+> 本清单不列入 verify 输出（W74 断自指）；终态绿纸另存 `verify_manifests_w74_final.txt`，只按 git blob 复核、不进本清单。
+
+c1e7fd6eec085ec1115ec4f3e65d31c80a0df9a23c20eea499b28dca303424c1  229850  evidence/raw/w74/dev_w74_dark_thinking_masked.png
+ea3c6e16da64a953278506f1a6db6cabfbe36c5dd9b803c0dd7171bd2e80bb1e  226553  evidence/raw/w74/dev_w74_drawer_masked.png
+66a9b379ac6168a69b455300670d6ed21adf1b67a15aeca88cd17cd268421de6  224663  evidence/raw/w74/dev_w74_light_echo_masked.png
+bfe266106cd7ac1652f2c45ec0d447be1b64b09a23dcb8869636d25a986c888a  3059  evidence/raw/w74/device_probe_w74.txt
+f90bab299d58167e6e3853be329c3aeb0034c0fab99d4fe76793766342828b25  1050  evidence/raw/w74/deviceLogTail_w74.txt
+b76b5cd1de7c8096946de21d1f26cecdfd59d8bbaa3be231dfa770502d8a1474  164  evidence/raw/w74/g0_secret_gate.txt
+4f8e19e023328818380299e40c9ac9840c2f97065dc41884039f6bfe0b6b784f  1045  evidence/raw/w74/g1_assemble_deterministic.txt
+3d2fc857024563ce53f8cdaae34d38513b4c18fa6c061b2ff29db47d856154e5  3571  evidence/raw/w74/g2_arch_guard_w74.txt
+d40f36737bc494477e184a4c07f3711ad878bad2e3be320b24344e1f09027a2f  2985  evidence/raw/w74/g3_selftest_w74.txt
+fe4dd5b70a0ba606a6619419e323e4339c788d3836768308459c56fc83dc6fd5  24122  evidence/raw/w74/g4_fulltest_w74.txt
+2126d93f1aa46ad76ded88103f21887f75750cbfb60692e61eeb8986b84501a4  1011  evidence/raw/w74/journal_pair_w74.txt
+3ea696dc46886ab21a80afd84c94ecb4c52c74e6cbb0eedc31c46ba7cc58ecf6  115  evidence/raw/w74/luminance_dark_w74_result.txt
+39de24e725d7e1e4a614838ad5407acefc27c90db55a2b5dbe38d8c7890bdcdc  118  evidence/raw/w74/luminance_nav_w74_result.txt
+37a0560c864c36a1cd5de2f35df70734c33a704c7609a58b11776eac41008a9a  341  evidence/raw/w74/mask_check_w74.txt
+bb324aa3c27735e02c1b95b416afb8f0ad9a4b37c10bd96fd14fa0e39b176d4d  1074  evidence/raw/w74/mutation_verify_manifests_w74.txt
+c219ad0968717d9faaf9b1a19eb80ea86a94926eceeb74a2c2dd26f225feea95  1404  evidence/raw/w74/python_test_w74.txt
+
+# 占位符：<workspace> = 工作区路径变量；端点名/模型名/URL/凭据/设备序列号未入仓。
+# MCP / 1M 满窗 / doze 强杀 ⛔vacuous（见 device_probe_w74.txt §7）。

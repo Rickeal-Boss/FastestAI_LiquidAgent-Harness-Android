@@ -1,0 +1,703 @@
+[localbuild] repo            = <workspace>/harness-v2
+[localbuild] JAVA_HOME       = <workspace>/_j2env/jdk/jdk-21.0.12.1+1
+[localbuild] ANDROID_HOME    = <workspace>/_j2env/sdk
+[localbuild] GRADLE_USER_HOME= <workspace>/_j2env/gradle-home
+[localbuild] proxy           = 127.0.0.1:5142 (from https_proxy)
+[localbuild] java -version   = openjdk version "21.0.12.1" 2026-08-18 LTS
+[localbuild] launcher        = ./gradlew  task=:app:lintDebug --rerun-tasks
+[localbuild] 开始构建（失败先看输出里的 '^\* What went wrong' 段）
+-------------------------------------------------------------------
+assertion "bc_ctl.arg_max >= LINE_MAX" failed: file "xargs.c", line 512, function: main
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :feature-chat:preBuild UP-TO-DATE
+> Task :core-agent:preBuild UP-TO-DATE
+> Task :core-chat:preBuild UP-TO-DATE
+> Task :core-kernel:preBuild UP-TO-DATE
+> Task :core-net:preBuild UP-TO-DATE
+> Task :core-data:preBuild UP-TO-DATE
+> Task :feature-settings:preBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :core-model:preBuild UP-TO-DATE
+> Task :core-skills:preBuild UP-TO-DATE
+> Task :core-context:preBuild UP-TO-DATE
+> Task :feature-tools:preBuild UP-TO-DATE
+> Task :core-design:preBuild UP-TO-DATE
+> Task :core-mcp:preBuild UP-TO-DATE
+> Task :core-engine:preBuild UP-TO-DATE
+> Task :core-overlay:preBuild UP-TO-DATE
+> Task :core-skills:preDebugBuild UP-TO-DATE
+> Task :core-agent:preDebugBuild UP-TO-DATE
+> Task :feature-settings:preDebugBuild UP-TO-DATE
+> Task :core-context:preDebugBuild UP-TO-DATE
+> Task :core-model:preDebugBuild UP-TO-DATE
+> Task :core-net:preDebugBuild UP-TO-DATE
+> Task :core-chat:preDebugBuild UP-TO-DATE
+> Task :core-kernel:preDebugBuild UP-TO-DATE
+> Task :core-mcp:preDebugBuild UP-TO-DATE
+> Task :core-engine:preDebugBuild UP-TO-DATE
+> Task :core-design:preDebugBuild UP-TO-DATE
+> Task :feature-chat:preDebugBuild UP-TO-DATE
+> Task :core-overlay:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :feature-tools:preDebugBuild UP-TO-DATE
+> Task :core-skills:writeDebugAarMetadata
+> Task :core-model:writeDebugAarMetadata
+> Task :core-data:writeDebugAarMetadata
+> Task :core-chat:writeDebugAarMetadata
+> Task :core-design:writeDebugAarMetadata
+> Task :core-kernel:writeDebugAarMetadata
+> Task :core-mcp:writeDebugAarMetadata
+> Task :core-agent:writeDebugAarMetadata
+> Task :core-overlay:generateDebugResources
+> Task :core-net:writeDebugAarMetadata
+> Task :app:generateDebugResources
+> Task :core-agent:generateDebugResources
+> Task :core-context:writeDebugAarMetadata
+> Task :feature-tools:generateDebugResources
+> Task :core-kernel:generateDebugResources
+> Task :feature-settings:generateDebugResources
+> Task :core-engine:writeDebugAarMetadata
+> Task :feature-chat:generateDebugResources
+> Task :core-chat:generateDebugResources
+> Task :core-mcp:generateDebugResources
+> Task :core-engine:generateDebugResources
+> Task :core-design:generateDebugResources
+> Task :core-skills:generateDebugResources
+> Task :core-data:generateDebugResources
+> Task :core-net:generateDebugResources
+> Task :core-context:generateDebugResources
+> Task :core-model:generateDebugResources
+> Task :core-skills:processDebugNavigationResources
+> Task :core-mcp:processDebugNavigationResources
+> Task :core-net:processDebugNavigationResources
+> Task :core-data:processDebugNavigationResources
+> Task :core-model:processDebugNavigationResources
+> Task :core-context:processDebugNavigationResources
+> Task :core-model:javaPreCompileDebug
+> Task :core-skills:javaPreCompileDebug
+> Task :core-net:javaPreCompileDebug
+> Task :core-context:javaPreCompileDebug
+> Task :core-mcp:javaPreCompileDebug
+> Task :core-data:javaPreCompileDebug
+> Task :core-net:extractDeepLinksDebug
+> Task :core-model:extractDeepLinksForAarDebug
+> Task :core-model:checkDebugAarMetadata
+> Task :core-model:generateDebugAssets UP-TO-DATE
+> Task :core-skills:extractDeepLinksForAarDebug
+> Task :core-skills:generateDebugAssets UP-TO-DATE
+> Task :core-context:checkDebugAarMetadata
+> Task :core-skills:checkDebugAarMetadata
+> Task :core-context:extractDeepLinksForAarDebug
+> Task :core-context:generateDebugAssets UP-TO-DATE
+> Task :core-mcp:checkDebugAarMetadata
+> Task :core-mcp:extractDeepLinksForAarDebug
+> Task :core-mcp:generateDebugAssets UP-TO-DATE
+> Task :core-net:mapDebugSourceSetPaths
+> Task :core-model:mergeDebugAssets
+> Task :core-mcp:mergeDebugAssets
+> Task :core-context:mergeDebugAssets
+> Task :core-kernel:packageDebugResources
+> Task :core-chat:packageDebugResources
+> Task :core-skills:mergeDebugAssets
+> Task :core-model:prepareDebugArtProfile
+> Task :core-mcp:prepareDebugArtProfile
+> Task :core-context:prepareDebugArtProfile
+> Task :core-kernel:processDebugNavigationResources
+> Task :core-agent:packageDebugResources
+> Task :core-chat:processDebugNavigationResources
+> Task :core-design:packageDebugResources
+> Task :core-net:extractProguardFiles
+> Task :core-agent:processDebugNavigationResources
+> Task :core-design:processDebugNavigationResources
+> Task :core-engine:packageDebugResources
+> Task :core-mcp:prepareLintJarForPublish
+> Task :core-context:prepareLintJarForPublish
+> Task :core-engine:processDebugNavigationResources
+> Task :core-model:packageDebugResources
+> Task :core-skills:packageDebugResources
+> Task :core-kernel:javaPreCompileDebug
+> Task :core-agent:javaPreCompileDebug
+> Task :core-mcp:packageDebugResources
+> Task :core-context:packageDebugResources
+> Task :feature-chat:packageDebugResources
+> Task :core-engine:javaPreCompileDebug
+> Task :core-net:packageDebugResources
+> Task :core-chat:javaPreCompileDebug
+> Task :core-data:checkDebugAarMetadata
+> Task :core-design:javaPreCompileDebug
+> Task :core-net:processDebugManifest
+> Task :app:packageDebugResources
+> Task :core-skills:prepareDebugArtProfile
+> Task :feature-settings:packageDebugResources
+> Task :core-skills:prepareLintJarForPublish
+> Task :core-data:packageDebugResources
+> Task :core-chat:checkDebugAarMetadata
+> Task :core-chat:extractDeepLinksForAarDebug
+> Task :core-chat:generateDebugAssets UP-TO-DATE
+> Task :core-chat:parseDebugLocalResources
+> Task :core-kernel:parseDebugLocalResources
+> Task :core-model:parseDebugLocalResources
+> Task :core-agent:parseDebugLocalResources
+> Task :core-design:parseDebugLocalResources
+> Task :core-context:parseDebugLocalResources
+> Task :core-engine:parseDebugLocalResources
+> Task :core-skills:parseDebugLocalResources
+> Task :core-mcp:parseDebugLocalResources
+> Task :core-net:parseDebugLocalResources
+> Task :core-chat:mergeDebugAssets
+> Task :core-data:extractDeepLinksForAarDebug
+> Task :core-data:generateDebugAssets UP-TO-DATE
+> Task :app:javaPreCompileDebug
+> Task :core-data:parseDebugLocalResources
+> Task :core-data:mergeDebugAssets
+> Task :core-skills:processDebugManifest
+> Task :core-agent:checkDebugAarMetadata
+> Task :core-data:prepareDebugArtProfile
+> Task :core-mcp:processDebugManifest
+> Task :core-data:prepareLintJarForPublish
+> Task :core-chat:prepareDebugArtProfile
+> Task :core-data:generateDebugRFile
+> Task :core-agent:generateDebugRFile
+> Task :core-skills:generateDebugRFile
+> Task :core-model:generateDebugRFile
+> Task :core-engine:generateDebugRFile
+> Task :core-agent:extractDeepLinksForAarDebug
+> Task :core-agent:generateDebugAssets UP-TO-DATE
+> Task :core-context:generateDebugRFile
+> Task :core-net:generateDebugRFile
+> Task :core-chat:prepareLintJarForPublish
+> Task :core-context:processDebugManifest
+> Task :app:mapDebugSourceSetPaths
+> Task :core-context:extractDeepLinksDebug
+> Task :core-engine:checkDebugAarMetadata
+> Task :core-mcp:generateDebugRFile
+> Task :core-kernel:generateDebugRFile
+> Task :core-mcp:extractDeepLinksDebug
+> Task :core-engine:extractDeepLinksForAarDebug
+> Task :core-kernel:extractDeepLinksForAarDebug
+> Task :core-engine:generateDebugAssets UP-TO-DATE
+> Task :core-kernel:generateDebugAssets UP-TO-DATE
+> Task :core-data:extractDeepLinksDebug
+> Task :core-chat:generateDebugRFile
+> Task :core-kernel:checkDebugAarMetadata
+> Task :core-skills:extractDeepLinksDebug
+> Task :core-agent:mergeDebugAssets
+> Task :core-engine:mergeDebugAssets
+> Task :core-agent:prepareDebugArtProfile
+> Task :app:createDebugCompatibleScreenManifests
+> Task :core-kernel:mergeDebugAssets
+> Task :core-context:mapDebugSourceSetPaths
+> Task :core-engine:prepareDebugArtProfile
+> Task :core-agent:prepareLintJarForPublish
+> Task :core-kernel:prepareDebugArtProfile
+> Task :core-mcp:mapDebugSourceSetPaths
+> Task :core-kernel:prepareLintJarForPublish
+> Task :core-context:compileDebugLibraryResources
+> Task :core-net:compileDebugLibraryResources
+> Task :app:extractDeepLinksDebug
+> Task :core-engine:prepareLintJarForPublish
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :core-data:mapDebugSourceSetPaths
+> Task :core-net:prepareLintJarForPublish
+> Task :core-skills:mapDebugSourceSetPaths
+> Task :core-context:writeDebugLintModelMetadata
+> Task :core-mcp:compileDebugLibraryResources
+> Task :core-chat:extractDeepLinksDebug
+> Task :core-net:checkDebugAarMetadata
+> Task :app:extractProguardFiles
+> Task :core-agent:extractDeepLinksDebug
+> Task :core-data:processDebugManifest
+> Task :core-data:compileDebugLibraryResources
+> Task :core-skills:compileDebugLibraryResources
+> Task :core-net:extractDeepLinksForAarDebug
+> Task :core-data:writeDebugLintModelMetadata
+> Task :core-net:generateDebugAssets UP-TO-DATE
+> Task :core-mcp:writeDebugLintModelMetadata
+> Task :core-engine:extractDeepLinksDebug
+> Task :core-chat:mapDebugSourceSetPaths
+> Task :core-agent:mapDebugSourceSetPaths
+> Task :core-skills:writeDebugLintModelMetadata
+> Task :core-kernel:extractDeepLinksDebug
+> Task :core-agent:compileDebugLibraryResources
+> Task :core-context:extractProguardFiles
+> Task :core-data:extractProguardFiles
+> Task :core-engine:mapDebugSourceSetPaths
+> Task :core-mcp:extractProguardFiles
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-chat:writeDebugLintModelMetadata
+> Task :core-context:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-context:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-data:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-data:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-agent:writeDebugLintModelMetadata
+> Task :core-mcp:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-chat:processDebugManifest
+> Task :core-mcp:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-chat:compileDebugLibraryResources
+> Task :core-engine:compileDebugLibraryResources
+> Task :core-agent:processDebugManifest
+> Task :core-skills:extractProguardFiles
+> Task :core-skills:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-kernel:mapDebugSourceSetPaths
+> Task :core-net:mergeDebugAssets
+> Task :core-skills:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-chat:extractProguardFiles
+> Task :core-engine:writeDebugLintModelMetadata
+> Task :core-net:prepareDebugArtProfile
+> Task :core-agent:extractProguardFiles
+> Task :core-chat:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-chat:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-agent:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-agent:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-kernel:compileDebugLibraryResources
+> Task :core-net:writeDebugLintModelMetadata
+> Task :core-net:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-net:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-engine:extractProguardFiles
+> Task :core-engine:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-engine:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-kernel:writeDebugLintModelMetadata
+> Task :core-engine:processDebugManifest
+> Task :feature-settings:processDebugNavigationResources
+> Task :core-kernel:extractProguardFiles
+> Task :feature-chat:processDebugNavigationResources
+> Task :core-kernel:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-kernel:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-kernel:processDebugManifest
+> Task :core-design:extractDeepLinksForAarDebug
+> Task :feature-tools:checkDebugAarMetadata
+> Task :feature-settings:checkDebugAarMetadata
+> Task :core-design:generateDebugAssets UP-TO-DATE
+> Task :feature-settings:extractDeepLinksForAarDebug
+> Task :feature-settings:generateDebugAssets UP-TO-DATE
+> Task :core-overlay:checkDebugAarMetadata
+> Task :core-design:checkDebugAarMetadata
+> Task :feature-chat:extractDeepLinksForAarDebug
+> Task :feature-chat:checkDebugAarMetadata
+> Task :feature-chat:generateDebugAssets UP-TO-DATE
+> Task :feature-settings:mergeDebugAssets
+> Task :core-design:mergeDebugAssets
+> Task :core-design:prepareDebugArtProfile
+> Task :feature-chat:mergeDebugAssets
+> Task :feature-settings:prepareDebugArtProfile
+> Task :core-design:prepareLintJarForPublish
+> Task :feature-settings:javaPreCompileDebug
+> Task :feature-settings:prepareLintJarForPublish
+> Task :feature-chat:javaPreCompileDebug
+> Task :feature-chat:prepareDebugArtProfile
+> Task :core-design:generateDebugRFile
+> Task :feature-chat:prepareLintJarForPublish
+> Task :feature-settings:writeDebugAarMetadata
+> Task :feature-settings:extractDeepLinksDebug
+> Task :core-overlay:packageDebugResources
+> Task :feature-chat:parseDebugLocalResources
+> Task :feature-chat:writeDebugAarMetadata
+> Task :feature-settings:parseDebugLocalResources
+> Task :feature-tools:packageDebugResources
+> Task :core-overlay:processDebugNavigationResources
+> Task :feature-tools:processDebugNavigationResources
+> Task :feature-chat:extractDeepLinksDebug
+> Task :core-overlay:extractDeepLinksForAarDebug
+> Task :core-overlay:generateDebugAssets UP-TO-DATE
+> Task :feature-settings:mapDebugSourceSetPaths
+> Task :feature-tools:extractDeepLinksForAarDebug
+> Task :feature-tools:generateDebugAssets UP-TO-DATE
+> Task :core-overlay:mergeDebugAssets
+> Task :core-overlay:parseDebugLocalResources
+> Task :feature-tools:mergeDebugAssets
+> Task :feature-chat:mapDebugSourceSetPaths
+> Task :feature-tools:parseDebugLocalResources
+> Task :core-design:processDebugManifest
+> Task :feature-chat:processDebugManifest
+> Task :core-overlay:javaPreCompileDebug
+> Task :feature-settings:processDebugManifest
+> Task :feature-settings:compileDebugLibraryResources
+> Task :feature-tools:javaPreCompileDebug
+> Task :feature-chat:compileDebugLibraryResources
+> Task :core-overlay:prepareDebugArtProfile
+> Task :feature-settings:writeDebugLintModelMetadata
+> Task :feature-chat:writeDebugLintModelMetadata
+> Task :core-overlay:prepareLintJarForPublish
+> Task :feature-tools:prepareDebugArtProfile
+> Task :feature-chat:generateDebugRFile
+> Task :feature-tools:prepareLintJarForPublish
+> Task :feature-settings:extractProguardFiles
+> Task :feature-settings:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-settings:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-chat:extractProguardFiles
+> Task :feature-chat:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-chat:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-settings:generateDebugRFile
+> Task :core-overlay:generateDebugRFile
+> Task :feature-tools:generateDebugRFile
+> Task :core-overlay:writeDebugAarMetadata
+> Task :feature-tools:writeDebugAarMetadata
+> Task :core-overlay:extractDeepLinksDebug
+> Task :feature-tools:extractDeepLinksDebug
+> Task :core-overlay:mapDebugSourceSetPaths
+> Task :core-overlay:compileDebugLibraryResources
+> Task :feature-tools:processDebugManifest
+> Task :feature-tools:mapDebugSourceSetPaths
+> Task :core-overlay:writeDebugLintModelMetadata
+> Task :core-overlay:processDebugManifest
+> Task :feature-tools:compileDebugLibraryResources
+> Task :core-overlay:extractProguardFiles
+> Task :core-overlay:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-overlay:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature-tools:writeDebugLintModelMetadata
+> Task :feature-tools:extractProguardFiles
+> Task :feature-tools:preDebugAndroidTestBuild UP-TO-DATE
+> Task :feature-tools:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-model:extractDebugAnnotations
+> Task :core-model:prepareLintJarForPublish
+> Task :core-design:extractDebugAnnotations
+> Task :core-model:extractDeepLinksDebug
+> Task :core-design:extractDeepLinksDebug
+> Task :core-model:mapDebugSourceSetPaths
+> Task :core-design:mapDebugSourceSetPaths
+> Task :core-model:compileDebugLibraryResources
+> Task :core-design:compileDebugLibraryResources
+> Task :core-model:writeDebugLintModelMetadata
+> Task :core-model:processDebugManifest
+> Task :core-design:writeDebugLintModelMetadata
+> Task :core-model:extractProguardFiles
+> Task :core-design:extractProguardFiles
+> Task :core-model:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-design:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core-design:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-model:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugNavigationResources
+> Task :app:parseDebugLocalResources
+> Task :app:checkDebugAarMetadata
+> Task :app:compileDebugNavigationResources
+> Task :app:generateDebugRFile
+> Task :app:mergeDebugResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :core-model:compileDebugKotlin
+> Task :core-model:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-model:mergeDebugGeneratedProguardFiles
+> Task :core-model:mergeDebugConsumerProguardFiles
+> Task :core-model:processDebugJavaRes
+> Task :core-model:bundleLibCompileToJarDebug
+> Task :core-model:bundleLibRuntimeToJarDebug
+> Task :core-model:generateDebugLintModel
+> Task :core-model:mergeDebugJavaResource
+> Task :core-model:createFullJarDebug
+> Task :core-model:syncDebugLibJars
+> Task :core-model:bundleDebugLocalLintAar
+> Task :core-model:generateDebugAndroidTestLintModel
+> Task :core-net:extractDebugAnnotations
+> Task :core-model:generateDebugUnitTestLintModel
+> Task :core-kernel:extractDebugAnnotations
+> Task :core-kernel:compileDebugKotlin
+> Task :core-kernel:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-kernel:mergeDebugGeneratedProguardFiles
+> Task :core-kernel:mergeDebugConsumerProguardFiles
+> Task :core-kernel:processDebugJavaRes
+> Task :core-kernel:bundleLibCompileToJarDebug
+> Task :core-kernel:mergeDebugJavaResource
+> Task :core-kernel:bundleLibRuntimeToJarDebug
+> Task :core-kernel:generateDebugLintModel
+> Task :core-kernel:syncDebugLibJars
+> Task :core-kernel:bundleDebugLocalLintAar
+> Task :core-kernel:createFullJarDebug
+> Task :core-context:extractDebugAnnotations
+> Task :core-net:compileDebugKotlin
+> Task :core-net:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-net:bundleLibCompileToJarDebug
+> Task :core-net:bundleLibRuntimeToJarDebug
+> Task :core-net:processDebugJavaRes
+> Task :core-kernel:generateDebugAndroidTestLintModel
+> Task :core-net:createFullJarDebug
+> Task :core-kernel:generateDebugUnitTestLintModel
+> Task :core-net:generateDebugLintModel
+> Task :core-net:mergeDebugGeneratedProguardFiles
+> Task :core-net:mergeDebugConsumerProguardFiles
+> Task :core-net:mergeDebugJavaResource
+
+> Task :core-design:compileDebugKotlin
+w: file:///<workspace>/harness-v2/core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassSettingRow.kt:114:48 'val Icons.Filled.KeyboardArrowRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.KeyboardArrowRight.
+
+> Task :core-net:syncDebugLibJars
+> Task :core-net:bundleDebugLocalLintAar
+> Task :core-net:generateDebugAndroidTestLintModel
+> Task :core-net:generateDebugUnitTestLintModel
+> Task :core-engine:extractDebugAnnotations
+> Task :core-model:lintAnalyzeDebugAndroidTest
+> Task :core-kernel:lintAnalyzeDebugAndroidTest
+> Task :core-net:lintAnalyzeDebugAndroidTest
+> Task :core-design:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-design:mergeDebugGeneratedProguardFiles
+> Task :core-design:mergeDebugConsumerProguardFiles
+> Task :core-design:processDebugJavaRes
+> Task :core-design:bundleLibCompileToJarDebug
+> Task :core-overlay:extractDebugAnnotations
+> Task :core-design:mergeDebugJavaResource
+> Task :core-design:bundleLibRuntimeToJarDebug
+> Task :core-design:generateDebugLintModel
+> Task :core-design:syncDebugLibJars
+> Task :core-design:bundleDebugLocalLintAar
+> Task :core-design:createFullJarDebug
+> Task :core-design:generateDebugAndroidTestLintModel
+> Task :core-design:generateDebugUnitTestLintModel
+> Task :core-context:compileDebugKotlin
+> Task :core-context:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-context:mergeDebugGeneratedProguardFiles
+> Task :core-context:mergeDebugConsumerProguardFiles
+> Task :core-context:bundleLibCompileToJarDebug
+> Task :core-context:processDebugJavaRes
+> Task :core-context:mergeDebugJavaResource
+> Task :core-context:bundleLibRuntimeToJarDebug
+> Task :core-context:generateDebugLintModel
+> Task :core-context:syncDebugLibJars
+> Task :core-context:bundleDebugLocalLintAar
+> Task :core-context:createFullJarDebug
+> Task :core-context:generateDebugAndroidTestLintModel
+> Task :core-context:generateDebugUnitTestLintModel
+> Task :core-design:lintAnalyzeDebugAndroidTest
+> Task :core-agent:extractDebugAnnotations
+> Task :core-context:lintAnalyzeDebugAndroidTest
+> Task :core-kernel:lintAnalyzeDebugUnitTest
+
+> Task :core-overlay:compileDebugKotlin
+w: file:///<workspace>/harness-v2/core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/ConversationDrawer.kt:70:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file:///<workspace>/harness-v2/core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/ConversationDrawer.kt:71:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :core-overlay:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-overlay:mergeDebugGeneratedProguardFiles
+> Task :core-overlay:mergeDebugConsumerProguardFiles
+> Task :core-overlay:processDebugJavaRes
+> Task :core-overlay:bundleLibCompileToJarDebug
+> Task :core-overlay:mergeDebugJavaResource
+> Task :core-overlay:bundleLibRuntimeToJarDebug
+> Task :core-overlay:generateDebugLintModel
+> Task :core-overlay:syncDebugLibJars
+> Task :core-overlay:bundleDebugLocalLintAar
+> Task :core-overlay:createFullJarDebug
+> Task :core-overlay:generateDebugAndroidTestLintModel
+> Task :core-overlay:generateDebugUnitTestLintModel
+> Task :core-engine:compileDebugKotlin
+> Task :core-engine:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-engine:mergeDebugGeneratedProguardFiles
+> Task :core-engine:mergeDebugConsumerProguardFiles
+> Task :core-engine:bundleLibCompileToJarDebug
+> Task :core-engine:processDebugJavaRes
+> Task :core-engine:mergeDebugJavaResource
+> Task :core-engine:bundleLibRuntimeToJarDebug
+> Task :core-engine:generateDebugLintModel
+> Task :core-engine:syncDebugLibJars
+> Task :core-engine:bundleDebugLocalLintAar
+> Task :core-engine:createFullJarDebug
+> Task :core-engine:generateDebugAndroidTestLintModel
+> Task :core-engine:generateDebugUnitTestLintModel
+> Task :core-net:lintAnalyzeDebugUnitTest
+> Task :core-design:lintAnalyzeDebugUnitTest
+> Task :core-engine:lintAnalyzeDebugAndroidTest
+> Task :core-overlay:lintAnalyzeDebugAndroidTest
+> Task :core-overlay:lintAnalyzeDebugUnitTest
+> Task :core-model:lintAnalyzeDebugUnitTest
+> Task :core-context:lintAnalyzeDebugUnitTest
+> Task :core-engine:lintAnalyzeDebugUnitTest
+> Task :core-agent:compileDebugKotlin
+> Task :core-agent:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent:mergeDebugGeneratedProguardFiles
+> Task :core-agent:mergeDebugConsumerProguardFiles
+> Task :core-agent:processDebugJavaRes
+> Task :core-agent:bundleLibCompileToJarDebug
+> Task :core-agent:mergeDebugJavaResource
+> Task :core-agent:generateDebugLintModel
+> Task :core-agent:bundleLibRuntimeToJarDebug
+> Task :feature-tools:extractDebugAnnotations
+> Task :core-agent:syncDebugLibJars
+> Task :core-agent:bundleDebugLocalLintAar
+> Task :core-agent:createFullJarDebug
+> Task :core-chat:extractDebugAnnotations
+> Task :core-agent:generateDebugAndroidTestLintModel
+> Task :core-skills:extractDebugAnnotations
+> Task :core-mcp:extractDebugAnnotations
+> Task :core-agent:generateDebugUnitTestLintModel
+> Task :core-model:lintAnalyzeDebug
+> Task :core-agent:lintAnalyzeDebugAndroidTest
+> Task :core-chat:compileDebugKotlin
+> Task :core-chat:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-chat:mergeDebugGeneratedProguardFiles
+> Task :core-chat:mergeDebugConsumerProguardFiles
+> Task :core-chat:bundleLibCompileToJarDebug
+> Task :core-chat:processDebugJavaRes
+> Task :core-chat:bundleLibRuntimeToJarDebug
+> Task :core-chat:mergeDebugJavaResource
+> Task :core-chat:generateDebugLintModel
+> Task :core-chat:syncDebugLibJars
+> Task :core-chat:bundleDebugLocalLintAar
+> Task :core-chat:createFullJarDebug
+> Task :core-chat:generateDebugAndroidTestLintModel
+> Task :core-chat:generateDebugUnitTestLintModel
+> Task :core-chat:lintAnalyzeDebugAndroidTest
+> Task :core-skills:compileDebugKotlin
+> Task :core-skills:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-skills:mergeDebugGeneratedProguardFiles
+> Task :core-skills:mergeDebugConsumerProguardFiles
+> Task :core-skills:bundleLibCompileToJarDebug
+> Task :core-skills:processDebugJavaRes
+> Task :core-skills:mergeDebugJavaResource
+> Task :core-skills:bundleLibRuntimeToJarDebug
+> Task :core-skills:generateDebugLintModel
+> Task :core-skills:syncDebugLibJars
+> Task :core-skills:bundleDebugLocalLintAar
+> Task :core-skills:createFullJarDebug
+> Task :core-skills:generateDebugAndroidTestLintModel
+> Task :core-skills:generateDebugUnitTestLintModel
+> Task :core-mcp:compileDebugKotlin
+> Task :core-mcp:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-chat:lintAnalyzeDebugUnitTest
+> Task :core-mcp:mergeDebugGeneratedProguardFiles
+> Task :core-mcp:mergeDebugConsumerProguardFiles
+> Task :core-mcp:bundleLibCompileToJarDebug
+> Task :core-mcp:processDebugJavaRes
+> Task :core-skills:lintAnalyzeDebugAndroidTest
+> Task :core-mcp:bundleLibRuntimeToJarDebug
+> Task :core-mcp:mergeDebugJavaResource
+> Task :core-mcp:generateDebugLintModel
+> Task :core-mcp:syncDebugLibJars
+> Task :core-mcp:bundleDebugLocalLintAar
+> Task :core-mcp:createFullJarDebug
+> Task :core-mcp:generateDebugAndroidTestLintModel
+> Task :core-mcp:generateDebugUnitTestLintModel
+> Task :feature-tools:compileDebugKotlin
+> Task :feature-tools:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-tools:mergeDebugGeneratedProguardFiles
+> Task :feature-tools:mergeDebugConsumerProguardFiles
+> Task :feature-tools:processDebugJavaRes
+> Task :core-mcp:lintAnalyzeDebugAndroidTest
+> Task :feature-tools:bundleLibRuntimeToJarDebug
+> Task :feature-tools:bundleLibCompileToJarDebug
+> Task :feature-tools:mergeDebugJavaResource
+> Task :core-data:extractDebugAnnotations
+> Task :feature-tools:generateDebugLintModel
+> Task :feature-tools:syncDebugLibJars
+> Task :feature-tools:bundleDebugLocalLintAar
+> Task :feature-tools:createFullJarDebug
+> Task :feature-tools:generateDebugAndroidTestLintModel
+> Task :core-skills:lintAnalyzeDebugUnitTest
+> Task :feature-tools:generateDebugUnitTestLintModel
+> Task :core-mcp:lintAnalyzeDebugUnitTest
+> Task :core-design:lintAnalyzeDebug
+> Task :feature-tools:lintAnalyzeDebugAndroidTest
+> Task :feature-tools:lintAnalyzeDebugUnitTest
+> Task :core-agent:lintAnalyzeDebugUnitTest
+> Task :core-data:compileDebugKotlin
+> Task :core-data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-data:mergeDebugGeneratedProguardFiles
+> Task :core-data:mergeDebugConsumerProguardFiles
+> Task :core-data:processDebugJavaRes
+> Task :core-data:bundleLibCompileToJarDebug
+> Task :core-data:mergeDebugJavaResource
+> Task :core-data:bundleLibRuntimeToJarDebug
+> Task :core-data:generateDebugLintModel
+> Task :feature-settings:extractDebugAnnotations
+> Task :feature-chat:extractDebugAnnotations
+> Task :core-data:syncDebugLibJars
+> Task :core-data:bundleDebugLocalLintAar
+> Task :core-data:createFullJarDebug
+> Task :core-data:generateDebugAndroidTestLintModel
+> Task :core-data:generateDebugUnitTestLintModel
+> Task :core-data:lintAnalyzeDebugAndroidTest
+> Task :core-data:lintAnalyzeDebugUnitTest
+> Task :feature-chat:compileDebugKotlin
+> Task :feature-chat:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-chat:mergeDebugGeneratedProguardFiles
+> Task :feature-chat:mergeDebugConsumerProguardFiles
+> Task :feature-chat:processDebugJavaRes
+> Task :feature-chat:mergeDebugJavaResource
+> Task :feature-chat:bundleLibCompileToJarDebug
+> Task :feature-chat:bundleLibRuntimeToJarDebug
+> Task :feature-chat:generateDebugLintModel
+> Task :feature-chat:syncDebugLibJars
+> Task :feature-chat:bundleDebugLocalLintAar
+> Task :feature-chat:createFullJarDebug
+> Task :feature-chat:generateDebugAndroidTestLintModel
+> Task :feature-chat:generateDebugUnitTestLintModel
+
+> Task :feature-settings:compileDebugKotlin
+w: file:///<workspace>/harness-v2/feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SkillListScreen.kt:101:49 Unnecessary safe call on a non-null receiver of type 'Function0<Unit>'.
+
+> Task :feature-chat:lintAnalyzeDebugAndroidTest
+> Task :feature-settings:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-settings:mergeDebugGeneratedProguardFiles
+> Task :feature-settings:mergeDebugConsumerProguardFiles
+> Task :feature-settings:processDebugJavaRes
+> Task :feature-settings:mergeDebugJavaResource
+> Task :feature-settings:bundleLibRuntimeToJarDebug
+> Task :feature-settings:bundleLibCompileToJarDebug
+> Task :feature-settings:generateDebugLintModel
+> Task :feature-settings:syncDebugLibJars
+> Task :feature-settings:bundleDebugLocalLintAar
+> Task :feature-settings:createFullJarDebug
+> Task :feature-settings:generateDebugAndroidTestLintModel
+> Task :feature-settings:generateDebugUnitTestLintModel
+> Task :feature-settings:lintAnalyzeDebugAndroidTest
+> Task :core-overlay:lintAnalyzeDebug
+> Task :feature-chat:lintAnalyzeDebugUnitTest
+> Task :feature-settings:lintAnalyzeDebugUnitTest
+
+> Task :app:compileDebugKotlin
+w: file:///<workspace>/harness-v2/app/src/main/java/com/rickeal/liquidharness/ui/AppNavigation.kt:39:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :core-kernel:lintAnalyzeDebug
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :core-net:lintAnalyzeDebug
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :core-context:lintAnalyzeDebug
+> Task :core-engine:lintAnalyzeDebug
+> Task :core-agent:lintAnalyzeDebug
+> Task :core-chat:lintAnalyzeDebug
+> Task :core-skills:lintAnalyzeDebug
+> Task :core-mcp:lintAnalyzeDebug
+> Task :feature-tools:lintAnalyzeDebug
+> Task :core-data:lintAnalyzeDebug
+> Task :feature-chat:lintAnalyzeDebug
+> Task :feature-settings:lintAnalyzeDebug
+> Task :app:lintAnalyzeDebug
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///<workspace>/harness-v2/app/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///<workspace>/harness-v2/app/build/reports/lint-results-debug.sarif
+Lint found 46 warnings
+
+Note: The baseline was created using a different target/variant than it was checked against.
+Creation variant: lintVitalRelease
+Current variant: lint
+
+> Task :app:lintDebug
+
+BUILD SUCCESSFUL in 2m 23s
+552 actionable tasks: 552 executed
+-------------------------------------------------------------------
+[localbuild] 成功 (rc=0)
+[localbuild] 产物：./app/build/outputs/apk/debug/app-debug.apk
+[localbuild] 真机安装（applicationId = com.rickeal.liquidharness.debug）：
+[localbuild]   MSYS_NO_PATHCONV=1 adb push "./app/build/outputs/apk/debug/app-debug.apk" /data/local/tmp/app.apk
+[localbuild]   MSYS_NO_PATHCONV=1 adb shell pm install -r /data/local/tmp/app.apk
+[localbuild]   MSYS_NO_PATHCONV=1 adb shell monkey -p com.rickeal.liquidharness.debug -c android.intent.category.LAUNCHER 1

@@ -1,0 +1,25 @@
+head = 3ddcbd83ea4f43ec6504b178eb02e8eb1eee5e77
+dirty = docs+scripts-only（生产 Kotlin 零差）
+cmd  = bash scripts/arch-guard.sh（正常态）+ 备份→删 01-architecture.md:142 第三句式整行→守卫→cp还原
+at   = 2026-12-08T11:23Z
+note = P2① 三载体各至少一条计数断言的必红证据（报告1 M4 变异场景）。还原 sha256 before==after 逐字一致。
+-------------------------------------------------------------------
+[正常态] G10 每载体计数齐 → PASS：
+      [G10] 全仓合计 43463/43500（各模块行数见上）
+OK=27  VACUOUS=1  VIOLATION=0  SELF_FAULT=0
+[arch-guard] result=PASS ok=27 vacuous=1 violation=0 fault=0
+
+[变异态] 删除 docs/01-architecture.md 的「合计上限 ≈ 43 500」整行（文件仍在，全仓行数降 1 仍 < 上限）：
+[G10] 行数闸门           VIOLATION
+      冻结值对账：载体「docs/01-architecture.md」缺失终态句式（三载体各须至少一条）
+OK=26  VACUOUS=1  VIOLATION=1  SELF_FAULT=0
+违规项：G10
+[arch-guard] result=FAIL ok=26 vacuous=1 violation=1 fault=0
+
+[还原] cp 仓外备份回 docs/01-architecture.md：
+  sha_before = 5704473d1d26787daf4a71750940504a78612fa13ae58f49cc1a1e378e53196f
+  sha_after  = 5704473d1d26787daf4a71750940504a78612fa13ae58f49cc1a1e378e53196f
+  逐字一致 ✅；第三句式恢复 1 命中；本波 P2⑤ 订正（feature-skills 463/600）保持。
+
+[射程] 仍只三载体（scripts/arch-guard.sh + docs/notes/w101-line-budget-ruling.md + docs/01-architecture.md），
+  未扩新文件（W103「不扩扫描面」裁决维持）；detail 不含带旧值的完整终态句式（自命中防御）。

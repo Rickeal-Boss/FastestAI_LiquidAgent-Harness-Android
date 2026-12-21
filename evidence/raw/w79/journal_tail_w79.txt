@@ -1,0 +1,9 @@
+W79 device journal tail (exec-out run-as, no endpoint identifiers)
+run_started runId=6b919888d4bf4246b5d99965e303ab50 inputChars=47 at=1796146789870
+run_settled runId=6b919888d4bf4246b5d99965e303ab50 activeMs=8935 frozenMs=0 tools=0 cancelled=true at=1796146798805
+run_started runId=cabc66c7bad740a1ad036fd0140fb8aa inputChars=31 at=1796188339672
+run_settled runId=cabc66c7bad740a1ad036fd0140fb8aa activeMs=1245 frozenMs=0 tools=0 cancelled=false at=1796188340917
+run_started runId=1a651239957848c1af7ecde089651b79 inputChars=89 at=1796188409700
+run_settled runId=1a651239957848c1af7ecde089651b79 activeMs=11793 frozenMs=0 tools=0 cancelled=false at=1796188421493
+run_started runId=779889d1666b48aba47d37bb96cb9bac inputChars=27 at=1796188696137
+run_settled runId=779889d1666b48aba47d37bb96cb9bac activeMs=1853 frozenMs=0 tools=0 cancelled=false at=1796188697991

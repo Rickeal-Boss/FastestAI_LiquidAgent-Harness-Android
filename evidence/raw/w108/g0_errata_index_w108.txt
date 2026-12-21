@@ -1,0 +1,48 @@
+head = d771e9a79801decd719e762fa3d394c8419ae95d
+dirty = yes（W108 取证于提交前基线；本件只做订正索引，不改任何已入链证据件）
+cmd  = grep 逐处落点 / 本环境复算 / 公开 API 实取（?_t 破缓存）
+at   = 2026-12-09T08:05Z
+note = 集中勘误索引（W107 三份外审的 6 P2 + 4 P3 口径精度）：已入链证据件不回改，订正一律走本纸与 W108 文档 prose。端点标识/凭据/本机路径/设备型号不复述。
+-------------------------------------------------------------------
+一、W107 交付物措辞订正（docs 未入 MANIFEST 锁，带【W108 订正】注记回改；evidence 已入链不回改）
+  · 「424 行含 27 个 @Test」混写两个源集 → 统一为「424 main 行 + 489 测试行（269/123/97，含 27 个 @Test）随迁」
+      落点：docs/w107-dispatch.md §一、docs/handoff-20261208-wave107.md §一、docs/06-deferred-ledger.md W107 段主车句（均加【W108 订正】）
+  · 派单卡 §四「W106 tip 双 run 补登 + 本波 tip run 四字段」与 g0「不硬写本波 tip」冲突
+      落点：docs/w107-dispatch.md §四 CI 行加【W108 订正】，删「本波 tip run 四字段」
+  · 验收物 §九「未跑 CI 构建本身」易读成「CI 未执行」
+      落点：docs/analysis/w107-acceptance.md §九加【W108 订正】，精确为「证据生成于提交前，本波 CI 结果按契约㉒ 由 W108 补登、仓内不登记」
+  · w105-dispatch 抬头「仍待字面两件」漏四件 + 方向2 剩余口径
+      落点：docs/w105-dispatch.md 抬头加【W108 订正】，列全六件 + 方向2 剩余口径，权威面指向 W108 七件表
+
+二、时点标记计数口径（外审 P2-5 / P3-1）
+  · 「6 处」按**文件**计：w103-dispatch / w104-dispatch / w104-acceptance / handoff-wave104 / w105-dispatch / w105-acceptance 各 1 行 ⇒ 6 文件
+  · 按**行号**计为 7 处：w104-dispatch 有 :41（【W106 订正】）+ :81（【W104 时点动作】）两行，其余 5 文件各 1 行 ⇒ 7 行
+  · W107 勘误索引 §二 写「6 处加时点标记」并列出 6 文件 7 行号，与外审「8 处」的差 = 外审把台账 W104 段 :1725 的 head 口径订正也计入；本环境逐行复算标记行 = 6 文件 / 7 行 + 台账 1 处 prose 订正 = 8 处口径。三口径并列登记，不再写单一「6 处」。
+  · 台账 W103 段 :1711（唯一残留无时点标记的「w103 旧纸 47/47 + w104 新纸 48/48 双口径」）已加【W108 时点注记】，与 6 文件 7 行同口径。
+
+三、已入链证据件不回改项（外审 P3 / 提醒，逐条登记不改原件）
+  · evidence/raw/w107/g1_archguard_w107.txt 未含「[G10] 全仓合计 43463/43500」行——该行仅 `--verbose` / 违规分支打印。
+    四载体文档标 43463/43500 为「机器输出」宜读为「本环境/绿纸复算」；本环境复算 src/main Kotlin = 43463（core-chat-state 1075 + core-chat-history 424 + 其余 20 模块），成立。
+  · evidence/raw/w107/g1_split_metrics_w107.txt:65「settings.gradle.kts include: 3 个（core-chat / core-chat-state / core-chat-history）」
+    ⇒ 限定词澄清：实为「含 chat 字样的 3 个 include」，全仓 include=22（同纸 :68 与 g1_archguard 一致），非自相矛盾。
+  · evidence/raw/w107/g6_selftest_w107.txt:58「901s」为对方环境值（本环境复跑约 18s～900s 视磁盘/杀软而定）
+    ⇒ 口径标注「环境相关」，判据看 CASES 数 + PASS 数，不以秒数对账。
+  · evidence/raw/w107/g0_ci_runs_w107.txt:19 正控命令写 `<W106 tip 双 run 纸>` 占位符而非可复跑路径
+    ⇒ W108 g0 纸已用真实路径 `evidence/raw/w108/g0_ci_runs_w108.txt` 实跑正/负控（run_ids=2 unregistered=0 rc=0 / 假 id unregistered=1 rc=1）。
+  · evidence/raw/w107/g0_errata_index_w107.txt §一「23 文件 = 3 新建 docs + 9 证据 + 1 绿纸 + 10 回改」分解 off-by-one（互相抵消，总数 23 正确）
+    ⇒ 实算为「3 + 10（含 MANIFEST）+ 1 + 9（8 docs + 1 证据）」；同段括注「实件 9」已自证。
+  · G9「实际目录数」射程：arch-guard.sh 的 dirs 是遍历 MODULES 断言每个是真目录，非磁盘全扫 ⇒ 「磁盘多一个未登记模块目录」不在射程（W95 既有，W107 未扩大也未缩小），登记为已知余量，本波不改。
+
+四、分支规则值引用补齐（外审 P2-5 ②，docs prose 加注不改已入链件）
+  · docs/analysis/w105-acceptance.md §五 #13 规则值②③ 原仅引 ConversationId.kt:53-68 / SessionRegistry.kt:11-13
+    ⇒ 补引 PlanTools.kt:17-24（UI 单向镜像 / LRU 逐出后须先 plan_set）与 AppContainer.kt:257-259（每沙箱一份 PlanStateHolder），本环境逐行回源属实。
+
+五、方向2 剩余口径（呈用户字面、不代裁）
+  · W105 方向2 授权「按实测差额拆分 / 微调模块 cap / 先清理再按实测修订」中「拆分」已由 W107 执行（424 main 行下沉、core-chat-state 1499→1075、余 425 行模块预算）。
+  · 尚未给字面：① cap 微调是否仍需；② 腾出的 425 行模块预算指定给六面哪一批；③ 六面批1–4 开波条件（ChatViewModel.kt 仍 500/500 单文件顶格）。
+  · 常驻表由六件扩为**七件**（+「方向2 剩余口径」），四处同步：w108-dispatch §〇 / w108-acceptance §二.1 / handoff-wave108 §五 / 台账 W108 段。表内写「待用户排期输入」，不代裁、不把「腾行已兑现」写成「缺口可销」。
+
+六、不动的锁件
+  · evidence/raw/w105 / w106 / w107 三份 MANIFEST 及全部已入链证据件一字未动；本波订正只落 docs prose 与本波新证据纸。
+-------------------------------------------------------------------
+判定：✅ W107 六 P2 + 四 P3 逐条有落点（docs 回改带订正注 / 已入链件走本纸 / 方向2 挂七件表）；计数三口径并列如实；零已入链证据件回改。

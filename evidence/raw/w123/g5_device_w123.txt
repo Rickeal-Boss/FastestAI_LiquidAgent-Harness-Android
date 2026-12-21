@@ -1,0 +1,67 @@
+# g5 — 真机（有线 adb，Android 13）W123 五项功能判据 + 回归
+head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+commit = （W123 主批交付树）
+at   = 2026-12-13T12:40Z
+dirty = yes（取证于工作树构建产物；装机 = 工作树构建，sha256 见回归 5）
+note = 设备型号 / serial / 端点标识 / 本机路径 / 账号字段按纪律不复述；不截图；
+       deviceLogTail 仅本波特有 3 行且过 pre_send_gate（PASS hits=none）；
+       conversationId / sandboxId 为随机 hex（非设备标识），正文只述「换新 / 沿用」不复述值。
+---
+[回归 1] 冷启：force-stop 后 LAUNCHER 启动，落「开始一段对话」空态页 ⇒ ✅
+[回归 2] 工具页：设置 → Agent 工具 ⇒ 「共 14 个 · 已启用 14 个」⇒ ✅
+[回归 3] 沙箱文件页：设置 → 沙箱文件 ⇒ 「树状 · 共 0 项」⇒ ✅
+[回归 4] journal：files/harness/run-journal.jsonl 终态 478 行 = 239 run_started / 239 run_settled
+   ⇒ 成对、0 孤儿 ✅（本波净增 14 行 = 7 对：B7 两次 + 误授权两次 + B10 修复一次 + 注入面正负控两次）
+[回归 5] 装机身份：pm path → adb pull → sha256 = 72783a3748ec98ff0b5132e3a1d3335c0aa2fb9306ea8cd6b103bcd15313a6af
+   ≈ 本地 APK 逐字节一致 ✅（71268704 B；含 B10 卡上停止修复的终版构建）
+[回归 6] FATAL / AndroidRuntime：dropbox 匹配数 = 0 ⇒ 本波窗无崩溃 ✅
+---
+[B7 · skill_create 模型侧] 根因订正 + AGENT 模式正控 ✅
+   根因（journal 新 mode= 字段直接定位，本波判据.first exercise）：
+   run_started runId=85ac64d5… inputChars=141 rev=14 mode=PLAN at=1797165111892
+   ⇒ 设备会话默认模式 = PLAN（「新对话默认模式」持久化值），skill_create（WRITE）
+   在 PLAN 模式下不在工具面（AgentMode.allows 收窄）⇒ 模型不可见 ⇒ tools=0。
+   W114/W115 三次 tools=0 的「端点方差」归因被证伪：不是端点不服从，是模式收窄。
+   订正后（模式切执行 AGENT，两处：本段 + 新对话默认）：
+   模型正常调用 skill_create → 审批卡弹出 → 允许 → files/harness/skills/w123-probe/SKILL.md
+   落盘且 frontmatter 正确（name/description 与题面一致）⇒ ✅ 工具链路 + 模型侧行使双通。
+   残余 ⚠️：工具描述已改动作导向（触发语义显式化）；本次正控在 AGENT 模式下题面直给，
+   未单独验证「弱提示词下自发调用」——原三次失败即模式所致，非提示词所致。
+---
+[B10 · 审批等待中停止] 真 bug 定位 + 卡上停止修复 + 真机复测 ✅
+   病灶（真机两次复现）：审批卡弹出的等待窗口内，底栏「停止」键被卡上「本会话允许相同调用」
+   的**整宽按钮**盖住（uiautomator 实测：卡上按钮可点区 [114,1278][966,1422] 与底栏停止键
+   [870,1284][1014,1428] 同带重叠，上层卡片赢下命中）⇒ 用户想停止的自然点按实际触发
+   **本会话允许**：run 以 tools=1 cancelled=false 结算、技能照常创建（两次 run 实证，
+   journal: 299c41a5… / 2ef6c924…）。等待窗口本身是**宽窗口**（非「毫秒窗口不可构造」）。
+   修复：审批卡新增「停止运行」显式动作（与底栏停止同一 ViewModel 入口）。
+   复测：卡弹出 → 点「停止运行」→ 卡清除、journal 终态：
+   run_settled runId=87ea99a1… activeMs=28180 frozenMs=0 tools=0 cancelled=true at=1797166402926
+   ⇒ run 干净取消、工具未执行、w123-halt 未创建、0 孤儿 ✅
+   内核语义另有 JVM 钉（ApprovalWaitStopTest：停止 → Cancelled → 迟到 AllowOnce 不执行）。
+---
+[注入面排他性] 错位标题双控 ✅
+   设置：plan.json 预置 12 步、标题与序号刻意错位（index 12 = "six"，index 6 = "three"），
+   进程重启后 holder 懒加载恢复。
+   正控：题面「mark the step titled six as done」⇒ plan_update 命中 **index 12**（six=DONE），
+   其余 11 步保持 PENDING。按标题数字猜测会错标 index 6（= three）⇒ 命中 index 12 只能来自
+   读取 system 注入的 [CURRENT PLAN] 段 ⇒ 注入段是行为的**驱动源** ✅（journal: c5c8800d… tools=1）。
+   负控：题面「mark the step titled twenty as done」（不存在）⇒ tools=0、无任何状态变更、
+   已 DONE 的 step 12 保持不变 ⇒ 模型不盲标错误索引，行为由注入段内容约束 ✅
+   （journal: 7c8660ed… tools=0）。
+   ⇒ 注入面排他性由「错位正控 + 不存在负控」双控成立，偶然率不再依赖 1/8 概率论证。
+---
+[分支单向门] 回到父对话 ✅
+   分支：溢出菜单「从当前对话分支」⇒ conversationId 换新、sandboxId 沿用、上下文清空、
+   计划块恢复「计划 · 已完成 1/12」（共享沙箱计划）✅
+   回退：溢出菜单出现「回到父对话」（canReturnToParent 渲染开关）⇒ 点击 ⇒ 父 conversationId
+   恢复、父气泡（注入面正控题面）回屏、计划块保持、回退后菜单项消失（一次性语义）⇒ ✅
+   边界（如实）：单层（祖父不可达）、内存态（进程死亡即失）、回退后分支上下文不保留。
+---
+[未行使 / 边界]
+- F1 条件清错 / F2 cut_after 实取值：JVM 判据承重（CompressSuccessErrorClearTest 5 条）；
+  真机未做压缩 run（非本波真机目标）⇒ 真机面 ⛔vacuous，不构成缺陷。
+- PlanStateHolder 并发窗：JVM 多线程判据承重（PlanStateHolderConcurrencyTest 2 条，
+  懒加载竞态 + 写写并发）；真机无并发构造路径 ⇒ 真机面 ⛔vacuous。
+- 发现 A 真机面维持 ⛔vacuous（设备端点全 reasoningStyle=NONE，W122 口径不变）。
+- MCP ⛔vacuous（用户明示不测，W124 排期）。

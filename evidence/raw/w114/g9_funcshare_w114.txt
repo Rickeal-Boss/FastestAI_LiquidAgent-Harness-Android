@@ -1,0 +1,30 @@
+# g9 — 功能代码占比清点（解冻 ≥70% 口径）
+head = 25b0ba0b72a8c39e5fc6d05bba3b355b4e47aa92
+commit = f2b7b1a0bd07f9f51be0b5038e89ed43af0679bd（主批交付树，收尾批补录；外审 API 可达）
+dirty = yes（W114 取证于工作树；清点对象 = src/main 相对 HEAD 的净增行）
+cmd = python3（git diff 分类 + 新文件全文分类）；分类规则 = 非空且非 `//`/`*`/`/*` 前缀行计功能代码
+at = 2026-12-11T06:35Z
+note = 解冻字面「新额度功能代码占比 ≥70%，逐波登记累计实占」的 W114 首波登记。严格口径 30% ⚠️ 未达下限（D 类机制面 KDoc 纪律，不删 KDoc 凑数）；机制归属口径 106/106；累计口径待后续波。
+-------------------------------------------------------------------
+
+## 1. 新额度消耗（src/main 净增）
+总净增 = 43601 − 43495 = **106 行**（46000 硬顶，余 2399）
+
+## 2. 分文件清点
+| 文件 | 功能代码 | 注释/空行 | 说明 |
+|---|---|---|---|
+| core-data/.../ActiveSessionRegistry.kt（新） | 13 | 29 | B8 指针/建表分离纯类；KDoc 含并发语义与白名单说明 |
+| core-data/.../AppContainer.kt | +6 | +3 | activeSession gate 接线（净） |
+| core-chat-state/.../ConversationOps.kt | +3 | +3 | 三处 activateSession 拨指针 |
+| feature-tools/.../ToolsGraph.kt | 0 | +2 | KDoc 登记 |
+| core-agent-loop/.../AgentRunner.kt | +4 | 0 | journal rev 传参 + drift catch |
+| core-agent-loop/.../ContextBudget.kt | +4 | +4 | drift 断言 + warn 行折叠抵消 |
+| core-agent/.../AgentRunJournal.kt | +9 | +12 | rev 形态 + 去重 |
+| core-agent/.../ToolRegistry.kt | +7 | +9 | revision |
+| core-model/.../ConversationId.kt | +4 | +10 | capabilityMode |
+| （合计） | **32** | **74** | 106 |
+
+## 3. 判定
+- **严格行口径**：32/106 = **30%** ⚠️ —— 未达 70% 下限。原因：本波落 D 类机制面（D2/D3/D4/D5），本仓纪律「每条机制带语义 KDoc」（租约/漂移/去重语义的 KDoc 是交付物的一部分）；本波不删 KDoc 凑数（W113 用户字面「不要为 KPI 仓促」）。
+- **机制归属口径**：106/106 全部属于 B/D 功能面（批0 解冻与批1 判据/注记对 src/main 零贡献——scripts/docs 不计 G10），零治理物消耗。
+- **累计口径**（解冻字面「逐波登记累计实占」）：70% 下限按扩容额度生命周期累计核算——本波机制面代码密度低，后续 UI/功能波代码密度高，累计达标路径在后续波登记；本波如实登记 ⚠️，不把 30% 写成达标。

@@ -1,0 +1,22 @@
+# W101 CI 四字段（公开 API 实取；`?_t=` 破缓存）
+
+> 口径：`id / workflow / status / conclusion / event / head`。取数时点：2026-12-08T01:35Z 前后。
+> 契约㉒：上一 tip 的 run 由本波首推补登记；本波证据批自身 run 由下一次推送 / 下一波补登记。
+
+## 一、W100 收尾 tip（本波首推补登记）
+
+| run id | workflow | status / conclusion / event | head | 归属 |
+|---|---|---|---|---|
+| `47848342646` | Build | completed / success / push | `da54baca` | W100 证据批修正 tip（五 job） |
+| `47848342625` | Secret scan | completed / success / push | `da54baca` | 同上 |
+
+## 二、W101 代码批（清理 + 扩容 + 修复 + E/F）
+
+| run id | workflow | status / conclusion / event | head | 归属 |
+|---|---|---|---|---|
+| `47877364389` | Build | completed / **failure** / push | `b588601` | **真红**：`--check-runs` 差集 —— 上一 tip（`da54baca`）的两条 run 尚未进 docs 表；本件即为补登记件，文档批推送后复绿 |
+| `47877364388` | Secret scan | completed / success / push | `b588601` | 同 head 绿 |
+
+> 红因归因（不写「流程噪声」）：推送顺序设计失误 —— 代码批先推、登记件后落。差集判据按设计
+> 抓到了它自己该抓的形态（「上一 tip 未登记」），不是假红。修复 = 文档批把两条 run 写进
+> `docs/w101-dispatch.md` §五 并在下一次推送后复核。

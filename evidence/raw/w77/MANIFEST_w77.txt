@@ -1,0 +1,29 @@
+# MANIFEST W77 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类（`*.png`）按原始字节实算、禁止归一。
+> 机械复核：`python scripts/verify-manifests.py`；终态绿纸另存 `verify_manifests_w77_final.txt`。
+
+58e12fee48fadeed1e8c68bf9605553284c1a7fc3fb86fce65ca57b4d5013af3  108  evidence/raw/w77/apk_sha256_w77.txt
+f48c76a1a40112c96d29dbe24a6a0886df7fc24da6e2a43ea98726fd9d489b94  220121  evidence/raw/w77/dev_w77_echo_a_masked.png
+46172fd85f2b72217df7a4f1cb5f0017adc9343a03f604c29b28b6b300fbe90f  220246  evidence/raw/w77/dev_w77_echo_b_masked.png
+00c99c1f07eca7d5d43f626167820fe8e8987c011c45af14241ab3e81b420971  409793  evidence/raw/w77/dev_w77_memory_approval_masked.png
+d427cf8ac21d15450b713f3bdebd14f0a8cfb543507426559f5af7e78c646ec1  306665  evidence/raw/w77/dev_w77_stop_masked.png
+c931c85da6f717cf55e0cb48326fd1a45627a53b656d56680bf5af11a1e36e9f  2188  evidence/raw/w77/device_probe_w77.txt
+b76b5cd1de7c8096946de21d1f26cecdfd59d8bbaa3be231dfa770502d8a1474  164  evidence/raw/w77/g0_secret_gate_w77.txt
+41a495a7c5fcc7a0449f1f385c9c26799b66ccfb6c1724984cf71e668ed8c643  3572  evidence/raw/w77/g2_arch_guard_w77.txt
+ebe2ec813a0e6fd54e9832fb8ccd8fa1866fb85a882eeed0466a82d9a3368128  2985  evidence/raw/w77/g3_selftest_w77.txt
+d2bd5d28b8916f9e445df3353c94705791d81b9e8d2495e24dba10856fffd167  24132  evidence/raw/w77/g4_fulltest_w77.txt
+156bfb7f59912f023788aee9425a75d8690371b474aace08671d918fc91cf862  32823  evidence/raw/w77/lint_clean_final_w77.txt
+2507022e1e04d3427b186a22228d2779c1b7b6282c6e310215ba50f2f9efef61  32823  evidence/raw/w77/lint_clean_w77.txt
+e837167d5dd38d02e6bad2b97dd13ab15431d9a1e7a9b6ae31c771858df6f00c  632  evidence/raw/w77/lint_env_w77.txt
+2f15774d68d537a59d7e8875a7db1e00c2f4d70f61fa83147bf126fc180a33af  53464  evidence/raw/w77/lint_localprops_attempt_w77.txt
+2c55d75ddbfa06d8707dafdf7bb2aeb6d88c7c2298b649ed430588bb6c8038c8  59427  evidence/raw/w77/lint_negative_w77.txt
+38621b7cdc62a741b279b35c534d04d46cb9365d1cff2dd33e3fd7f067a98769  377  evidence/raw/w77/mask_check_w77.txt
+380a75508d57fa6949280b07e81eb2891e60a4d504a0d6373ea7c74686d8af39  22145  evidence/raw/w77/mutation_bounded_read_limit.txt
+5d89cf4586bb81fd560c26ade87308c849c74b6be25296e7fad417080abcd992  20334  evidence/raw/w77/mutation_gate_condition.txt
+ead5cf6ae178e53c9e6207047b451d9a76dd46d5b64188314180c8e29d35132a  23642  evidence/raw/w77/mutation_generation_wire_snapshot.txt
+9df60eb369fcb4c19d4dc435d9797c5e00fb76c4614bf9e638b41b76efb9e83e  20165  evidence/raw/w77/mutation_memory_write_confirmation.txt
+e2bfa8dc47b29f0bb5b81ed68a0ba0682fa0284ca087168432f7a73799e85c4f  19596  evidence/raw/w77/mutation_preheader_stop.txt
+403a92a8af1835d66ab0ac5f66ed24532d76a243d8e5b9a4b94396b7054490a1  18695  evidence/raw/w77/mutation_sse_frame_cap.txt
+5124f49fd8c94c2b43e4a9387288b6771ec93909318e7ed409ca6b047211d8a5  314  evidence/raw/w77/mutation_summary_w77.txt
+3a4d258f7709088dbd9aca378efd52ba7e036dd9e5727edb226b67fa8bbfaf45  2311  evidence/raw/w77/python_tests_w77.txt

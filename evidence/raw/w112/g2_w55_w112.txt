@@ -1,0 +1,7 @@
+head = 38915021acb9b1220624ec92fec8adbfc799a935
+dirty = yes
+rc = 0
+
+[w59-sync] PROBE_FORMS 区域提取 25 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+EXPECTED_CLAIMS = 23（W111 同值；本波无新增 AgentLogStore 写点）

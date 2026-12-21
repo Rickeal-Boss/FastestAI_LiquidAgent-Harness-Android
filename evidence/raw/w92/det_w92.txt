@@ -1,0 +1,19 @@
+W92 DET — 删包重建两次比 sha + 装机包拉回（机器输出）
+at = 2026-12-05T06:30:37Z
+head = 719d0ba149082080563c150d73fe31f4b9570be0
+=== build1 命令 ===
+bash scripts/localbuild.sh clean && bash scripts/localbuild.sh :app:assembleDebug
+build1_rc=0
+=== build2 命令 ===
+bash scripts/localbuild.sh clean && bash scripts/localbuild.sh :app:assembleDebug
+build2_rc=0
+=== sha256sum（三次同值）===
+3a7cc6cf3174b381881099468649e1b7d8d22cc3ba31d4a54cb9cc34fe57c4a0  app/build/outputs/apk/debug/app-debug.apk  (build1)
+3a7cc6cf3174b381881099468649e1b7d8d22cc3ba31d4a54cb9cc34fe57c4a0  app/build/outputs/apk/debug/app-debug.apk  (build2)
+3a7cc6cf3174b381881099468649e1b7d8d22cc3ba31d4a54cb9cc34fe57c4a0  installed.apk  (拉回)
+=== stat ===
+app/build/outputs/apk/debug/app-debug.apk 68593002 bytes
+=== 装机 ===
+pm install -r -> Success
+=== 首编说明 ===
+本波首编（增量残留）= ef018a047a12c75782b94c196dd0c4cbf4802951f0f8e0dcb2156c1034e8b522 / 68812672 B，不作锚；DET 锚取两次 clean 重建同值。

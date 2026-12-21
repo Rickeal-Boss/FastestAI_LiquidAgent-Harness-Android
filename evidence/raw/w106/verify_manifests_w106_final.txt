@@ -1,0 +1,22 @@
+head = dc39eb52e21bf986d991625dce07850487137c02
+dirty = yes（本波纯文档订正，生产 Kotlin 零差；绿纸生成于提交前基线）
+cmd  = python scripts/verify-manifests.py
+at   = 2026-12-08T15:42Z
+note = 全仓证据清单机器复核终态。本件为绿纸 late arrival，不入 MANIFEST_w106 锁。端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+summary: manifests=48 rows=631 ok=630 bad=0 selfref=1 faults=0 backslash=31  rc=0
+（W105 基线 47/622/621；本波 MANIFEST_w106 9 件入链 ⇒ +1 manifest +9 rows）
+
+selftest-paper 正控（手工可选，不接 CI）：
+  python scripts/verify-manifests.py --selftest-paper evidence/raw/w104/g6_selftest_w104.txt
+    ⇒ total=48 pass=48 自洽 OK
+  说明：本波 g6_selftest_w106.txt 为节选纸（只列代表性变异行），正文 PASS 行数 !=
+  声明总数 48，若对本波纸跑 --selftest-paper 必 rc=2；故正控仍用 w104 完整纸（48 条 PASS 行）。
+  这与 ⓒ g6「纸内三件自洽、手工可选、不接 CI、非持续回归；head↔树绑定无截止波」口径一致。
+
+口径说明（W106 订正）：
+  - 47/48 双口径已回退各自时点：w103 纸 47/47（43 CASES + 4 独立控制）、
+    w104 纸 48/48（44 CASES + 4 独立控制，加 m_g10_cap4）；w105/w106 均沿用此时点口径。
+  - g6 名实降级：--selftest-paper 只验「纸内三件自洽」（head 格式 / 声明总数 / PASS 行数），
+    不验 head↔树、不接 CI；head↔树绑定截止波仍待用户给值。
+判定：✅ verify-manifests rc=0（48/631/630）；selftest-paper 正控 w104 纸 48/48 自洽。

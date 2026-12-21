@@ -1,0 +1,35 @@
+# W67 真机行使记录（脱敏）
+
+设备：`<device-serial>` / 某 OPPO 机型 / Android 13 / SDK 33，唤醒三步法后 `device` 态。
+被测包：W67 代码树 `assembleDebug` 产物（删 APK 两轮独立重编，sha256 同为 `3421d8ea…`）。
+
+| # | 判据 | 操作 | 结果 | 四态 |
+|---|---|---|---|---|
+| D1 | 回声（浅色，修复前基线） | 新建会话输入 `ping` 发送 | 回复 `pong! I'm here and responsive…`；`1.8k in / 73 out (0 cached, 0.0%)`；`上下文 1.9K / 27.9K` | ✅ |
+| D2 | 深色主题思考块展开 | `cmd uimode night yes` → 发送 `ping` → 点「思考过程」 | 思考块展开后**文字可见**，无整块黑面板；回复区正常 | ✅ |
+| D3 | N-1 保存链（落盘 + UI 读回 + 冷启动读回） | 端点编辑 → 自定义协议 → `parallel_tool_calls=false` → 保存 → 重进 → 冷启动重进 | 三处一致；私有 `endpoints.json` 落盘该键 | ✅（详见 `n1_savechain_device.txt`） |
+| D4 | `stripDecoration` 缺陷复现（修复前） | 输入 `AB` + 两个换行 + `(Referenced skill(s): not-a-guide` 发送 | 气泡只显示 `AB`（静默砍尾） | ❌ 缺陷成立（详见 `strip_decoration_device_before.txt`） |
+| D5 | `stripDecoration` 修复后同输入 | 安装修复包后同一输入 | 气泡完整显示 `AB\n\n(Referenced skill(s): not-a-guide` | ✅ |
+| D6 | 修复后回声回归 | 安装修复包后新会话 `ping` | 回复 `pong`；`1.8k in / 36 out` | ✅ |
+| D7 | `jsonMode` × `tools` 端到端 | —— | **未在真机行使**：切换当前端点后请求超时（provider 侧），未取到「tools 生效且无 400」的干净样本；该路径由 JVM 必红测试覆盖 | ⚠️ 部分 |
+| D8 | MCP 端到端 `tools/list` | —— | 内网 MCP 关闭，按用户指令不测 | ⛔vacuous |
+| D9 | journal 恢复卡七形态 | —— | 本波未行使（W65 已覆盖；W67 无 journal 改动） | ⛔vacuous |
+
+## 关键原始观测
+
+```
+# D5（修复后）uiautomator 取用户气泡 text
+BUBBLE_TEXT='AB\n\n(Referenced skill(s): not-a-guide'   bounds=(214,377)-(990,613)
+
+# D4（修复前）同一输入
+BUBBLE_TEXT='AB'                                        bounds=(917,377)-(990,449)
+
+# D6
+REPLY='pong'  usage='1.8k in / 36 out (0 cached, 0.0%)'
+```
+
+## 边界
+
+- 截图仅保留两张（浅色回声 / 深色思考块），应用栏整条打码（端点名 / 模型名不入仓）。
+- 请求体明文不落日志（隐私纪律），「wire 逐字」不作本波判据。
+- D7 未取到干净样本，**不写成通过**；`jsonMode` 让路的判据以 JVM `jsonModeYieldsToToolsWhenBothEnabled` 必红为准。

@@ -1,0 +1,18 @@
+ci_runs_w98: head = 356c0287c460b6a7226be7bb84cf0a9a24580fe6  at = 2026-12-06T13:26:11Z
+口径 = 公开 API 实取（cache-busting）；差集只查 BASE_SHA（上一 tip）
+
+--- W98 推送批次 run 实取 ---
+head = 49dd5505ba7323ccf257b4ae3ee0e27232a5ca35
+  47650314944 | Build | completed | success | push
+  47650314934 | Secret scan | completed | success | push
+head = 58d91830f3fb65dcc53e767107664c3b598e86ce
+  47650806561 | Secret scan | completed | success | push
+head = 6cd7fe1db1150966f2a561a93351125e73531e84
+  47650885989 | Secret scan | completed | success | push
+head = 7ee685fd04506135d19801dd948f3ddc968ae488
+  47651161813 | Secret scan | completed | success | push
+head = 00f65cbf8aceb036cda626bb9fd58b0b188ea037
+  47654005378 | Secret scan | completed | success | push
+  47654005259 | Build | completed | failure | push
+head = 356c0287c460b6a7226be7bb84cf0a9a24580fe6
+  47654672333 | Secret scan | completed | success | push

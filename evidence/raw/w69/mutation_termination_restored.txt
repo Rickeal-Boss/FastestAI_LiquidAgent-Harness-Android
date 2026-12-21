@@ -1,0 +1,39 @@
+W69 / W9-09 变异自证与还原记录（主理人接手复跑，取代成员首轮口径）
+=====================================================================
+
+## 一、被测行为（唯一必红行为）
+`core-engine/.../provider/ProviderAdapter.kt` 的 `terminationReason()` 第 3 条：
+- 修前：`if (state.textChars == 0) return FinishReason.STOP`
+- 修后：`if (!state.hasEmittedAny) return FinishReason.STOP`
+
+行为差异只在一个格：**只吐 tool_calls 碎片、零字符、无 finish_reason、无结束标记** 的流。
+修前标 STOP（半截工具调用当正常结束），修后标 LENGTH（截断 + BottleneckReport）。
+
+## 二、口径更正（首轮派单前提被证伪，留痕）
+首轮派单把缺口定位成「纯思考流被掐断」，据此新增 `reasoningChars` 字段并写
+「zero textChars ⇒ STOP」的思考用例。复核**生产写点**后该前提不成立：
+`core-engine/.../RemoteLlmEngine.kt` 的 `track()` 对 `TextDelta` 与 `ReasoningDelta`
+**都**累加 `state.textChars`，且 `emitFlushed()` 也走 `track()`。
+=> 纯思考流在生产路径上 `textChars > 0`，从不进入第 3 条短路；「只喂 ReasoningDelta
+后断言 textChars == 0」的状态在真实路径上不可达，用它当必红样本是自造缺陷。
+故：删除 `reasoningChars` / `hasEmittedContent`，只改第 3 条为 `hasEmittedAny`；
+用例改为「1 必红 + 3 正控」，思考用例删除（它在旧实现上也是绿的，不是独立变异）。
+
+## 三、必红（真跑，rc 显式判定）
+命令：`bash scripts/localbuild.sh :core-engine:testDebugUnitTest --tests "*TerminationReasonTest*"`
+变异：把第 3 条临时改回 `if (state.textChars == 0) return FinishReason.STOP`
+结果：**rc=1**，`TerminationReasonTest > toolFragmentsOnlyIsTruncation FAILED`
+其余 3 条（noContentAtAllIsStop / explicitFinishReasonWins / terminalMarkerWithNoContentIsStop）
+在变异下仍绿 => 该变异只打中这一条行为，不是整类连带红。
+完整输出：`mutation_termination_red.txt`（223 行，已脱敏）。
+
+## 四、还原（逐字节）
+- 变异前 sha256：`eee44903bba1d0dcb4f37bc5bfe0b095f8d2e1649b5cb54cef9a0290233478d7`
+- 还原方式：自备仓外备份 `cp` 回写（未用任何 git 还原命令）；本轮为**最终版复跑**，KDoc 定稿后重做变异/还原一轮，两份日志与 sha 均对应最终交付源码
+- 还原后 sha256：`eee44903bba1d0dcb4f37bc5bfe0b095f8d2e1649b5cb54cef9a0290233478d7`（一致）
+- 还原后复跑定向：**rc=0**，BUILD SUCCESSFUL（见 `g4_termination_targeted.txt`）
+
+## 五、边界
+- 本判据是 JVM 层行为级（真实放行点 `normalize` 喂入 + 终帧裁决出口断言），
+  **不是**真机逐字验过；真机无法稳定构造「工具碎片吐一半就断流」，本波不写成真机通过。
+- 未改 `hasEmittedAny` 的既有消费点（重试判据）、未改 `finish()`、未改三族 adapter。

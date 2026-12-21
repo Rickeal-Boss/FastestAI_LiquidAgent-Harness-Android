@@ -1,0 +1,51 @@
+DEVICE PROBE — W88（真机端点回声 + journal + 落盘，机器输出件）
+================================================================
+设备：Android 13 有线 adb（唤醒三步法：KEYCODE_WAKEUP + KEYCODE_MENU + swipe）
+口径：W86 device_probe 标准恢复 —— DET sha + echo 逐字 + journal 计数 + 边界。
+本件不回灌截图 / 整段 logcat / 凭据 / 端点标识（型号名、URL、provider 名）。
+
+DET（本件时点复核，与 det_w88.txt 同源）
+----------------------------------------------------------------
+sha256 = dc0071ca60e985d6a60aa5f2879d9ecf98648000ce1650c3ff1885dd8489e6ed
+bytes  = 68558522
+装机包 pm path 拉回同值（exec-out 全量字节，DET-3 ✅）
+
+端点 1（免费多模型池节点，代称：端点 1）—— 两轮回声
+----------------------------------------------------------------
+第 1 问：输入框逐字 "W88ECHO1"（uiautomator dump 校验 EditText text="W88ECHO1"）
+回复正文逐字：Received.
+usage 行：1.8k in / 137 out (0 cached, 0.0%)
+上下文行：上下文 1.9K / 27.9K
+第 2 问：输入框逐字 "W88ECHO2"
+回复正文逐字：Received W88ECHO2.
+usage 行：1.8k in / 142 out (0 cached, 0.0%)
+⇒ 两轮哨兵均完整回引、无吞尾 ✅（W52 教训口径：输入框 dump 逐字校验后发送）
+
+journal（run-journal.jsonl 全量 220 行）
+----------------------------------------------------------------
+run_started = 110 / run_settled = 110 / 配对 = 110 / 未结算 = 0 / 孤儿 = 0
+本波两问 run（末两条）：
+run_started runId=bb6ec943e80d46c69ce478fb979f7e6a inputChars=8 at=1796370681127
+run_settled runId=bb6ec943e80d46c69ce478fb979f7e6a activeMs=2222 frozenMs=0 tools=0 cancelled=false
+run_started runId=e0f69f2bd3034465abc7940d9271210c inputChars=8 at=1796370869955
+run_settled runId=e0f69f2bd3034465abc7940d9271210c activeMs=2306 frozenMs=0 tools=0 cancelled=false
+
+deviceLogTail（3 行脱敏判据，全量件 device_log_tail_w88.txt）
+----------------------------------------------------------------
+2026-12-04T07:54:29.959567Z INFO prefix fp=07b9e91a changed=none prompt=1087 cached=n/a-usage
+2026-12-04T07:54:32.333677Z INFO auto_compact=noop reason=below_trigger
+2026-12-04T07:54:32.334321Z WARN auto_compact=noop reason=below_trigger
+
+设备侧落盘（workspace 目录）
+----------------------------------------------------------------
+w87probe.txt 仍在（W87 波遗留，逐字 W87ECHO2）；本波未新增落盘文件（两轮均纯对话，无工具调用）。
+
+边界（如实登记）
+----------------------------------------------------------------
+- MCP 未测（U4，用户指令本波不测）⇒ ⛔vacuous，不推断「MCP 不可用」。
+- 1M 满窗未行使（R4 永久边界）。
+- 停止三证未行使（本波两轮均 2.2-2.3s 结算，无停止窗口；不冒充通过）。
+- 4B 模型未测（W86 判定模型侧智商问题，恢复条件=用户显式要求）。
+- 端点标识（型号名、URL、provider 名）零回灌；截图未回灌；整段 logcat 未回灌。
+head = <生成时 HEAD 由 git rev-parse 注入，见同波登记>
+at = 2026-12-04T07:56:00Z

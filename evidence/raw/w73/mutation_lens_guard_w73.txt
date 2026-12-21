@@ -1,0 +1,48 @@
+# W73 W24-01 行为级用例：6 条独立必红变异（逐条改动 → 定向测试必红 → 还原）
+# 变异位置：core-design/.../effects/Lens.kt（生产单点决策 lensApplyPlan / 消费行）
+# 还原口径：cp 仓外备份回写 + sha256 与备份逐字节相同（RESTORE-OK ×6）；不经过任何 git 命令
+
+### mutation: m1  rc=1
+> Task :core-design:testDebugUnitTest FAILED
+LensCanvasGuardTest > zeroAndNonFiniteSizesAreRejected FAILED
+    java.lang.AssertionError at LensCanvasGuardTest.kt:31
+BUILD FAILED in 44s
+
+### mutation: m2  rc=1
+> Task :core-design:testDebugUnitTest FAILED
+LensCanvasGuardTest > finitePositiveSizeIsAccepted FAILED
+    java.lang.AssertionError at LensCanvasGuardTest.kt:45
+BUILD FAILED in 25s
+
+### mutation: m3  rc=1
+LensCanvasGuardTest > zeroAndNonFiniteSizesAreRejected FAILED
+    java.lang.AssertionError at LensCanvasGuardTest.kt:37
+> Task :core-design:testDebugUnitTest FAILED
+BUILD FAILED in 47s
+
+### mutation: m4  rc=1
+LensCanvasGuardTest > nonPositiveRefractionParamsAreRejected FAILED
+    java.lang.AssertionError at LensCanvasGuardTest.kt:53
+> Task :core-design:testDebugUnitTest FAILED
+BUILD FAILED in 26s
+
+### mutation: m5  rc=1
+> Task :core-design:testDebugUnitTest FAILED
+LensCanvasGuardTest > lensConsumesPlanBeforeShaderConstruction FAILED
+    java.lang.AssertionError at LensCanvasGuardTest.kt:83
+BUILD FAILED in 46s
+
+### mutation: m6  rc=1
+> Task :core-design:testDebugUnitTest FAILED
+LensCanvasGuardTest > lensConsumesPlanBeforeShaderConstruction FAILED
+    java.lang.AssertionError at LensCanvasGuardTest.kt:85
+BUILD FAILED in 22s
+
+# 变异锚点（可复跑）：
+#  m1  refractionHeight > 0f && refractionAmount > 0f && lensCanvasIsSafe(minDimension)  -> 去掉画布条款
+#  m2  minDimension.isFinite() && minDimension > 0f  ->  > 1f
+#  m3  minDimension.isFinite() && minDimension > 0f  ->  minDimension > 0f
+#  m4  refractionHeight > 0f && refractionAmount > 0f  ->  refractionHeight >= 0f && ...
+#  m5  删 `    if (!lensApplyPlan(refractionHeight, refractionAmount, size.minDimension)) return` 整行
+#  m6  删消费行后插到 `    shader.apply {` 之前（= shader 构造之后）
+# 复跑命令：bash scripts/localbuild.sh :core-design:testDebugUnitTest

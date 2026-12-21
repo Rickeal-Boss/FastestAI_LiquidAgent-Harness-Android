@@ -1,0 +1,53 @@
+head = 883c5f9
+dirty = yes（一次性变异；取证后已还原 —— 见文末还原核验）
+cmd  = bash scripts/arch-guard.sh（变异态 / 缺件态 / 射程外探针态 三次）
+at   = 2026-12-08T04:36Z
+note = 一次性变异实测（W103 P1② + P3-1 的判据自证）：三种终态句式 + G11 同名重载 +
+       载体缺件 fail-closed（本波新分支）+ 射程外对照；还原 sha256 逐字一致
+-------------------------------------------------------------------
+## Block A —— 四处变异（同一条 run 注入）
+
+注入（取证后已还原）：
+  1) docs/notes/w101-line-budget-ruling.md：`冻结在 43500` → `冻结在 43300`（护栏 1）
+  2) docs/notes/w101-line-budget-ruling.md：`实测若 < 43500` → `实测若 < 43300`（护栏 2）
+  3) docs/01-architecture.md：`合计上限 ≈ 43 500` → `合计上限 ≈ 43 300`（第三句式，本波新增覆盖）
+  4) feature-chat/.../ChatInputBar.kt 末尾追加 `internal fun ChatInputBar(extra: Int) { extra }`
+期望：G10 三条冻结值 detail（分别归因）+ G11「例外键不唯一」；rc=1
+
+注入自检（命中数）：
+== Block A 注入自检 ==
+1
+1
+1
+1
+机器输出（节选）：
+            [G10] 冻结值对账扫描面：scripts/arch-guard.sh + docs/notes/w101-line-budget-ruling.md + docs/01-architecture.md（终态句式仅此三文件；新文档引入终态句式须评审入面，射程外形态不判）
+            冻结值对账：「冻结在 43300」≠ 主值 TOTAL_LINE_CAP=43500
+            冻结值对账：「合计上限 ≈ 43 300」≠ 主值 TOTAL_LINE_CAP=43500
+            冻结值对账：「实测若 < 43300」≠ 主值 TOTAL_LINE_CAP=43500
+            feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt  ChatInputBar() = 例外键不唯一（同名声明 2 处；豁免必须一名一方法）
+      [arch-guard] result=FAIL ok=25 vacuous=1 violation=2 fault=0
+
+## Block B —— 载体缺件（P1② 新 fail-closed 分支，本波新增）
+
+注入：docs/01-architecture.md 临时改名（取证后已还原）
+期望：「载体文件缺失」detail + 「取值命令 rc=2」detail 双路径都判；rc=1
+机器输出（节选）：
+            [G10] 冻结值对账扫描面：scripts/arch-guard.sh + docs/notes/w101-line-budget-ruling.md + docs/01-architecture.md（终态句式仅此三文件；新文档引入终态句式须评审入面，射程外形态不判）
+            冻结值对账：载体文件缺失 docs/01-architecture.md（取值面不完整 ⇒ 按故障处理）
+            冻结值对账：取值命令 rc=2（fail-closed ⇒ 按故障处理）
+      [arch-guard] result=FAIL ok=26 vacuous=1 violation=1 fault=0
+
+## Block C —— 射程外形态（判据应不响）
+
+注入：裁决件末尾追加注释 `<!-- selftest probe: 本波上限定为 43300 -->`（`上限定为 N` 属 KDoc 声明的射程外句式）
+期望：rc=0、无「冻结值对账」detail —— 证明射程声明与实现一致（不是判据漏读）。
+机器输出（节选）：
+      [arch-guard] result=PASS ok=27 vacuous=1 violation=0 fault=0
+
+## 还原核验
+
+== 还原核验（sha256 与备份逐字比对）==
+ruling RESTORED
+arch RESTORED
+cib RESTORED

@@ -1,0 +1,72 @@
+head = c9acb255d5ab748deea84c8bace01a077dd681ee
+dirty = yes（W107 结构专波，取证于提交前基线）
+cmd  = wc -l / diff <(git show HEAD:...) / grep / cmp（逐项实跑，非转述）
+at   = 2026-12-08T16:55Z
+note = 拆分实物判据：424 行搬迁、净增 0 行、可见性 6 处（最小集）、测试字节等同、全仓 43463 与 W106 逐字相同。端点标识/凭据/本机路径/设备型号不复述。
+-------------------------------------------------------------------
+一、行数（逐文件 wc -l）
+  :core-chat-history ManualCompress.kt         238 行
+  :core-chat-history ChatHistoryMapper.kt      134 行
+  :core-chat-history StreamFlushBuffer.kt       52 行
+  :core-chat-state   ChatViewModel.kt          500 行
+  :core-chat-state   ConversationOps.kt        447 行
+  :core-chat-state   SessionFootprint.kt        80 行
+  :core-chat-state   ChatSkillInput.kt          48 行
+  ⇒ 搬出 238+134+52 = 424；core-chat-state main 48+500+447+80 = 1075（1499 − 424）
+
+二、搬迁保真（diff HEAD 原件 vs 新模块）—— 只允许 `internal ` 前缀删除
+  --- ManualCompress.kt ---
+  68c68
+  < internal const val HEAD_ANCHOR_BUBBLES: Int = 4
+  ---
+  > const val HEAD_ANCHOR_BUBBLES: Int = 4
+  73c73
+  < internal data class ManualCompressOutcome(
+  ---
+  > data class ManualCompressOutcome(
+  117c117
+  < internal suspend fun compressBubbles(
+  ---
+  > suspend fun compressBubbles(
+  --- ChatHistoryMapper.kt ---
+  102c102
+  < internal fun List<ChatBubble>.toHistoryMessages(compression: SessionCompression? = null): List<ChatMessage> {
+  ---
+  > fun List<ChatBubble>.toHistoryMessages(compression: SessionCompression? = null): List<ChatMessage> {
+  128c128
+  < internal fun List<ChatMessage>.toChatBubbles(): List<ChatBubble> = mapNotNull { message ->
+  ---
+  > fun List<ChatMessage>.toChatBubbles(): List<ChatBubble> = mapNotNull { message ->
+  --- StreamFlushBuffer.kt ---
+  18c18
+  < internal class StreamFlushBuffer {
+  ---
+  > class StreamFlushBuffer {
+
+三、随迁测试字节等同（cmp，HEAD 原件 vs 新模块）
+  ManualCompressTest.kt: identical
+  ChatHistoryMapperTest.kt: identical
+  StreamFlushBufferTest.kt: identical
+
+四、可见性最小集（新模块 main 源集，grep 行首形态）
+ChatHistoryMapper.kt:43:internal fun ChatBubble.toHistoryMessages(): List<ChatMessage> {
+ChatHistoryMapper.kt:102:fun List<ChatBubble>.toHistoryMessages(compression: SessionCompression? = null): List<ChatMessage> {
+ChatHistoryMapper.kt:128:fun List<ChatMessage>.toChatBubbles(): List<ChatBubble> = mapNotNull { message ->
+ManualCompress.kt:68:const val HEAD_ANCHOR_BUBBLES: Int = 4
+ManualCompress.kt:71:internal const val SUMMARY_TOKENS_RESERVE: Int = 64
+ManualCompress.kt:73:data class ManualCompressOutcome(
+ManualCompress.kt:117:suspend fun compressBubbles(
+StreamFlushBuffer.kt:18:class StreamFlushBuffer {
+
+五、依赖声明（新模块 4 条 project；两个消费者各恰好 1 条）
+  core-chat-history/build.gradle.kts: api(project(":core-model")) | api(project(":core-chat")) | api(project(":core-context")) | implementation(project(":core-kernel"))
+  core-chat-state/build.gradle.kts:   implementation(project(":core-chat-history"))
+  feature-chat/build.gradle.kts:      implementation(project(":core-chat-history"))
+  settings.gradle.kts include:        3 个（core-chat / core-chat-state / core-chat-history）
+
+六、不变量（机器输出见 g1_archguard_w107.txt / g3_fulltest_w107.txt）
+  G9  : include=22 == 数组=22 == 目录=22 == MAIN_PATHS=22 == 禁边表=22 == LINE_CAPS=22；CJK=21（app 豁免）
+  G10 : 全仓合计 43463/43500（与 W106 逐字相同 ⇒ 424 行是搬家、零净增）
+  @Test: 1076（:core-chat-history 27 = 13+8+6；:core-chat-state 19；拆前 46 不变）
+-------------------------------------------------------------------
+判定：✅ 424 行搬迁成立（238/134/52）、全仓净增 0、可见性放宽恰好 6 处（2 处保留 internal）、随迁测试字节等同、消费者实现边各 1 条。

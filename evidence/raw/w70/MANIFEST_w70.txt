@@ -1,0 +1,21 @@
+# MANIFEST_w70.txt — W70 证据清单
+# 口径：sha256 = git blob 归一 LF 后计算（git show HEAD:<path> | sha256sum）；
+# 字节 = blob 字节数。生成时点 = 代码批提交后、docs 批提交前。
+# 15 件全列；校验方法：git show HEAD:<path> | sha256sum 对照。
+#
+# sha256                                                            bytes   path
+ec5d322ce80807052a25f3b5daa2eeea50f7a6176648b24898c49ea12ae03926  194451  evidence/raw/w70/dev_w70_drawer_masked.png
+25031c2583b95b72c29c7471ce3d2e22a1dd6e6a6b921c460606b2988995a8cd  270523  evidence/raw/w70/dev_w70_echo_masked.png
+7313000bb258971d2c27102a5846a647c102b608377e6691974672fb8967f0dd  434351  evidence/raw/w70/dev_w70_settings_masked.png
+1acbb48054360f09492b1a4846c24c106ccbab43ef89a7c5abb3fd1e30cc1fe3  3292    evidence/raw/w70/deviceLogTail.txt
+b76b5cd1de7c8096946de21d1f26cecdfd59d8bbaa3be231dfa770502d8a1474  164     evidence/raw/w70/g0_secret_gate.txt
+cf06fd4e2f10f1bd9af259657ef3ff65aa539d135a8877dcfb40e42f1728e0b1  1831    evidence/raw/w70/g1_assemble_deterministic.txt
+a0769185f7c39879ba6bb8ee829f79720ed9ddc0e98f62f43b2f1d5f70836bf0  3504    evidence/raw/w70/g2_arch_guard_w70.txt
+8326af1aa15f165e1bf67540bdfc5a56d7233fb45cfc4520b3ada612348b3dd5  2892    evidence/raw/w70/g3_selftest_w70.txt
+871ecbff9172a68706353e6cb131e7439e6ee6e9a7073ee2014c339f44d680b1  23982   evidence/raw/w70/g4_fulltest_w70.txt
+129d68529101c1ab1e5b19f418d270e85b5d20e094f6c0adda22186ff9ebc182  3619    evidence/raw/w70/luminance_probe.py
+8afe72354a97519e0f0ab7f6c08cadfffd467044017cb6651da14aa21807d612  788     evidence/raw/w70/luminance_probe_result.txt
+3774f1122e9fee501ee64ff4ccb80328e2b3d4c8b2719df1e640dd911fb89117  709     evidence/raw/w70/luminance_probe_result_centralband.txt
+671480ae7e8c3665b4f95f1e8c903e38ea3590bf825a33a7169f8921e8f48528  1246    evidence/raw/w70/mask_screens_w70.py
+fdd2a2c4465dee5537feef264b12d1925f098fa2fdb6dd2888a1575957239373  5042    evidence/raw/w70/mutation_agentrunjournal.txt
+5e9e6b5f08f5766abc6cd0afa6288b25321da9ec6e9e4998cf1050f999984780  1946    evidence/raw/w70/mutation_check_row_annotations.txt

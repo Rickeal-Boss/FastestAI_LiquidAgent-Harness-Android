@@ -1,0 +1,9 @@
+# g9 — 功能占比（W138；L3 硬字符口径）
+wave = w138
+head = 9a33134（W137 收尾批 = 本波 BASE）
+at = 2026-12-19T04:00Z
+---
+diff 9a33134..工作树（src/main，Kotlin；含新增文件 WallpaperFade.kt 全量）
+added=111 func=58 kdoc=49 blank=4
+funcshare=52.3%
+note = 较 W137 45.7% 回升（本波上收 WallpaperFade.kt 为新文件、判据矩阵扩展为 kdoc 主增）；≥70% 目标未达，如实登记 ⚠️。

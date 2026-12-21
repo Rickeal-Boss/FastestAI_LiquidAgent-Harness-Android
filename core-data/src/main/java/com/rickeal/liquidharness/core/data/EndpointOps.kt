@@ -1,0 +1,135 @@
+package com.rickeal.liquidharness.core.data
+
+import com.rickeal.liquidharness.core.agent.AgentRunner
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
+import com.rickeal.liquidharness.core.model.RemoteEndpoint
+import com.rickeal.liquidharness.core.net.UnsafeUrlException
+import com.rickeal.liquidharness.core.net.UrlGuard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+
+/**
+ * 端点写操作（保存 / 学习式窗口写回 / 删除）—— W101 从 `AppContainer` 外提。
+ *
+ * 为什么搬出来：`AppContainer` 撞 G10 单文件 400 行（装配点，E 批还要在 `buildTools`
+ * 注册两个工具）。搬的判据是「这三件事都是**对同一组依赖**（端点清单 / 密钥 / 设置 /
+ * runner 缓存）的四步写序列」，与容器装配零耦合；容器保留同名一行门面 ⇒ 调用点零改动。
+ *
+ * 顺序与失败语义的完整理由见各方法 KDoc（它们原本就写在 `AppContainer` 里，逐字搬迁）。
+ */
+internal class EndpointOps(
+    private val endpoints: EndpointStore,
+    private val secrets: EndpointSecretStore,
+    private val settings: SettingsRepository,
+    private val runners: RunnerCache<AgentRunner>,
+) {
+
+    /**
+     * 保存端点 + 密钥，并保证「首次保存的端点自动成为活跃端点」。
+     *
+     * 顺序是有讲究的：**先判 URL → 再落密钥 → 最后写清单**。
+     * - 先判 URL：不安全的目标不许进清单（否则它会成为「已保存但一发请求就被拦」的僵尸端点）；
+     * - 密钥写失败必须抛错：Keystore 异常时静默返回会让用户以为 key 存上了，
+     *   之后每次请求都 401，排查方向完全错（`04-risk-register.md` R11）；
+     * - 写成功但**解不开**（`hasUsable=false`）同样抛错，且**不回滚密文**：
+     *   删掉会丢失「为什么解不开」的现场（Keystore 被清 / 密文被截断 / 换机恢复），
+     *   而下次保存会原地覆盖。保留一份不可用密文的风险，低于失去唯一的诊断线索。
+     * - 清单最后写：`hasSecret` 要按**写完之后**的真实状态回写，否则列表页的
+     *   「已保存密钥」标记永远是 false（旧实现的缺陷）。
+     *
+     * ## `hasSecret` 用 `hasUsable` 而不是 `hasFile`（W2 外审 §四.1）
+     *
+     * `hasFile` 只判文件存在：写盘成功但**用当前 Keystore 解不开**时它会返回 true，
+     * 于是清单写 `hasSecret=true`、UI 显示「已配置」，而每次请求必然 401。
+     * 这里改成写完立刻真解密一次：
+     * - 解不开 ⇒ 抛 [EndpointSaveError.SECRET_WRITE_FAILED]（「写了但用不了」必须说出来，
+     *   比静默 hasSecret=true 诚实）；
+     * - 解得开 ⇒ `hasSecret=true`，与「发请求时真的能取到密钥」同源。
+     */
+    suspend fun save(endpoint: RemoteEndpoint, apiKey: String?): List<RemoteEndpoint> {
+        val safeUrl = try {
+            UrlGuard.requireAllowed(endpoint.baseUrl, endpoint.allowPrivateNetwork)
+        } catch (e: UnsafeUrlException) {
+            // 只把原因码带出去，不把 core-net 的类型泄漏到 UI 层。
+            throw EndpointSaveException(EndpointSaveError.UNSAFE_URL, e.message ?: e.reason.name)
+        }
+        val normalized = endpoint.copy(baseUrl = safeUrl)
+
+        val hasSecret = withContext(Dispatchers.IO) {
+            if (apiKey != null && !secrets.write(normalized.id, apiKey)) {
+                throw EndpointSaveException(
+                    EndpointSaveError.SECRET_WRITE_FAILED,
+                    "failed to persist api key",
+                )
+            }
+            val usable = secrets.hasUsable(normalized.id)
+            // 写成功却解不开 = Keystore 刚换过密钥 / 密文被截断。此时回写 hasSecret=true
+            // 会制造「显示已配置但请求 401」的假象（R11 的触发信号）。
+            if (apiKey != null && !usable) {
+                throw EndpointSaveException(
+                    EndpointSaveError.SECRET_WRITE_FAILED,
+                    "api key written but cannot be decrypted",
+                )
+            }
+            usable
+        }
+
+        val saved = endpoints.upsert(normalized.copy(hasSecret = hasSecret))
+        // 配置变了 ⇒ 旧 runner 的引擎还指着旧 baseUrl / modelId，必须失效重建。
+        // 放在 upsert 之后：保存失败时不该丢掉仍与磁盘一致的那个实例。
+        //
+        // ⚠️ 必须走 removeIfIdle 而不是 remove（W6 / P2）：无条件 remove 之后下一次
+        // getOrBuild 必然重建实例，而重建会换掉 `runMutex` —— 旧实例正跑着一条 run 时，
+        // 新实例的锁是空闲的 ⇒ 再发一次就是两条并发 run 写同一份历史。
+        // 忙的时候推迟失效：新配置晚一轮生效，好过并发写同一份状态。
+        runners.removeIfIdle(normalized.id) { it.isBusy }
+        if (settings.activeEndpointId.first() == null) {
+            settings.setActiveEndpointId(normalized.id)
+        }
+        return saved
+    }
+
+    /**
+     * 把真实运行学到的窗口写回端点（W5-02 的学习式写回终点）。
+     *
+     * ## 传递链（不新增任何模块边）
+     *
+     * `OpenAiCompatibleAdapter` 解析 400 的 `maximum context length is N`
+     * → `GenerationEvent.Failed.contextLimitHint` → `RunState`
+     * → `AgentEvent.Failed.contextLimitHint` → 宿主（`ChatViewModel` 的 run 收尾）
+     * → **本方法** → `EndpointStore` → `endpoints.json`。
+     *
+     * ## 为什么不做「探窗口」请求
+     *
+     * 要探就必须故意发一个超窗请求（1M ≈ 115 s + 一次计费，免费池上还会撞 429）。
+     * 「从真实 400 学习」是唯一可接受的通道，所以本方法只在**真的失败过**之后被调用。
+     *
+     * ## 为什么要顺手失效 runner 缓存
+     *
+     * `verifiedContextLength` 参与预算算式，而 runner 的缓存键含整个 endpoint
+     * ⇒ 下一次 `agentRunnerFor` 本来就会重建。这里显式失效只是让「值已落盘」与
+     * 「缓存已清」同一时刻发生；忙的时候照样推迟（`removeIfIdle`）。
+     *
+     * @param verified 服务端回报的真实窗口。`<= 0` 一律忽略（网关噪声不许写进预算）。
+     */
+    suspend fun recordContextLimit(endpointId: String, verified: Int) {
+        val updated = endpoints.recordVerifiedContextLength(endpointId, verified) ?: return
+        val applied = updated.firstOrNull { it.id == endpointId }?.verifiedContextLength
+        AgentLogStore.info(
+            "context_limit_learned endpoint=" + endpointId + " verified=" + applied
+        )
+        runners.removeIfIdle(endpointId) { it.isBusy }
+    }
+
+    /** 删端点必须**同时删密钥**：否则 Keystore 里留下一份无主密钥（`01-architecture` §十一）。 */
+    suspend fun delete(id: String): List<RemoteEndpoint> {
+        val remaining = endpoints.remove(id)
+        withContext(Dispatchers.IO) { secrets.remove(id) }
+        runners.remove(id)
+        if (settings.activeEndpointId.first() == id) {
+            settings.setActiveEndpointId(remaining.firstOrNull()?.id)
+        }
+        return remaining
+    }
+}

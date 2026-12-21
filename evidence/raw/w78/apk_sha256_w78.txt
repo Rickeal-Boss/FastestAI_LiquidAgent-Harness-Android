@@ -1,0 +1,10 @@
+W78 出包同一性（DET-1 / DET-2）
+=====================================
+- 交付包：app/build/outputs/apk/debug/app-debug.apk
+- DET-1 第一次删 APK 重编：sha256=1c2a61bc8c48c5b9a986787e963ecabcd420a092a110ca19df51b08ec9489c83 / 68,542,138 B
+- DET-1 第二次删 APK 重编：sha256 同上（逐字节一致）
+- 安装：adb push → pm install-create -r -t → pm install-write → pm install-commit，均 Success；未出现 install-commit 挂起。
+- DET-2 pm path 取装机 base.apk → adb exec-out run-as cat 回主机：
+  sha256=1c2a61bc8c48c5b9a986787e963ecabcd420a092a110ca19df51b08ec9489c83 / 68,542,138 B
+  ⇒ 装机包 = 交付包（本波在终态成立）。
+- 口径：APK 是二进制，按原始字节实算、不做行尾归一。

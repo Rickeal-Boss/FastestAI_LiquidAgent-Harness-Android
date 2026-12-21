@@ -1,0 +1,20 @@
+W86 journal tail（全库对账；run journal 不含凭据/端点标识）
+head = e63cd0b1b4ecc63597d813181cf18a95af3666a7
+at = 2026-12-03T16:07:41Z
+-------------------------------------------------------------------
+对账: lines=196 started=98 settled=98 orphans=0 cancelled=true:12 false:86
+本波新增 run（W86，at 为设备本地毫秒时间戳）：
+run_started runId=076668720776473dbb96ff15e1b819d9 inputChars=29 at=1796312899047
+run_started runId=671096b20843433dbc3b7f5f9e931ca0 inputChars=40 at=1796313029733
+run_started runId=0c7cf90a8b6741439c85fd7edf6ef078 inputChars=29 at=1796313349962
+run_started runId=8f1e8950f952483d862b10a40f9291cc inputChars=38 at=1796313487213
+run_started runId=07cc2ecc63dd43a9a764cc74689389df inputChars=47 at=1796313540769
+run_started runId=2a47ed9a484147c78a7d2059ce1a047e inputChars=81 at=1796313932676
+-------------------------------------------------------------------
+末 6 行（脱敏 runId 保留前 8 位）：
+run_started runId=<ID> inputChars=27 at=1796313683457
+run_settled runId=<ID> activeMs=1123 frozenMs=0 tools=0 cancelled=false at=1796313684580
+run_started runId=<ID> inputChars=27 at=1796313817770
+run_settled runId=<ID> activeMs=10764 frozenMs=0 tools=0 cancelled=false at=1796313828534
+run_started runId=<ID> inputChars=81 at=1796313932676
+run_settled runId=<ID> activeMs=7796 frozenMs=0 tools=0 cancelled=true at=1796313940473

@@ -1,0 +1,10 @@
+# g9 — 功能占比（W142；L3 硬字符口径）
+wave = w142
+head = ee2087002c2f143fb4d7ab01c88cf40ea2230bf6
+at = 2026-12-19T23:59Z
+dirty = yes（工作树 = W142 终态未提交改动）
+---
+diff ee2087002c2f143fb4d7ab01c88cf40ea2230bf6..工作树（src/main，Kotlin）
+added=54 func=33 kdoc=19 blank=2
+funcshare=61.1%
+note = W142 修复面 4 个 main 文件（净 +46；arch-guard 47776→47805/49999）；功能字符占比 61.1% <70% ⚠️（如实登记；本波注释/判据占比高——backdrop 缓存与流式解码均为注释密集型修复）。

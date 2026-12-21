@@ -1,0 +1,9 @@
+# g11 — Python 单测
+wave = w124
+head = b322eb16094f39db35fd14f6d65a766d2b7ba0e2
+commit = （W124 主批交付树）
+at = 2026-12-13T18:00Z
+cmd = python -m unittest discover -s scripts/tests -p 'test_*.py'
+---
+python-unittest = 203 OK
+Ran 203 tests in 25.600s

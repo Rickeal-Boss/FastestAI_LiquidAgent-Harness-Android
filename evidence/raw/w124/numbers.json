@@ -1,0 +1,262 @@
+{
+  "wave": "w124",
+  "note": "W124 数字对账 spec：8 指标（沿 W123）。MCP 测试波 + 外审功能项收口。每 key 一个源（证据纸实取值）+ 五个目标（四交付件 + 台账 W124 段专属句式）。target 必须声明 expect_hits（进指纹）；实际命中数 != 声明 ⇒ FAULT。checks/targets 受 CI 覆盖锚约束（--expect-checks 8 / --expect-targets 40）。",
+  "checks": [
+    {
+      "key": "line_cap",
+      "source": "evidence/raw/w124/g1_archguard_w124.txt",
+      "pattern": "全仓合计 (\\d+)/46000",
+      "targets": [
+        {
+          "file": "docs/w124-dispatch.md",
+          "pattern": "(\\d+)/46000",
+          "expect_hits": 2
+        },
+        {
+          "file": "docs/analysis/w124-acceptance.md",
+          "pattern": "(\\d+)/46000",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261214-wave124.md",
+          "pattern": "(\\d+)/46000",
+          "expect_hits": 3
+        },
+        {
+          "file": "evidence/raw/w124/index.md",
+          "pattern": "(\\d+)/46000",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w124/`）\\*\\*：.*[^0-9](\\d+)/46000",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "fulltest",
+      "source": "evidence/raw/w124/g3_fulltest_w124.txt",
+      "pattern": "通过：tests=(\\d+)",
+      "targets": [
+        {
+          "file": "docs/w124-dispatch.md",
+          "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w124-acceptance.md",
+          "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261214-wave124.md",
+          "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w124/index.md",
+          "pattern": "fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w124/`）\\*\\*：.*fulltest[^0-9]{0,6}(\\d+)/0/0/0",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "selftest_pass",
+      "source": "evidence/raw/w124/g6_selftest_w124.txt",
+      "pattern": "(\\d+)/(\\d+) PASS",
+      "targets": [
+        {
+          "file": "docs/w124-dispatch.md",
+          "pattern": "selftest[^0-9]{0,12}(\\d+)/(\\d+) PASS",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w124-acceptance.md",
+          "pattern": "selftest[^0-9]{0,12}(\\d+)/(\\d+) PASS",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261214-wave124.md",
+          "pattern": "selftest[^0-9]{0,12}(\\d+)/(\\d+) PASS",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w124/index.md",
+          "pattern": "selftest[^0-9]{0,12}(\\d+)/(\\d+) PASS",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w124/`）\\*\\*：.*selftest 全套 \\*\\*(\\d+)/(\\d+)",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "scanned",
+      "source": "evidence/raw/w124/g7_secretgate_w124.txt",
+      "pattern": "route3\\(ignored\\)=0\\nsummary: scanned=(\\d+)",
+      "targets": [
+        {
+          "file": "docs/w124-dispatch.md",
+          "pattern": "三路 0（scanned=(\\d+)）",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w124-acceptance.md",
+          "pattern": "三路 0（scanned=(\\d+)）",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261214-wave124.md",
+          "pattern": "三路 0（scanned=(\\d+)）",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w124/index.md",
+          "pattern": "三路 0（scanned=(\\d+)）",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w124/`）\\*\\*：.*scanned=(\\d+)",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "func_cum",
+      "source": "evidence/raw/w124/g9_funcshare_w124.txt",
+      "pattern": "累计 (\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+      "targets": [
+        {
+          "file": "docs/w124-dispatch.md",
+          "pattern": "累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 2
+        },
+        {
+          "file": "docs/analysis/w124-acceptance.md",
+          "pattern": "累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261214-wave124.md",
+          "pattern": "累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 2
+        },
+        {
+          "file": "evidence/raw/w124/index.md",
+          "pattern": "累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w124/`）\\*\\*：.*累计 [^0-9]{0,4}(\\d+)/(\\d+) = (\\d+(?:\\.\\d+)?)%",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "verify",
+      "source": "evidence/raw/w124/verify_manifests_w124_final.txt",
+      "pattern": "summary: manifests=\\d+ rows=(\\d+)",
+      "targets": [
+        {
+          "file": "docs/w124-dispatch.md",
+          "pattern": "verify rows=(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w124-acceptance.md",
+          "pattern": "verify rows=(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261214-wave124.md",
+          "pattern": "verify rows=(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w124/index.md",
+          "pattern": "verify rows=(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w124/`）\\*\\*：.*verify rows=(\\d+)",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "apk_bytes",
+      "source": "evidence/raw/w124/g4_build_w124.txt",
+      "pattern": "APK bytes\\s*=\\s*(\\d+)",
+      "targets": [
+        {
+          "file": "docs/w124-dispatch.md",
+          "pattern": "APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/analysis/w124-acceptance.md",
+          "pattern": "APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261214-wave124.md",
+          "pattern": "APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w124/index.md",
+          "pattern": "APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w124/`）\\*\\*：.*APK \\*\\*(\\d+)\\*\\* B",
+          "expect_hits": 1
+        }
+      ]
+    },
+    {
+      "key": "py_unittests",
+      "source": "evidence/raw/w124/g11_python_tests_w124.txt",
+      "pattern": "python-unittest = (\\d+) OK",
+      "targets": [
+        {
+          "file": "docs/w124-dispatch.md",
+          "pattern": "Python 单测[^0-9]{0,10}(\\d+)",
+          "expect_hits": 2
+        },
+        {
+          "file": "docs/analysis/w124-acceptance.md",
+          "pattern": "Python 单测[^0-9]{0,10}(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/handoff-20261214-wave124.md",
+          "pattern": "Python 单测[^0-9]{0,10}(\\d+)",
+          "expect_hits": 1
+        },
+        {
+          "file": "evidence/raw/w124/index.md",
+          "pattern": "Python 单测 \\*\\*(\\d+)\\*\\* 条",
+          "expect_hits": 1
+        },
+        {
+          "file": "docs/06-deferred-ledger.md",
+          "pattern": "raw/w124/`）\\*\\*：.*Python 单测 \\*\\*(\\d+)\\*\\* 条",
+          "expect_hits": 1
+        }
+      ]
+    }
+  ]
+}

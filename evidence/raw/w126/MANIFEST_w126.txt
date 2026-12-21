@@ -1,0 +1,23 @@
+# MANIFEST W126 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+02e81ec2963d566a65e7a372f55b4dceb53285f25c02bcae7d357394797cc22e  261  evidence/raw/w126/g10_python_tests_w126.txt
+0c5f893f023185e381ab4af457adb33bb81b3e1ded731775f2425036bec7d12e  3294  evidence/raw/w126/g1_archguard_w126.txt
+20cc2b6188cb780dfc5f390bef7c4274fc4825820d88d9903df0be4d415ef982  553  evidence/raw/w126/g2_w55_w126.txt
+db86748dbb9831b32314f765d1b0dcb55508ad8eaf6ca77ec8a66151c42aa173  2009  evidence/raw/w126/g3_fulltest_w126.txt
+f91092e98d54ee1502b5c73b0a97fa67d1fdac3e3aff295f86c7ba9ec3665bdd  695  evidence/raw/w126/g4_build_w126.txt
+0ab8c68e68d85411e4b9682b104003ac5f82bc01bbd8cd971634a27f89dee374  3539  evidence/raw/w126/g5_device_w126.txt
+5cbaa5df0b886a64b653913f4bf90f98c36f2da29b6cfce6d65f60d885a7e8a0  6165  evidence/raw/w126/g6_selftest_w126.txt
+a152c2b333fdb07972ac4f286ef4e62448e9abd3c366093366fb4ecac25a41fa  477  evidence/raw/w126/g7_secretgate_w126.txt
+4ffac4025c9f77508b08c250ae7c0bb26abc38ccbe30e8afbad323da0c8b4508  577  evidence/raw/w126/g9_funcshare_w126.txt
+af6e6e3e5aa3bc9152e02839a4a920fe10c330ce0a6914ad301d46a95a176576  7011  evidence/raw/w126/index.md
+d4b2f1d0fa325199fc2e982494b4967346dcdbdb69528da6601e58a0bcb6f325  6166  evidence/raw/w126/numbers.json
+ced24f4e762834a3f4105a86a727ccc53e70e68e1eedb4235a77fbf4b0a00235  62753  evidence/raw/w126/shot_w126_actions_fixed.png
+fe21f0cca72df6b0931ba5a7d974f541340ed034bf38cbdf8cabfa048bea22a5  198297  evidence/raw/w126/shot_w126_chat_badge.png
+7a9d3bfb0ddc51d057ffa974e3eff1edca93464f618c2edb525ec5c6411d3fec  268458  evidence/raw/w126/shot_w126_config.png
+f038b285df9b36590347ce2800ab08ee320d07d86ccf3d7c4794920c4c54603c  275434  evidence/raw/w126/shot_w126_drawer.png
+b10f45355e7c7c1bab993a6b7adf1e60d4cba8ca94070a9d8bcd5b01a3eb4863  265366  evidence/raw/w126/shot_w126_endpoints.png
+5687fab73e0ecc084154c8a3ab36d0c1c8932f59f54f6caf51a207c9976fc5bd  610573  evidence/raw/w126/shot_w126_rich_veil.png
+c608a69933c8ca47ef2ef5be696299d175fbfd79884a3e7109dd848948def9be  326566  evidence/raw/w126/shot_w126_skillpanel.png
+6ff568aaf9c52e0229d2a8e88f6bbbd73a30d308e9f9e5aae47f7aecc3e59fa3  614853  evidence/raw/w126/shot_w126_translucent.png

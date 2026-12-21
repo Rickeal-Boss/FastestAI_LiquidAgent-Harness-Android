@@ -1,0 +1,25 @@
+# g3 — 全量 JVM 单测（W145；2026-12-21，本地 scripts/fulltest.sh）
+wave = w145
+head = cf895bacda97c41957f672df7b192d77cfb24e0f
+at = 2026-12-20T17:17Z
+dirty = yes（证据纸生成于主批工作树；head = BASE = index base）
+---
+
+suites = 161 / tests = 1380 / failures = 0 / errors = 0 / skipped = 0
+tests=1380 failures=0 skipped=0
+（TEST-*.xml 递归汇总，全模块 21 + 豁免 1；机器格式行供 number-reconcile source 自校验）
+
+@Test 注解计数：1380（+5 vs W144 1375；EXPECTED_TESTS 1375→1380 同笔）
+逐模块全绿（fulltest 输出）：core-agent-loop 124 / core-data 132 / core-design 146 /
+core-design-liquid 40 / core-engine 110 / feature-chat 54 / feature-settings 40 /
+feature-tools 28 / core-model 118 / core-net 49 / core-context 61 / core-chat 39 /
+core-chat-history 30 / core-chat-state 38 / core-mcp 35 / core-skills 42 /
+core-overlay 15 / core-log 6 / core-kernel 4 / app 全绿；与 fulltest 明细一致。
+
+新增 / 改动判据：
+- EffectCompositionCacheTest.effectOutputCacheHitSkipsResynthesis（effectOutput 重合成守卫 + 指纹 + topLeft 归零）
+- EffectCompositionCacheTest.noiseDrawIsAllocationFree（NoisePathCache + drawPath 零分配）
+- ChatInputLocalDraftTest.skillPanelDismissResetsOnLocalText（dismiss 重置挂本地 text）
+- ChatInputLocalDraftTest.textFieldHasIsolatedLayer（BasicTextField graphicsLayer 隔离）
+- WallpaperDecoderTest.orientationTransformCoversAllEightValues（1..8 档纯规格 + 接线钉）
+- WallpaperDecoderTest.exifOrientationFallsBackToOneOnMalformedInput 扩充 IFD offset 越界 5 组

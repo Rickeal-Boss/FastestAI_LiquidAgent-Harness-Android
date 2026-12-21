@@ -1,0 +1,12 @@
+# MANIFEST W111 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+e8d11181d1e50ae82a1d3e0381d54f46db8733a5b7cb5f6dc5ca28f6cbb6b62d  3847  evidence/raw/w111/g0_ci_runs_w111.txt
+c84ee7b20ccbc021f51fe73c02d1ce4d9aec8aaa4fcce8847380c3630052767e  4844  evidence/raw/w111/g1_archguard_w111.txt
+a5e50ccd3a8d0369cce237d8768919a1f24422dc75f52f51257cfee605f9f1bd  359  evidence/raw/w111/g2_w55_w111.txt
+dfac514b5d7cdd5718300ffd409bb98ed6807ecab654b99a0d60c96d32dd11ff  931  evidence/raw/w111/g3_fulltest_w111.txt
+629a5d914fbd9ddef847e8ace612394f18d744817b5482c3d6e43939231caf84  600  evidence/raw/w111/g4_build_w111.txt
+447f4ab5befee6234740507d59338b598e71501f4a4cf3e8cf49ba8e88e9158e  3872  evidence/raw/w111/g5_device_w111.txt
+e65b242de442a711a912ae185f2f8b5b1e3773617995027458e7259469c61edf  5857  evidence/raw/w111/g6_selftest_w111.txt
+e96f16205cd7e36b1028473c572cdfbbf8798f4c75767fcd69ae70a281b2434e  334  evidence/raw/w111/g7_secretgate_w111.txt

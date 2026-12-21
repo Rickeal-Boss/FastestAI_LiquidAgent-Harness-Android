@@ -1,0 +1,86 @@
+# W70 必红变异自证 — AgentRunJournalTest（2 条关键行为）
+
+日期：2026-11-29（W70 波，android-developer 席）
+对象：core-agent/src/main/java/com/rickeal/liquidharness/core/agent/journal/AgentRunJournal.kt
+测试：core-agent/src/test/java/com/rickeal/liquidharness/core/agent/journal/AgentRunJournalTest.kt（13 @Test）
+命令：bash scripts/localbuild.sh :core-agent:testDebugUnitTest --tests '*AgentRunJournalTest*'
+备份：AgentRunJournal.kt.orig（本目录，变异前 cp；还原后 git diff 对该文件为空）
+注：:core-agent:test 是生命周期任务不吃 --tests，Android library 用 testDebugUnitTest。
+
+====================================================================
+变异 A（关键行为：半写行丢弃 / wellFormed 判废）
+====================================================================
+注入点：AgentRunJournal.wellFormed 的 ` at=` 计数 + 尾部纯数字校验段
+变异体：该段整体替换为 `return true`（半写行不再判废）
+—— 注释：// W70 MUTATION A（必红自证，勿留）
+
+红（rc=1）：
+  AgentRunJournalTest > wellFormedRejectsHalfWrittenLine FAILED
+  AgentRunJournalTest > halfWrittenTailLineIsDroppedWithoutAffectingOthers FAILED
+  AgentRunJournalTest > wellFormedRejectsZeroOrDoubleAtMarker FAILED
+  AgentRunJournalTest > wellFormedRejectsNonDigitTail FAILED
+  13 tests completed, 4 failed
+  BUILD FAILED in 40s
+⇒ 关键行为（半写行丢弃）两条用例均红，变异可归因。
+
+还原：cp AgentRunJournal.kt.orig 回源路径
+绿（rc=0）：BUILD SUCCESSFUL in 40s（13 tests / 0 failures）
+git diff 对 AgentRunJournal.kt：空（工作树不含变异残留）
+
+====================================================================
+变异 B（关键行为：findUnsettledIn 只有 started ⇒ 弹出）
+====================================================================
+注入点：AgentRunJournal.findUnsettledIn 的未结算反查段
+变异体：`for (id in started.asReversed()) if (id !in settled) return id`
+        整段替换为 `return null`（未结算 run 不再弹出）
+—— 注释：// W70 MUTATION B（必红自证，勿留）
+
+红（rc=1）：
+  AgentRunJournalTest > startedWithoutSettledPopsRunId FAILED
+  AgentRunJournalTest > halfWrittenTailLineIsDroppedWithoutAffectingOthers FAILED
+  AgentRunJournalTest > conflatedLinesSplitTrimAndPair FAILED
+  AgentRunJournalTest > interleavedRunsResolveLatestUnsettled FAILED
+  13 tests completed, 4 failed
+  BUILD FAILED in 40s
+⇒ 关键行为（只有 started ⇒ 弹出）用例红，变异可归因。
+
+还原：cp AgentRunJournal.kt.orig 回源路径
+绿（rc=0）：BUILD SUCCESSFUL in 43s（13 tests / 0 failures）
+git diff 对 AgentRunJournal.kt：空
+
+====================================================================
+基线绿（变异前）
+====================================================================
+rc=0，BUILD SUCCESSFUL in 39s；
+JUnit XML：tests="13" skipped="0" failures="0" errors="0"
+（core-agent/build/test-results/testDebugUnitTest/TEST-...AgentRunJournalTest.xml）
+
+====================================================================
+git status --short 终态（变异还原后）
+====================================================================
+ M app/build.gradle.kts                     ← 白名单缺口例外（已报备主理人，一行依赖）
+ M app/src/main/java/com/rickeal/liquidharness/ui/AppNavigation.kt
+ D app/src/main/java/com/rickeal/liquidharness/ui/AppNavigationBars.kt
+ M app/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt
+ D app/src/main/java/com/rickeal/liquidharness/ui/ConversationDrawer.kt
+ M core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt
+ M docs/01-architecture.md
+ M scripts/arch-guard-selftest.sh
+ M scripts/arch-guard.sh
+ M settings.gradle.kts
+?? core-agent/src/test/java/com/rickeal/liquidharness/core/agent/journal/
+?? core-overlay/
+（AgentRunJournal.kt 不在改动清单 = 变异零残留）
+
+====================================================================
+W70 收尾补记（主理人，外审 P2-2 / P2-3 订正）
+====================================================================
+1. 本文件原落 _scratch/w70-mutation/（变异产物不入仓），W70 收尾归档入
+   evidence/raw/w70/（build.yml 归因行所指位置）。变异前后源文件备份仍在
+   <workspace>/_scratch/w70-mutation/（仓外，不入 MANIFEST）。
+2. 上文「git status --short 终态」为**变异还原时点快照**（开发席 22:4x 提取）；
+   此后主理人补了 .github/workflows/build.yml（EXPECTED_TESTS 915→928 归因行）
+   与本补记 —— 那两笔不在该快照清单内，非清单漏项。快照按原始时点保留、不回改。
+3. 「空尾」覆盖核实（外审终报 P2 审计点 5）：wellFormedRejectsNonDigitTail 实含
+   空尾断言（`at=` 空尾 ⇒ tail.isNotEmpty() 恒拦）；变异 A（尾部校验段整体 return true）
+   会红该用例 —— 覆盖与必红双证。

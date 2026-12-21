@@ -1,0 +1,52 @@
+W83 变更报告（全范围 1720a7e..HEAD，A-8/P2-1 订正）
+changed-files-report: head = c06463b63dc171eb560dc730740b68b2adecc611 at = 2026-12-03T03:16:07Z
+range = 1720a7e..HEAD
+== added ==
+core-agent/src/main/java/com/rickeal/liquidharness/core/agent/AgentRunnerCancel.kt
+core-engine/src/main/java/com/rickeal/liquidharness/core/engine/HttpFailureClassifier.kt
+docs/analysis/w82-acceptance.md
+docs/handoff-20261202-wave82.md
+docs/w82-dispatch.md
+evidence/raw/w82/MANIFEST_w82.txt
+evidence/raw/w82/apk_sha256_w82.txt
+evidence/raw/w82/changed_files_report_w82.txt
+evidence/raw/w82/check_anchors_w82.txt
+evidence/raw/w82/dev_w82_multi_model_masked.png
+evidence/raw/w82/device_log_tail_w82.txt
+evidence/raw/w82/device_probe_w82.txt
+evidence/raw/w82/g0_secret_gate_w82.txt
+evidence/raw/w82/g0_secret_gate_w82_precommit.txt
+evidence/raw/w82/g2_arch_guard_w82.txt
+evidence/raw/w82/g3_arch_guard_selftest_w82.txt
+evidence/raw/w82/g3_secret_gate_selftest_w82.txt
+evidence/raw/w82/g3b_selftest_failpath_w82.txt
+evidence/raw/w82/g3c_selftest_bypass_w82.txt
+evidence/raw/w82/g3d_selftest_sigterm_w82.txt
+evidence/raw/w82/g4_fulltest_w82.txt
+evidence/raw/w82/journal_tail_w82.txt
+evidence/raw/w82/mask_check_w82.txt
+evidence/raw/w82/mask_screens_w82.py
+evidence/raw/w82/verify_manifests_w82_final.txt
+scripts/check-anchors.py
+== modified ==
+core-agent/src/main/java/com/rickeal/liquidharness/core/agent/AgentRunner.kt
+core-engine/src/main/java/com/rickeal/liquidharness/core/engine/AttemptCancellation.kt
+core-engine/src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt
+core-engine/src/test/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngineBackoffStopTest.kt
+docs/06-deferred-ledger.md
+docs/analysis/w81-acceptance.md
+docs/handoff-20261202-wave80.md
+docs/handoff-20261202-wave81.md
+scripts/verify-manifests.py
+scripts/w46-local-secret-gate.sh
+== deleted ==
+== summary ==
+added: 26
+modified: 10
+deleted: 0
+dir added modified deleted
+core-agent 1 1 0
+core-engine 1 3 0
+docs 3 4 0
+evidence 20 0 0
+scripts 1 2 0

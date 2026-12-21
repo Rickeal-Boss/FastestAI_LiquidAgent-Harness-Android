@@ -1,0 +1,40 @@
+W95 真机判据（Android 13 有线 adb；设备型号属隐私边界不复述）
+at = 2026-12-05T13:39:00Z–13:45:00Z
+装机包 = DET clean 锚 134bc4ab… / 68,610,218 B（pm install -r；lastUpdateTime 21:36:45 本地）
+数据保留 = files/harness/endpoints.json + secrets/ + workspace/ 均在（密钥留设备，零重录）
+
+=== 1. 单模型回声（本波只测一个免费端点；端点/模型标识不复述） ===
+题面 = Do not use tools. Reply with exactly: w95echo（ASCII；input text 空格 %s）
+run_id = c69793f1da104a05bd5fcd258e269eda
+journal = run_started inputChars=45 → run_settled activeMs=4299 frozenMs=0 tools=0 cancelled=false
+agent-0.log = 13:43:09 prefix fp=5228355a changed=none prompt=1084 cached=n/a-usage
+UI = 气泡正文逐字 w95echo（含「思考过程」折叠块）；usage 1.8k in / 50 out
+判定 = ✅ 通过（请求 → 流式 → 落气泡 → settled 全链）
+
+=== 2. 结构拆分功能面：多轮工具 run（运行编排层迁模块后） ===
+题面 = w95echo（未加工具约束，模型自主探索 sandbox）
+run_id = ca8f4a46db40472b98567c11cf42c371
+journal = run_started inputChars=7 → run_settled activeMs=83738 frozenMs=0 tools=11 cancelled=false
+UI = 工具轨迹 10/10 + 「file_write 请求授权」卡 → 点「拒绝」→ 继续 → 「（达到轮次上限）」
+agent-0.log = 13:40:12…13:41:30 共 12 条 prefix 行（prompt 1074 → 3706，cached 逐轮累计）
+判定 = ✅ 通过（工具循环 / 审批卡渲染与拒绝 / 轮次上限终止 / settle 全部真机行使）
+注（如实）：该 run 未做回声、烧满 11 个工具 —— 模型侧 agentic 行为，非 app 缺陷；
+第 1 条用显式禁工具题面取得逐字回声，两条合起来覆盖「纯文本」与「工具轮次」两形态。
+
+=== 3. 手动压缩与自动压缩（ManualCompress / ConversationOps / 会话足迹迁模块后） ===
+入口 = 顶部「更多操作」→「压缩上下文」→ 确认框「压缩这段对话的上下文？」
+执行 = 点「压缩」→ 提示「没有可压缩的内容：历史本来就装得下，或找不到安全的截断点。」
+agent-0.log = 13:44:40 WARN manual_compress=noop reason=manual compress: nothing to drop
+agent-0.log = 13:43:13 WARN auto_compact=noop reason=below_trigger（run settle 后自动评估）
+判定 = ✅ 通过（迁移后的两条状态层路径均真机执行并留下可机读诊断码）
+注（如实）：本会话仅 2 条气泡 ⇒ 无损放弃是正确行为（不是压缩失败）。
+
+=== 4. journal 配对 ===
+started = 128 / settled = 128 / orphans = 0（W94 126 → 本波 +2，均本波 run）
+
+=== 5. 未行使 / 不测（硬边界） ===
+W9-08 真机 400 自愈：本波仍未构成（device 侧 overflow_forced_compress / overflow_shrink_inplace 零命中）
+MCP 端到端 ⛔vacuous（0 server、usesCleartextTraffic=false 未解，仅理论推演）
+1M 满窗真压 R4 永久边界；4B 模型 / 第三方端点不测
+分享字节闭环：W93 已闭，本波未重复真机（沿用证据，不冒充本波行使）
+停止按钮三证未行使；截图未回灌；整段 logcat / 凭据 / 未打码账号字段 / 端点标识 零回灌

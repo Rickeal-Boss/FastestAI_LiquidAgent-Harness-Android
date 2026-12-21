@@ -1,0 +1,12 @@
+head = c9acb255d5ab748deea84c8bace01a077dd681ee
+dirty = yes（W107 提交前基线，MANIFEST_w107 生成后复算）
+cmd  = python scripts/verify-manifests.py（文本 LF 归一 / 二进制原始字节）
+at   = 2026-12-08T17:31Z
+note = 证据清单复算终态。本波 MANIFEST_w107 锁 11 件（g0×2 + g1×2 + g2..g8），较 W106 基线 48/631/630 增 1 manifest + 11 rows。本绿纸按纪律不入 MANIFEST 锁（late arrival）。
+-------------------------------------------------------------------
+verify-manifests: head = c9acb255d5ab748deea84c8bace01a077dd681ee  ts = 2026-12-08T17:26:20Z
+  evidence/raw/w107/MANIFEST_w107.txt  rows=11  verified=11  selfref=0  backslash=0  OK
+summary: manifests=49 rows=642 ok=641 bad=0 selfref=1 faults=0 backslash=31  rc=0
+-------------------------------------------------------------------
+判定：✅ manifests=49 rows=642 ok=641 bad=0 selfref=1 faults=0 rc=0（48/631/630 → 49/642/641：+1 manifest，+11 rows；selfref=1 为历史 w73 自身行，不判红）。
+另：--selftest-paper 对 W107 g6 纸实跑 ⇒ head=c9acb255d5ab… total=49 pass=49 自洽 OK。

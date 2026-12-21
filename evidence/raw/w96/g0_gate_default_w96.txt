@@ -1,0 +1,8 @@
+W96 g0 端点门禁终态（契约⑧：head/at 机器生成）
+head = 79287ab095ccbf174bc68bca5a2b9ac38f79d0e5
+at = 2026-12-05T16:01:55Z
+scope = local（含本波未 tracked 证据面）
+summary: scanned=1588 legacy_exempt=1354 unregistered=0 rc=0
+selftest: SELFTEST RESULT: GREEN
+端点 selftest GREEN / rc=0；unregistered=0
+口径：1584=W95批A时点、1587=W95终态tracked、1588=W96终态local（+1 属本波新证据文件面，非端点泄漏）

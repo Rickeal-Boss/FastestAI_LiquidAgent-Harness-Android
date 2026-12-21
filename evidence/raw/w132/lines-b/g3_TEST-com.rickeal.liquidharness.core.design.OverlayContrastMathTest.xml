@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.rickeal.liquidharness.core.design.OverlayContrastMathTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T12:55:05.602Z" hostname="<redacted-value>" time="0.07">
+  <properties/>
+  <testcase name="asOverlayColorsIsIdempotentAndSwapsOnlyOnGlassTriplet" classname="com.rickeal.liquidharness.core.design.OverlayContrastMathTest" time="0.052"/>
+  <testcase name="overlayWhiteFamilyIsReadableOnDeepPanel" classname="com.rickeal.liquidharness.core.design.OverlayContrastMathTest" time="0.007"/>
+  <testcase name="wrongLightOnGlassMutedIsUnreadableOnDeepPanel" classname="com.rickeal.liquidharness.core.design.OverlayContrastMathTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

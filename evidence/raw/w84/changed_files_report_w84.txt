@@ -1,0 +1,21 @@
+W84 变更报告（本波区间 77fe18b..工作树；批次拆分）
+changed-files-report: head = bb1df2305ba48cee7a173c132f88914161f53cfc at = 2026-12-03T09:43:42Z
+range = 77fe18b..HEAD
+== added ==
+== modified ==
+docs/w82-dispatch.md
+scripts/check-anchors.py
+scripts/gen-manifest.py
+== deleted ==
+== summary ==
+added: 0
+modified: 3
+deleted: 0
+dir added modified deleted
+docs 0 1 0
+scripts 0 2 0
+
+== 批次拆分 ==
+批1 代码批 bb1df23: scripts/gen-manifest.py scripts/check-anchors.py docs/w82-dispatch.md
+批2 证据批: evidence/raw/w84/ 全部件（11 件 + MANIFEST）
+批3 收尾批: docs/handoff-20261203-wave84.md docs/analysis/w84-acceptance.md docs/06-deferred-ledger.md docs/analysis/w83-acceptance.md docs/handoff-20261203-wave83.md docs/w83-dispatch.md + 绿纸

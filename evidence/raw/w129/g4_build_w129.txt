@@ -1,0 +1,12 @@
+# g4 — 编译与出包身份
+wave = w129
+head = b4109556955f8409b536b51e4723f3136da27b32
+commit = （W129 主批交付树）
+at = 2026-12-15T17:06Z
+cmd = LOCALBUILD_J2ENV=<workspace>/_j2env bash scripts/localbuild.sh :app:assembleDebug（日志脱敏 <workspace>/<local-proxy>）
+note = BUILD SUCCESSFUL；APK 72007664 B；sha256 = 13db30a4c1c7e1dc5e006579072d7d8b07789ee5307a990a38519cb057cdca81；装机 = adb push + pm install -r Success，pm path → exec-out cat → sha256 与本地逐字节一致。
+---
+BUILD SUCCESSFUL in 1m 55s
+APK size = 72007664 bytes
+sha256(app-debug.apk) = 13db30a4c1c7e1dc5e006579072d7d8b07789ee5307a990a38519cb057cdca81
+installed identity = 13db30a4c1c7e1dc5e006579072d7d8b07789ee5307a990a38519cb057cdca81（exec-out cat 逐字节一致）

@@ -1,0 +1,10 @@
+# g4 — 本地编译（scripts/localbuild.sh → :app:assembleDebug）
+head = 8140b578c839f5cd41ad7b59618109f54d6dcc23
+dirty = yes
+cmd = bash scripts/localbuild.sh
+at = 2026-12-09T16:58Z
+
+BUILD SUCCESSFUL in 1m 4s
+414 actionable tasks (含 :core-agent/:core-data/:core-chat/:core-chat-state/:feature-chat/app 全绿)
+APK: ./app/build/outputs/apk/debug/app-debug.apk = 70110468 字节
+（W109 同口径 68914134 字节；本波为功能波，字节变化属预期）

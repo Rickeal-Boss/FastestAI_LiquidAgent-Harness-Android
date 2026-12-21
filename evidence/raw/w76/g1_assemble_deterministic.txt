@@ -1,0 +1,29 @@
+W76 出包确定性（DET-1 / DET-2）
+
+代码终态：与 W75 终态源码相同（本波零 Kotlin 生产代码改动 —— 改的是 docs / evidence / scripts 之外的说明面；
+`git diff 1af933e..HEAD -- '*.kt'` 为空可证）。构建入口：bash scripts/localbuild.sh（默认 :app:assembleDebug）。
+
+DET-1（删 APK 双编同 hash，热缓存同态口径）
+- 第一次删 APK 后重建（W76 会话起点，12:17）：sha256 = 6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c / 68,525,278 B
+- 第二次删 APK 后重建（本证据件生成时）：sha256 = 6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c / 68,525,278 B
+- 两次逐字节一致 ⇒ DET-1 PASS（同态口径同 W74/W75）。
+
+跨波一致性（W75 P1-1 的正面证据）：
+- 本波两次构建的 hash 与 W75 权威件 g1:8/:10/:23 声明的终态交付包 6b497163… 完全相同 ⇒
+  「终态交付包 = 6b497163…」这一声明在本环境独立复现成立（第三方可复核）。
+- W75 的 fb735e82… 是「注释精简前」的中间态包；三份文档 W75 段/handoff/验收物把该值写成
+  DET-1 终值是**记录失准**，已在本波三处订正（见 docs/06-deferred-ledger.md W75 段订正段）。
+
+DET-2（装机包 = 交付包，终态口径）
+- 终态交付 APK sha256 = 6b497163a5676fb5c989626dc60d7f892740532052d51976f750bbd2010d336c / 68,525,278 B
+- 装机：adb push 到 /data/local/tmp/app_w76.apk → pm install -r → Success；pm path 指向
+  /data/app/.../base.apk；adb exec-out run-as cat 拉回主机后 sha256 = 6b497163… / 68,525,278 B。
+- ⇒ 终态装机包 = 终态交付包，逐字节一致。W75 遗留的「终态包未做装机复验」缺口在本件闭合。
+- 取证手法留痕：`adb shell "run-as ... cat" > file` 会经 shell 通道做 LF→CRLF 翻译，拉回体积
+  69,749,649 B、hash 20f1972f…；必须用 adb exec-out。本波实证，写入 device_probe_w76.txt §1。
+
+边界：
+- 冷缓存首编未在本波重跑（W75 已登记 3b64ca70… 差异在 zip entry 元数据、逐 entry 内容 diff=0）；
+  本波两次构建均为热缓存同态口径，不冒充冷缓存结论。
+- 本波无源码改动 ⇒ hash 与 W75 相同是预期，不构成「改动未入包」的反证；反过来，若本波声称改了
+  生产代码而 hash 不变，则必须判红 —— 本波不声称。

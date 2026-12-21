@@ -1,0 +1,5 @@
+W68 确定性出包（删 APK 两轮独立重编）
+H1=e961e8f9ce1170856c9932320b56ba16a79e7764e93bb037844146839b550b05
+H2=e961e8f9ce1170856c9932320b56ba16a79e7764e93bb037844146839b550b05
+DETERMINISTIC OK
+边界：首次 assembleDebug（变异测试前，用于真机安装）sha256=a9c8ae9b…6e，与最终双轮 e961e8f9… 不同 —— 中间做过两次源码变异+精确还原（还原 sha256 逐字节一致：SessionImportRow 47fa9480… / EndpointAdvancedConfig 4dad2b3c…），Gradle 增量产物状态变化导致字节不同。真机用首次包装上且行为变化验证了全部 W68 修复，源码一致，交叉证成立。

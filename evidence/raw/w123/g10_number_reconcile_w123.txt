@@ -1,0 +1,18 @@
+# g10 — number-reconcile 数字对账（8 检查 / 40 targets）+ 十形态自证
+wave = w123
+head = 02376781b02d7ad42b9a0c45e1c0b70e0acde372
+commit = 5e74922c67a6ff0d3d50e945539177e3c603cab4（W123 主批交付树）
+dirty = yes（工作树取证）
+cmd  = python3 scripts/number-reconcile.py --wave 123 --expect-checks 8 --expect-targets 40 --expect-spec-sha 076ff20e1d23e90a907b672b29b36dd51dff4afa58735cd3ee0a3690827b53fe
+at   = 2026-12-13T13:47Z
+---
+summary: wave=w123 checks=8 targets=40 mismatches=0 faults=0 rc=0
+selftest: 10/10 形态符合预期（PASS 收窄+bump 漏改命中数必红 rc=2）
+---
+note = CI 口径 --expect-spec-sha f7dc8f98a7fc6ad55056c916f4181dc4b53f51cefa04dfdee7080521ba3c8231
+       （覆盖面指纹 = checks/targets 结构规范哈希，与 numbers.json 文件 sha 不同义；
+       build.yml RECONCILE_SPEC_SHA 已随本波 bump，CI 步骤实跑 rc=0 见收尾批5 回填）。
+note = 8 键沿 W122（line_cap / fulltest / selftest_pass / scanned / func_cum / verify / apk_bytes /
+       py_unittests）；targets 40 = 8 × 5（四交付件 + 台账 W123 段锚句）。verify 键源 = 终态绿纸
+       （rows=826，收尾批生成）。过程留痕：verify rows 占位 827 与实跑 826 不符，五处交付件
+       当场订正后复跑 rc=0。

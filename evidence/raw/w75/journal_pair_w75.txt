@@ -1,0 +1,11 @@
+W75 journal 配对（设备侧 files/harness/run-journal.jsonl，只摘本波两轮）
+发送前基线：30 行（W74 末态，不冒充本波）。
+发送后：34 行，新增两条配对：
+
+run_started runId=f6339456d4c54d6e92b008c90d5d1693 inputChars=26 at=1796097112965
+run_settled runId=f6339456d4c54d6e92b008c90d5d1693 activeMs=1263 frozenMs=0 tools=0 cancelled=false at=1796097114228
+
+run_started runId=a3047effbe9147f79c4ea17addfe5c5a inputChars=26 at=1796097387142
+run_settled runId=a3047effbe9147f79c4ea17addfe5c5a activeMs=1201 frozenMs=0 tools=0 cancelled=false at=1796097388343
+
+判据：started/settled 同 runId 成对、frozenMs=0、cancelled=false；不把 W74 旧配对当本波证据。

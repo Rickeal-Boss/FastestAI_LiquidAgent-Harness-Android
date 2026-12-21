@@ -1,0 +1,51 @@
+W81 判据自证：注入必失败态（挂载正则改永不匹配）=> --selftest 必须 rc=1
+head = 1b641695b51cc0814daaacea5542e6a441e76adb
+at = 2026-12-02T12:31:07Z
+injection: 挂载正则改为永不匹配的字面（记法脱敏，形态字面不入仓）
+期望: STATE 9d SELF_FAULT + SELFTEST RESULT RED + exit 1
+计时开始: 2026-12-02T12:31:07Z
+=== STATE 1: 全树 + 历史 fixture 在场（W48 哈希白名单后应三路全 0，GREEN rc=0）===
+[desensitized] 注入行的 tracked 自命中输出（注入字面已脱敏，见下注记）
+ROUTE1_HITS=1
+ROUTE3_HITS=0
+=== STATE 2a: 被 ignore 的新 .jsonl 含 serial 未 -f（第三路应 RED）===
+check-ignore: _w48/forceadd_probe.jsonl (ignored ✓)
+RED ignored hit: _w48/forceadd_probe.jsonl
+=== STATE 2b: 同上 + git add -f（第一路 tracked git grep 应 RED）===
+RED tracked hit (git grep rc=0): _w48/forceadd_probe.jsonl
+=== STATE 3: 移除探针回 GREEN（历史 fixture 仍在场）===
+ROUTE1_HITS=1 ; probe file exists=no ; in-index=no
+probe literal hits after removal=0 (expect 0)
+ROUTE3_HITS=0
+=== STATE 4: --ci-semantics（复刻 CI checkout，应 GREEN rc=0）===
+ROUTE3_HITS=0
+check-ignore: _w49/brand_new_path.jsonl (ignored ✓)
+same-content src=_w12_archguard.log ; dup in book(pair)=0
+RED same-content new path hit: _w49/brand_new_path.jsonl (double-key OK)
+dup removed: GREEN
+RED hostname bypass (grep rc=0): _w50/hn_bypass_probe.txt
+RED hostname empty value (grep rc=0): _w50/hn_empty_probe.txt
+gate(scope=_w50) with hostname probes rc=1 (expect 1); RED lines=2
+gate(scope=_w50) after removal rc=1 (expect 0)
+SELF_FAULT STATE7d: expected rc=0, got 1
+RED gen-form drive+fwd-slash (grep rc=0): _w80/win_fwd_probe.txt
+RED gen-form drive+back-slash (grep rc=0): _w80/win_bs_probe.txt
+gate(scope=_w80) with gen-form probes rc=1 (expect 1); RED lines=2
+gate(scope=_w80) after removal rc=1 (expect 0)
+SELF_FAULT STATE8d: expected rc=0, got 1
+RED p2-1 drive-path probe-1 (grep rc=0): _w81/p2_1_drive_probe.txt
+RED p2-1 drive-path probe-2 (grep rc=0): _w81/p2_1_drive_probe2.txt
+p2-1 JSON-escape guard OK: _w81/p2_1_json_guard.txt not hit
+SELF_FAULT STATE9d: P2-2 mount probe not seen
+gate(scope=_w81) with p2 probes rc=1 (expect 1); RED lines=2 (expect 3)
+SELF_FAULT STATE9f: expected 3 RED lines, got 2
+gate(scope=_w81) after removal rc=1 (expect 0)
+SELF_FAULT STATE9g: expected rc=0, got 1
+=== selftest end（探针已还原，工作树与 index 干净）===
+SELFTEST_FAILS=5
+SELFTEST RESULT: RED (5 state failure(s))
+selftest exit code: 1
+ELAPSED_SEC=123
+EXIT_RC=1
+
+[脱敏注记] 原始输出第 8 行是注入态脚本自身的 MNT_RE 行被 tracked 路扫到的结果（注入字面自命中），已按脱敏规则替换为说明句；不影响 SELFTEST_FAILS / EXIT_RC 判定。

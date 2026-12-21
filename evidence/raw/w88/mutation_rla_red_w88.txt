@@ -1,0 +1,34 @@
+MUTATION — W88 register_late_anchor.py 必红自证（两条变异，RED 原始输出）
+================================================================
+目的：证明本波新增判据「会响」——脱敏前置真拦截、verify 比对真起作用。
+基线：python -m unittest discover -s scripts/tests = Ran 25 tests OK（16 旧 + 9 新）。
+还原方式：仓外备份 cp 回来（/tmp/rla_backup.py），cmp 逐字节一致。
+本文件为变异说明头 + 原始输出；变异后已还原，还原确认见文末。
+
+M1 脱敏检查短路（sensitive_scan 恒返回空 → 盘符路径/PAT 被放行）
+----------------------------------------------------------------
+变异：sensitive_scan 函数体首行插入 `return []  # MUTANT M1`
+预期：SensitiveTests 两条必红（abs_path / pat）
+原始输出：
+FAIL: test_abs_path_rejected (scripts.tests.test_register_late_anchor.SensitiveTests.test_abs_path_rejected)
+FAIL: test_pat_rejected (scripts.tests.test_register_late_anchor.SensitiveTests.test_pat_rejected)
+Ran 9 tests in 1.545s
+FAILED (failures=2)
+⇒ M1 RED 成立（2 条）✅
+
+M2 verify 比对恒等（drift 收集前把实际值覆写为登记值 → 漂移永不触发）
+----------------------------------------------------------------
+变异：drift = [] 后插入 `sha, nbytes, blob = sha_reg, int(bytes_reg), blob_reg  # MUTANT M2`
+预期：VerifyDriftTests.test_drift_detected 必红
+原始输出：
+FAIL: test_drift_detected (scripts.tests.test_register_late_anchor.VerifyDriftTests.test_drift_detected)
+Ran 9 tests in 1.495s
+FAILED (failures=1)
+⇒ M2 RED 成立（1 条）✅
+
+还原确认
+----------------------------------------------------------------
+$ cp /tmp/rla_backup.py scripts/register_late_anchor.py
+$ cmp scripts/register_late_anchor.py /tmp/rla_backup.py
+RESTORED byte-identical
+还原后基线复跑：Ran 25 tests OK（evidence/raw/w88/g6_python_unittest_w88.txt）。

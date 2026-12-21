@@ -1,0 +1,35 @@
+# W67 · N-1 真机保存链实测（脱敏）
+
+设备：<device-serial> / 某 OPPO 机型 / Android 13 / SDK 33（唤醒三步法后 `device` 态）。
+
+## 1 操作序列（命令逐字，路径脱敏）
+
+```
+adb push <workspace>/app-debug.apk /data/local/tmp/app.apk
+adb shell pm install -r /data/local/tmp/app.apk        # Success
+adb shell monkey -p com.rickeal.liquidharness.debug -c android.intent.category.LAUNCHER 1
+# 设置 → 端点管理 → 编辑端点 → 高级配置 → 展开 → 自定义协议 → 启用
+adb shell input text "parallel_tool_calls=false"
+# 保存 → 返回列表 → 重新进入编辑页 → 展开 → 读到同一值
+# 再 am force-stop + 冷启动 → 重进编辑页 → 仍读到同一值
+```
+
+## 2 落盘实读（应用私有 endpoints.json，仅摘 customProtocol 路径）
+
+```
+adb exec-out run-as com.rickeal.liquidharness.debug cat files/harness/endpoints.json
+[0]/customProtocol/enabled = True
+[0]/customProtocol/extraBody/parallel_tool_calls = false
+```
+
+## 3 UI 读回（冷启动后，uiautomator dump 取 EditText.text）
+
+```
+EDIT bounds=(78,1588)-(1002,1732) text='parallel_tool_calls=false'
+```
+
+## 4 判定
+
+SAVE_CHAIN=ACCEPTED（落盘 + UI 读回 + 冷启动读回三证一致）。
+外审『保存链白名单排他 ⇒ BLOCKED』在真机同样不成立。
+本项不与『运行时请求体逐字落日志』混同：wire 明文仍不落日志（隐私纪律），运行时由 JVM 断言 `parallelToolCallsCustomProtocolReachesRequestBody` 覆盖。

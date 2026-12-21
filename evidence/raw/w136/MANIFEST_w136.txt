@@ -1,0 +1,23 @@
+# MANIFEST W136 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+595d532bf85f47b878506f9b858978582fc181182d80604c587f48136df3859c  363  evidence/raw/w136/g10_python_tests_w136.txt
+2a1bc688fe6b0e29032f41c3c96023f35ee82dd24f35b1e8a2731572408a490f  4850  evidence/raw/w136/g1_archguard_w136.txt
+31b722382e785326f0164d963c91f67e91bbcd307b21514c8044d40b3e587dcb  491  evidence/raw/w136/g2_w55_w136.txt
+e79f4f4861edb91920c8d1de2f6efa3b30f843258706fa4ac9d024bc526bdd46  33407  evidence/raw/w136/g3_fulltest_w136.txt
+f5155fbab47a5e8370829502192fc3ddaf247a22c7336cde906986bae621f39c  30352  evidence/raw/w136/g4_build_w136.txt
+65f18a4ef022fccd128a1be044fbefefc8d0631ff656fee9f07bc6d775642727  10077  evidence/raw/w136/g5_device_w136.txt
+47716d642220d90787ae2301ba7aba96bbf997532fad712bbc0b18b6101bc3f9  6301  evidence/raw/w136/g6_selftest_w136.txt
+670e72d68e28440a1da084ed52b756819eccac474c6cf1bb0692ee0405a5b3f6  496  evidence/raw/w136/g7_secretgate_w136.txt
+feadaa9eaf1dd45c8bbe1f71f2da2b901199e3b8550b9551c9fbdc63daf90cc5  1141  evidence/raw/w136/g9_funcshare_w136.txt
+f1c7f5403a3c0a498a25170bc3f27309a436177a83156162e80884b53bfe5bb4  7314  evidence/raw/w136/index.md
+f52229957e0308b1fc8989610c36a4c1216fa4c08e3c91101aa6c8d3444217f4  5896  evidence/raw/w136/numbers.json
+3afa41f03ec03ec43fdec055efcb064f2d97be1265a72ca674a23884153c9671  290831  evidence/raw/w136/shot_w136_chat_photo.png
+59d96bf912e4ba7da273b16dae2b884d760f1f346c4c1c1ee7042bbd44120357  270061  evidence/raw/w136/shot_w136_chat_photo_dark.png
+dd783292f51e17ea487bc6fd710c286bfe54e145fa543757e5f06953370d89e8  825197  evidence/raw/w136/shot_w136_pick_first_frame.png
+188bbed0b95f09cba573939545b69997e31866ad66bb13d3733a9b771df1bcdd  798489  evidence/raw/w136/shot_w136_settings_dock_photo.png
+9adef7f3124d80712051b113072c98b947a39cf08a28a09d1bd2aff75b1f225e  1360334  evidence/raw/w136/shot_w136_settings_wallpaper_applied.png
+12e1316dc56823c0d469034fdbc48133083953d0d53a17129852f379fc030237  741363  evidence/raw/w136/shot_w136_settings_wallpaper_dark.png
+957d09d8609112657ba6869bc6894f176a7b7f44bd9ccdcc72c778048f8eaa5d  464841  evidence/raw/w136/shot_w136_settings_wallpaper_default.png
+eb4d8eb29ed61887bbecd6eeec357a5d2c4f423b0fd249da9b0075af9c0725df  490817  evidence/raw/w136/shot_w136_settings_wallpaper_reset.png

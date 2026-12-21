@@ -1,0 +1,5 @@
+W81 APK 哈希（DET-1/DET-2）
+run1: d280932bb36c9a5cc35ab0b560c061558363b1ea714652efe4585593fb1d8d48 *app/build/outputs/apk/debug/app-debug.apk
+run2: d280932bb36c9a5cc35ab0b560c061558363b1ea714652efe4585593fb1d8d48 *app/build/outputs/apk/debug/app-debug.apk
+installed: d280932bb36c9a5cc35ab0b560c061558363b1ea714652efe4585593fb1d8d48 *-
+bytes: 68542138

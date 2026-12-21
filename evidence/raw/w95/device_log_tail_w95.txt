@@ -1,0 +1,23 @@
+W95 deviceLogTail（仅判据行；非整段 logcat；无截图；端点标识零回灌）
+at = 2026-12-05T13:40:00Z–13:45:00Z
+源 = files/harness/logs/agent-0.log（设备侧落盘后 grep 判据行）
+
+=== run A（工具轮次，runId ca8f4a46…）：请求逐轮增长 ===
+2026-12-05T13:40:12.874861Z INFO prefix fp=05fa7896 changed=none prompt=1074 cached=n/a-usage
+2026-12-05T13:40:17.856693Z INFO prefix fp=c23c180f changed=HISTORY prompt=2577 cached=0(cumulative)
+2026-12-05T13:41:30.259436Z INFO prefix fp=84221247 changed=none prompt=3706 cached=19008(cumulative)
+
+=== run B（单模型回声，runId c69793f1…）：首请求 + settle 后自动评估 ===
+2026-12-05T13:43:09.622645Z INFO prefix fp=5228355a changed=none prompt=1084 cached=n/a-usage
+2026-12-05T13:43:13.978494Z WARN auto_compact=noop reason=below_trigger
+
+=== 手动压缩（run B 之后，状态层路径） ===
+2026-12-05T13:44:40.037900Z WARN manual_compress=noop reason=manual compress: nothing to drop
+
+=== W9-08 面：本波零命中（未触发，非失败） ===
+grep overflow_forced_compress → 0
+grep overflow_shrink_inplace → 0
+
+=== 判定口径 ===
+prompt=1084 与 out=50 对应逐字回声；auto_compact / manual_compress 两条 noop 是「没有可丢内容」的正确处置，
+不是压缩失败（reason 字段可机读）；W9-08 的 400 自愈面本波未触发，不得写成通过。

@@ -1,0 +1,100 @@
+W91 必红证据 — 端点标识门禁（check_endpoint_names.py）四处变异
+========================================================================
+口径：原始 stdout/stderr 逐行保留；含端点词面的行整行省略并计数。
+基线：scripts/check_endpoint_names.py（行级双键白名单 + scanned==0 故障 + 缺册 rc=2）
+基线册：scripts/fixtures/w91-endpoint-name-legacy-lines.txt（1295 键 / 1354 命中行）
+还原：变异件位于 harness-v2/_mut/（未 tracked），本文件生成后该目录删除。
+
+## M1 单键退化（匹配只查内容哈希，不查路径）
+$ <python> <workspace>/_mut\tests\test_check_endpoint_names.py
+rc=1 (expect FAILED / rc=1)
+FAULT: 行级白名单缺失或为空 —— 判据未行使即放行视为故障：_mut\tests\__no_such_book__.txt
+FAULT: 实际可扫描文件为 0（判据未行使），拒绝放行
+....F..s......
+======================================================================
+FAIL: test_same_content_new_path_is_red (__main__.LegacyLineBookTests.test_same_content_new_path_is_red)
+W48→W49 同型洞：内容在册但路径不在册 ⇒ 必须红（双键语义）。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<workspace>/_mut\tests\test_check_endpoint_names.py", line 88, in test_same_content_new_path_is_red
+    self.assertEqual([(p_new, 1)], unregistered)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('<tmp>', 1)] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+('<tmp>', 1)
+
+- [('<tmp>', 1)]
++ []
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.078s
+
+FAILED (failures=1, skipped=1)
+
+## M1b 单键退化 → 脚本 --selftest 自身判红
+$ <python> <workspace>/_mut\check_endpoint_names.py --selftest
+rc=1 (expect RED / rc=1)
+SELF_FAULT: 同内容新路径未判红（双键退化？）
+RED endpoint-name probe seen: _ep_selftest/probe.txt:1
+probe removed: GREEN
+SELFTEST_FAILS=1
+SELFTEST RESULT: RED
+
+## M2 词边界去除（探针哨兵短名与普通单词被误命中）
+$ <python> <workspace>/_mut\tests\test_check_endpoint_names.py
+rc=1 (expect FAILED / rc=1)
+[省略 2 行：断言消息含端点词面，按「描述句不得抄写被禁字面量」纪律整行剔除]
+FAULT: 行级白名单缺失或为空 —— 判据未行使即放行视为故障：_mut\tests\__no_such_book__.txt
+FAULT: 实际可扫描文件为 0（判据未行使），拒绝放行
+.......s...FF.
+======================================================================
+FAIL: test_plain_word_containing_substring_is_not_detected (__main__.WordBoundaryTests.test_plain_word_containing_substring_is_not_detected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<workspace>/_mut\tests\test_check_endpoint_names.py", line 39, in test_plain_word_containing_substring_is_not_detected
+    self.assertFalse(CEN.PATTERN.search("thunder" + "bo" + "lt device"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+======================================================================
+FAIL: test_probe_sentinel_is_not_detected (__main__.WordBoundaryTests.test_probe_sentinel_is_not_detected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<workspace>/_mut\tests\test_check_endpoint_names.py", line 44, in test_probe_sentinel_is_not_detected
+    self.assertFalse(CEN.PATTERN.search("PROBE-" + "BO" + "LT" + "-8R1T"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.062s
+
+FAILED (failures=2, skipped=1)
+
+## M3 白名单册缺失（判据未行使）
+$ <python> <workspace>/_mut\check_endpoint_names.py
+rc=2 (expect rc=2)
+FAULT: 行级白名单缺失或为空 —— 判据未行使即放行视为故障：scripts\fixtures\__missing_book__.txt
+
+## M4 scanned==0 故障守卫被短路（可扫描文件为 0 时静默放行）
+$ <python> <workspace>/_mut\tests\test_check_endpoint_names.py
+rc=1 (expect FAILED / rc=1（缺 scanned==0 判据时 test_scanned_zero_is_fault 必红）)
+FAULT: 行级白名单缺失或为空 —— 判据未行使即放行视为故障：_mut\tests\__no_such_book__.txt
+summary: scanned=0 legacy_exempt=0 unregistered=0 rc=0
+......Fs......
+======================================================================
+FAIL: test_scanned_zero_is_fault (__main__.LegacyLineBookTests.test_scanned_zero_is_fault)
+W91 审查 P1-2：可扫描文件为 0（全二进制 / 读失败）必须 rc=2，不得静默放行。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<workspace>/_mut\tests\test_check_endpoint_names.py", line 126, in test_scanned_zero_is_fault
+    self.assertEqual(2, CEN.cmd_scan("tracked"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.065s
+
+FAILED (failures=1, skipped=1)
+
+判定：M1/M1b/M2/M4 变异件下与判据相关的用例/自证判红；M3 缺册 rc=2；
+      还原后基线 `--selftest` GREEN、`--scope local` rc=0（见 g0_secret_gate_w91.txt 与 g6_python_unittest_w91.txt）。

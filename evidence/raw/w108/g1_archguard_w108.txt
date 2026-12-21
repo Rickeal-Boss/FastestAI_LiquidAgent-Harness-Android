@@ -1,0 +1,14 @@
+head = d771e9a79801decd719e762fa3d394c8419ae95d
+dirty = yes（W108 判据修补波，取证于提交前基线；G9 新增第 9 扫描面「LINE_CAPS 值 ↔ 预算表对值」）
+cmd  = bash scripts/arch-guard.sh（仓库根）
+at   = 2026-12-09T07:52Z
+note = 架构守卫终态（G9 六方 + 预算表对值=22 七面一致）。端点标识/凭据/本机路径不复述。
+-------------------------------------------------------------------
+[G6] 模块边界           OK  (22 个模块的禁止边均未命中)
+[G9] 模块数一致        OK  (include=22 == 数组=22 == 目录=22 == MAIN_PATHS=22 == 禁边表=22 == LINE_CAPS=22 == 预算表对值=22；CJK=21（app 豁免）)
+[G10] 行数闸门           OK  (已登记例外 1 条，见 EXCEPTIONS 表)
+[G10] 全仓合计 43463/43500（各模块行数见上）
+[arch-guard] result=PASS ok=27 vacuous=1 violation=0 fault=0
+-------------------------------------------------------------------
+判定：✅ PASS ok=27 vacuous=1 violation=0 fault=0；22 模块；43463/43500 与 W107 逐字相同（余 37 不结转）。
+G9 较 W107 新增「预算表对值=22」——`LINE_CAPS` 与 docs/01-architecture.md §二预算表 22 条 fcap/tcap 逐模块同值；单边抬高 cap 必红（见 g8_mutation_w108.txt）。预算表本波补历史漏登记的 core-context|400|1650 行，补后 22/22 精确匹配。

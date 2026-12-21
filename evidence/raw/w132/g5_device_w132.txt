@@ -1,0 +1,39 @@
+# g5 — 真机行使（W132 UI 大改合并波：A 柔光观感 / B 弹窗对比度 / C 端点内联档位与去压暗 / D 顶栏消隐）
+wave = w132
+head = 329cc40f4d0ec4ff40b5bedb69f6cdd4d1b6a861
+at = 2026-12-17T14:45Z
+cmd = adb（工作区绝对路径 _j2env/sdk/platform-tools/adb.exe）；screencap + run-as journal + input tap/swipe
+note = 装机身份核验通过后行使（72063428 B / sha256 逐字节一致）；截图 9 张入仓（裁切/马赛克脱敏：无本机路径/凭据/账号字段/设备型号；端点列表行与顶栏胶囊端点副标题已马赛克；未回灌整段 logcat）。
+---
+## 装机身份
+- APK 72063428 B；sha256 17b69367e2b20727e93be6e777e8d953d5a6c323c707f8bb590b775304417c71；pm path → exec-out cat 与本地逐字节一致（72063428 B）。
+- 设备：Android 13（SDK 33）；1080x2400 / density 480。
+
+## 行使清单（9 张裁切脱敏截图）
+1. `shot_w132_chat_glow.png`（A 线静态观感正控）：对话页 —— 顶栏三钮（菜单/胶囊/⋮/目录/+）、输入胶囊与底栏按钮外缘可见柔光晕（contact 暗影 + halo 彩晕）；顶栏胶囊端点副标题已马赛克。
+2. `shot_w132_popup_no_dim.png`（C 线 B1 去压暗正控 + A 弹层 halo）：点 ⋮ 打开溢出菜单（压缩上下文 / 对话参数 / 从当前对话分支），全屏无 scrim 压暗。
+   - 像素实测（PIL/灰度）：背景同一区块平均值 关闭态 241.00 vs 打开态 241.00（零压暗；旧 0.28 黑 scrim 应 ≈173）；三块采样区全部一致。
+3. `shot_w132_params_dialog.png`（B 线浅色主题正控）：对话参数弹窗 —— 标题/分组标签/提示文案为白族浅色字压在深面板上（修复前为外层浅色快照深墨字）。像素采样（区域近似）：面板 bg 相对亮度 0.0215、高亮文字 0.657 → ≈9.9:1（≥4.5）。
+4. `shot_w132_params_dialog_dark.png`（B 线深色主题）：同一弹窗深色主题可读；像素采样 bg 0.0003 / 文字 0.880 → ≈18.5:1（近似采样，非正式 WCAG 量测）。
+5. `shot_w132_endpoint_cap_collapsed.png`（C 线 A′ 收起态）：模型与端点一段 —— 端点列表（已马赛克）下方为「上下文窗口档位 / 1M」行内展开行（右箭头）+「模型配置」入口；二段不再平铺档位。
+6. `shot_w132_endpoint_cap_expanded.png`（C 线 A′ 展开态）：点开后同面板撑开 6 档（32K / 128K / 192K / 256K / 512K / 1M），✓ 标在当前 1M，箭头旋转向上，下方内容被推下（小屏下 模型配置 行移出视口，需滚动/收起）。
+7. `shot_w132_endpoint_config_section.png`（C 线 A′ 二段回归）：进入二段仅「思考强度」（当前端点不支持思考）；档位平铺已删。
+8. `shot_w132_drawer_open.png`（抽屉全开）：≡ 打开会话抽屉（本地工作区 / 新建对话 / 会话 / 当前对话）；状态栏图标浅色（`APPEARANCE_LIGHT_STATUS_BARS` 随 isOpen 切换，W131 延续回归）。
+9. `shot_w132_drawer_mid_reveal.png`（D 线正控）：抽屉滑出中段（tap 开抽屉瞬态捕获）—— 抽屉半展开，右侧露出的对话页顶栏区域为模糊底、清晰胶囊/标题已隐去（顶栏条带随 reveal 消隐/重绘；修复前被缩略图覆盖管线冻结为清晰首帧）。
+
+## journal 尾 6 行（run-as，未回灌整段 logcat）
+```
+run_started runId=4952730965664a5092744481a3fae671 inputChars=3 rev=14 mode=AGENT at=1797423666202
+run_settled runId=4952730965664a5092744481a3fae671 activeMs=2781 frozenMs=0 tools=0 cancelled=true at=1797423668983
+run_started runId=e12cabe5d6af4b55bc5e93b402fcf98d inputChars=5 rev=14 mode=AGENT at=1797423669707
+run_settled runId=e12cabe5d6af4b55bc5e93b402fcf98d activeMs=1256 frozenMs=0 tools=0 cancelled=true at=1797423670964
+run_started runId=73e29c36a3a24e69b13b7861f03139a5 inputChars=7 rev=14 mode=AGENT at=1797423673875
+run_settled runId=73e29c36a3a24e69b13b7861f03139a5 activeMs=3667 frozenMs=0 tools=0 cancelled=false at=1797423677542
+```
+- 本波未发起新 run（仅 UI 操作）：journal mtime 维持上一日落盘（未推进）；尾 6 行为既有内容原样引用。
+
+## 未捕到 / 未行使（如实）
+- C1 触发钮 spring 放大/位移/高光扫过的中段帧未捕到（瞬态 ≈200ms，设备单帧 screencap 采样率不足）；由 `GlassTriggerFxTest` 6 条 JVM 判据与调用点钉子承担，真机仅验静态/终态。
+- C2 弹窗入场位移轴中段同上未捕到。
+- A 线各档 halo 半径/α 的逐档真机调参与像素量化未做（静态观感 + JVM 档位规格判据）；深浅双主题仅参数弹窗双主题对照。
+- 对话框遮罩（LiquidDialog 0.9 衬底）非本波改动面，未单列像素正控。

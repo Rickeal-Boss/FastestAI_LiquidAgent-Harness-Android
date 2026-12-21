@@ -1,0 +1,46 @@
+# g5 — W151 真机行使（core-data 修复面：导入解析 / 密钥原子写 / 写盘链路回归）
+wave = w151
+head = de6734fec5bd7884e2268c05c8478de737956645
+at = 2026-12-21T10:10Z
+dirty = yes（真机测试时工作树 = 主批待提交态；APK = 工作树构建）
+---
+
+## 包
+
+- 变体：debug（com.rickeal.liquidharness.debug）
+- APK：72684272 B；sha256 00ab49a1d6248e316a395316387c1107fca0980f1cb37ea3ac3bc0243ccd94b8（装机回读同值 ✓）
+- 设备：Android 13（API 33；仓 minSdk 31）
+
+## F1 会话导入解析（真机 UI 全链）
+
+- 夹具 A（`{"role":"user","text":"hello"}` + `{"role":"system"}` 空正文行）：导入后设置页显示
+  「拒绝：格式不合法（坏 JSON / 缺 role / 未知 role）」✓ —— 修复后行为（旧顺序会把空 system 行
+  吞成 droppedBlank 并报「已导入 1 条（跳过空正文 1 行…）」，与类头「未知 role 整份拒绝」矛盾）。
+- 夹具 B（user/assistant/tool 各一行）：导入成功并自动落到对话页，2 条消息上屏，
+  role=tool 行按口径丢弃 ✓。
+
+## F2 密钥原子写（端点保存全链）
+
+- 新建测试端点（公网 https + dummy key）→ 保存：`secrets/` 下新增 `<32hex>.bin` **48 B**
+  （12 IV + 20 明文 + 16 GCM tag），**目录无 `.tmp` 残片** ✓；`endpoints.json` 该端点 `hasSecret=true` ✓。
+- 删除该端点：密钥文件同步删除、清单回到原 4 端点 ✓（`EndpointOps.delete` 全链）。
+
+## F3 回归实录（同波发现、同波修复）
+
+- 中间构建（tmp 名含 `Thread.threadId()`）真机实测：**每次 JsonFileStore.write 必失败** ——
+  `conversation_identity_save_failed` ×2（09:35:42 / 09:40:28 UTC）+ 端点保存报
+  「保存失败（写入本机配置出错）」。根因：`threadId()` 是 API 34 符号，设备 API 33 抛
+  `NoSuchMethodError`，被 `catch (Throwable) { false }` 吞成「写失败」（JVM 单测 JDK 21 测不出）。
+- 处置：回退线程 id（tmp 名回归纯纳秒）+ 订正 JsonFileStore 类头 KDoc 的「纳秒 + 线程 id」失实声明。
+- 复验（回退构建）：端点保存成功（清单 + 密钥双落盘）、删除成功、
+  新对话 + 发消息全链正常，**零 identity_save_failed** ✓。
+
+## 回归
+
+- 聊天全链：新对话发消息 → 流式回复上屏（含思考过程块），usage 2.4k in / 22 out（0 cached）。
+- gfxinfo（reset→滚动+打字 24 键）：Total 114 帧 / Janky 18.42% / p90 25 / p95 29 / p99 40
+  （W148–W150 噪声带内，无回归信号）。
+
+## 结论
+
+F1/F2 修复面真机通过；F3 中间态回归被真机行使当场捕获并同波修复（API 级符号风险进记忆铁律）。

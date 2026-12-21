@@ -1,0 +1,30 @@
+W75 三条独立必红变异（本仓实跑，2026-12-01）
+
+变异对象：scripts/tests/test_shader_safe_normalize.py（4 条用例，15 条全集中之一为该文件的 m3）
+工具：python -m unittest scripts.tests.test_shader_safe_normalize -v
+
+m1 删 safeNormalize helper 的 epsilon guard（return v，恒等返回）
+- rc=1；2 用例 FAILED（test_helper_has_epsilon_guard + test_no_bare_normalize_in_agsl_code
+  连锁：helper 内 normalize 被删使裸调用计数 1→0）
+- 判别力：钉住「零向量必须降级、不是恒等返回」
+
+m2 任一 AGSL 调用点回退裸 normalize（:58 角点分支）
+- rc=1；1 用例 FAILED（test_no_bare_normalize_in_agsl_code：裸调用计数 1→2）
+- 判别力：钉住「AGSL 内除 helper 定义外无裸 normalize」
+
+m3 删 Lens.kt 成功路径 compareAndSet 守卫（改 if (true)）
+- rc=1；1 用例 FAILED（test_success_path_logs_once_for_device_evidence）
+- 判别力：钉住「shader 探针一次性、不逐帧刷屏」
+
+还原：三条变异后均从仓库外备份 cp 回原文件，sha256 逐字节一致（变异时点）：
+- Shaders.kt = c51939965c65a91483d80175175ee9fb6ec6c1ee708778d327425d9a39b8475c
+- Lens.kt    = 85523f4a30041271…（cp 前后比对一致）
+
+时序注记（W75 收尾复核）：变异完成后因 G10 触顶（core-design 12609/12600），
+仅**精简本次新增注释**使模块降到 12600/12600；代码逻辑行零改动，三条判据终态仍绿。
+最终源码 sha = Shaders.kt `d4f4c5ad…` / Lens.kt `b154726d…`，与上述「变异时点」
+sha 不同是注释压缩所致，不是变异未还原；复跑 15/15 rc=0 已确认。
+
+FINAL：python -m unittest discover -s scripts/tests -p 'test_*.py' → 15 tests OK rc=0。
+注：本变异是源码形态判据的必红自证，不冒充 AGSL 行为级；AGSL 语义由真机 shader 探针
+（device_probe_w75.txt §5：日志命中 1 次 + 降级 0）与深浅两态数值判据背书。

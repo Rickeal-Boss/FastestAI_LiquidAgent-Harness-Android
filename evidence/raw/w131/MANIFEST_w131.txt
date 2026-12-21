@@ -1,0 +1,24 @@
+# MANIFEST W131 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+635bc6b01d538255bb2df1f58e2234db228b894447c2ed4626eb0ad50abdff00  7272  evidence/raw/w131/g10_python_tests_w131.txt
+55509277646eea813e6af6bc28952edffc9cd727ec5291f718dc1d1a790dbd5f  4815  evidence/raw/w131/g1_archguard_w131.txt
+d32361b03cc90cfa18f075517120f19251fcba32eead174402a3c0c3e6627ebe  478  evidence/raw/w131/g2_w55_w131.txt
+68fc0d38e538e0f7c7248414a5dfe5bdd2e85c77954c0605168fdc38ec320cfc  2151  evidence/raw/w131/g3_fulltest_w131.txt
+fe2039bf098f280f2fe9e74c82bbd74e8894d05fa1cc0d2bc3eda9267ea22c6f  542  evidence/raw/w131/g4_build_w131.txt
+d01dc8bb2c3e17a7733f7d2f3181ae1dec1df00bf7c05eedbab7ba3ded000431  4007  evidence/raw/w131/g5_device_w131.txt
+925acb435c0534327bf7aa3bd5e7fa86b78a023622f8ebac5e5ddba0f6912cd7  6344  evidence/raw/w131/g6_selftest_w131.txt
+68c1fd1f7b32b326e9e84c8be442b9d275d376014a74b38ae33268b99d0480a3  496  evidence/raw/w131/g7_secretgate_w131.txt
+8f743f92df7e3b7949a23a7b1a8ab274eaf6e9e9725c67bb75ba0bc41bac5745  1047  evidence/raw/w131/g9_funcshare_w131.txt
+e958fc3283ec54c0cfa972996f8f98e6a5fadeea6f3366327c3391cdcab6c8ce  8689  evidence/raw/w131/index.md
+dc4ddf7115c30262efd8fe7b5aa6e82f187095a985c88e745a6d98c72eda1bab  5076  evidence/raw/w131/numbers.json
+e7d50495ab0fa418ba2fd0d96e303ffcd614de02cee64cc637ee6ba5b8f6de61  159678  evidence/raw/w131/shot_w131_back_expand.png
+186a61b21a576fdaa1e18e0087a4afc5d45ee4243466c5aed73f3e4a01541611  186634  evidence/raw/w131/shot_w131_drawer_open.png
+25db71fa22ea9ec3ead018963996cc1f18ce55bb7786500b0b4c00bbdb4a8974  104026  evidence/raw/w131/shot_w131_endpoint_disabled.png
+0468b056a3725ae99983d3738b86d2d9b9e35c36ea83087501dcb5e2295b896f  172627  evidence/raw/w131/shot_w131_preset_balanced.png
+c59480499e024f6d3c7a5be8f7700e5e759d0609fbf2eed7f90426bf62d71ad6  203049  evidence/raw/w131/shot_w131_reveal_mid.png
+7013446f579b49996b854e5aee785adfc21393f96e84b89e18cbffce23e4dcbd  506630  evidence/raw/w131/shot_w131_settings_bottom.png
+031125e26fcb865e4ff45a6628e8004e54ea82a5e27cae81eaa48df6644d947d  417738  evidence/raw/w131/shot_w131_settings_scrolled.png
+ebcdba7a62f99b585259757065433236464ec536dc7267307b54908f4e66015d  345513  evidence/raw/w131/shot_w131_settings_top.png
+7741115bc328669510e2c522c8f4d9b1da17d288cc51a46f17f212ce9821a0e3  299074  evidence/raw/w131/shot_w131_transition_mid.png

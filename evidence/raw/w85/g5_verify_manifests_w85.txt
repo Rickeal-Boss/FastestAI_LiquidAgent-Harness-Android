@@ -1,0 +1,6 @@
+W85 verify-manifests（证据批时点：w85 MANIFEST 尚未生成）
+head = 5303a9dca69136e501f760348e3a6ee494e64a19  ts = 2026-12-03T14:03:12Z
+（本件为证据批时点快照 26 份；w85 清单生成后绿纸 verify_manifests_w85_final.txt 记 27 份，两时点不同、head 同代码批）
+[全仓 26 份明细见 verify_manifests_w85_final.txt；本件摘要]
+summary: manifests=26 rows=411 ok=410 bad=0 selfref=1 faults=0 backslash=31  rc=0
+不变式（W85 新增 B-2）：rows == ok + bad + selfref（411 == 410 + 0 + 1），全仓逐份成立。

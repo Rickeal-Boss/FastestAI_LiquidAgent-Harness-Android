@@ -1,0 +1,32 @@
+W85 check-anchors 终态（收尾批落盘后重跑，契约⑧真执行）
+head = 5303a9dca69136e501f760348e3a6ee494e64a19  at = 2026-12-03T14:12:00Z
+（取证时 HEAD=收尾批前代码/证据锚；其后收尾批落盘后重跑，终态扫描面见下）
+
+OK   docs/06-deferred-ledger.md -> evidence/raw/w76/verify_manifests_w76_final.txt
+OK   docs/06-deferred-ledger.md -> evidence/raw/w77/verify_manifests_w77_final.txt
+OK   docs/06-deferred-ledger.md -> evidence/raw/w78/verify_manifests_w78_final.txt
+OK   docs/06-deferred-ledger.md -> evidence/raw/w79/verify_manifests_w79_final.txt
+OK   docs/06-deferred-ledger.md -> evidence/raw/w80/verify_manifests_w80_final.txt
+OK   docs/06-deferred-ledger.md -> evidence/raw/w81/verify_manifests_w81_final.txt
+OK   docs/06-deferred-ledger.md -> evidence/raw/w82/verify_manifests_w82_final.txt
+OK   docs/06-deferred-ledger.md -> evidence/raw/w83/verify_manifests_w83_final.txt
+OK   docs/06-deferred-ledger.md -> evidence/raw/w84/verify_manifests_w84_final.txt
+OK   docs/06-deferred-ledger.md -> evidence/raw/w85/verify_manifests_w85_final.txt
+OK   docs/handoff-20261201-wave76.md -> evidence/raw/w76/verify_manifests_w76_final.txt
+OK   docs/handoff-20261201-wave77.md -> evidence/raw/w77/verify_manifests_w77_final.txt
+OK   docs/handoff-20261201-wave78.md -> evidence/raw/w78/verify_manifests_w78_final.txt
+OK   docs/handoff-20261202-wave79.md -> evidence/raw/w79/verify_manifests_w79_final.txt
+OK   docs/handoff-20261202-wave80.md -> evidence/raw/w80/verify_manifests_w80_final.txt
+OK   docs/handoff-20261202-wave81.md -> evidence/raw/w81/verify_manifests_w81_final.txt
+OK   docs/handoff-20261202-wave82.md -> evidence/raw/w82/verify_manifests_w82_final.txt
+OK   docs/handoff-20261203-wave83.md -> evidence/raw/w83/verify_manifests_w83_final.txt
+OK   docs/handoff-20261203-wave84.md -> evidence/raw/w84/verify_manifests_w84_final.txt
+OK   docs/handoff-20261203-wave85.md -> evidence/raw/w85/verify_manifests_w85_final.txt
+OK   docs/analysis/w79-acceptance.md -> evidence/raw/w79/verify_manifests_w79_final.txt
+OK   docs/analysis/w80-acceptance.md -> evidence/raw/w80/verify_manifests_w80_final.txt
+OK   docs/analysis/w81-acceptance.md -> evidence/raw/w81/verify_manifests_w81_final.txt
+OK   docs/analysis/w82-acceptance.md -> evidence/raw/w82/verify_manifests_w82_final.txt
+OK   docs/analysis/w83-acceptance.md -> evidence/raw/w83/verify_manifests_w83_final.txt
+OK   docs/analysis/w84-acceptance.md -> evidence/raw/w84/verify_manifests_w84_final.txt
+OK   docs/analysis/w85-acceptance.md -> evidence/raw/w85/verify_manifests_w85_final.txt
+summary: scanned=35 checked=27 ok=27 mismatches=0 empty=8
