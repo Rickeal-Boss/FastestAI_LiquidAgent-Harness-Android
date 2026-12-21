@@ -1,0 +1,16 @@
+wave = w154
+head = 1c9d33ce1476be52da999718123fa7137877b20030ac98baf394e9d82bd5dc4f
+at = 2026-12-21T17:30:00Z
+dirty = no
+note = CI runs for W154 (evidence batch 9de486d + tag v1.0.2)
+
+W154 CI 登记（新仓 GitHub Actions；API 实取）
+
+| commit | workflow | run id | status / conclusion | created |
+|---|---|---|---|---|
+| 9de486d7（证据批） | Build | 50855549608 | completed / success（五 job：Assemble Debug (JDK 21) / Unit tests 1410 / Arch guard (29 guards + mutation selftest) / Secret scan / Lint (baseline gate)） | 2026-12-21T17:14:59Z |
+| 9de486d7（证据批） | Secret scan | 50855549502 | completed / success | 2026-12-21T17:14:59Z |
+| 9de486d7（tag v1.0.2） | Release | 50856546777 | completed / success（签名轨：R8 + AAB + 签名 + Release 资产） | 2026-12-21T17:20:06Z |
+
+- 首推即绿：证据批 `9de486d` Build + Secret scan 双绿；tag `v1.0.2` Release run success。
+- 收尾批（本波 tip，文档提交）的 CI run 由下一波首笔补登记（W152 起惯例）。

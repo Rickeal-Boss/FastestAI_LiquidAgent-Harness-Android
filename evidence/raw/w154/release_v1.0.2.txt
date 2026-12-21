@@ -1,0 +1,20 @@
+wave = w154
+head = 1c9d33ce1476be52da999718123fa7137877b20030ac98baf394e9d82bd5dc4f
+at = 2026-12-21T17:30:00Z
+dirty = no
+note = release v1.0.2 (CI-built, remote-verified; no local release build)
+
+W154 正式版 v1.0.2 发布记录（仅 CI 签名轨，不本地构建）
+
+- tag：`v1.0.2` → 证据批 `9de486d74893e7be7a0d40c2f5b2371d63e8cd1772c54e74c3bb1dbd8a190a66`
+- Release run：`50856546777` completed / success（2026-12-21T17:20:06Z → 17:25:23Z）
+- Release：id 491577974；draft=false / prerelease=false；published 2026-12-21T17:25:17Z
+- 资产（GitHub API digest 实取）：
+  app-release.apk 3896298 B sha256 1591db1a98dcf5e58ed5960886b5d86b079b72840f9171394f28d424c7d8318f
+  app-release.aab 5312664 B sha256 882cf5ac537a3b21894a75562d8dce451edf569da01ad28a7f1c9aed327808f9
+  mapping.txt     47431428 B sha256 e8627924b6416246e67a6133ebdb74a894ea83e0c13e75d988c38350df2c7676
+- 远端产物核验（下载 CI APK；非本地构建）：
+  aapt2 badging：versionCode 3 / versionName 1.0.2 / targetSdk 36
+  apksigner：Verifies（v3 scheme true；非 debug 证书，CN=zihan zhuang）
+  下载件 sha256 与资产 digest 同值（1591db1a…）
+- 真机：按本波口径只行使 debug 包（见 g5_device.txt）；正式包不做本地构建 / 不装机。
