@@ -76,7 +76,8 @@ class JsonFileStore(
             } catch (t: Throwable) {
                 false
             } finally {
-                tmp?.let { if (it.exists()) it.delete() }
+                // W153：清理自身不得抛异常穿透「失败返回 false」契约（SecurityException 等）。
+                tmp?.let { runCatching { if (it.exists()) it.delete() } }
             }
         }
 

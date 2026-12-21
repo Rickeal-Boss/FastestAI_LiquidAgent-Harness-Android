@@ -230,7 +230,7 @@ class EndpointSecretStoreTest {
         try {
             val tmp = File(dir, "ep.bin.tmp.1").apply { writeBytes(byteArrayOf(1, 2, 3)) }
             val target = File(dir, "ep.bin")
-            commitSecretTemp(tmp, target) { _, _ -> false }
+            commitSecretTemp(tmp, target, byteArrayOf(1, 2, 3)) { _, _ -> false }
             assertTrue(target.readBytes().contentEquals(byteArrayOf(1, 2, 3)), "退化正写必须把内容写到目标")
             assertFalse(tmp.exists(), "退化分支必须删 tmp 残片（删 tmp.delete 必红）")
         } finally {
@@ -245,7 +245,7 @@ class EndpointSecretStoreTest {
         try {
             val tmp = File(dir, "ep2.bin.tmp.1").apply { writeBytes(byteArrayOf(4, 5, 6)) }
             val target = File(dir, "ep2.bin")
-            commitSecretTemp(tmp, target) { a, b -> a.renameTo(b) }
+            commitSecretTemp(tmp, target, byteArrayOf(4, 5, 6)) { a, b -> a.renameTo(b) }
             assertTrue(target.readBytes().contentEquals(byteArrayOf(4, 5, 6)), "rename 成功目标必须是新内容")
             assertFalse(tmp.exists(), "rename 成功后 tmp 不得残留")
         } finally {

@@ -32,6 +32,25 @@ class EffectCompositionCacheTest {
         return source
     }
 
+    /** W153：平衡花括号取块（替代 `indexOf("}", idx)`——块内含嵌套作用域 / lambda 时不再提前截断）。 */
+    private fun balancedBlockAfter(source: String, anchor: String): String {
+        val start = source.indexOf(anchor)
+        assertTrue(start >= 0, "锚点不存在：$anchor")
+        val open = source.indexOf('{', start)
+        assertTrue(open > start, "锚点后缺少 {：$anchor")
+        var depth = 0
+        for (i in open until source.length) {
+            when (source[i]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return source.substring(open + 1, i)
+                }
+            }
+        }
+        throw AssertionError("花括号未闭合：$anchor")
+    }
+
     @Test
     fun effectCacheAllowsSmallNodes() {
         // 输入框 ~1000×300 = 0.3M px²：允许（正控：判据非「永远拒绝」）。
@@ -169,8 +188,7 @@ class EffectCompositionCacheTest {
         )
         val ifIdx = body.indexOf("if (mustRecord) {")
         assertTrue(ifIdx > 0, "mustRecord 必须被 if 消费（不消费 = 判据空转）")
-        val closeIdx = body.indexOf("}", ifIdx)
-        val block = body.substring(ifIdx, closeIdx)
+        val block = balancedBlockAfter(body, "if (mustRecord) {")
         assertTrue(block.contains("recordLayer("), "mustRecord 块内必须调用 recordLayer")
         assertTrue(block.contains("recordedStamp = backdropStamp"), "mustRecord 块内必须记录戳")
         assertTrue(block.contains("effectDirty = true"), "背景重录必须置 effectDirty（防陈旧贴图）")
@@ -187,7 +205,7 @@ class EffectCompositionCacheTest {
         val rel = "if (staleOut != null && !effectCacheWithinBudget(target)) {"
         val idx = body.indexOf(rel)
         assertTrue(idx > 0, "越界释放判据必须存在（只在创建时检查 = 长大越界后仍常驻/重录必红）")
-        val block = body.substring(idx, body.indexOf("}", idx))
+        val block = balancedBlockAfter(body, rel)
         assertTrue(block.contains("releaseGraphicsLayer(staleOut)"), "越界必须释放已有合成层")
         assertTrue(block.contains("effectOutput = null"), "越界必须清引用（回退 drawLayer(layer)）")
         // 释放必须在重合成前（否则本帧还会重录越界层）。
@@ -196,8 +214,9 @@ class EffectCompositionCacheTest {
     }
 
     @Test
-    fun effectOutputStampZeroGuardsReleasePath() {
-        // 负控：release 后不得再引用 staleOut 作为 out（否则释放后仍 drawLayer 已释放层）。
+    fun releasedOutputIsNotReusedAsOut() {
+        // W153 命名订正：原 effectOutputStampZeroGuardsReleasePath 实际钉的是「释放后重新读取 out」，
+        // 与 stamp 无关。负控：release 后不得再引用 staleOut 作为 out（否则释放后仍 drawLayer 已释放层）。
         val source = readSource()
         val dbl = source.indexOf("private val drawBackdropLayer")
         val nextVal = source.indexOf("override fun", dbl + 10)

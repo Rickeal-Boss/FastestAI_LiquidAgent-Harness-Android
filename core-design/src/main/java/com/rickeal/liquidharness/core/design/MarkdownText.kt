@@ -1,4 +1,4 @@
-package com.rickeal.liquidharness.feature.chat
+package com.rickeal.liquidharness.core.design
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -22,20 +22,26 @@ import androidx.compose.ui.unit.sp
  *
  * ## 为什么自绘而不引库
  *
- * `gradle/libs.versions.toml` 明写「版本矩阵锁死」、G4a/G4b 扫 `.kts`+toml 黑名单、G5 禁 JitPack，
- * 而 `core-design` 仅余 161 行装不下任何渲染层 ⇒ 引第三方 markdown 是唯一会被守卫拦死的路。
- * `AnnotatedString` + `SpanStyle` 属 `androidx.compose.ui.text`，**现有依赖**。
+ * `gradle/libs.versions.toml` 明写「版本矩阵锁死」、G4a/G4b 扫 `.kts`+toml 黑名单、G5 禁 JitPack
+ * ⇒ 引第三方 markdown 是唯一会被守卫拦死的路。`AnnotatedString` + `SpanStyle` 属
+ * `androidx.compose.ui.text`，**现有依赖**。
+ *
+ * ## 归属（W153 从 `:feature-chat` 迁入 `:core-design`）
+ *
+ * 纯 Compose 文本工具、零业务依赖；原在 feature-chat 顶格 3520/3520 时占位，
+ * 迁入后 feature-chat 腾出真实余量给输入栏草稿持久化（`rememberSaveable` + 销毁同步）。
+ * 跨模块可见 ⇒ `bubbleText` / `parseMarkdown` 为 public（原 internal）。
  *
  * ## 为什么只在定稿气泡渲染
  *
  * 流式分支保持 `text + "▍"` 纯文本：`StreamFlushBuffer` 120ms 刷新，逐帧重解析会掉帧
  * 且光标错位。真机判据必须等 `finish` 后截图，避免把「流式没变」误读成切换失效。
  */
-internal fun bubbleText(text: String, renderMarkdown: Boolean): AnnotatedString =
+fun bubbleText(text: String, renderMarkdown: Boolean): AnnotatedString =
     if (renderMarkdown) parseMarkdown(text) else AnnotatedString(text)
 
 /** 已知必然通过的锚：无 markdown 语法时两态逐字相等。 */
-internal fun parseMarkdown(source: String): AnnotatedString = buildAnnotatedString {
+fun parseMarkdown(source: String): AnnotatedString = buildAnnotatedString {
     var inFence = false
     source.lineSequence().forEachIndexed { index, rawLine ->
         if (index > 0) append('\n')

@@ -29,12 +29,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,7 +101,8 @@ internal fun ChatInputBar(
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
     // W144-F2 打字本地态：每键 0 次 VM 写（整页重组是打字 p90 主因）；VM 只在发送/失焦同步。
-    var text by remember(inputEpoch) { mutableStateOf(draft) }
+    // W153：rememberSaveable —— 旋转（Activity 重建）与切页签（SaveableStateHolder）后恢复本地草稿。
+    var text by rememberSaveable(inputEpoch) { mutableStateOf(draft) }
     val latestDraft by rememberUpdatedState(draft)
     var skillMenuDismissed by remember { mutableStateOf(false) }
     LaunchedEffect(text) { skillMenuDismissed = false } // W145：dismiss 重置挂本地 text（打字期 draft 不变，原 draft 键效应不重启）
@@ -108,6 +111,12 @@ internal fun ChatInputBar(
     val inputFocused by inputInteraction.collectIsFocusedAsState()
     LaunchedEffect(inputFocused) {
         if (!inputFocused && text != latestDraft) onDraftChange(text)
+    }
+    // W153：销毁前兜底同步（切页签时失焦效应随组合取消，时序不保证）；先写 VM，恢复后 draft == text，
+    // 回填效应不会用旧 draft 覆盖恢复出的本地草稿。经 rememberUpdatedState 读当前值，不吃首帧旧 State。
+    val latestText by rememberUpdatedState(text)
+    DisposableEffect(Unit) {
+        onDispose { if (latestText != latestDraft) onDraftChange(latestText) }
     }
     val canSendNow = canSendLocally(canSendBase, text, attachments.isNotEmpty()) // 本地派生：基座（端点+非流式）+ 本地即时值，不等 VM 回写
     var attachMenuExpanded by remember { mutableStateOf(false) }

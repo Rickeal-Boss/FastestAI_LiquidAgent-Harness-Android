@@ -37,6 +37,7 @@ import com.rickeal.liquidharness.core.design.GlassAttachmentKind
 import com.rickeal.liquidharness.core.design.GlassBubble
 import com.rickeal.liquidharness.core.design.GlassBubbleAttachment
 import com.rickeal.liquidharness.core.design.LocalGlassColors
+import com.rickeal.liquidharness.core.design.bubbleText
 import com.rickeal.liquidharness.core.model.AttachmentKind
 import com.rickeal.liquidharness.core.model.JsonCheckResult
 import com.rickeal.liquidharness.core.model.Role

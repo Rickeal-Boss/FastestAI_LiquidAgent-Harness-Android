@@ -44,8 +44,9 @@ class ChatInputLocalDraftTest {
         // 核心行为：BasicTextField 的 value/onValueChange 必须接本地 text（不接 VM draft）。
         val source = readSource()
         assertTrue(
-            source.contains("var text by remember(inputEpoch) { mutableStateOf(draft) }"),
-            "必须有本地打字态 text = remember(inputEpoch)（直连 VM draft = 每键整页重组必红；空→空重置须刷新本地态）",
+            source.contains("var text by rememberSaveable(inputEpoch) { mutableStateOf(draft) }"),
+            "必须有本地打字态 text = rememberSaveable(inputEpoch)（直连 VM draft = 每键整页重组必红；" +
+                "W153：普通 remember 在旋转/切页签重建后丢草稿必红；空→空重置须刷新本地态）",
         )
         val tfIdx = source.indexOf("BasicTextField(")
         assertTrue(tfIdx > 0, "BasicTextField 必须存在")
@@ -153,7 +154,7 @@ class ChatInputLocalDraftTest {
         // 输入栏 remember(inputEpoch) 重置本地草稿（本地打字未同步时 VM draft 仍为 ""，
         // 只跟 draft 的效应不重启 ⇒ 旧草稿残留进新会话）。删任一环必红。
         val bar = readSource()
-        assertTrue(bar.contains("var text by remember(inputEpoch) { mutableStateOf(draft) }"), "本地草稿必须挂 inputEpoch")
+        assertTrue(bar.contains("var text by rememberSaveable(inputEpoch) { mutableStateOf(draft) }"), "本地草稿必须挂 inputEpoch（W153：rememberSaveable 才能跨重建恢复）")
         assertTrue(bar.contains("LaunchedEffect(draft, inputEpoch)"), "回填效应必须挂 inputEpoch")
         val screen = readRepoFile("feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatScreen.kt")
         assertTrue(screen.contains("inputEpoch = state.inputEpoch"), "ChatBottomArea 必须把 state.inputEpoch 传给输入栏")
@@ -167,6 +168,51 @@ class ChatInputLocalDraftTest {
         assertTrue(
             resetBody.contains("inputEpoch = it.inputEpoch + 1"),
             "resetForNewContext 必须自增 inputEpoch（同值/空值重置也须刷新本地草稿）",
+        )
+    }
+
+    @Test
+    fun localDraftSurvivesRecreationAndTabSwitch() {
+        // W153（P2-1）：旋转 = Activity 重建、切页签 = NavHost SaveableStateHolder 只存 rememberSaveable。
+        // 本地打字态必须是 rememberSaveable（返回 remember 必红）；且不得回退成 plain remember(inputEpoch)。
+        val source = readSource()
+        assertTrue(
+            source.contains("var text by rememberSaveable(inputEpoch) { mutableStateOf(draft) }"),
+            "本地草稿必须 rememberSaveable(inputEpoch)（旋转/切页签后草稿丢失必红）",
+        )
+        assertFalse(
+            Regex("""var text by remember\(inputEpoch\)""").containsMatchIn(source),
+            "不得保留 plain remember(inputEpoch)（SaveableStateHolder 不保存普通 remember）",
+        )
+        assertTrue(
+            source.contains("import androidx.compose.runtime.saveable.rememberSaveable"),
+            "必须导入 rememberSaveable（防止同形注释伪造）",
+        )
+    }
+
+    @Test
+    fun disposalSyncsLocalDraftToVm() {
+        // W153（P2-1）：切页签时 ChatRoute 组合被销毁，失焦 LaunchedEffect 随组合取消（时序不保证触发）。
+        // DisposableEffect.onDispose 兜底把本地草稿写回 VM —— 删 onDraftChange 调用必红；
+        // 必须经 rememberUpdatedState 读当前 text（直接捕获 text 会吃到 inputEpoch 重建前的旧 State）。
+        val source = readSource()
+        val de = source.indexOf("DisposableEffect(Unit)")
+        assertTrue(de > 0, "必须有 DisposableEffect(Unit) 销毁同步")
+        val nextDecl = source.indexOf("val canSendNow", de)
+        assertTrue(nextDecl > de, "结构漂移：DisposableEffect 后应接 canSendNow（截块锚点）")
+        val block = source.substring(de, nextDecl)
+        assertTrue(block.contains("onDispose"), "DisposableEffect 块必须含 onDispose")
+        assertTrue(
+            block.contains("if (latestText != latestDraft) onDraftChange(latestText)"),
+            "onDispose 必须按 latestText != latestDraft 条件写回 VM（删 = 切页签丢草稿必红）",
+        )
+        assertTrue(
+            source.contains("val latestText by rememberUpdatedState(text)"),
+            "必须经 rememberUpdatedState 持最新本地草稿（直接捕获 text 跨 inputEpoch 会读到旧 State）",
+        )
+        assertTrue(
+            source.indexOf("val latestText by rememberUpdatedState(text)") < de,
+            "latestText 必须在 DisposableEffect 之前声明",
         )
     }
 

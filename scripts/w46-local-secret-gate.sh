@@ -491,7 +491,7 @@ r1=$(printf '%s\n' "$r1_out" | grep -v '^RED gen-form scan fault' | grep -c . ||
 r2_out=$(scan_untracked); r3_out=$(scan_ignored "$ci_arg")
 # W78（外审 P2-4）：证据头锚。判定行（route1…/OK…）之外必须留下「取自哪个提交、什么时点」，
 # 否则 evidence/raw/w77/g0_secret_gate_w77.txt 无法定位取证时点。格式与
-# scripts/arch-guard-selftest.sh 同款：`head = <40 位 sha>  at = <UTC ISO8601 秒>`。
+# scripts/arch-guard-selftest.sh 同款：`head = <40/64 位 sha>  at = <UTC ISO8601 秒>`（W153：SHA-256 仓 64 位）。
 # 取 sha 用 `git -C "$ROOT" rev-parse HEAD`；「非 git 树」= ROOT 本身不是工作树 / 链接工作树
 #   的顶层（`--show-prefix` 非空 ⇒ 子目录 / 副本树不得借用父仓 HEAD 冒充自身证据头；worktree
 #   顶层 prefix 同样为空 ⇒ 合法 worktree 不会被误标成非 git 树）或 HEAD 未落地（unborn 仓
@@ -505,7 +505,8 @@ GATE_HEAD=""
 if [ "$GATE_IN_TREE" = "true" ] && [ -z "$GATE_PREFIX" ]; then
   GATE_HEAD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
 fi
-printf '%s' "$GATE_HEAD" | grep -Eq '^[0-9a-f]{40}$' || GATE_HEAD="<non-git-tree>"
+# W153：新仓为 SHA-256 对象格式（HEAD 64 位 hex），与 SHA-1 仓（40 位）双格式接受。
+printf '%s' "$GATE_HEAD" | grep -Eq '^([0-9a-f]{40}|[0-9a-f]{64})$' || GATE_HEAD="<non-git-tree>"
 # W78（外审 P2-6）：dirty 标记。证据件必然写在提交之前 ⇒ 只写 head 会让读者误把
 # 「取证时 HEAD」当成「被取证的内容」；dirty=yes 明示树内还有未提交改动。
 GATE_DIRTY="unknown"

@@ -41,12 +41,14 @@ class EndpointSecretStore(
             tmp = localTmp
             localTmp.writeBytes(payload)
             // W152：tmp→renameTo→退化正写收敛在 commitSecretTemp（成功/退化均清 tmp）；异常/失败由 finally 清残片。
-            commitSecretTemp(localTmp, target) { a, b -> a.renameTo(b) }
+            // W153：退化分支直写内存 payload（不再二次读 tmp，消除「rename 部分消耗 tmp 后返回 false」边界）。
+            commitSecretTemp(localTmp, target, payload) { a, b -> a.renameTo(b) }
             true
         } catch (t: Throwable) {
             false
         } finally {
-            tmp?.let { if (it.exists()) it.delete() }
+            // W153：清理自身不得抛异常穿透「失败返回 false」契约（SecurityException 等）。
+            tmp?.let { runCatching { if (it.exists()) it.delete() } }
         }
     }
 
@@ -124,10 +126,10 @@ class EndpointSecretStore(
 }
 
 /**
- * W152（P3-2）：临时文件提交 —— rename 成功 = 原子替换；失败（Windows 目标已存在）退化正写，
- * 两条路径都确保 tmp 不残留。可注入 rename 以便 JVM 判据直测退化分支（原测试只跑成功路径）。
+ * W152（P3-2）：临时文件提交 —— rename 成功 = 原子替换；失败（Windows 目标已存在）退化正写内存
+ * [payload]（W153：不再二次读 tmp），两条路径都确保 tmp 不残留。可注入 rename 以便 JVM 判据直测退化分支。
  */
-internal fun commitSecretTemp(tmp: File, target: File, rename: (File, File) -> Boolean) {
-    if (!rename(tmp, target)) target.writeBytes(tmp.readBytes())
-    if (tmp.exists()) tmp.delete()
+internal fun commitSecretTemp(tmp: File, target: File, payload: ByteArray, rename: (File, File) -> Boolean) {
+    if (!rename(tmp, target)) target.writeBytes(payload)
+    runCatching { if (tmp.exists()) tmp.delete() }
 }

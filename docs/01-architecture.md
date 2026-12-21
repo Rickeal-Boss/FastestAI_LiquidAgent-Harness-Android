@@ -80,6 +80,11 @@
 > 下沉为 `:core-chat-history`（实占 424、上限 400/600）。用户本波字面「结构专波于此波执行」，
 > 拆的是行数不是上限：`core-chat-state 1500` / `TOTAL_LINE_CAP 43500` 一字不动；
 > `core-chat-state` 1499 → **1075**（余 425），`ChatViewModel.kt` 仍 **500/500**（单文件行位未腾）。
+>
+> **W153 注（行数腾挪，不动上限）**：`feature-chat` 在 W152 后 3520/3520 顶格（下一笔功能修复无行位），
+> 把纯 Compose 文本工具 `MarkdownText.kt`（101 行，`bubbleText` / `parseMarkdown`，零业务依赖）
+> 迁入 `:core-design`（余量 2309）；feature-chat 3520 → **3419**（余 101），具体落点见
+> 「拆分代价」段的可见性登记。`LINE_CAPS` / `TOTAL_LINE_CAP=49999` 一字未动。
 
 ### 依赖拓扑（硬边，由守卫 G9 机械校验）
 
@@ -135,13 +140,13 @@ app          ← 全部
 | `:core-skills` | SKILL.md 解析、三级披露、来源扫描、导入校验 | 300 | 1000 | 无 |
 | `:core-mcp` | MCP Client：双 era 握手、tools/list、tools/call、命名空间 | 400 | 1400 | 无 |
 | `:core-data` | AppContainer、持久化、Keystore 信封、日志落盘 | **400** | 4500 | core-data 6818（模型下载 463 + 仓储 475 + 沙箱扫描 357 等丢弃） |
-| `:core-design` | LiquidGlass 设计系统（Glass 组件层；W87 拆出 `:core-design-liquid` 后 8279 行） | 600 | 12600 | core-design 11749（基本原样） |
+| `:core-design` | LiquidGlass 设计系统（Glass 组件层）+ 轻量 Markdown 文本工具（W153 自 `:feature-chat` 迁入 `MarkdownText.kt`） | 600 | 12600 | core-design 11749（基本原样） |
 | `:core-design-liquid` | Liquid Glass 渲染内核：liquid/（Backdrop / Highlight / Shadow / 阻尼拖拽）+ motion/（W87 从 `:core-design` 拆出；TOTAL_LINE_CAP 不动） | 600 | 4400 | 无（W87 新增，4321 行由 `:core-design` 搬入） |
 | `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述（W66 从 `:feature-chat` 拆出） | 500 | 680 | 无（W66 新增，596 行由 `:feature-chat` 搬入） |
 | `:core-chat-state` | 运行状态层：ChatViewModel / ConversationOps / 会话足迹（W95 从 `:feature-chat` 拆出；W107 再拆出 `:core-chat-history` 后 1075 行；TOTAL_LINE_CAP 不动） | 500 | 1500 | 无（W95 新增，1379 行由 `:feature-chat` 搬入，实测口径） |
 | `:core-chat-history` | 对话历史装配层：手动压缩（`compressBubbles`）/ 气泡↔线上 history 映射 / 流式节流缓冲（W107 从 `:core-chat-state` 拆出；424 行由 `:core-chat-state` 搬入，零 Android / 零 ViewModel / 零 IO） | 400 | 600 | 无（W107 新增，包名保留 `feature.chat`） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条（W70 从 `:app` 拆出；TOTAL_LINE_CAP 不动） | 400 | 900 | 无（W70 新增，248+275 行由 `:app` 搬入） |
-| `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
+| `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行；W153 迁出 MarkdownText 后 3419 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
 | `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3230，W101 技能页迁出后） | feature-settings + feature-models 合并 |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
 | `:feature-skills` | 技能管理页 + 新建技能（W101 从 `:feature-settings` 拆出；现役实占 463/600，W104 复核） | 500 | 600 | 无（W101 新增，约 420 行由 `:feature-settings` 搬入；旧述「3497/3500 触顶」系拆分前 `:feature-settings` 历史值，与同表 `:feature-settings` 已订正的 3230 同批） |
@@ -150,6 +155,10 @@ app          ← 全部
 > **拆分代价：可见性放宽 5 处（W95 拆模块登记，W96 补记）**：Kotlin `internal` 按 Gradle 模块隔离，跨模块拆分必然放宽为 `public`。清单：`ChatSkillInput`(object)、`NO_ENDPOINT`、`RUN_SETUP_FAILED`、`MANUAL_COMPRESS_NOOP`（四个在 `:core-chat-state`，被 `:feature-chat` 消费）、`ClipboardTool` 构造器（`:core-agent`，审批判据测试随 `loop/` 迁入 `:core-agent-loop`）。五处均有 KDoc 写原因、语义未变；`ClipboardTool` 构造器暂不回退（生产封装风险 > 收益）。本波**只登记不加 G 编号守卫**（M3 冻结净 0、零新增 G 编号）。
 >
 > **W107 追加：可见性放宽 6 处（结构专波移入 `:core-chat-history`）**：`HEAD_ANCHOR_BUBBLES`、`ManualCompressOutcome`、`compressBubbles`、`List<ChatBubble>.toHistoryMessages(compression)`、`List<ChatMessage>.toChatBubbles()`、`StreamFlushBuffer`（六处均在 `:core-chat-history`，被 `:core-chat-state` 消费；`MANUAL_COMPRESS_NOOP` 早已 public，仅**模块归属**由 `:core-chat-state` 迁到 `:core-chat-history`）。**最小放宽集实为 6 处（不是 W106 机器纸推的 8 处）**：`SUMMARY_TOKENS_RESERVE`（全仓 0 外部引用）与 `ChatBubble.toHistoryMessages()`（仅模块内 + 随迁测试）**保持 `internal`**。同样只登记、零新增 G 编号。
+>
+> **W153 追加：可见性放宽 2 处（行数腾挪：`MarkdownText` 迁入 `:core-design`）**：`bubbleText`、`parseMarkdown`
+> （原 `internal` 于 `:feature-chat`，跨模块被 `ChatBubble.kt` 消费 ⇒ 改 `public`；纯 Compose 文本函数、零业务依赖，
+> 语义未变，随迁测试 `MarkdownTextTest` 同步移入 `:core-design`）。只登记、零新增 G 编号。
 
 **合计上限 ≈ 49 999 行**（W101 一次性扩容 42500→43500；【W114 第三次扩容】用户字面「一次性到底」批准按 W101 形态拓至 46000，绝对硬顶、第 3 次也是最后一次总量扩容、此后触顶只拆不拓；【W130-G 第四次扩容】用户 2026-12-16 字面「批准全仓硬顶拓展至 49999 为上限」解除 W114 封顶，新值 49 999 自 W130-G 起重新冻结、护栏三条沿用、不构成再申请先例；不结转按原义保留。W5 拆出 `:core-kernel` 时**未调高**：那 1557 行是从 `:core-agent`
 搬过来的，全仓实际总量不变。给新模块加预算同时抬高总量上限，等于把「拆分」当「扩容」用。）
