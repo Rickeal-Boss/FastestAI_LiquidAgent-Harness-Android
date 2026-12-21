@@ -3,9 +3,11 @@
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
 8dab1c3ca317b36d5c9272ac58ee8c7bab333760a3a7f99c1d9b0112b379a1b3  1470  evidence/raw/w153/aux_gates_w153.txt
+86bac65b43403517a0a4899416e36aa300f455d523e61258cba134254f344f62  1513  evidence/raw/w153/ci_runs_w153.txt
 0f2792bb3a1f169cbc4a465af30d701b0a6bab991e31d4b66793d2c95acb2a2a  4665  evidence/raw/w153/g1_guard.txt
 61ca2468764a3469c31273a44ce0caa9403f2a14d3c0f2fa6165c07b7213a0dc  1767  evidence/raw/w153/g2_mutations_w153.txt
 739a36bbaa3bead723f9a308607f3edf0b11000ccf2368c8ba409f7931a69e03  37473  evidence/raw/w153/g3_fulltest.txt
 9138c4be8ddc1b54b75d1814a26a02e889f94a4c235e483328f4da72e589c4e6  921  evidence/raw/w153/g4_apk.txt
 61af2d2fae9d394895bb55245a78c1c4761a23e9a5d326dd22e8aad884b2ae39  3866  evidence/raw/w153/g5_device.txt
-d8a2f752416275a81c6af5559ba9104a308e40dc2e653c3427e08418e5ca5196  2241  evidence/raw/w153/index.md
+55718f46b72c9d21ebd024e205191adf59203032a849f50b2e1f2c843fdb959e  2680  evidence/raw/w153/index.md
+96b18a9e9ccb7f1a5472f878820e0e9321e06b48ac18ee9f03f10d4549b3b94f  2403  evidence/raw/w153/release_v1.0.1.txt

@@ -1,0 +1,20 @@
+# W153 CI 运行登记（新仓 SHA-256；公开 API 实取，2026-12-21）
+wave = w153
+repo = Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android
+
+## 主批 + 证据批（推送 main -> d7f59d56）
+main_batch = 27bc2f7720d3a47702a8999ae11e1d47ea0d017242fb6914eaec6215d42a894f
+evidence_batch = d7f59d56918555f765bf826a7278adbe7682eaf8231933f95662c9746215a1df
+build_run = 50827809564 | completed/success | created 2026-12-21T14:56:30Z | updated 2026-12-21T14:59:20Z
+  jobs = Assemble Debug (JDK 21) success / Unit tests success（EXPECTED_TESTS=1405 对账 + fulltest 1405/0/0/0）/ Arch guard (29 guards + mutation selftest) success / Secret scan success / Lint (baseline gate) success
+secret_scan_run = 50827809676 | completed/success | created 2026-12-21T14:56:30Z
+
+## Release v1.0.1（tag -> d7f59d56）
+release_run = 50828418268 | completed/success | created 2026-12-21T14:59:45Z | updated 2026-12-21T15:05:19Z
+  job = Build & (optionally) sign release · 24 个实质步骤全 success（含 Gate tag release on signing secrets / Verify release APK signature / Verify release APK applicationId / Verify release AAB signature / Publish GitHub Release）
+  release = v1.0.1 已发布（draft=false / prerelease=false；published 2026-12-21T15:05:16Z）
+
+## 说明
+
+- 本波首推即绿（Build 五 job + Secret scan 均 success），无红 run。
+- 收尾批（本文件所在提交）的 tip run 由下一波首笔按契约㉒ 补登记（新仓简化链沿用同一时效口径：不伪造未来 run 号）。

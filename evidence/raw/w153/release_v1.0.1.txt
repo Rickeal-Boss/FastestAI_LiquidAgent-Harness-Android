@@ -1,0 +1,29 @@
+# W153 Release v1.0.1（正式版）发布记录（2026-12-21）
+wave = w153
+repo = Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android
+tag = v1.0.1
+commit = d7f59d56918555f765bf826a7278adbe7682eaf8231933f95662c9746215a1df
+release_run = 50828418268 | completed/success | published 2026-12-21T15:05:16Z
+（Release 工作流：tag 推送触发；四项签名 secrets 齐备；Gate tag release on signing secrets / Verify release APK signature / Verify release APK applicationId / Verify release AAB signature 均 success；draft=false / prerelease=false）
+---
+
+## 资产（GitHub Release v1.0.1）
+
+- app-release.apk  3896298 B  sha256 2f69b5bb243973b9469c9c4b7c79e0d2a9f0e44fea252f663ce334da070363ac
+  （API asset digest 同值；本地下载复算同值）
+- app-release.aab  5310033 B  sha256 405722207cdea792f4b2ee57281642cd2438ec6b4e50bf2e992124047acef6e4（本地下载复算同值）
+- mapping.txt      47436880 B  sha256 433f0b9585bc996a1c5aef61016d9439526363e0716615a0295edf38c62b871b（API asset digest）
+
+## 签名与元数据核验
+
+- aapt2 badging：package com.rickeal.liquidharness | versionCode 2 | versionName 1.0.1 | minSdk 31 | targetSdk 36
+- apksigner verify --print-certs：Signer #1 证书 DN 非 CN=Android Debug（为发布密钥库证书；DN 不入仓）
+- apksigner verify --verbose：Verifies；Verified using v3 scheme (APK Signature Scheme v3): true
+- Release 工作流 24 个实质步骤全部 success（含签名 / applicationId / AAB 签名门禁与 Publish GitHub Release）
+
+## 真机冒烟（正式包 com.rickeal.liquidharness；覆盖安装 v1.0.0 升级验证）
+
+- 安装成功：versionCode=2 / versionName=1.0.1；firstInstallTime 2026-12-21 21:55:41 保留、lastUpdateTime 2026-12-21 23:06:09（versionCode 1→2 覆盖升级通过）。
+- 冷启进入对话页：未配置端点 → 「先配一个端点」空态（符合正式包数据面）。
+- P2-1 冒烟（正式包）：输入框键入 `w153rel` → dump 命中；`cmd uimode night yes` 触发 MainActivity 真实重建（事件日志：wm_on_destroy_called performDestroy → wm_on_create_called performCreate）→ dump 输入框仍为 `w153rel`；点顶栏「新对话」→ dump 「w153rel」消失、输入框空、发送键禁用（android.view.View / clickable=false）。
+- 测后恢复系统夜间模式为 no；logcat FATAL EXCEPTION 计数 = 0；截图人工核对正常（不入仓）。
