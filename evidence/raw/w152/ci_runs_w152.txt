@@ -1,0 +1,14 @@
+# W152 CI 运行登记（新仓 SHA-256；公开 API 实取，2026-12-21）
+wave = w152
+repo = Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android
+
+## 开荒基线（seed）
+seed_commit = da00c266a9216d9ca8f36cc08d09ef3fcec19731ef6b2005c52e6a24fde2d5f0
+seed_secret_scan = 50807734171 | completed/success（gitleaks + trufflehog filesystem + 3b-ext + 端点词面 + 符号 + w55）
+seed_build_dispatch = 50808001660 | failure —— 旧仓 40 位 SHA-1 证据锚链在新仓不适用（该 run 为开荒期诊断 dispatch；随证据锚简化移除后 B 批五 job 全绿）
+
+## 主批 B
+main_batch = c3db73c360cf598e32a47b18454558a8aaf18be31e14e5bafb92c52f7518cef9
+build_run = 50812298361 | completed/success | created 2026-12-21T13:34:20Z
+  jobs = Assemble Debug (JDK 21) success / Unit tests success（EXPECTED_TESTS=1401 对账 + fulltest 1401/0/0/0）/ Arch guard (29 guards + mutation selftest) success / Secret scan success / Lint (baseline gate) success
+secret_scan_run = 50812298467 | completed/success | created 2026-12-21T13:34:20Z
