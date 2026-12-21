@@ -1,0 +1,55 @@
+wave = w154
+head = 627b7f838744f098b3644f18e37b4c9b5fde444e56fbb23a01f31e39da105967
+at = 2026-12-22T00:20:00Z
+dirty = no（实跑时工作树仅本波证据目录未跟踪）
+note = debug 包真机行使（F1 高度封顶 + 跟随、分支草稿重置、重建回归）；FATAL=0
+
+W154 真机行使（debug 包；设备 PDRM00 / ColorOS / Android 13 / API 33；adb 13309cc8）
+
+## 包与装机
+
+- debug APK：70268892 B，sha256 c9f85b801c905812aee2e68a2e6dd8d26f344f685d6a473f5685f6be41a91417
+  （装机回读 `pm path` → cat 同值）；versionCode 3 / versionName 1.0.2-debug。
+- 安装方式：`pm install -r` 覆盖升级（v1.0.1-debug → v1.0.2-debug）。
+
+## T1 — F1 输入框高度封顶 + 内部滚动（台账 W140-ⓓ-1）
+
+- 键入 9 行草稿（`w154-line1` + 8×Enter + `w154-line9`）：
+  - 输入框玻璃盒实测 ≈484px ≤ 上限 160dp=480px@3x（未封顶时 9 行约 600px）；
+    a11y 树输入区节点 `scrollable=true`（verticalScroll 内部滚动生效）。
+  - 手动上滑后行尾 `w154-line9` 与光标可见 —— 超出部分可达。
+- 贴底跟随（第一版实摔 + 修复复验）：
+  - 实摔：`LaunchedEffect(text)` 内直接 `scrollTo(maxValue)` 读到旧几何（scrollTo(0) 假跟随），
+    且逐键重启取消挂起滚动 ⇒ 键入 9 行后光标停在折叠线下、需手动滑动。
+  - 修复（snapshotFlow 监听 maxValue 变化驱动滚动 + 拖离停跟随）后复验：
+    键入 9 行自动滚到底、光标贴 `w154-line9` 行尾；
+    拖离底部（滚到顶部）后键入不抢滚动位置（停留 `w154-line1`）；
+    拖回底部后键入恢复跟随（`w154-line9XY`）。
+
+## T2 — F2 speak 泄漏修复的可达性（如实）
+
+- `speak` 工具**默认不注册**（AppContainer 装配注释：W3 真机裁决 —— 本机 OPPO 默认 TTS
+  `com.iflytek.speechsuite` 会把工具协程挂住 40s+ 且点停止无法中断；「换 TTS 正常的设备
+  后取消注释即可启用」）⇒ 真机不可经模型触发 speak，泄漏修复以 JVM 判据 + 变异 m3/m4 闭环。
+- 工具面连通性以 calculator 探针实证：`use the calculator tool to compute 1234*5678` →
+  工具卡 `calculator 37ms {"expression":"1234*5678"}` → `7006652`（正确）。
+- `harness-tts` 线程全程 0（speak 未触发；基线 0 / 三次轮询均 0）。
+
+## T3 — 分支路径草稿重置（W152 外审建议 #4 半边）
+
+- 键入 `w154branch` → 顶栏「更多操作」→「从当前对话分支」→ 空态「开始一段对话」恢复、
+  草稿清空（resetForNewContext → inputEpoch 自增链；与「新对话」共用）。
+- 导入路径：入口在设置页（SAF 文件选择器流程），与分支共用同一 reset 链（JVM 钉
+  ChatImportTest）；真机未点（如实登记，成本>收益）。
+
+## T4 — 重建回归（高度封顶代码下 rememberSaveable 仍生效）
+
+- 键入 `w154reg` → `cmd uimode night yes` 触发 Activity 重建（事件实证
+  `wm_relaunch_resume_activity` + `wm_on_destroy_called`）→ `w154reg` 保留；
+  `night no` 复原。
+
+## 崩溃与状态
+
+- logcat 全程 `FATAL EXCEPTION` = 0。
+- 截图（state_t1_follow2 / state_t1_dragaway / state_t1_dragback / state_t1_scroll）
+  仅本地人工核对明暗与布局，不入仓（简化治理）。

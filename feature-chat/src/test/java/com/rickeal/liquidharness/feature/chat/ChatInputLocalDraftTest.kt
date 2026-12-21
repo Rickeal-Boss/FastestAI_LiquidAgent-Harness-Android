@@ -254,6 +254,31 @@ class ChatInputLocalDraftTest {
     }
 
     @Test
+    fun multiLineDraftHeightCappedWithInnerScroll() {
+        // W154-F1（W140-ⓓ-1）：输入框高度封顶 + 内部滚动 —— 以前 BasicTextField 无上限，
+        // 多行草稿把底栏顶到半屏、消息列表被挤没（W144 帧已显示 4 行撑高）。
+        // 变异：删 heightIn(max) / 删 verticalScroll / 改小常量必红。
+        val source = readSource()
+        assertTrue(
+            source.contains(".heightIn(min = 40.dp, max = InputFieldMaxHeight)"),
+            "输入框容器必须 heightIn(max) 封顶（删 = 长草稿撑爆底栏必红）",
+        )
+        assertTrue(
+            source.contains("private val InputFieldMaxHeight = 160.dp"),
+            "必须显式声明高度上限常量（160dp ≈ 6 行，写死在判据里防悄悄放宽）",
+        )
+        val tfIdx = source.indexOf("BasicTextField(")
+        assertTrue(tfIdx > 0, "BasicTextField 必须存在")
+        val tfEnd = source.indexOf("decorationBox", tfIdx)
+        assertTrue(tfEnd > tfIdx, "BasicTextField 调用体必须含 decorationBox（结构漂移）")
+        val tf = source.substring(tfIdx, tfEnd)
+        assertTrue(
+            tf.contains(".verticalScroll(inputScroll)"),
+            "BasicTextField 必须 verticalScroll 内部滚动（无 = 超出部分不可达必红）",
+        )
+    }
+
+    @Test
     fun skillPanelItemsHaveButtonRole() {
         // W147-F1 a11y：skill 面板条目 clickable 必须带 role = Role.Button（TalkBack 念「按钮」；
         // 与 ConversationDrawer.DrawerEntryRow 同一口径）。变异删 role 必红。

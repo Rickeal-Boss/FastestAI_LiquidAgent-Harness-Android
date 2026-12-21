@@ -1,0 +1,45 @@
+wave = w154
+head = 627b7f838744f098b3644f18e37b4c9b5fde444e56fbb23a01f31e39da105967
+at = 2026-12-21T16:20:00Z
+dirty = no
+note = mutation 5/5 red; restore sha256 match
+
+W154 现场变异自证（5 组，逐组必红；每组只跑判据所属模块；跑完还原、sha256 与变异前一致）
+
+基线（主批 627b7f8，工作树干净）：
+  feature-chat/.../ChatInputBar.kt  sha256 37a2cfe59ca17be2ad91cce0f15dd6ca5b94d9759ee75a484aa9778edb91441b
+  core-agent/.../SpeakTool.kt       sha256 e896838ce9c1300813e116323eedcbf8afeec8f75b745497f183737ea524bc63
+  feature-chat/.../ChatBubble.kt    sha256 8200d97733b1732443e76047f9f45a2414fc77b6e4cfb22c5c47f8ee90205686
+
+（注：跟随逻辑在首版真机实摔后重构过一次——LaunchedEffect(text) 逐键重启会取消挂起的
+滚动；终版由 snapshotFlow 监听 maxValue 驱动。变异在终版树上重跑，5/5 仍红。）
+
+== m1：BasicTextField 删 .verticalScroll(inputScroll)（高度封顶后超出部分不可滚动）
+  目标判据：ChatInputLocalDraftTest.multiLineDraftHeightCappedWithInnerScroll
+  结果：FAILED（:feature-chat:testDebugUnitTest rc=1）
+  断言锚：BasicTextField modifier 必须含 .verticalScroll(inputScroll)
+
+== m2：输入框容器 heightIn 去掉 max = InputFieldMaxHeight（多行草稿重新无上限）
+  目标判据：ChatInputLocalDraftTest.multiLineDraftHeightCappedWithInnerScroll
+  结果：FAILED（:feature-chat:testDebugUnitTest rc=1）
+  断言锚：必须 .heightIn(min = 40.dp, max = InputFieldMaxHeight) 且常量 = 160.dp
+
+== m3：SpeakTool.invoke 失败分支（EnqueueFailed）删 engine.shutdown()
+  目标判据：SpeakToolTest.failureOutcomeShutsEngineDownImmediately
+  结果：FAILED（:core-agent:testDebugUnitTest rc=1）
+  断言锚：失败路径 shutdownCount == 1（泄漏 = 每次朗读一个 TTS 绑定 + HandlerThread）
+
+== m4：AndroidSpeechEngine.shutdown 删 thread?.quitSafely()（只关 TTS 不退线程）
+  目标判据：SpeakToolTest.androidEngineWiresUtteranceSelfReleaseAndThreadQuit
+  结果：FAILED（:core-agent:testDebugUnitTest rc=1）
+  断言锚：shutdown 段必须含 quitSafely
+
+== m5：ModelBubble 的 annotated 去 remember（每次重组重跑 parseMarkdown）
+  目标判据：ChatBubbleMarkdownMemoTest.bubbleTextIsMemoized
+  结果：FAILED（:feature-chat:testDebugUnitTest rc=1）
+  断言锚：必须 remember(bubble.text, renderMarkdown)，且不得残留组合体内裸调用
+
+== 还原核验（sha256sum -c）
+  ChatInputBar.kt: OK
+  SpeakTool.kt: OK
+  ChatBubble.kt: OK

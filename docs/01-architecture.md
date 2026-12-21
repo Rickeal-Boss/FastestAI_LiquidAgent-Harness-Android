@@ -85,6 +85,10 @@
 > 把纯 Compose 文本工具 `MarkdownText.kt`（101 行，`bubbleText` / `parseMarkdown`，零业务依赖）
 > 迁入 `:core-design`（余量 2309）；同时输入栏草稿持久化（W153 F1）使 feature-chat 净增 10 行：
 > feature-chat 3520 → **3429**（余 91），core-design 10291 → **10398**；`LINE_CAPS` / `TOTAL_LINE_CAP=49999` 一字未动。
+>
+> **W154 注（行数，不动上限）**：输入栏多行草稿高度封顶 + Markdown 记忆化 + speak 引擎泄漏修复
+> 使 feature-chat 3429 → **3444/3520（余 76）**、core-agent 4091 → **4158/6500**；全仓实占见当波 g1 纸。
+> `LINE_CAPS` / `TOTAL_LINE_CAP=49999` 一字未动。
 
 ### 依赖拓扑（硬边，由守卫 G9 机械校验）
 
@@ -146,7 +150,7 @@ app          ← 全部
 | `:core-chat-state` | 运行状态层：ChatViewModel / ConversationOps / 会话足迹（W95 从 `:feature-chat` 拆出；W107 再拆出 `:core-chat-history` 后 1075 行；TOTAL_LINE_CAP 不动） | 500 | 1500 | 无（W95 新增，1379 行由 `:feature-chat` 搬入，实测口径） |
 | `:core-chat-history` | 对话历史装配层：手动压缩（`compressBubbles`）/ 气泡↔线上 history 映射 / 流式节流缓冲（W107 从 `:core-chat-state` 拆出；424 行由 `:core-chat-state` 搬入，零 Android / 零 ViewModel / 零 IO） | 400 | 600 | 无（W107 新增，包名保留 `feature.chat`） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条（W70 从 `:app` 拆出；TOTAL_LINE_CAP 不动） | 400 | 900 | 无（W70 新增，248+275 行由 `:app` 搬入） |
-| `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行；W153 迁出 MarkdownText 并补草稿持久化后 3429 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
+| `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行；W153 迁出 MarkdownText 并补草稿持久化；W154 输入框高度封顶 + Markdown 记忆化后 3444 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
 | `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3230，W101 技能页迁出后） | feature-settings + feature-models 合并 |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
 | `:feature-skills` | 技能管理页 + 新建技能（W101 从 `:feature-settings` 拆出；现役实占 463/600，W104 复核） | 500 | 600 | 无（W101 新增，约 420 行由 `:feature-settings` 搬入；旧述「3497/3500 触顶」系拆分前 `:feature-settings` 历史值，与同表 `:feature-settings` 已订正的 3230 同批） |

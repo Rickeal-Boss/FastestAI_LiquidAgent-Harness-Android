@@ -118,13 +118,18 @@ private fun ModelBubble(
     renderMarkdown: Boolean,
 ) {
     val context = LocalContext.current
+    // W154-F3：Markdown 解析结果必须 remember —— 此前每次重组（思考折叠 / JSON 检查 /
+    // 新气泡入列重排）都对全文重跑 parseMarkdown，长回答下是可感知的重组开销。
+    val annotated = remember(bubble.text, renderMarkdown) {
+        if (bubble.text.isNotBlank()) bubbleText(bubble.text, renderMarkdown) else null
+    }
     // W8：JSON 检查结果只存本条气泡的局部 UI 状态（不进 ChatViewModel：余 13 行且 G23 钉调用点）。
     var jsonCheck by remember(bubble.id, bubble.text) { mutableStateOf<JsonCheckResult?>(null) }
     Column {
     GlassBubble(
         text = bubble.text,
         // W8：定稿气泡走 Markdown；流式分支由 GlassBubble 内部保持纯文本。
-        annotatedText = if (bubble.text.isNotBlank()) bubbleText(bubble.text, renderMarkdown) else null,
+        annotatedText = annotated,
         isUser = false,
         thinking = bubble.reasoning.ifBlank { null },
         // 文案由使用方传入：core-design 里不留任何用户可见文案（G16 与 i18n 同一条纪律）。

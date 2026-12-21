@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.feature.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -75,6 +78,53 @@ import com.rickeal.liquidharness.core.model.AttachmentKind
 /** W144-F2 发送可用性本地派生（JVM 判据直测）：端点+非流式为基座，文本非空或有附件即亮。 */
 internal fun canSendLocally(canSendBase: Boolean, text: String, hasAttachments: Boolean): Boolean =
     canSendBase && (text.isNotBlank() || hasAttachments)
+
+/** W154-F1（W140-ⓓ-1）：输入框高度上限（≈6 行 bodyMedium）。超出内部滚动，底栏高度恒定。 */
+private val InputFieldMaxHeight = 160.dp
+
+/**
+ * W154-F1：多行草稿的滚动状态 + 贴底跟随（独立 composable 守 G11）。
+ *
+ * 内容高度变化（maxValue 更新）即滚到底 —— 逐键文本效应里直接 `scrollTo(maxValue)`
+ * 读到旧几何（scrollTo(0) 假跟随），且逐键重启会取消挂起的滚动（真机实摔）；
+ * 这里与文本效应解耦，由 maxValue 驱动。用户拖离底部即停跟随、
+ * 拖回底部恢复（编辑前文时不抢滚动位置）。
+ */
+@Composable
+private fun rememberFollowScrollState(): ScrollState {
+    val inputScroll = rememberScrollState()
+    var followInputScroll by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { inputScroll.maxValue }.collect { max ->
+            if (followInputScroll) inputScroll.scrollTo(max)
+        }
+    }
+    LaunchedEffect(Unit) {
+        snapshotFlow { Pair(inputScroll.value, inputScroll.maxValue) }.collect { (value, max) ->
+            if (inputScroll.isScrollInProgress) followInputScroll = value >= max - 2
+        }
+    }
+    return inputScroll
+}
+
+/** 附件「+」入口（有图片 / 文本入口或锁定态才渲染）。独立 composable 守 G11。 */
+@Composable
+private fun AttachMenuEntry(
+    expanded: MutableState<Boolean>,
+    locked: Boolean,
+    onPickImage: (() -> Unit)?,
+    onPickText: (() -> Unit)?,
+) {
+    if (onPickImage == null && onPickText == null && !locked) return
+    AttachMenu(
+        expanded = expanded.value,
+        locked = locked,
+        onExpand = { expanded.value = true },
+        onDismiss = { expanded.value = false },
+        onPickImage = onPickImage,
+        onPickText = onPickText,
+    )
+}
 
 /** 底部输入栏：THICK 浮玻璃底栏 + ULTRA_THIN 输入框 + 附件入口 + skill 引用下拉；④（W127）左缘随页签坞联动让位（[dockLeadingInset]），Rail / 预览原样全宽；@param canSendBase 非流式且已配置端点（文本非空由本地 [text] 派生，见 W144-F2）。 */
 @Composable
@@ -119,10 +169,12 @@ internal fun ChatInputBar(
         onDispose { if (latestText != latestDraft) onDraftChange(latestText) }
     }
     val canSendNow = canSendLocally(canSendBase, text, attachments.isNotEmpty()) // 本地派生：基座（端点+非流式）+ 本地即时值，不等 VM 回写
-    var attachMenuExpanded by remember { mutableStateOf(false) }
+    val attachMenuExpanded = remember { mutableStateOf(false) }
     // 输入框实测高度（px）：面板贴输入框上方；初值 40dp（非 0，防首帧盖住输入框）。
     val inputMinHeightPx = with(LocalDensity.current) { 40.dp.toPx() }.toInt()
     var inputHeightPx by remember { mutableIntStateOf(inputMinHeightPx) }
+    // W154-F1：多行草稿高度封顶 + 内部滚动（W140-ⓓ-1）；贴底跟随逻辑见 rememberFollowScrollState。
+    val inputScroll = rememberFollowScrollState()
     Column(modifier = modifier.widthIn(max = LandscapeContentMaxWidth).fillMaxWidth()) {
         if (attachments.isNotEmpty()) {
             AttachmentStrip(
@@ -131,21 +183,12 @@ internal fun ChatInputBar(
             )
         }
         GlassBottomBar(modifier = Modifier.fillMaxWidth().dockLeadingInset()) {
-            if (onPickImage != null || onPickText != null || imageInputLocked) {
-                AttachMenu(
-                    expanded = attachMenuExpanded,
-                    locked = imageInputLocked,
-                    onExpand = { attachMenuExpanded = true },
-                    onDismiss = { attachMenuExpanded = false },
-                    onPickImage = onPickImage,
-                    onPickText = onPickText,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .onSizeChanged { inputHeightPx = it.height }
-                    .weight(1f)
-                    .heightIn(min = 40.dp)
+            AttachMenuEntry(attachMenuExpanded, imageInputLocked, onPickImage, onPickText)
+                Box(
+                    modifier = Modifier
+                        .onSizeChanged { inputHeightPx = it.height }
+                        .weight(1f)
+                        .heightIn(min = 40.dp, max = InputFieldMaxHeight)
                     .padding(horizontal = 6.dp)
                     .liquidGlass(
                         material = GlassMaterial.ULTRA_THIN,
@@ -168,7 +211,8 @@ internal fun ChatInputBar(
                     value = text,
                     onValueChange = { text = it },
                     // W145-F1 文本层隔离：打字/光标失效只重录本层，不上溯重录玻璃层（record = backdrop 贴图+噪点+描边全量）。
-                    modifier = Modifier.fillMaxWidth().graphicsLayer { },
+                    // W154-F1：verticalScroll —— 高度封顶后超出部分在框内滚动（光标入视口由 bring-into-view 传播）。
+                    modifier = Modifier.fillMaxWidth().graphicsLayer { }.verticalScroll(inputScroll),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onGlass),
                     cursorBrush = SolidColor(colors.accent),
                     interactionSource = inputInteraction,

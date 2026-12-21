@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import com.rickeal.liquidharness.core.agent.tool.Tool
 import com.rickeal.liquidharness.core.agent.tool.ToolContext
 import com.rickeal.liquidharness.core.model.ToolEffect
@@ -32,7 +33,9 @@ interface SpeechEngine {
      */
     fun speak(text: String): SpeakOutcome
 
-    /** 释放底层引擎。幂等。 */
+    /** 释放底层引擎。幂等。失败 / 取消路径由调用方（`SpeakTool.invoke`）立即调用；
+     *  成功路径不立即调 —— 会掐掉刚入队的话，由引擎在「读完」回调里自清
+     *  （`AndroidSpeechEngine` 的 `UtteranceProgressListener`）。 */
     fun shutdown()
 }
 
@@ -84,18 +87,28 @@ class SpeakTool internal constructor(
         }
         val engine = engineFactory()
             ?: return ToolResult(name = spec.name, ok = false, errorMessage = "tts_unavailable")
+        // W154-F2：失败 / 取消路径**立即**回收 —— 此时没有语音在播，晚关不如早关。
+        // 成功路径不在这里 shutdown（会掐掉刚入队的话），由引擎在「读完」回调里自清。
+        // 此前引擎在 invoke 返回后无人认领：每次朗读泄漏一个 TextToSpeech 绑定 + 一个
+        // HandlerThread，KDoc 承诺的「读完 shutdown」从未接线。
         return try {
             when (val outcome = engine.speak(text)) {
                 is SpeakOutcome.Ok ->
                     ToolResult(name = spec.name, ok = true, output = "speaking " + text.length + " characters")
-                is SpeakOutcome.LanguageUnavailable ->
+                is SpeakOutcome.LanguageUnavailable -> {
+                    engine.shutdown()
                     ToolResult(name = spec.name, ok = false, errorMessage = "tts_language_unavailable(" + outcome.code + ")")
-                is SpeakOutcome.EnqueueFailed ->
+                }
+                is SpeakOutcome.EnqueueFailed -> {
+                    engine.shutdown()
                     ToolResult(name = spec.name, ok = false, errorMessage = "tts_enqueue_failed(" + outcome.code + ")")
+                }
             }
         } catch (c: CancellationException) {
+            engine.shutdown()
             throw c
         } catch (t: Throwable) {
+            engine.shutdown()
             ToolResult(name = spec.name, ok = false, errorMessage = t.message ?: "tts_failed")
         }
     }
@@ -130,6 +143,11 @@ class SpeakTool internal constructor(
  * `TextToSpeech` 持有系统服务绑定，长期持有会在应用退后台后被 OEM 冻结牵连
  * （本仓旧仓实测：ColorOS 灭屏 ~10s 进程冻结，绑定会一起失效并静默）。每次朗读新建、
  * 读完 `shutdown()`，代价是 ~100ms 初始化，换来「不会静默变哑」。
+ *
+ * ⚠️ W154-F2：「读完 shutdown」此前从未接线 —— `invoke` 拿到引擎说完就丢，无人调
+ * `shutdown()`，且 `shutdown()` 自身也不退 Looper 线程 ⇒ 每次朗读泄漏一个 TTS 绑定 +
+ * 一个 HandlerThread。现在：成功路径由 `UtteranceProgressListener` 读完自清，失败 /
+ * 取消路径由 `invoke` 立即回收；`shutdown()` 连线程一起退。
  */
 internal class AndroidSpeechEngine(private val appContext: Context) : SpeechEngine {
 
@@ -149,11 +167,13 @@ internal class AndroidSpeechEngine(private val appContext: Context) : SpeechEngi
      * 不该让整条 run 陪它等 —— 每次调用最多等 [CALL_TIMEOUT_MS]，超时返回
      * `EnqueueFailed(TIMEOUT_CODE)`，run 继续。
      */
-    private val thread: HandlerThread by lazy {
-        HandlerThread("harness-tts").apply { start() }
-    }
+    // W154-F2：由 `by lazy` 改为显式可空 —— shutdown() 必须能在「从未说过话」时安全调用
+    // （不能为了退出线程而先把线程建出来），也便于朗读完成后整体拆除（线程 + 引擎一起退）。
+    @Volatile
+    private var thread: HandlerThread? = null
 
-    private val handler: Handler by lazy { Handler(thread.looper) }
+    @Volatile
+    private var handler: Handler? = null
 
     @Volatile
     private var tts: TextToSpeech? = null
@@ -164,10 +184,23 @@ internal class AndroidSpeechEngine(private val appContext: Context) : SpeechEngi
     @Volatile
     private var languageCode: Int = 0
 
+    /** 取（必要时建）Looper 线程的 Handler。引擎实例每次 invoke 新建 ⇒ 无并发 speak，双检求稳。 */
+    private fun looperHandler(): Handler {
+        handler?.let { return it }
+        synchronized(this) {
+            handler?.let { return it }
+            val t = HandlerThread("harness-tts").apply { start() }
+            val h = Handler(t.looper)
+            thread = t
+            handler = h
+            return h
+        }
+    }
+
     override fun speak(text: String): SpeakOutcome {
         val latch = CountDownLatch(1)
         var outcome: SpeakOutcome = SpeakOutcome.EnqueueFailed(TIMEOUT_CODE)
-        handler.post {
+        looperHandler().post {
             outcome = try {
                 speakOnLooper(text)
             } catch (t: Throwable) {
@@ -187,8 +220,36 @@ internal class AndroidSpeechEngine(private val appContext: Context) : SpeechEngi
     private fun speakOnLooper(text: String): SpeakOutcome {
         val engine = ensureReady() ?: return SpeakOutcome.EnqueueFailed(ERROR_CODE)
         if (languageBroken) return SpeakOutcome.LanguageUnavailable(languageCode)
-        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "harness-" + UUID.randomUUID())
-        return if (result == TextToSpeech.SUCCESS) SpeakOutcome.Ok else SpeakOutcome.EnqueueFailed(result)
+        val utteranceId = "harness-" + UUID.randomUUID()
+        // W154-F2：读完自清。KDoc 承诺的「读完 shutdown」此前只有「每次新建」一半 ——
+        // speak 返回后引擎与线程无人认领，每次朗读泄漏一个绑定 + 一个线程。
+        // onDone / onError 都拆；入队失败时完成回调不会来，就地自拆。
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) = Unit
+            override fun onDone(utteranceId: String?) {
+                releaseAfterSpeak()
+            }
+
+            override fun onError(utteranceId: String?) {
+                releaseAfterSpeak()
+            }
+
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                releaseAfterSpeak()
+            }
+        })
+        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (result != TextToSpeech.SUCCESS) {
+            releaseAfterSpeak()
+            return SpeakOutcome.EnqueueFailed(result)
+        }
+        return SpeakOutcome.Ok
+    }
+
+    /** 读完（或入队失败）后的自清：投回 Looper 线程整体拆除。幂等；线程已退时投递失败即忽略。 */
+    private fun releaseAfterSpeak() {
+        val h = handler ?: return
+        h.post { shutdown() }
     }
 
     private fun ensureReady(): TextToSpeech? {
@@ -228,6 +289,12 @@ internal class AndroidSpeechEngine(private val appContext: Context) : SpeechEngi
         runCatching { tts?.shutdown() }
         tts = null
         languageBroken = false
+        // W154-F2：线程一并退出（此前 shutdown 只关 TTS，HandlerThread 永远活着 ——
+        // 而引擎又是每次 invoke 新建，泄漏按朗读次数累积）。
+        handler?.removeCallbacksAndMessages(null)
+        handler = null
+        thread?.quitSafely()
+        thread = null
     }
 
     private companion object {
