@@ -150,6 +150,12 @@ data class ChatUiState(
     val pendingApproval: PendingApproval? = null,
     /** 输入框草稿。 */
     val input: String = "",
+    /**
+     * 会话上下文代次：每次 `resetForNewContext()`（新对话 / 分支 / 导入）自增。
+     * 输入栏以 `remember(inputEpoch)` 持有本地草稿——只跟 `draft` 值时，「空→空」重置
+     * （本地打字未同步、VM draft 仍为 ""）效应不重启，旧草稿会残留进新会话（W152-F1）。
+     */
+    val inputEpoch: Int = 0,
     /** 是否有在途 run。发送按钮与停止按钮都看它。 */
     val isStreaming: Boolean = false,
     /** 用户可见的错误文案。null = 无错误。 */

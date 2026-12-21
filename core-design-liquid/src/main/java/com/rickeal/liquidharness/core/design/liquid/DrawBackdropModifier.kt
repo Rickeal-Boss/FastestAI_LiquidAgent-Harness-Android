@@ -72,12 +72,8 @@ fun Modifier.drawPlainBackdrop(
         )
 }
 
-/**
- * **液态玻璃主入口**：「背景录制 → 效果链（blur/lens/色散/vibrancy）→ 玻璃本体 → 前景」。
- * 绘制顺序：onDrawBehind（接触阴影）→ onDrawBackdrop（真实背景过 RenderEffect 链）→
- * onDrawSurface（底色/内阴影/噪点）→ drawContent（内容永远清晰）→ onDrawFront（高光/边框）。
- * 缺任何一层都会退回"磨砂塑料"旧观感。端口自 Kyant0 backdrop 库（Apache-2.0）。
- */
+/** **液态玻璃主入口**：背景录制 → 效果链（blur/lens/色散/vibrancy）→ 玻璃本体 → 前景。
+ * 顺序：onDrawBehind（接触阴影）→ onDrawBackdrop → onDrawSurface（底色/内阴影/噪点）→ drawContent → onDrawFront（高光/边框）；缺任一层退化为「磨砂塑料」。端口自 Kyant0 backdrop 库（Apache-2.0）。 */
 fun Modifier.drawBackdrop(
     backdrop: Backdrop,
     shape: () -> Shape,
@@ -206,13 +202,10 @@ private class DrawBackdropNode(
 
     private var graphicsLayer: GraphicsLayer? = null
 
-    /** W144-F1 效果合成缓存层：graphicsLayer 过 effect 后的结果贴图；纯 content 重绘 drawLayer(out) 纯贴图。 */
+    /** W144-F1 合成缓存层（过 effect 后的贴图，纯 content 重绘 drawLayer(out)）；renderEffect 变/背景重录置 dirty，合成后清零。 */
     private var effectOutput: GraphicsLayer? = null
-
-    /** W144-F1：renderEffect 引用变化或背景重录后为 true，合成一次后清零。 */
     private var effectDirty = true
-
-    /** W145-F1 修复：合成层自身的输入指纹（戳+尺寸），与源层 record 键分离——缓存命中才真跳过重合成。 */
+    /** W145-F1 合成层自身输入指纹（戳+尺寸），与源层 record 键分离——缓存命中才真跳过重合成。 */
     private var effectOutputStamp = -1
     private var effectOutputSize = IntSize.Zero
     private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
@@ -221,11 +214,7 @@ private class DrawBackdropNode(
         compositingStrategy = CompositingStrategy.Offscreen
     }
 
-    /**
-     * 超预算节点的「瘦」内容图层：只保留裁剪与形状，不带 `Offscreen`——超长气泡按全高
-     * 申请离屏纹理必失败（真机整块纯黑，见 [GlassLayerBudget]）；去掉后内容直接进父
-     * 显示列表，圆角裁剪仍生效。
-     */
+    /** 超预算节点的「瘦」内容图层：只留裁剪/形状、不带 Offscreen（全高离屏纹理必失败，真机纯黑）；内容直进父显示列表，圆角裁剪仍生效。 */
     private val layoutLayerBlockLean: GraphicsLayerScope.() -> Unit = {
         clip = true
         shape = shapeProvider.shape
@@ -238,10 +227,7 @@ private class DrawBackdropNode(
 
     private var padding by mutableFloatStateOf(0f)
 
-    /**
-     * W142 性能：backdrop 录制缓存——此前每 draw 无条件重录 + 重跑 blur（流式 p90=48ms）。
-     * 缓存键 = [backdropStamp] + 层尺寸：纯 content 变化两键不变 ⇒ 跳过。
-     */
+    /** W142 性能：backdrop 录制缓存（键 = backdropStamp + 层尺寸；纯 content 变化两键不变 ⇒ 跳过重录与 blur）。 */
     private var backdropStamp = 0
     private var recordedStamp = -1
 
@@ -289,16 +275,19 @@ private class DrawBackdropNode(
                 effectDirty = true // W145-F1：背景重录 ⇒ 合成缓存作废（防陈旧贴图）
             }
             // W144-F1：小节点（≤ EFFECT_CACHE_MAX_AREA_PX）且有效果链时懒建合成缓存层（显存守恒，大节点不建）。
-            if (effectOutput == null && layer.renderEffect != null &&
-                target.width > 0 && target.height > 0 &&
-                GlassLayerBudget.allowsEffectCache(target.width.toFloat(), target.height.toFloat())
-            ) {
+            if (effectOutput == null && layer.renderEffect != null && effectCacheWithinBudget(target)) {
                 effectOutput = requireGraphicsContext().createGraphicsLayer()
                 effectDirty = true
             }
+            // W152-F2：每次 draw 复核预算——流式气泡长高越界后释放第二层（防越界仍常驻/重录，显存守卫失效）。
+            val staleOut = effectOutput
+            if (staleOut != null && !effectCacheWithinBudget(target)) {
+                requireGraphicsContext().releaseGraphicsLayer(staleOut)
+                effectOutput = null
+            }
             val out = effectOutput
-            // W145-F1：缓存命中（戳/尺寸/效果链均未变）跳过重合成；原 -1 哨兵恒真 = 每帧重录。
-            if (out != null && (effectDirty || needsBackdropRecord(backdropStamp, target, effectOutputStamp, effectOutputSize))) {
+            // W145-F1：缓存命中（戳/尺寸/效果链均未变）跳过重合成；W152 判据抽纯函数（真值表可测）。
+            if (out != null && needsEffectResynthesize(effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize)) {
                 // 合成前源层 topLeft 归零：out 尺寸含 padding，沿用 -padding 会叠加双重偏移。
                 layer.topLeft = IntOffset.Zero
                 recordLayer(
@@ -458,3 +447,13 @@ private class DrawBackdropNode(
 /** W142 性能判据：`true` = 重录背景图层（戳变或尺寸变；含首次 -1）；纯 content 重绘两键不变 ⇒ 跳过。 */
 internal fun needsBackdropRecord(stamp: Int, target: IntSize, recordedStamp: Int, recordedSize: IntSize): Boolean =
     stamp != recordedStamp || target != recordedSize
+
+/** W152-F1：效果合成缓存层的预算判据（创建与越界释放共用；宽高 >0 且在 [GlassLayerBudget.allowsEffectCache] 内）。 */
+internal fun effectCacheWithinBudget(target: IntSize): Boolean =
+    target.width > 0 && target.height > 0 &&
+        GlassLayerBudget.allowsEffectCache(target.width.toFloat(), target.height.toFloat())
+
+/** W152-F1：合成层是否需要重录（dirty 或自身戳/尺寸变）；抽纯函数使逻辑回退可被真值表判据拦住。 */
+internal fun needsEffectResynthesize(
+    effectDirty: Boolean, stamp: Int, target: IntSize, outputStamp: Int, outputSize: IntSize
+): Boolean = effectDirty || needsBackdropRecord(stamp, target, outputStamp, outputSize)

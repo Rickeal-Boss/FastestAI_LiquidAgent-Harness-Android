@@ -185,10 +185,15 @@ class WallpaperDecoderTest {
         val nextFn = source.indexOf("private fun", apply + 10)
         val body = source.substring(apply, if (nextFn > apply) nextFn else source.length)
         assertTrue(body.contains("orientationTransform(orientation)"), "applyOrientation 必须消费纯变换规格")
+        val rotIdx = body.indexOf("matrix.setRotate(transform.rotateDegrees.toFloat())")
+        val scaleIdx = body.indexOf("matrix.postScale(transform.scaleX, transform.scaleY)")
         assertTrue(
-            body.contains("matrix.setRotate(transform.rotateDegrees.toFloat())") &&
-                body.contains("matrix.postScale(transform.scaleX, transform.scaleY)"),
-            "旋转 + 镜像装配顺序不得改动（错序 = 5/7 档镜像轴反）",
+            rotIdx > 0 && scaleIdx > rotIdx,
+            "必须先 setRotate 再 postScale（错序 = 5/7 档镜像轴反；只查子串不查先后必漏）",
+        )
+        assertTrue(
+            body.indexOf("Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)") > scaleIdx,
+            "矩阵必须实际用于 createBitmap（装配不消费 = 旋转无效）",
         )
     }
 

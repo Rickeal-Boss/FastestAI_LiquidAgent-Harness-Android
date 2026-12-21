@@ -31,13 +31,21 @@ class ChatInputLocalDraftTest {
         return source!!
     }
 
+    /** 跨模块源码读：候选含仓根与模块相对两种 cwd 口径（不因工作目录不同静默跳过）。 */
+    private fun readRepoFile(rel: String): String {
+        val candidates = listOf(rel, "../$rel")
+        val source = candidates.map { File(it) }.firstOrNull { it.isFile }?.readText()
+        assertNotNull(source, "$rel 源码不可达（已试 $candidates）—— 本钉子不得静默跳过")
+        return source!!
+    }
+
     @Test
     fun typingKeptInLocalState() {
         // 核心行为：BasicTextField 的 value/onValueChange 必须接本地 text（不接 VM draft）。
         val source = readSource()
         assertTrue(
-            source.contains("var text by remember { mutableStateOf(draft) }"),
-            "必须有本地打字态 text = remember(draft)（直接用 VM draft = 每键整页重组必红）",
+            source.contains("var text by remember(inputEpoch) { mutableStateOf(draft) }"),
+            "必须有本地打字态 text = remember(inputEpoch)（直连 VM draft = 每键整页重组必红；空→空重置须刷新本地态）",
         )
         val tfIdx = source.indexOf("BasicTextField(")
         assertTrue(tfIdx > 0, "BasicTextField 必须存在")
@@ -54,8 +62,8 @@ class ChatInputLocalDraftTest {
     fun draftBackfillFollowsExternalChanges() {
         // 外部回填（skill 选中 / 会话切换 / 恢复默认）：draft 变 → 本地跟随。
         val source = readSource()
-        val le = source.indexOf("LaunchedEffect(draft)")
-        assertTrue(le > 0, "必须有 LaunchedEffect(draft) 回填")
+        val le = source.indexOf("LaunchedEffect(draft, inputEpoch)")
+        assertTrue(le > 0, "必须有 LaunchedEffect(draft, inputEpoch) 回填（空→空重置也须重启）")
         val nextFn = source.indexOf("LaunchedEffect(", le + 10)
         val body = source.substring(le, if (nextFn > le) nextFn else source.length)
         assertTrue(body.contains("text = draft"), "draft 变化必须回写本地 text（外部回填断档必红）")
@@ -107,14 +115,59 @@ class ChatInputLocalDraftTest {
         val body = source.substring(sb, if (nextFn > sb) nextFn else source.length)
         val onSendCall = body.indexOf("onSend()")
         assertTrue(onSendCall > 0, "onSend() 调用必须存在")
-        val after = body.substring(onSendCall)
         assertTrue(
-            after.contains("text = \"\""),
-            "onSend() 后必须立即 text = \"\"（删 = 发送后草稿残留必红）",
+            body.contains("if (onSend()) text = \"\""),
+            "onSend() 后必须立即按接受结果清 text = \"\"（删 = 发送后草稿残留必红；无条件清 = 被拒丢字）",
         )
-        // 负控：置空必须在 onSend() 之后（之前置空会把空串发给 VM）。
+        // 负控：置空必须在 onSend() 之后（之前置空会把空串发给 VM）；无条件调用不得复活。
         val clearIdx = body.indexOf("text = \"\"")
         assertTrue(clearIdx > onSendCall, "text = \"\" 必须在 onSend() 之后（顺序颠倒 = 发空串）")
+        assertFalse(
+            Regex("(?m)^\\s*onSend\\(\\)\\s*$").containsMatchIn(body),
+            "onSend() 不得作为无条件独立语句（须消费返回值；被拒时保留本地草稿）",
+        )
+    }
+
+    @Test
+    fun rejectedSendKeepsLocalDraft() {
+        // W152：send(): Boolean —— 被拒（canSend=false / CAS 抢输）不清本地草稿；
+        // 输入栏只在 accepted 时清。删 Boolean 返回或恢复无条件清必红。
+        val bar = readSource()
+        assertTrue(bar.contains("if (onSend()) text = \"\""), "输入栏必须按 onSend() 返回值决定清空（W152）")
+        val vm = readRepoFile("core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt")
+        assertTrue(vm.contains("fun send(): Boolean"), "ChatViewModel.send 必须返回是否接受（Boolean）")
+        val sendIdx = vm.indexOf("fun send(): Boolean")
+        val nextFn = vm.indexOf("fun stop()", sendIdx)
+        val body = vm.substring(sendIdx, if (nextFn > sendIdx) nextFn else vm.length)
+        assertTrue(
+            body.contains("if (!snapshot.canSend) return false") &&
+                body.contains("if (!claimed) return false") &&
+                body.contains("return true"),
+            "send 必须在被拒分支返回 false、接受后返回 true（否则输入栏无法区分丢字）",
+        )
+    }
+
+    @Test
+    fun contextResetBumpsInputEpochAndResetsLocalDraft() {
+        // W152-F1（P1-1）：新对话/分支/导入触发 resetForNewContext —— 代次自增，
+        // 输入栏 remember(inputEpoch) 重置本地草稿（本地打字未同步时 VM draft 仍为 ""，
+        // 只跟 draft 的效应不重启 ⇒ 旧草稿残留进新会话）。删任一环必红。
+        val bar = readSource()
+        assertTrue(bar.contains("var text by remember(inputEpoch) { mutableStateOf(draft) }"), "本地草稿必须挂 inputEpoch")
+        assertTrue(bar.contains("LaunchedEffect(draft, inputEpoch)"), "回填效应必须挂 inputEpoch")
+        val screen = readRepoFile("feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatScreen.kt")
+        assertTrue(screen.contains("inputEpoch = state.inputEpoch"), "ChatBottomArea 必须把 state.inputEpoch 传给输入栏")
+        val state = readRepoFile("core-chat/src/main/java/com/rickeal/liquidharness/core/chat/ChatUiState.kt")
+        assertTrue(state.contains("val inputEpoch: Int = 0"), "ChatUiState 必须有 inputEpoch 字段")
+        val vm = readRepoFile("core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt")
+        val resetIdx = vm.indexOf("private fun resetForNewContext()")
+        assertTrue(resetIdx > 0, "resetForNewContext 必须存在")
+        val nextFn = vm.indexOf("fun send()", resetIdx)
+        val resetBody = vm.substring(resetIdx, if (nextFn > resetIdx) nextFn else vm.length)
+        assertTrue(
+            resetBody.contains("inputEpoch = it.inputEpoch + 1"),
+            "resetForNewContext 必须自增 inputEpoch（同值/空值重置也须刷新本地草稿）",
+        )
     }
 
     @Test
@@ -182,8 +235,8 @@ class ChatInputLocalDraftTest {
             resetBody.contains("skillMenuDismissed = false"),
             "本地 text 变化必须重置 skillMenuDismissed（dismiss 后续打不重弹必红）",
         )
-        // 负控：LaunchedEffect(draft) 只做回填，不得夹带 dismissed 重置（否则打字期仍不重置）。
-        val draftLe = source.indexOf("LaunchedEffect(draft)")
+        // 负控：LaunchedEffect(draft, inputEpoch) 只做回填，不得夹带 dismissed 重置（否则打字期仍不重置）。
+        val draftLe = source.indexOf("LaunchedEffect(draft, inputEpoch)")
         assertTrue(draftLe > 0, "LaunchedEffect(draft) 回填必须保留")
         val nextAfter = source.indexOf("LaunchedEffect(", draftLe + 10)
         val draftBody = source.substring(draftLe, if (nextAfter > draftLe) nextAfter else source.length)

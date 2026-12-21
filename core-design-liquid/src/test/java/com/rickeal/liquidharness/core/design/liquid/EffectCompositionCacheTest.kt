@@ -1,7 +1,9 @@
 package com.rickeal.liquidharness.core.design.liquid
 
+import androidx.compose.ui.unit.IntSize
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -84,44 +86,125 @@ class EffectCompositionCacheTest {
         assertTrue(dbl > 0, "drawBackdropLayer 必须存在")
         val nextVal = source.indexOf("override fun", dbl + 10)
         val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
-        assertTrue(body.contains("allowsEffectCache"), "懒创建必须过缓存层预算（allowsEffectCache）")
-        assertTrue(body.contains("effectDirty"), "重合成必须由 effectDirty 驱动（删 = 每键重跑 GPU pass）")
+        assertTrue(
+            body.contains("if (effectOutput == null && layer.renderEffect != null && effectCacheWithinBudget(target))"),
+            "懒创建必须过缓存层预算纯函数（删 = 大节点建第二层）",
+        )
         assertTrue(body.contains("drawLayer(out)"), "缓存命中必须 drawLayer(out) 纯贴图")
         assertTrue(body.contains("drawLayer(layer)"), "无缓存层时保留原路径 drawLayer(layer)")
     }
 
     @Test
+    fun resynthesisTruthTable() {
+        // W152-F1（P2-1）：逻辑判据抽纯函数 —— 真值表四态，防「只钉字面不钉逻辑」。
+        // dirty=true 无条件是重录（m12 删 effectDirty || 必红）；戳/尺寸任一变化重录；全等跳过。
+        val size = IntSize(340, 200)
+        assertTrue(needsEffectResynthesize(true, 3, size, 3, size), "dirty=true 必须重合成（effectsKey 变/链变化）")
+        assertTrue(needsEffectResynthesize(false, 4, size, 3, size), "源戳变必须重合成")
+        assertTrue(needsEffectResynthesize(false, 3, IntSize(340, 240), 3, size), "尺寸变必须重合成")
+        assertFalse(needsEffectResynthesize(false, 3, size, 3, size), "全等必须跳过（缓存命中）")
+        // 与手算布尔式逐值对齐（防判据与实现双写漂移）。
+        for (dirty in listOf(false, true)) for (stamp in listOf(2, 3)) for (h in listOf(200, 240)) {
+            val t = IntSize(340, h)
+            assertEquals(
+                dirty || stamp != 3 || t != size,
+                needsEffectResynthesize(dirty, stamp, t, 3, size),
+                "truth mismatch dirty=$dirty stamp=$stamp h=$h",
+            )
+        }
+    }
+
+    @Test
+    fun effectBudgetGateTruthTable() {
+        // W152-F2：预算判据（创建与越界释放共用）—— 2.2M px² 超 EFFECT_CACHE_MAX_AREA_PX 必须拒；
+        // 非正尺寸拒（否则建 0 尺寸层）；预算内允许。
+        assertTrue(effectCacheWithinBudget(IntSize(1000, 300)))
+        assertTrue(effectCacheWithinBudget(IntSize(1000, 1000)), "边界 1M px² 恰好允许")
+        assertFalse(effectCacheWithinBudget(IntSize(1000, 1100)), ">1M px² 必须拒（越界）")
+        assertFalse(effectCacheWithinBudget(IntSize(2000, 600)), "1.2M px² 必须拒")
+        assertFalse(effectCacheWithinBudget(IntSize(0, 300)), "0 宽必须拒")
+        assertFalse(effectCacheWithinBudget(IntSize(300, 0)), "0 高必须拒")
+        assertFalse(effectCacheWithinBudget(IntSize(5000, 100)), "单边超 4096 预算必须拒")
+    }
+
+    @Test
     fun effectOutputCacheHitSkipsResynthesis() {
-        // W145 P1 修复：重合成条件必须由 effectDirty || 合成层自身戳/尺寸驱动；
-        // 原 `needsBackdropRecord(..., -1, out.size)` 恒真 ⇒ 每帧重录 out（缓存失效）。
+        // W145 P1 修复 + W152-F1：条件必须调用纯函数 needsEffectResynthesize（dirty || 自身戳/尺寸），
+        // 块内必须同步记录指纹并清 dirty；原 -1 哨兵恒真 / 删清位 / 短路条件全被钉死。
+        val source = readSource()
+        val dbl = source.indexOf("private val drawBackdropLayer")
+        assertTrue(dbl > 0, "drawBackdropLayer 必须存在")
+        val nextVal = source.indexOf("override fun", dbl + 10)
+        val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
+        val cond = "if (out != null && needsEffectResynthesize(effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize)) {"
+        val condIdx = body.indexOf(cond)
+        assertTrue(condIdx > 0, "重合成条件必须是纯函数调用形态（短路/字面恒真回退必红）")
+        assertFalse(body.contains("-1, out.size"), "-1 哨兵恒真（backdropStamp ≥ 0）不得复活")
+        // 合成块必须包含三个动作（漏任一必红）：记录指纹 / 清 dirty / 归零 topLeft。
+        val blockEnd = body.indexOf("val topLeft", condIdx)
+        assertTrue(blockEnd > condIdx, "重合成块必须以 topLeft 计算收尾（结构漂移）")
+        val block = body.substring(condIdx, blockEnd)
+        assertTrue(block.contains("effectOutputStamp = backdropStamp"), "合成后必须记录 stamp")
+        assertTrue(block.contains("effectOutputSize = target"), "合成后必须记录 size")
+        assertTrue(block.contains("effectDirty = false"), "合成后必须清 effectDirty（删 = 每帧重合成 P1 回归）")
+        val zeroIdx = block.indexOf("layer.topLeft = IntOffset.Zero")
+        val outRecordIdx = block.indexOf("layer = out")
+        assertTrue(zeroIdx > 0 && outRecordIdx > zeroIdx, "合成 out 前必须把源层 topLeft 归零（防双重 -padding 偏移）")
+        // 负控：清 dirty 只许在重合成块内出现一次（块外清位 = 未合成即认缓存）。
+        assertEquals(1, Regex("effectDirty = false").findAll(body).count(), "effectDirty = false 只许重合成块内一处")
+    }
+
+    @Test
+    fun mustRecordConsumptionPinned() {
+        // W152-F1（P2-1 上轮 P2-1）：mustRecord 必须来自 needsBackdropRecord 并真正消费在 if 块内
+        // （m1 `val mustRecord = true` 恒重录回退必红）；块内置 dirty + 记录戳。
         val source = readSource()
         val dbl = source.indexOf("private val drawBackdropLayer")
         assertTrue(dbl > 0, "drawBackdropLayer 必须存在")
         val nextVal = source.indexOf("override fun", dbl + 10)
         val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
         assertTrue(
-            body.contains("needsBackdropRecord(backdropStamp, target, effectOutputStamp, effectOutputSize)"),
-            "重合成条件必须比较合成层自身戳/尺寸（否则缓存命中仍每帧重录）",
+            body.contains("val mustRecord = needsBackdropRecord(backdropStamp, target, recordedStamp, layer.size)"),
+            "mustRecord 必须来自 needsBackdropRecord（赋恒真 = 每帧重录源层必红）",
         )
-        assertFalse(
-            body.contains("-1, out.size"),
-            "-1 哨兵恒真（backdropStamp ≥ 0）不得复活",
-        )
-        assertTrue(
-            body.contains("effectOutputStamp = backdropStamp") &&
-                body.contains("effectOutputSize = target"),
-            "合成后必须记录 stamp/size（漏记 = 下一帧重合成或陈旧）",
-        )
-        assertTrue(
-            body.contains("effectDirty = true"),
-            "背景重录必须置 effectDirty（漏置 = 尺寸不变时画旧背景贴图）",
-        )
-        val zeroIdx = body.indexOf("layer.topLeft = IntOffset.Zero")
-        val outRecordIdx = body.indexOf("layer = out")
-        assertTrue(
-            zeroIdx > 0 && outRecordIdx > zeroIdx,
-            "合成 out 前必须把源层 topLeft 归零（否则叠加双重 -padding 偏移）",
-        )
+        val ifIdx = body.indexOf("if (mustRecord) {")
+        assertTrue(ifIdx > 0, "mustRecord 必须被 if 消费（不消费 = 判据空转）")
+        val closeIdx = body.indexOf("}", ifIdx)
+        val block = body.substring(ifIdx, closeIdx)
+        assertTrue(block.contains("recordLayer("), "mustRecord 块内必须调用 recordLayer")
+        assertTrue(block.contains("recordedStamp = backdropStamp"), "mustRecord 块内必须记录戳")
+        assertTrue(block.contains("effectDirty = true"), "背景重录必须置 effectDirty（防陈旧贴图）")
+    }
+
+    @Test
+    fun oversizedTargetReleasesEffectOutput() {
+        // W152-F2（P2-2）：每次 draw 对已有缓存层复核预算 —— 气泡流式长大越界后必须释放第二层并回退。
+        val source = readSource()
+        val dbl = source.indexOf("private val drawBackdropLayer")
+        assertTrue(dbl > 0, "drawBackdropLayer 必须存在")
+        val nextVal = source.indexOf("override fun", dbl + 10)
+        val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
+        val rel = "if (staleOut != null && !effectCacheWithinBudget(target)) {"
+        val idx = body.indexOf(rel)
+        assertTrue(idx > 0, "越界释放判据必须存在（只在创建时检查 = 长大越界后仍常驻/重录必红）")
+        val block = body.substring(idx, body.indexOf("}", idx))
+        assertTrue(block.contains("releaseGraphicsLayer(staleOut)"), "越界必须释放已有合成层")
+        assertTrue(block.contains("effectOutput = null"), "越界必须清引用（回退 drawLayer(layer)）")
+        // 释放必须在重合成前（否则本帧还会重录越界层）。
+        val condIdx = body.indexOf("needsEffectResynthesize(effectDirty")
+        assertTrue(condIdx > idx, "越界释放必须比重合成条件先执行")
+    }
+
+    @Test
+    fun effectOutputStampZeroGuardsReleasePath() {
+        // 负控：release 后不得再引用 staleOut 作为 out（否则释放后仍 drawLayer 已释放层）。
+        val source = readSource()
+        val dbl = source.indexOf("private val drawBackdropLayer")
+        val nextVal = source.indexOf("override fun", dbl + 10)
+        val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
+        val releaseIdx = body.indexOf("releaseGraphicsLayer(staleOut)")
+        assertTrue(releaseIdx > 0, "释放块必须存在")
+        assertTrue(body.indexOf("val out = effectOutput") > releaseIdx, "out 必须在释放块之后重新读取")
     }
 
     @Test
@@ -232,7 +315,7 @@ class EffectCompositionCacheTest {
         assertTrue(cacheIdx > 0, "NoisePathCache 必须存在")
         val cacheBody = source.substring(cacheIdx, source.length)
         assertTrue(
-            cacheBody.contains("cachedPoints === points && cachedSize == intSize"),
+            cacheBody.contains("cachedPoints === points && cachedSize == size"),
             "Path 缓存必须按点集+尺寸命中复用（无条件重建 = 退化为每帧分配）",
         )
     }

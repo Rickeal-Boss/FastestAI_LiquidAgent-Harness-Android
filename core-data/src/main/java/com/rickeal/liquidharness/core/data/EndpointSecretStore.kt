@@ -30,23 +30,23 @@ class EndpointSecretStore(
     fun write(endpointId: String, secret: String?): Boolean = synchronized(lock) {
         require(ID_PATTERN.matches(endpointId)) { "invalid endpoint id" }
         if (secret.isNullOrBlank()) return@synchronized remove(endpointId)
-        return@synchronized try {
+        var tmp: File? = null
+        try {
             if (!dir.exists() && !dir.mkdirs()) return@synchronized false
             val payload = cipher.encrypt(secret)
             val target = fileFor(endpointId)
             // 原子写（照 JsonFileStore）：密钥文件写到一半进程被杀会留下截断密文 ——
             // hasFile=true 而 decrypt 必败，UI 显示「已配置」但每次请求 401（R11 同族）。
-            // 先写 `.tmp` 再 rename，撕裂窗口收窄为 rename 一步。
-            val tmp = File(dir, "$endpointId.bin.tmp." + System.nanoTime())
-            tmp.writeBytes(payload)
-            // renameTo 在 Windows 上目标已存在时会失败，退化成正写（非原子，但可用）。
-            if (!tmp.renameTo(target)) {
-                target.writeBytes(payload)
-                tmp.delete()
-            }
+            val localTmp = File(dir, "$endpointId.bin.tmp." + System.nanoTime())
+            tmp = localTmp
+            localTmp.writeBytes(payload)
+            // W152：tmp→renameTo→退化正写收敛在 commitSecretTemp（成功/退化均清 tmp）；异常/失败由 finally 清残片。
+            commitSecretTemp(localTmp, target) { a, b -> a.renameTo(b) }
             true
         } catch (t: Throwable) {
             false
+        } finally {
+            tmp?.let { if (it.exists()) it.delete() }
         }
     }
 
@@ -121,4 +121,13 @@ class EndpointSecretStore(
         /** 只允许清单里的 id 形态（`newId()` 产出 32 位十六进制，预置 id 带连字符）。 */
         private val ID_PATTERN = Regex("[A-Za-z0-9_-]{1,64}")
     }
+}
+
+/**
+ * W152（P3-2）：临时文件提交 —— rename 成功 = 原子替换；失败（Windows 目标已存在）退化正写，
+ * 两条路径都确保 tmp 不残留。可注入 rename 以便 JVM 判据直测退化分支（原测试只跑成功路径）。
+ */
+internal fun commitSecretTemp(tmp: File, target: File, rename: (File, File) -> Boolean) {
+    if (!rename(tmp, target)) target.writeBytes(tmp.readBytes())
+    if (tmp.exists()) tmp.delete()
 }

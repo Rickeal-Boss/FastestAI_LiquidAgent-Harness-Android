@@ -21,15 +21,27 @@
 本仓把这两件事拆开：**harness 是主体，模型是可插拔后端**。端侧积累的判据（断路器、审批、
 压缩、账本）只保留在 API 路径下**仍然可触发**的部分，其余删除 —— 空转的判据比没有判据更危险。
 
-## 现在能做什么（截至 W2.5）
+## 现在能做什么（W152 / v1.0.0）
 
-- [x] 配置多个 API 端点（OpenAI 兼容），密钥加密落盘
-- [x] 流式对话（SSE），首 token 延迟与 tok/s 可见
-- [x] 工具循环（内置工具 + 参数级审批）
-- [ ] Skill 加载（`SKILL.md` + 三级渐进披露，W4）
-- [ ] MCP Client（Streamable HTTP，双 era，W5）
+- [x] 配置多个 API 端点（OpenAI 兼容），密钥 AES-256-GCM 加密落盘（Keystore 信封）
+- [x] 流式对话（SSE），增量/累积双协议、usage 与上下文占用可见
+- [x] 工具循环（内置工具 + 参数级审批 + 会话级授权缓存 + 运行账本）
+- [x] Skill 加载（`SKILL.md` + `@`/`/` 引用面板 + 三级渐进披露）
+- [x] MCP Client（Streamable HTTP）
+- [x] 上下文压缩（手动压缩 / 自动压缩 / 分层结构化摘要 / 预算三把尺）
+- [x] 会话管理（分支 / 回到父对话 / 导入导出 / 诊断导出）
+- [x] 液态玻璃设计系统（效果合成缓存 / 打字路径隔离 / 帧耗时优化）
 
-> 勾选状态以 `docs/06-deferred-ledger.md` 为准（台账 + 各波 `docs/handoff-*.md` / 验收物是现役真值源；`docs/02-roadmap.md` 的 W1–W8 表止于原规划，仅作历史参照）。
+> 现役状态以 `docs/06-deferred-ledger.md` 与 `docs/handoff-*.md` 为准；`docs/02-roadmap.md` 的 W1–W8 表止于原规划，仅作历史参照。
+
+## 下载
+
+正式版 APK / AAB 见 [Releases](https://github.com/Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android/releases)。
+仓库 Git 对象格式为 **SHA-256**（全新独立历史，无历史迁移数据）。
+
+```bash
+git clone https://github.com/Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android.git
+```
 
 ## 构建
 

@@ -79,7 +79,7 @@ internal fun canSendLocally(canSendBase: Boolean, text: String, hasAttachments: 
 internal fun ChatInputBar(
     draft: String,
     onDraftChange: (String) -> Unit,
-    onSend: () -> Unit,
+    onSend: () -> Boolean,
     onStop: () -> Unit,
     isStreaming: Boolean,
     canSendBase: Boolean,
@@ -93,15 +93,17 @@ internal fun ChatInputBar(
     imageInputLocked: Boolean = false,
     /** W16：可被 `@`/`/` 引用的 skill 名；非空即启用面板（W144-F2 起回填在本地处理）。 */
     skillNames: List<String> = emptyList(),
+    /** W152-F1：会话上下文代次（新对话/分支/导入自增）——本地草稿据此重置，覆盖「空→空」重置不回填。 */
+    inputEpoch: Int = 0,
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
     // W144-F2 打字本地态：每键 0 次 VM 写（整页重组是打字 p90 主因）；VM 只在发送/失焦同步。
-    var text by remember { mutableStateOf(draft) }
+    var text by remember(inputEpoch) { mutableStateOf(draft) }
     val latestDraft by rememberUpdatedState(draft)
     var skillMenuDismissed by remember { mutableStateOf(false) }
     LaunchedEffect(text) { skillMenuDismissed = false } // W145：dismiss 重置挂本地 text（打字期 draft 不变，原 draft 键效应不重启）
-    LaunchedEffect(draft) { if (draft != text) text = draft }
+    LaunchedEffect(draft, inputEpoch) { if (draft != text) text = draft }
     val inputInteraction = remember { MutableInteractionSource() }
     val inputFocused by inputInteraction.collectIsFocusedAsState()
     LaunchedEffect(inputFocused) {
@@ -180,12 +182,11 @@ internal fun ChatInputBar(
             SendButton(
                 isStreaming = isStreaming,
                 enabled = canSendNow,
-    onSend = {
-                if (text != latestDraft) onDraftChange(text)
-                onSend()
-                // W146-F1：发送即清本地 text——失焦同步与 draft 跟随竞争会写回旧草稿（真机实摔残留全文），置空后两路同步收敛到 ""。
-                text = ""
-            },
+                onSend = {
+                    if (text != latestDraft) onDraftChange(text)
+                    // W152：仅发送被接受才清本地（false = 被拒，保留草稿不丢字）；置空紧跟 onSend 收敛 W146 失焦竞争。
+                    if (onSend()) text = ""
+                },
                 onStop = onStop,
             )
         }
@@ -208,7 +209,7 @@ private fun AttachMenu(
         onPickImage?.let { R.string.chat_action_attach_image to it },
         onPickText?.let { R.string.chat_action_attach_text to it },
     )
-    // 锚点 = 触发钮左上角屏幕坐标（每次布局回调更新：键盘开合 / 输入栏下落时菜单跟随不悬空）。
+    // 锚点 = 触发钮屏幕坐标（每次布局回调更新：键盘开合/输入栏下落菜单跟随不悬空）。
     var anchor by remember { mutableStateOf(Offset.Zero) }
     Box {
         GlassIconButton(
@@ -254,8 +255,7 @@ private fun SkillMentionPanel(
     val query = draft.trimStart().drop(1)
     val matched = skillNames.filter { it.contains(query, ignoreCase = true) }
     if (matched.isEmpty() || dismissed) return
-    // 面板贴在输入框**上方**（BottomStart + -高度 = 面板底边对齐输入框顶边），不盖住输入框。
-    Popup(
+    Popup( // 面板贴输入框**上方**（BottomStart + -高度 = 底边对齐输入框顶边），不盖住输入框
         alignment = Alignment.BottomStart,
         offset = IntOffset(0, -anchorHeightPx),
         onDismissRequest = onDismiss,
@@ -325,8 +325,7 @@ private fun AttachmentStrip(
                         icon = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.chat_action_remove_attachment),
                         onClick = { onRemove(attachment.id) },
-                        // W142 F3：删除钮圆心落缩略图右上角（半悬空），整钮叠角会盖内容（外审「压角」）。
-                        modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8.dp)),
+                        modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8.dp)), // W142 F3：圆心落右上角半悬空
                         size = 20.dp,
                         iconSize = 12.dp,
                         contentPadding = PaddingValues(2.dp),

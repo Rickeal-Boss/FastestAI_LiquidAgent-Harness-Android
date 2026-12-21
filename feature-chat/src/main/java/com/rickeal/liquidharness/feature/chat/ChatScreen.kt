@@ -52,7 +52,7 @@ import kotlinx.coroutines.delay
 fun ChatScreen(
     state: ChatUiState,
     onInputChange: (String) -> Unit,
-    onSend: () -> Unit,
+    onSend: () -> Boolean,
     onStop: () -> Unit,
     onOpenSettings: () -> Unit,
     onDismissError: () -> Unit,
@@ -317,7 +317,7 @@ private fun CompressConfirmDialog(
 private fun ChatBottomSlot(
     state: ChatUiState,
     onInputChange: (String) -> Unit,
-    onSend: () -> Unit,
+    onSend: () -> Boolean,
     onStop: () -> Unit,
     onPickImage: (() -> Unit)?,
     onPickText: (() -> Unit)?,
@@ -389,7 +389,7 @@ private const val WAITING_TICK_MILLIS = 1_000L
 internal fun ChatBottomArea(
     state: ChatUiState,
     onInputChange: (String) -> Unit,
-    onSend: () -> Unit,
+    onSend: () -> Boolean,
     onStop: () -> Unit,
     onPickImage: (() -> Unit)?,
     onPickText: (() -> Unit)?,
@@ -436,5 +436,6 @@ internal fun ChatBottomArea(
         onRemoveAttachment = onRemoveAttachment,
         imageInputLocked = imageInputLocked,
         skillNames = skillNames,
+        inputEpoch = state.inputEpoch,
     )
 }

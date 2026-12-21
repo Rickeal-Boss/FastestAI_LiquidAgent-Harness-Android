@@ -42,7 +42,7 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO_RE = "Rickeal-Boss/FastestAI-LiquidAgent-harness-for-Android"
+REPO_RE = "Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android"
 API = "https://api.github.com/repos/%s/actions/runs" % REPO_RE
 
 

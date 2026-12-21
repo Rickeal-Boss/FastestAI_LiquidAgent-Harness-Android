@@ -34,7 +34,7 @@ import com.rickeal.liquidharness.core.design.dockBottomReservePx
 internal fun ChatInputSlot(
     state: ChatUiState,
     onInputChange: (String) -> Unit,
-    onSend: () -> Unit,
+    onSend: () -> Boolean,
     onStop: () -> Unit,
     onPickImage: (() -> Unit)?,
     onPickText: (() -> Unit)?,

@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import com.rickeal.liquidharness.core.design.liquid.BackdropEffectScope
 import com.rickeal.liquidharness.core.design.liquid.EmptyBackdrop
 import com.rickeal.liquidharness.core.design.liquid.LocalBackdrop
@@ -494,13 +493,13 @@ private val NOISE_STROKE = Stroke(width = 1.5f, cap = StrokeCap.Round)
  * 圆点 = 极短线段 + Round cap（与旧 drawPoints(strokeWidth=1.5f, Round) 同观感）。
  */
 internal class NoisePathCache {
-    private var cachedSize: IntSize = IntSize.Zero
+    // W152（P3-3）：键用 Size 全精度（原 IntSize 截断 ⇒ 亚像素尺寸变化命中旧 Path，描边错位）。
+    private var cachedSize: Size = Size.Zero
     private var cachedPoints: List<Offset>? = null
     private val path = Path()
 
     fun path(points: List<Offset>, size: Size): Path {
-        val intSize = IntSize(size.width.toInt(), size.height.toInt())
-        if (cachedPoints === points && cachedSize == intSize) return path
+        if (cachedPoints === points && cachedSize == size) return path
         path.reset()
         for (point in points) {
             val x = point.x * size.width
@@ -509,7 +508,7 @@ internal class NoisePathCache {
             path.lineTo(x + 0.01f, y)
         }
         cachedPoints = points
-        cachedSize = intSize
+        cachedSize = size
         return path
     }
 }

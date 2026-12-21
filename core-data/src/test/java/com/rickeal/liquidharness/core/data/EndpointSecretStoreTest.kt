@@ -219,4 +219,52 @@ class EndpointSecretStoreTest {
             dir.deleteRecursively()
         }
     }
+
+    /**
+     * W152（P3-2）：rename 失败退化正写分支 —— 原测试只跑 rename 成功路径（Linux/JVM），
+     * 删掉 fallback 或 tmp 清理变异全绿。注入 rename=false 直测：目标 = 新值且无 tmp 残片。
+     */
+    @Test
+    fun commitTempDegradesToDirectWriteWhenRenameFails() {
+        val dir = newDir()
+        try {
+            val tmp = File(dir, "ep.bin.tmp.1").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+            val target = File(dir, "ep.bin")
+            commitSecretTemp(tmp, target) { _, _ -> false }
+            assertTrue(target.readBytes().contentEquals(byteArrayOf(1, 2, 3)), "退化正写必须把内容写到目标")
+            assertFalse(tmp.exists(), "退化分支必须删 tmp 残片（删 tmp.delete 必红）")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /** W152（P3-2）：rename 成功分支也必须无 tmp 残片（走真实 renameTo）。 */
+    @Test
+    fun commitTempRenameSuccessLeavesNoTemp() {
+        val dir = newDir()
+        try {
+            val tmp = File(dir, "ep2.bin.tmp.1").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+            val target = File(dir, "ep2.bin")
+            commitSecretTemp(tmp, target) { a, b -> a.renameTo(b) }
+            assertTrue(target.readBytes().contentEquals(byteArrayOf(4, 5, 6)), "rename 成功目标必须是新内容")
+            assertFalse(tmp.exists(), "rename 成功后 tmp 不得残留")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /** W152（P3-2）：写入异常（目标被同名目录占位 ⇒ 退化正写抛异常）必须返回 false 且 finally 清 tmp。 */
+    @Test
+    fun writeFailureCleansTempOnException() {
+        val dir = newDir()
+        try {
+            val store = EndpointSecretStore(dir, FakeCipher())
+            assertTrue(File(dir, "ep-blocked.bin").mkdirs(), "同名目录占位预处理")
+            assertFalse(store.write("ep-blocked", "sk-1"), "目标不可写必须返回 false")
+            val leftovers = dir.listFiles { f -> f.name.startsWith("ep-blocked.bin.tmp.") }.orEmpty()
+            assertTrue(leftovers.isEmpty(), "异常路径必须清 tmp 残片：" + leftovers.joinToString { it.name })
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

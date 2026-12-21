@@ -2818,6 +2818,16 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W152 段（2026-12-21）— SHA-256 新仓开荒 + 外审 P1/P2/P3 修复 + 真机行使（后期阶段第 11 波）
+
+> **波次定性**：用户指令「启用未开荒 SHA-256 新仓（全新无隐私泄露历史）→ 完全开荒；外审报告辅助；自主深度审查修复（漏洞/bug/性能/流畅度）+ 真机实测 + 推新仓 CI + 发版正式版 Release」。新仓 `Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android` 为空仓且对象格式 SHA-256，按 W151 树重建独立历史：A 种子 `da00c266a9216d9ca8f36cc08d09ef3fcec19731ef6b2005c52e6a24fde2d5f0`（树 = W151 基线 + SHA-256 兼容 / CI 证据锚简化 / gitleaks 误报改形）。
+> **修复面**：F1（P1-1）本地草稿空→空重置残留——`ChatUiState.inputEpoch` + `resetForNewContext` 自增 + 输入栏 `remember(inputEpoch)`/`LaunchedEffect(draft, inputEpoch)` + `send(): Boolean` 与 `if (onSend()) text = ""`（仅接受才清）。F2（P2-1）`needsEffectResynthesize` / `effectCacheWithinBudget` 纯函数 + 真值表 + mustRecord 消费块源码钉（封堵上轮 4 组绿变异）。F3（P2-2）每次 draw 复核预算，越界 `releaseGraphicsLayer` 并回退。F4（P3-1）`applyOrientation` 先 rotate 后 scale 顺序断言 + createBitmap 消费。F5（P3-2）`commitSecretTemp` 可注入 rename（退化/成功/异常 tmp 清理三测）+ `JsonFileStore` finally 清残片。F6（P3-3）`NoisePathCache` 键 IntSize→Size 全精度。F7 行数顶格腾挪（feature-chat 3520/3520、core-design-liquid 4398/4400、ChatViewModel 500/500）与缩进订正。SHA-256 兼容：`test_register_late_anchor` 40/64 双格式、trufflehog 改 filesystem（go-git 不识别 objectformat）、gitleaks 误报改形、REPO 常量改新仓；build.yml 证据步骤收敛为 MANIFEST 复算 + scripts 单测（旧 40 位 SHA-1 交付锚/跨仓 run 链不适用于新仓）。
+> **判据**：+10（1391→1401）：`ChatInputLocalDraftTest` +2、`EffectCompositionCacheTest` +5、`EndpointSecretStoreTest` +3；`WallpaperDecoderTest` 顺序断言、`NoisePathCache` 键断言同步。全量 **1401/0/0/0**。
+> **真机行使**：debug APK 69533498 B sha256 `2c01ddfd…`（装机回读同值）；F1 闭环（键入 `w152draft` → 新对话 → 清空）；发送清空 + 回复上屏（思考块 / usage 2.4k in 296 out / 上下文 2.5K/127K）；打字 gfxinfo 46 帧 / p90 25ms / GPU p50 3ms；logcat 无崩溃。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行；旧仓历史隐私重写随新仓启用自然退出。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48058/49999（余 1941）**；`fulltest` **1401/0/0/0**；APK **69533498** B；verify-manifests 95 份全绿 rc=0。
+> **CI 实况**：待主批/证据批推送后回填（新仓 run id 与结论见 `evidence/raw/w152/index.md`）。
+
 ### W151 段（2026-12-21）— core-data 全量深读 + 导入解析契约订正 + 密钥原子写（后期阶段第 10 波）
 
 > **波次定性**：延续「全面漏洞修复、bug 修复、性能优化、流畅度优化 + 完全自主深度审查 + 真机实测」。BASE = `de6734fec5bd7884e2268c05c8478de737956645`（W150 收尾批）；W150 收尾批双 run = Build `50765622073` / Secret `50765622091`（`created` 2026-12-21T09:01:56Z），本波首笔按契约㉒ 补登 w105 §五（已先行登记）。

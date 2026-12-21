@@ -54,6 +54,7 @@ class JsonFileStore(
     /** @return false = 写失败（磁盘满 / 权限），调用方应保留内存态并提示用户。 */
     suspend fun <T> write(fileName: String, serializer: SerializationStrategy<T>, value: T): Boolean =
         withContext(Dispatchers.IO) {
+            var tmp: File? = null
             try {
                 if (!baseDir.exists() && !baseDir.mkdirs()) return@withContext false
                 val payload = json.encodeToString(serializer, value)
@@ -62,18 +63,20 @@ class JsonFileStore(
                 // 纳秒；threadId() 是 API 34 才有的符号，API 33 设备上 NoSuchMethodError 会被
                 // 下面的 catch(Throwable) 吞成「写失败」—— 真机实摔）。写入方各自持锁串行，
                 // 同纳秒撞名仅存在于跨进程理论场景，不再为此引入 API 级别风险。
-                val tmp = File(baseDir, fileName + ".tmp." + System.nanoTime())
-                tmp.writeText(payload)
-                // renameTo 在 Windows 上目标已存在时会失败，退化成正写（非原子，但可用）。
-                if (!tmp.renameTo(target)) {
+                val localTmp = File(baseDir, fileName + ".tmp." + System.nanoTime())
+                tmp = localTmp
+                localTmp.writeText(payload)
+                // renameTo 在 Windows 上目标已存在时会失败，退化成正写（非原子，但可用）；残片统一 finally 清（W152）。
+                if (!localTmp.renameTo(target)) {
                     target.writeText(payload)
-                    tmp.delete()
                 }
                 true
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
                 false
+            } finally {
+                tmp?.let { if (it.exists()) it.delete() }
             }
         }
 

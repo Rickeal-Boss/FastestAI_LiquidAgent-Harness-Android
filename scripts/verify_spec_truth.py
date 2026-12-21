@@ -34,7 +34,7 @@ import sys
 import urllib.request
 import urllib.error
 
-REPO = "Rickeal-Boss/FastestAI-LiquidAgent-harness-for-Android"
+REPO = "Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android"
 RELEASE_BASE = "https://github.com/%s/releases/download" % REPO
 
 HEX40 = re.compile(r"^[0-9a-fA-F]{40}$")

@@ -1,0 +1,34 @@
+# g5 — W152 真机行使（F1 草稿重置 / 发送清空 / 回复渲染 / 打字帧耗时）
+wave = w152
+repo = FastestAI_LiquidAgent-Harness-Android
+dirty = yes（真机测试时工作树 = W152 待提交态；APK = 工作树构建）
+---
+
+## 包
+
+- 变体：debug（com.rickeal.liquidharness.debug）
+- APK：69533498 B；sha256 2c01ddfde4a74bbecf8fe96549413900a2db0db20ad46c0fea91aaad4bb87321（装机回读同值 ✓）
+- 设备：Android 13（API 33；仓 minSdk 31）；屏幕 1080x2400
+
+## F1 草稿「空→空重置」真机闭环（P1-1）
+
+- 启动进入对话页（已配置端点），点输入框键入 `w152draft` → uiautomator dump 命中输入框内文本 `w152draft`（键盘弹起，输入栏上移）。
+- 点顶栏「新对话」（bounds [912,137][1056,281]）→ 2s 后 dump：**`w152draft` 不再出现**，空态提示恢复 `开始一段对话` / `在下方输入问题，回复边生成边显示。`，发送键回到禁用态。
+- 对照：W151 及之前该路径会把旧草稿带进新会话（本地 text 只在 draft 值变时回填）。
+
+## 发送清空 + 回复渲染
+
+- 再键入 `w152sendcheck` → 点「发送」→ 1.5s dump：用户气泡 `w152sendcheck` 上屏、输入栏无草稿文本、发送键变「停止」、顶栏出现 `1/12 轮`。
+- 12s 后 dump：助手气泡上屏（思考过程块 + 英文回复 + 复制 / 检查 JSON 操作行），用量行 `2.4k in / 296 out (0 cached, 0.0%)`，上下文行 `上下文 2.5K / 127K`，发送键恢复。
+- logcat：无 FATAL EXCEPTION / AndroidRuntime 崩溃；topResumedActivity = com.rickeal.liquidharness.debug/MainActivity。
+
+## 打字帧耗时（gfxinfo）
+
+- reset → 点输入框 → adb input text 20 字符 → dumpsys gfxinfo：
+- Total frames rendered: 46；Janky frames: 14 (30.43%)；p50 15ms / p90 25ms / p95 34ms / p99 42ms；GPU p50 3ms；Missed Vsync 4 / Slow UI thread 6 / Slow issue draw commands 9。
+- 口径：与 W149/W150/W151 噪声带一致（不宣称增益；F1/F2/F3 的收益预期：F1 消除跨会话草稿残留，F2/F3 为缓存判据/越界释放守卫，非打字 p90 主因）。
+
+## 未行使（如实）
+
+- 分支 / 导入路径的草稿重置未逐条真机点（与「新对话」共用 `resetForNewContext` + `inputEpoch` 自增，JVM 判据钉住接线）。
+- F2/F3 显存缓存层越界释放无设备侧直接观测（合成缓存为内部实现，靠真值表 + 源码钉覆盖）。

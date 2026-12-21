@@ -162,13 +162,9 @@ class ChatViewModel(
 
     /**
      * 开一段新对话（在途 run 先取消，迟到事件与审批回调由 [runGate] 挡掉）。
-     *
-     * ## 为什么必须连节流缓冲一起清
-     * 代次门只挡 `collect`；节流循环不经代次门。复现：最后一段 `TextDelta` 进缓冲 → 120ms 内点
-     * 「新对话」→ 状态已重置 → `flushJob` 醒来把旧残段追加进新会话 ⇒ 有残段、无 run、`canSend`
-     * 恒 false。cancel 是异步的，可能越过 `delay` 停在 `_state.update` 前 ⇒ cancel/置空/清缓冲
-     * 三件一起做，再加 [flushNow] 代次守卫兜底。跨代次行为无自动化测试（本模块无
-     * `kotlinx-coroutines-test`）；缓冲语义由 `StreamFlushBufferTest` 覆盖。
+     * 必须连节流缓冲一起清：节流循环不经代次门，120ms 内点「新对话」会被 `flushJob` 把旧残段追加进新会话
+     * （有残段、无 run、`canSend` 恒 false）；cancel/置空/清缓冲三件 + [flushNow] 代次守卫兜底。
+     * 跨代次行为无自动化测试（本模块无 `kotlinx-coroutines-test`）；缓冲语义由 `StreamFlushBufferTest` 覆盖。
      */
     fun newConversation() {
         resetForNewContext()
@@ -221,6 +217,7 @@ class ChatViewModel(
                 endpointLabel = it.endpointLabel,
                 contextLimit = it.contextLimit,
                 mode = session.defaultMode,
+                inputEpoch = it.inputEpoch + 1, // W152-F1：代次自增 ⇒ 输入栏 remember(inputEpoch) 重置本地草稿（空→空也清）
             )
         }
     }
@@ -231,13 +228,15 @@ class ChatViewModel(
      * 「检查 canSend + 置位 isStreaming」必须一次原子迁移：分两步时连点两次会跑起两条 run，
      * 第二条被 runner 互斥锁拒成 `GateRejected`。[MutableStateFlow.compareAndSet] 合成一次
      * CAS：抢输的那次直接 return，连错误都不产生。
+     *
+     * @return true = 已接受（成气泡、input 清空并启动 run）；false = 被拒（不可发送 / CAS 抢输；W152 输入栏只在 true 时清本地草稿）
      */
-    fun send() {
+    fun send(): Boolean {
         val snapshot = _state.value
-        if (!snapshot.canSend) return
+        if (!snapshot.canSend) return false
         val text = snapshot.input.trim()
         val attachments = snapshot.attachments
-        if (text.isEmpty() && attachments.isEmpty()) return
+        if (text.isEmpty() && attachments.isEmpty()) return false
 
         // 历史取**发送前**的气泡（不含本条输入：本次输入走 AgentRequest.userInput，
         // 内核自己追加到工作副本尾部，见 AgentRequest.userInput 的 KDoc）。手动压缩的
@@ -252,11 +251,12 @@ class ChatViewModel(
             snapshot,
             EventReducer.appendUser(snapshot, decorated, attachments).copy(isStreaming = true),
         )
-        if (!claimed) return
+        if (!claimed) return false
 
         val generation = runGate.startRun()
         // 等首启引导（见 runOnce 头注释）；await 在 try 内 ⇒ finally 恒覆盖 streaming 复位。
         viewModelScope.launch { runOnce(decorated, attachments, history, generation) }
+        return true
     }
 
     /**
