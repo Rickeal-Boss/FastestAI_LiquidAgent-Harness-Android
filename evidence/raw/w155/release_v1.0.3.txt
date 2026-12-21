@@ -1,0 +1,21 @@
+wave = w155
+head = c748c22
+at = 2026-12-21T19:00:00Z
+note = 正式版 v1.0.3 发布记录（仅 CI 构建；远端核验）
+
+W155 Release 实况（v1.0.3）
+
+- tag：v1.0.3 → commit c748c2218（证据批；Release workflow 由 tag push 触发）。
+- Release run：50873600036，status=completed，conclusion=success
+  （created 2026-12-21T18:50:21Z / updated 2026-12-21T18:55:30Z）。
+- Release：id 491687979，name=LiquidAgent v1.0.3，draft=false，prerelease=false，
+  published 2026-12-21T18:55:25Z。
+- 资产（GitHub API 实读）：
+  - app-release.apk 3896298 B sha256 50ce5d0dc5ec30292e348c119e402f6a1dfbe792e9282b599fab6acc6e77ca48
+  - app-release.aab 5313113 B sha256 6964772d95ceb5366cbddafec0918e341d98439c84009c2bc226ff1c355e2436
+  - mapping.txt 47436531 B sha256 e316689a53c2bac227fd9db822eca59fb1f316b6c12681f6ab1e9ea9ea61eee1
+- 远端核验（下载 CI 产物，未本地构建）：
+  - aapt2 badging：package name=com.rickeal.liquidharness versionCode=4 versionName=1.0.3
+  - apksigner verify：Verifies；v3 scheme=true（v2=false / v3.1=false）；非 debug 证书
+  - 下载件 sha256 与 Release asset digest 同值（50ce5d0d…）
+- 真机：正式包本波不装机（debug 包口径见 g5）。

@@ -2818,6 +2818,18 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W155 段（2026-12-21）— McpClient 跨线程可见性 + 分页上限诚实失败 + v1.0.3（后期阶段第 14 波）
+
+> **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动」。BASE = `a26046b1d72db41e94730fbe7018d8dafa54d07805c5e6b3cca653ec427fd80e`（W154 收尾批）；本波主批 `e400d5fff55c336541325732e1eb0e7d50ec5fcbf7437edf657cdc98c3cc40b4`、证据批 `c748c2218`（全量 sha 见 index/提交链）。
+> **审查面**：全模块深读 40+ 文件（MCP / 流式引擎 / 压缩 / 运行循环 / 审批执行链 / 会话与数据层 / UI 状态层 / 传输层）—— 核心链路整体干净，本波定位两处实质问题，均在 `core-mcp`。
+> **修复面**：F1（P2 并发）`McpClient.sessionId` / `era` 缺 `@Volatile` —— 写点在 `invoke()`（响应带 session 头即刷新），读点横跨 syncMcpTools（bootstrap / 新对话 / 逐出重建重放）与 run 工具批，跨协程跨线程；同类 `connected`/`requestId`/`remoteNames` 均有防护，唯独这两个裸 var 漏了（JMM 可见性缺口）。F2（P3 诊断）`fetchTools` 分页达 MAX_PAGES 且游标仍在 ⇒ 静默残缺清单 → 改 `failure("page_limit_exceeded")`（「失败即数据」）。F3 工程：versionCode 3→4 / versionName 1.0.2→1.0.3；EXPECTED_TESTS 1410→1412、CURRENT_WAVE 154→155；README 现状行。
+> **判据**：+2（1410→1412）：`McpClientTest` +2（sessionId/era `@Volatile` 源码钉 / 分页上限行为 ok=false+原因码+恰好 MAX_PAGES 次）。现场变异 **2/2 红**（删 @Volatile / 删页上限检查；还原 sha256 一致）。全量 **1412/0/0/0**（164 测试文件）。
+> **真机行使**（debug 包；PDRM00 / Android 13 / API 33）：debug APK 69549886 B sha256 `f9ccbcf0…`（装机回读同值，versionCode 4 / 1.0.3-debug，覆盖升级）；发送闭环 calculator 探针 777*888=689976（30ms）+ usage `2.5k in / 43 out (2464 cached, 96.7%)` + 上下文 2.5K/127K；FATAL=0。**未行使（如实）**：MCP 端到端 ⛔vacuous（既有用户裁决不测）；正式包不装机（本波口径）。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48209/49999（余 1790）**；`fulltest` **1412/0/0/0**；APK **69549886** B；verify-manifests 98 份 1274 行 rc=0。
+> **Release 实况**：正式版 `v1.0.3` tag（commit `c748c22`）Release run `50873600036` success（published 2026-12-21T18:55:25Z）；Release 资产 `app-release.apk` 3896298 B sha256 `50ce5d0d…` / `app-release.aab` 5313113 B / `mapping.txt` 47436531 B；远端核验 versionCode 4 / versionName 1.0.3 / v3 签名 Verifies（非 debug 证书）；正式包仅 CI 构建（本波口径不本地构建、不装机）。
+> **CI 实况**：`c748c22` Build `50872555600` 五 job 全 success（Assemble Debug (JDK 21) / Unit tests 1412 / Arch guard (29 guards + mutation selftest) / Secret scan / Lint (baseline gate)，`created` 2026-12-21T18:44:45Z）/ Secret scan `50872555674` success；首推即绿；收尾批 tip run 由下一波首笔补登记。
+
 ### W154 段（2026-12-21）— 输入框多行高度封顶 + speak 引擎泄漏修复 + 气泡 Markdown 记忆化 + v1.0.2（后期阶段第 13 波）
 
 > **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，实质性改动；现阶段依旧只老规矩进行 debug 包真机。正式包只触发 CI，不本地」。BASE = `3f2964be7a2c411f1f4b31391fa0e052870a965410795b5d672269417caa42fe`（W153 收尾批）；本波主批 `1c9d33ce1476be52da999718123fa7137877b20030ac98baf394e9d82bd5dc4f`、证据批 `9de486d74893e7be7a0d40c2f5b2371d63e8cd1772c54e74c3bb1dbd8a190a66`。

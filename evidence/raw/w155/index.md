@@ -2,8 +2,8 @@
 
 wave = w155
 base = a26046b1d72db41e94730fbe7018d8dafa54d07805c5e6b3cca653ec427fd80e
-code_tree = pending（主批代码树回填由收尾批承接）
-final_evidence_tree = pending（证据 / CI / Release 登记由后续提交承接）
+code_tree = e400d5fff55c336541325732e1eb0e7d50ec5fcbf7437edf657cdc98c3cc40b4
+final_evidence_tree = c748c22（证据批；收尾批 tip run 由下一波首笔补登记）
 prev_final_evidence_tree = 1e3d152d5a113a233dd4410d78f786407dfdf555b5b02cd3585afb6f523e9dd4
 
 | 文件 | 内容 | 备注 |

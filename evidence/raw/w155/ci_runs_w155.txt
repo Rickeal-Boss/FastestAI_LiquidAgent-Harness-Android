@@ -1,0 +1,16 @@
+wave = w155
+head = c748c22（证据批；收尾批 tip run 由下一波首笔补登记）
+at = 2026-12-21T19:00:00Z
+note = 新仓 CI run 登记（Build / Secret scan / Release）
+
+W155 CI 实况（GitHub Actions，Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android）
+
+| 批 | commit | workflow | run id | 结论 | 创建（UTC） |
+|---|---|---|---|---|---|
+| 主批+证据批 | c748c221… | Build | 50872555600 | success（五 job 全绿：Assemble Debug (JDK 21) / Unit tests 1412 / Arch guard (29 guards + mutation selftest) / Secret scan / Lint (baseline gate)） | 2026-12-21T18:44:45Z |
+| 主批+证据批 | c748c221… | Secret scan | 50872555674 | success | 2026-12-21T18:44:45Z |
+| Release | c748c221…（tag v1.0.3） | Release | 50873600036 | success | 2026-12-21T18:50:21Z |
+
+- 首推即绿（主批与证据批同笔推送 c748c22）。
+- 上一波（W154）收尾批 a26046b 的 tip run：Build 50858579879 / Secret scan 50858578962
+  均 success（2026-12-21T17:30:46Z）—— 本波首笔补登记完成。
