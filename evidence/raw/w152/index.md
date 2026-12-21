@@ -23,3 +23,4 @@ prev_final_evidence_tree = da00c266a9216d9ca8f36cc08d09ef3fcec19731ef6b2005c52e6
 
 - 新仓对象格式 SHA-256（64 位对象哈希）；旧仓 40 位 SHA-1 交付锚与跨仓 run 登记链不适用，已随开荒从 CI 简化移除（保留 MANIFEST 复算 + scripts 单测 + 全量单测 + arch-guard + lint + 密钥扫描）。
 - 主批代码树已回填：`code_tree` = `c3db73c3…`（本仓主批提交；证据批为文档/证据提交）。
+- **W153 受控回改（外审 P3-2）**：本波 `g1_guard.txt` / `g3_fulltest.txt` 原纸由旧仓 40 位 SHA-1 工作树生成（`head = 6ca10a37…`，与 `code_tree` 不一致）；W153 在新仓 `c3db73c` 全新 clone（`.git` 直连、SHA-256 HEAD）重跑并替换：`head = c3db73c…`，判定与计数逐项不变（`PASS ok=28 vacuous=1` / `1401/0/0/0`）。原件见本仓 `1e3d152` 提交历史；`MANIFEST_w152.txt` 同步重生成。

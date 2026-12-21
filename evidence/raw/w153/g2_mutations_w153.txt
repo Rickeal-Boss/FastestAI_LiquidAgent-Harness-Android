@@ -1,0 +1,33 @@
+# g2 — W153 变异自证（3 组，逐组必红；跑完即还原并比对 sha256）
+wave = w153
+repo = FastestAI_LiquidAgent-Harness-Android
+head = 27bc2f7720d3a47702a8999ae11e1d47ea0d017242fb6914eaec6215d42a894f（主批提交树，dirty = no）
+at = 2026-12-21T14:38:00Z
+---
+
+## M1 — ChatInputBar：rememberSaveable(inputEpoch) → remember(inputEpoch)
+
+- 判据：`:feature-chat:testDebugUnitTest --tests ChatInputLocalDraftTest`
+- 结果：FAILED（14 tests completed, 3 failed）
+  - `typingKeptInLocalState` FAILED
+  - `localDraftSurvivesRecreationAndTabSwitch` FAILED
+  - `contextResetBumpsInputEpochAndResetsLocalDraft` FAILED
+- 还原后 sha256（ChatInputBar.kt）= 1f15a8f2ed2d74f8d8d1f63d7e5211a38e8402b28687c101bf4132e618490087（与变异前一致）
+
+## M2 — ChatInputBar：onDispose { if (latestText != latestDraft) onDraftChange(latestText) } → onDispose { }
+
+- 判据：`:feature-chat:testDebugUnitTest --tests ChatInputLocalDraftTest`
+- 结果：FAILED（14 tests completed, 1 failed）
+  - `disposalSyncsLocalDraftToVm` FAILED
+- 还原后 sha256（ChatInputBar.kt）= 1f15a8f2ed2d74f8d8d1f63d7e5211a38e8402b28687c101bf4132e618490087
+
+## M3 — JsonFileStore.write：finally 清理块 tmp?.let { runCatching { if (it.exists()) it.delete() } } → tmp?.let { }
+
+- 判据：`:core-data:testDebugUnitTest --tests JsonFileStoreWriteTest`
+- 结果：FAILED（2 tests completed, 1 failed）
+  - `writeFailureCleansTempResidueWhenTargetBlocked` FAILED
+- 还原后 sha256（JsonFileStore.kt）= 4883e9b128decd20f5282fbd741457dc891a5499c828749857f7c26d4c627019（与变异前一致）
+
+## 结论
+
+三组变异各自命中对应新判据、无一空转；还原后工作树文件哈希与变异前逐字节一致（mutation 全部落回原状）。

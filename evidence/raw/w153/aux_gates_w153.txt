@@ -1,0 +1,33 @@
+# aux — W153 辅助闸门实跑（w55 / w46 / verify-manifests / scripts 单测）
+wave = w153
+repo = FastestAI_LiquidAgent-Harness-Android
+head = 27bc2f7720d3a47702a8999ae11e1d47ea0d017242fb6914eaec6215d42a894f
+dirty = no（主批提交树）
+at = 2026-12-21T14:52:00Z
+---
+
+## w55-probe-form-sync.sh（rc=0）
+
+[w59-sync] PROBE_FORMS 区域提取 25 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+
+## w46-local-secret-gate.sh（rc=0；W153 起接受 64 位 SHA-256 HEAD）
+
+w46-local-secret-gate: head = 27bc2f7720d3a47702a8999ae11e1d47ea0d017242fb6914eaec6215d42a894f  at = 2026-12-21T14:51:01Z
+w46-local-secret-gate: dirty = no
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=2587 legacy_exempt=1346 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+
+## verify-manifests.py（rc=0）
+
+summary: manifests=95 rows=1249 ok=1248 bad=0 selfref=1 faults=0 backslash=31  rc=0
+
+## scripts/tests Python 单测（rc=0）
+
+Ran 203 tests in 40.531s
+OK
+
+## 结论
+
+四路辅助闸门全部 rc=0；证据面在加入 W153 证据纸与 W152 受控回改后于提交前复跑 w46 / verify-manifests（见 ci_runs / handoff）。

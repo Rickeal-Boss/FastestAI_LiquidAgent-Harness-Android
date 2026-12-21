@@ -1,0 +1,43 @@
+# g5 — W153 真机行使（P2-1 草稿跨重建 / 切页签保留 + 新对话清空 + 发送闭环）
+wave = w153
+repo = FastestAI_LiquidAgent-Harness-Android
+dirty = no（测试时 debug 包由主批提交树 27bc2f77 构建；APK sha256 c15c3d17…，装机回读同值）
+at = 2026-12-21T14:52:00Z
+---
+
+## 包与设备
+
+- 变体：debug（com.rickeal.liquidharness.debug）；versionName 1.0.1-debug / versionCode 2
+- 设备：Android 13（API 33；仓 minSdk 31）；屏幕 1080x2400
+- 环境限制（如实）：ColorOS 对 shell 关闭 WRITE_SETTINGS —— `settings put system accelerometer_rotation/user_rotation` 抛 SecurityException，物理旋转不可由 adb 驱动；改用系统夜间模式切换 `cmd uimode night yes/no` 触发**真实 Activity 重建**（事件日志实证：`wm_relaunch_resume_activity` → `wm_on_stop_called handleRelaunchActivity` → `wm_on_destroy_called performDestroy` → `wm_on_create_called performCreate` → `wm_on_resume_called RESUME_ACTIVITY`，同一 ActivityRecord 令牌），行使与旋转相同的「Activity 重建 → rememberSaveable 恢复 + onDispose 同步」代码路径。
+
+## T1（P2-1）Activity 重建后本地草稿保留（两次，暗/亮双向）
+
+- 键入 `w153rot` → uiautomator dump：EditText text = `w153rot`（键盘弹起，bounds [252,1315][804,1459]）。
+- `cmd uimode night yes` → 2s 后 dump：EditText text = `w153rot`（保留）；事件日志确认 Activity 经 destroy→create 真实重建。
+- 二轮：键入 `w153day` → `cmd uimode night no` → 2s 后 dump：EditText text = ` w153day`（内容保留，含输入法前导空格）；事件日志（22:50:36.566–36.664）确认重建。
+- 对照：W153 前为 plain `remember(inputEpoch)`，Activity 重建后本地态销毁并从 VM 旧 draft（空）初始化 ⇒ 草稿丢失。
+
+## T2（P2-1）切页签往返后本地草稿保留
+
+- 输入框持 `w153rot` → 点「切换页签」→ 铺开坞内「设置」→ 进入设置页（dump 命中「端点管理」/「端点 · 外观 · 关于」）→ 点「切换页签」→ 点「对话」→ 2s 后 dump：
+  - EditText text = `w153rot`（保留）
+  - 「发送」节点 = android.widget.Button / clickable=true（可用态，本地非空判定正确）
+
+## T3（W152 F1 回归）新对话清空本地草稿
+
+- 点顶栏「新对话」→ 2s 后 dump：空态提示「开始一段对话」恢复、EditText text = ``（清空）、「发送」节点 = android.view.View / clickable=false（禁用态）。
+- 说明：inputEpoch 自增同时重置 rememberSaveable 与回填效应，恢复出的草稿不会残留进新会话。
+
+## T4 发送闭环（输入栏本地态 → VM → 发送 / 渲染）
+
+- 键入 `w153send` → 点发送 → 2s 后 dump：用户气泡 `w153send` 上屏、EditText 空、按钮变「停止」、思考块已开始流式。
+- 14s 后 dump：思考过程块 + 英文回复（"I'm not sure what you mean by "w153send"…"）+ 「复制」/「检查 JSON」+ 用量行 `2.4k in / 319 out (0 cached, 0.0%)` + 上下文行 `2.5K / 127K`；「发送」节点回到 android.view.View / clickable=false（空输入禁用）。
+- logcat：FATAL EXCEPTION 计数 = 0；crash 缓冲区空；topResumedActivity = com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity。
+- 截图人工核对（暗/亮双态）：顶栏 / 思考块 / 回复气泡 / 用量行 / 上下文表 / 输入栏与发送钮渲染正常，无错位或残留；截图不入仓。
+
+## 未行使（如实）
+
+- 物理旋转本身（ColorOS 权限限制，见上；以配置变更真实 Activity 重建等价行使）。
+- 进程被杀后的 savedInstanceState 恢复未单独行使（配置变更重建已走 save/restore 链）。
+- W152 F2/F3 显存缓存层设备侧直接观测仍无锚（沿用 W152 声明；靠真值表 + 源码钉覆盖）。

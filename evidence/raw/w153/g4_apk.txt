@@ -1,0 +1,19 @@
+# g4 — W153 debug APK 出包与装机回读（2026-12-21）
+wave = w153
+repo = FastestAI_LiquidAgent-Harness-Android
+code_head = 27bc2f7720d3a47702a8999ae11e1d47ea0d017242fb6914eaec6215d42a894f
+dirty = no（主批提交树；g1/g3 同树实跑）
+---
+
+## 产物
+
+- versionName 1.0.1 / versionCode 2（debug 变体 `1.0.1-debug`，包名后缀 `.debug`）
+- APK 69533502 B
+- 路径 app/build/outputs/apk/debug/app-debug.apk
+- sha256 c15c3d17bef0bd0e61c3b55e26520db7e1db369b26f590b73bd4cc2a6c45d8b9
+
+## 装机回读
+
+- `pm path com.rickeal.liquidharness.debug` → `exec-out cat base.apk` → sha256 c15c3d17bef0bd0e61c3b55e26520db7e1db369b26f590b73bd4cc2a6c45d8b9（与本地 APK 逐字节同值）
+- `dumpsys package`：versionCode=2 / versionName=1.0.1-debug / minSdk=31 / targetSdk=36 / lastUpdateTime 2026-12-21 22:47:59
+- 安装方式：唤醒设备后 `adb push` 到 /data/local/tmp + `pm install -r`（Success）
