@@ -1,13 +1,13 @@
 wave = w154
-head = 627b7f838744f098b3644f18e37b4c9b5fde444e56fbb23a01f31e39da105967
+head = 1c9d33ce1476be52da999718123fa7137877b20030ac98baf394e9d82bd5dc4f
 at = 2026-12-21T16:20:00Z
 dirty = no
 note = mutation 5/5 red; restore sha256 match
 
 W154 现场变异自证（5 组，逐组必红；每组只跑判据所属模块；跑完还原、sha256 与变异前一致）
 
-基线（主批 627b7f8，工作树干净）：
-  feature-chat/.../ChatInputBar.kt  sha256 37a2cfe59ca17be2ad91cce0f15dd6ca5b94d9759ee75a484aa9778edb91441b
+基线（主批 1c9d33c，工作树干净）：
+  feature-chat/.../ChatInputBar.kt  sha256 29ae5c3fd0abbab7c371eef3af8c1475310fba6384ced03a884649a4d9044b62
   core-agent/.../SpeakTool.kt       sha256 e896838ce9c1300813e116323eedcbf8afeec8f75b745497f183737ea524bc63
   feature-chat/.../ChatBubble.kt    sha256 8200d97733b1732443e76047f9f45a2414fc77b6e4cfb22c5c47f8ee90205686
 

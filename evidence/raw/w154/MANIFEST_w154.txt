@@ -1,0 +1,11 @@
+# MANIFEST W154 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+d36f03c0ff6bfb6d6d831a0ffa80b4861837946d2820d52ce3127cf8b9c41a5b  1002  evidence/raw/w154/aux_gates_w154.txt
+2a7e9f91a01dea37f180c031e9fb6acef807a7456fe1a55558c0933fe25d05fc  4665  evidence/raw/w154/g1_guard.txt
+36de4a91e379c65835832a292ed365ab86bc33a2c0384b92f4e38d21e0b65ff0  2545  evidence/raw/w154/g2_mutations_w154.txt
+3fe4e5d82ae14697b2dd5ee6a45d047c78c7fe0cfe5a8453a318ea3df3508ef1  33268  evidence/raw/w154/g3_fulltest.txt
+1165b7427fb4ad01fb0e2e6704dcfc1f51e2336cf589b310e8874228cda70684  835  evidence/raw/w154/g4_apk.txt
+857ade3ec396b3b78b26b03de546d305a157f17462657a51f17372e7d65cc7a7  3585  evidence/raw/w154/g5_device.txt
+59f10d1053d89f47fee692442b96b868a688a9e7e989dfdf096405bdab12904d  2251  evidence/raw/w154/index.md

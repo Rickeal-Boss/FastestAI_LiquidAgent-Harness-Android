@@ -1,16 +1,19 @@
 wave = w154
-head = 627b7f838744f098b3644f18e37b4c9b5fde444e56fbb23a01f31e39da105967
+head = 1c9d33ce1476be52da999718123fa7137877b20030ac98baf394e9d82bd5dc4f
 at = 2026-12-22T00:20:00Z
 dirty = no（实跑时工作树仅本波证据目录未跟踪）
 note = debug 包真机行使（F1 高度封顶 + 跟随、分支草稿重置、重建回归）；FATAL=0
 
-W154 真机行使（debug 包；设备 PDRM00 / ColorOS / Android 13 / API 33；adb 13309cc8）
+W154 真机行使（debug 包；设备 PDRM00 / ColorOS / Android 13 / API 33；adb <device-serial>）
 
 ## 包与装机
 
-- debug APK：70268892 B，sha256 c9f85b801c905812aee2e68a2e6dd8d26f344f685d6a473f5685f6be41a91417
+- debug APK：70271240 B，sha256 d16a74baf9b0a1f52246af8bef40677afca35bbb574cef34c3437f15a713c9be
   （装机回读 `pm path` → cat 同值）；versionCode 3 / versionName 1.0.2-debug。
 - 安装方式：`pm install -r` 覆盖升级（v1.0.1-debug → v1.0.2-debug）。
+- 行使矩阵（T1 跟随 / 拖离、T3 分支、T4 重建）在 G11 拆方法前的同逻辑构建
+  （c9f85b80…）上完成；终版构建（d16a74ba…，仅方法搬迁无逻辑变化）复验 T1 跟随通过
+  （9 行自动滚到底、光标贴行尾）。
 
 ## T1 — F1 输入框高度封顶 + 内部滚动（台账 W140-ⓓ-1）
 

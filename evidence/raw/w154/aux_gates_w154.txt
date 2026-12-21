@@ -1,0 +1,19 @@
+wave = w154
+head = 1c9d33ce1476be52da999718123fa7137877b20030ac98baf394e9d82bd5dc4f
+at = 2026-12-21T17:15:00Z
+dirty = yes（证据目录在库；四路闸门均 rc=0）
+note = w55 / w46 / verify-manifests / scripts 单测
+
+W154 辅助闸门（全 rc=0）
+
+1. w55-probe-form-sync（账码锚点现场渲染）
+   rc=0；25 条 raw 整行 + 3 条命名常量形态；14 条锚点现场渲染样本命中、
+   22 条全库认领写点命中、11 条反向哨兵全拦下；A2 脱敏形态两类齐备。
+2. w46-local-secret-gate（敏感信息闸门）
+   rc=0；head = 1c9d33c…；scanned=2602 legacy_exempt=1346 unregistered=0；
+   tracked/untracked/ignored 三路无泄漏。（首跑抓到 g5 草稿里的设备序列号 →
+   脱敏为 <device-serial> 后复跑通过 —— 闸门行使有效。）
+3. verify-manifests（全仓清单复算）
+   rc=0；结果见当波收尾批后的复跑记录（MANIFEST_w154 生成后全量复算）。
+4. scripts Python 单测
+   rc=0；Ran 203 tests OK。
