@@ -1,0 +1,78 @@
+package com.rickeal.liquidharness.feature.chat
+
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * W156：MCP 同步的注册表解析必须在 IO 调度器上（源码钉）。
+ *
+ * ## 为什么只能是源码钉
+ *
+ * `ConversationOps` 需要 `AppContainer`（Android Context / Keystore / 文件目录），JVM 侧
+ * 无法实例化（见 `AutoCompactDiagnosticsTest` 类头）；「解析落在哪个调度器」也无法在
+ * JVM 上可靠构造——本模块测试源集没有 `kotlinx-coroutines-test`。按仓内源码钉惯例
+ * （W155 `McpClient` @Volatile 钉同款）：钉 `syncMcpTools` **函数体内**的调用形态——
+ * `container.toolRegistry(sandboxId)` 必须被 `withContext(Dispatchers.IO) { }` 包住。
+ * 变异（去掉包裹、解析回到调用方线程）⇒ 本钉必红。
+ *
+ * ## 防的失真
+ *
+ * `toolRegistry(sandboxId)` 首次解析某 sid 会做 `workspace.mkdirs()` +
+ * `getSystemService()`（阻塞，见 `AppContainer.toolRegistry` KDoc 的调用方纪律），
+ * 而 `syncMcpTools` 的三处调用点全在 `viewModelScope`（Main）：冷启 init / 每次新对话 /
+ * 逐出后首条 run 都在主线程做这两件事。同文件 `syncPlanMirror` 与
+ * `AppContainer.agentRunnerFor` 对同型调用早已包 IO，唯独此处漏包（W156 修复面）。
+ */
+class McpSyncIoDispatchTest {
+
+    @Test
+    fun syncMcpToolsResolvesRegistryInsideIoDispatcher() {
+        val body = functionBody("override suspend fun syncMcpTools")
+        assertTrue(
+            "syncMcpTools 的 toolRegistry 解析必须在 withContext(Dispatchers.IO) 内" +
+                "（冷启/每次新对话在 Main 上 mkdirs + getSystemService = 主线程阻塞 IO；" +
+                "去掉包裹 = 变异必红）",
+            body.contains("withContext(Dispatchers.IO) { container.toolRegistry(sandboxId) }"),
+        )
+    }
+
+    /**
+     * 截取从 [header] 起的整个函数体（花括号配平）。
+     * 只在函数体区域内匹配：KDoc 或其它函数里的同形字符串不得让钉子恒真。
+     */
+    private fun functionBody(header: String): String {
+        val source = readSource()
+        val start = source.indexOf(header)
+        assertNotNull(
+            "找不到「$header」（源码不可达或被改名）—— 本钉子不得静默跳过",
+            start,
+        )
+        val open = source.indexOf('{', start)
+        assertNotNull("「$header」后找不到函数体", open)
+        var depth = 0
+        for (i in open until source.length) {
+            when (source[i]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return source.substring(open, i + 1)
+                }
+            }
+        }
+        throw AssertionError("「$header」函数体未闭合（花括号不配平）")
+    }
+
+    /** 跨模块源码读：候选含模块相对与仓根两种 cwd 口径（不因工作目录不同静默跳过）。 */
+    private fun readSource(): String {
+        val rel = "src/main/java/com/rickeal/liquidharness/feature/chat/ConversationOps.kt"
+        val candidates = listOf(rel, "core-chat-state/$rel")
+        val source = candidates.map { File(it) }.firstOrNull { it.isFile }?.readText()
+        assertNotNull(
+            "ConversationOps.kt 源码不可达（已试 $candidates）—— 本钉子不得静默跳过",
+            source,
+        )
+        return source!!
+    }
+}

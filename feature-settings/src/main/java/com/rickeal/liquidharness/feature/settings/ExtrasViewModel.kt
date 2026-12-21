@@ -8,11 +8,13 @@ import com.rickeal.liquidharness.core.data.degradeTo
 import com.rickeal.liquidharness.core.data.runIgnoringCancellation
 import com.rickeal.liquidharness.core.data.suspendResultOf
 import com.rickeal.liquidharness.core.mcp.McpServerConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * MCP / 记忆两个子页的共享 ViewModel（技能页 W101 起迁到 `:feature-skills`）。
@@ -110,7 +112,7 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
         val ok = suspendResultOf { container.mcpServers.upsert(config) }.isSuccess
         if (ok) {
             // 保存后立刻同步一次工具清单：用户点「保存」的期待是「现在就能用」。
-            runIgnoringCancellation { container.mcpTools.refresh(config, container.toolRegistry()) }
+            runIgnoringCancellation { container.mcpTools.refresh(config, currentRegistry()) }
             loadMcp()
             onDone()
         } else {
@@ -121,13 +123,13 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
     fun toggleMcp(id: String, enabled: Boolean) = viewModelScope.launch {
         val existing = suspendResultOf { container.mcpServers.get(id) }.getOrNull() ?: return@launch
         runIgnoringCancellation { container.mcpServers.upsert(existing.copy(enabled = enabled)) }
-        if (!enabled) container.mcpTools.unregister(id, container.toolRegistry())
+        if (!enabled) container.mcpTools.unregister(id, currentRegistry())
         loadMcp()
     }
 
     fun refreshMcp(id: String) = viewModelScope.launch {
         val existing = suspendResultOf { container.mcpServers.get(id) }.getOrNull() ?: return@launch
-        val count = degradeTo(0) { container.mcpTools.refresh(existing, container.toolRegistry()) }
+        val count = degradeTo(0) { container.mcpTools.refresh(existing, currentRegistry()) }
         runIgnoringCancellation {
             container.mcpServers.recordSync(id, "{\"count\":" + count + "}", System.currentTimeMillis())
         }
@@ -135,7 +137,7 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun deleteMcp(id: String) = viewModelScope.launch {
-        container.mcpTools.unregister(id, container.toolRegistry())
+        container.mcpTools.unregister(id, currentRegistry())
         runIgnoringCancellation { container.mcpServers.remove(id) }
         loadMcp()
     }
@@ -158,6 +160,14 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
         // 完整清单形态：数 `"name"` 出现次数（粗算即可，UI 只展示量级）。
         return Regex("\"name\"").findAll(json).count()
     }
+
+    /**
+     * 当前会话工具表。W156（P3，与 `ConversationOps.syncMcpTools` 同型）：首次解析某 sid
+     * 会做 `mkdirs()` + `getSystemService()`（阻塞，见 `AppContainer.toolRegistry` 的调用方
+     * 纪律），而本类操作全在 `viewModelScope`（Main）—— 冷启后直接进设置页操作 MCP 时
+     * 这两件事落在主线程。取表统一收口到 IO 段。
+     */
+    private suspend fun currentRegistry() = withContext(Dispatchers.IO) { container.toolRegistry() }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")

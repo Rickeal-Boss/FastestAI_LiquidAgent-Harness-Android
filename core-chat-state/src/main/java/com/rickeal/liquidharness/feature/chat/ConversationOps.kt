@@ -87,14 +87,14 @@ internal class ConversationOps(
     }
 
     /**
-     * 把启用的 MCP server 工具注册进 [sandboxId] 的注册表（W101 从 ViewModel 搬入）。
-     *
-     * 逐个 server 做，单个失败只影响它自己（`McpToolSources.refresh` 返回 0 并记 message）。
-     * **不抛异常、不上屏错误**：MCP 是可选增强，连不上时对话仍应可用；失败原因在设置页 MCP
-     * 列表显示。末尾 `markMcpSynced` 是 D7 判据（逐出后重建的空表靠「未打标」识别并重放）。
+     * 把启用的 MCP server 工具注册进 [sandboxId] 的注册表（W101 搬入）。逐个 server 做，
+     * 单个失败只影响它自己；**不抛异常、不上屏错误**（可选增强，失败在设置页显示）。
+     * 末尾 `markMcpSynced` 是 D7 判据（逐出后重建的空表靠「未打标」识别并重放）。
+     * W156：解析包 IO——首次解析某 sid 会 mkdirs + getSystemService（阻塞），而三处调用点
+     * （冷启 init / 新对话 / 逐出后首条 run）全在 Main；同文件 [syncPlanMirror] 早已同款。
      */
     override suspend fun syncMcpTools(sandboxId: String) {
-        val registry = container.toolRegistry(sandboxId)
+        val registry = withContext(Dispatchers.IO) { container.toolRegistry(sandboxId) }
         val servers = degradeTo(emptyList()) { container.mcpServers.list() }
         for (server in servers.filter { it.enabled }) {
             runIgnoringCancellation { container.mcpTools.refresh(server, registry) }
