@@ -1,0 +1,41 @@
+wave = w155
+head = e400d5fff55c336541325732e1eb0e7d50ec5fcbf7437edf657cdc98c3cc40b4
+at = 2026-12-21T18:35:00Z
+dirty = no
+note = debug 包真机回归冒烟（发送闭环 / calculator 工具探针 / 缓存命中率）；FATAL=0
+
+W155 真机行使（debug 包；设备 PDRM00 / ColorOS / Android 13 / API 33；adb <device-serial>）
+
+## 包与装机
+
+- debug APK：69549886 B，sha256 f9ccbcf0dc5d9722812f54ffb73ab108227037dc01c6cb40c17ebd6b47ee3e9e
+  （装机回读 `pm path` → cat 同值）；versionCode 4 / versionName 1.0.3-debug。
+- 安装方式：`pm install -r` 覆盖升级（v1.0.2-debug → v1.0.3-debug）。
+- 本波改动面（McpClient @Volatile / 分页上限诚实失败）无设备侧直接观测通道：
+  MCP 端到端按既有用户裁决 ⛔vacuous 不测（无真实 MCP server）；
+  真机部分 = 回归冒烟，证明改动未破坏主链路。
+
+## T1 — 启动与空态
+
+- `am start` 冷启：空态「开始一段对话」+ 输入栏 + 顶栏端点标签
+  （<endpoint-label>）渲染正常。
+
+## T2 — 发送闭环 + 工具探针（工具面连通性）
+
+- 输入「use the calculator tool to compute 777*888」发送：
+  - 轨迹卡：calculator `{"expression":"777*888"}` → `689976`（30ms，ok）；
+  - 思考块正常展开（reasoning 通道）；
+  - 定稿气泡：`689976`（777×888 = 689976 ✓ 数学正确）；
+  - usage 标签：`2.5k in / 43 out (2464 cached, 96.7%)`（prompt cache 命中率正常）；
+  - 上下文表：`2.5K / 127K`。
+
+## T3 — 稳定性
+
+- `logcat` FATAL EXCEPTION 计数 = 0；无 ANR；topResumedActivity 保持
+  com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity。
+
+## 未行使（如实）
+
+- MCP 端到端（连接 / tools/list 分页 / session 头回传）：⛔vacuous —— 无真实 MCP server，
+  既有用户裁决不测；本波两处修复以 JVM 判据 + 变异闭环（见 g2）。
+- 正式包（v1.0.3）真机升级冒烟：本波口径正式包仅 CI 构建、不本地构建、不装机。

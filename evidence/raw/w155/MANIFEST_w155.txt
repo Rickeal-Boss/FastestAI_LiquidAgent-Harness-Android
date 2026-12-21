@@ -1,0 +1,11 @@
+# MANIFEST W155 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+a5dfa68f9d1fb20f835b970afc2a1de923f1794f736da2073167da1596506e50  1035  evidence/raw/w155/aux_gates_w155.txt
+bf92ae79433b8ed8013f5ed59201d017ee6208ef22c971fd2c0890154c97b22b  4665  evidence/raw/w155/g1_guard.txt
+736cbf86f1a96de95268185d782cca0fd8b0764a6cc754d8d1d406d043bb4f2b  1495  evidence/raw/w155/g2_mutations_w155.txt
+b1a305cc6610b0c9001106c83e65c0b3e77fc0685be11d8413287832226a9d51  33231  evidence/raw/w155/g3_fulltest.txt
+1be5c4000f770f8c787573ef4434b674408f1b49f920abda1f36d1481ce9d67f  835  evidence/raw/w155/g4_apk.txt
+8a57b4b582de7f1de1486dde3051060d45ee042519be380b7fd785d7a9354ea5  2016  evidence/raw/w155/g5_device.txt
+4cb8a7840be196f9b9a9bd733564e5c455fce670930098a77e7ed99cb021c362  1599  evidence/raw/w155/index.md

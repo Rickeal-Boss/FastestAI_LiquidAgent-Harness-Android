@@ -1,0 +1,16 @@
+wave = w155
+head = e400d5fff55c336541325732e1eb0e7d50ec5fcbf7437edf657cdc98c3cc40b4
+at = 2026-12-21T18:35:00Z
+dirty = no
+note = debug APK artifact + install readback
+
+W155 debug 包产物与装机回读
+
+- 产物：app/build/outputs/apk/debug/app-debug.apk
+  size = 69549886 B
+  sha256 = f9ccbcf0dc5d9722812f54ffb73ab108227037dc01c6cb40c17ebd6b47ee3e9e
+  （构建自主批提交树 e400d5f…；`bash scripts/localbuild.sh :app:assembleDebug`，rc=0）
+- 装机：`pm install -r` Success（覆盖升级 v1.0.2-debug）；
+  `pm path` 回读安装包 sha256 = f9ccbcf0dc5d9722812f54ffb73ab108227037dc01c6cb40c17ebd6b47ee3e9e（同值）
+- badging：versionCode 4 / versionName 1.0.3-debug（dumpsys package 实读）
+- 正式包（v1.0.3）不本地构建：仅打 tag 触发 CI 签名轨（Release workflow），远端核验资产。

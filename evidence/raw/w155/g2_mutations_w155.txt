@@ -1,0 +1,26 @@
+W155 现场变异自证（2 组，逐组必红；跑完还原、sha256 与变异前一致）
+
+head = e400d5fff55c336541325732e1eb0e7d50ec5fcbf7437edf657cdc98c3cc40b4
+at = 2026-12-21T18:08:14Z
+dirty = no（主批提交树实跑）
+
+基线（主批 e400d5f，工作树干净）：
+  core-mcp/.../McpClient.kt sha256 6a90fc89c1444002c39a296ad411134f4121fd7902d0ce95ba04628b3de695af
+
+M1  删两个 @Volatile（era / sessionId）
+    动作：源码去掉两处 `@Volatile` 注解（var era / var sessionId 声明还原为裸 var）
+    命中：McpClientTest > sessionFieldsAreVolatileForCrossThreadVisibility FAILED
+          （源码钉：@Volatile\n    var <field>: 两处声明形态缺失 ⇒ rc=1）
+    日志：mut_m1_volatile.log（BUILD FAILED in 1m 32s）
+    还原：sha256 6a90fc89… ✓
+
+M2  删页上限检查
+    动作：fetchTools 删除 `if (cursor != null) return failure("page_limit_exceeded")`
+    命中：McpClientTest > pageLimitExceededFailsInsteadOfSilentTruncation FAILED
+          （分页不收敛夹具：期待 ok=false + page_limit_exceeded + 恰好 MAX_PAGES 次请求）
+    日志：mut_m2_pagelimit.log（BUILD FAILED in 1m 47s）
+    还原：sha256 6a90fc89… ✓
+
+结论：2/2 变异必红；还原哈希与基线一致（无残留改动）。
+说明：JVM 无法可靠构造 JMM 可见性失败（理论模型 + 非确定性），M1 按仓内源码钉惯例
+钉声明形态（ChatInputLocalDraftTest 同款）；行为语义由 M2 行为判据闭环。
