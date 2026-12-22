@@ -1,0 +1,8 @@
+W162 变异验证（head 工作树 = 未提交改动；fulltest 已先行完成，串行无冲突）
+mutA marker: usageLabelPutsHitRateBeforeCachedCount FAILED = True
+mutA: rc=1 marker=True -> RED-AS-EXPECTED
+mutA restore sha256 ok
+mutB marker: usageAndContextShareSingleRow FAILED = True
+mutB: rc=1 marker=True -> RED-AS-EXPECTED
+mutB restore sha256 ok
+summary: 2/2 red-as-expected

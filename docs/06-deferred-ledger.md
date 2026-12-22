@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W162 段（2026-12-23）— 对话页底部排版优化（用量+上下文合并一行）+ 命中率前置（后期阶段第 21 波）
+
+> **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，要实质性改动；只老规矩进行 debug 包真机。正式包只触发 CI，不本地；UI 主页对话页目前三行字（回答输出上限/上下文）有些占空间，需要进行排版优化」。BASE = `97dedc12956332c8b2b8e2895580361cac413b2a335e37ff6d53e5c62a96c2b5`（W161 收尾批）；主批 `3f7f880cb32f28d6c15c168fc3de2bce643d313e136021a0467834a0b3167606`（代码 + handoff 同笔）。
+> **排版优化（用户点名）**：F1 输入栏上方「状态 / 用量 / 上下文」三行竖排 → 用量与上下文合并同一右对齐 Row（`spacedBy(8.dp, Alignment.End)`，用量 `weight(1f, fill=false)` + Ellipsis 收缩；`ChatContextMeter` 去掉整行 Box 包装只渲染 chip）——合并后最多两行。F2 usage 命中率前置 `"(94.0%, 2352 cached)"`（合并行尾部截断时保命中率，cached 计数后消失；G16 纯 ASCII 不变）。
+> **深度审查**：W159–W161 改动面逐文件复读（冻结-合成链 / 草稿恢复 / 列表 key / ViewModel 节流与代次门 / 压缩 TOCTOU / 顶栏 / Markdown memo）零新缺陷；Handler 生命周期与审批句柄闭合。
+> **判据**：+2 → **1426**（`ChatContentWidthTest.usageAndContextShareSingleRow` 合并 Row 结构钉 + `EventReducerTest.usageLabelPutsHitRateBeforeCachedCount` 命中率前置顺序钉）；EXPECTED_TESTS 1424→1426；CURRENT_WAVE 161→162；变异 **2/2 必红** + sha256 还原一致。
+> **真机（debug versionCode 8 / 1.0.7-debug，PDRM00 / API 33）**：pm install -r 覆盖（数据保留）；合并行上屏（`2.5k in / 89 out (…` + `上下文 2.5K / 27.9K` 同行 y 1228–1278）；新格式 `(94.0%, 2352 cached)` 上屏；calculator 123*456=56088（34ms）/ 789*123=97047（30ms）；打字 p90 25ms / 滚动 p90 12ms Janky 8.33% / 流式 p90 31ms Janky 9.16%（GPU p90 5ms）——均无回归；FATAL=0。
+> **挂账**：W3-05 / W5-02 / W9-08 等既有挂账维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48341/49999（余 1658）**；`fulltest` **1426/0/0/0**；verify-manifests 12 份 95 行 rc=0；w46 scanned=1159 rc=0；脚本单测 203。
+> **CI 实况**：推送后收尾批回填（Build / Secret scan / Release run 登记见 `evidence/raw/w162/ci_runs_w162.txt`）。
+
 ### W161 段（2026-12-23）— 仓库瘦身（历史证据/图片清零）+ W160 自审修复（后期阶段第 20 波）
 
 > **波次定性**：用户指令「为了精简仓库表层观感所以接下来波次选择删内容……一笔提交要同批做四件事……注意不是重写……推仓库及 CI 构建正式签名版然后即收尾」。BASE = `9b78f8a47553a85b9ab05c5e79bcf90dca0a75eb684646d9f08fd9488d906194`（W160 收尾批）；主批 `c6ae9225077282e27e5db66d4b75cebae35b3b32b053217d5cf4af66dafaa3c7`。

@@ -1,0 +1,19 @@
+W162 APK 证据（debug 包，干净树 3f7f880 构建）
+=============================================
+head = 3f7f880cb32f28d6c15c168fc3de2bce643d313e136021a0467834a0b3167606
+at = 2026-12-22T15:24Z (UTC)
+
+APK: app/build/outputs/apk/debug/app-debug.apk
+size = 70289068 B
+sha256 = dc3aa205b41bbf1d8b1ba83d5d2aa6152406838cd7d3794a61b0003df4b01da3
+aapt2 dump badging:
+  package: name='com.rickeal.liquidharness.debug' versionCode='8' versionName='1.0.7-debug'
+  platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36'
+  minSdkVersion:'31'
+
+装机核验（pm install -r 覆盖安装，数据保留；未 uninstall / pm clear）:
+  pm path = /data/app/~~*/com.rickeal.liquidharness.debug-*/base.apk（路径含随机后缀，脱敏）
+  装机回读 sha256 = dc3aa205b41bbf1d8b1ba83d5d2aa6152406838cd7d3794a61b0003df4b01da3（与构建一致）
+  注：首个调试构建（排版合并批）与本批干净树构建字节一致（sha256 相同），装机即本批产物。
+
+本波不触发本地正式包构建（正式包只走 CI Release）；release_v1.0.8.txt 于收尾批回填。

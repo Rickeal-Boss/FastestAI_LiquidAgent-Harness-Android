@@ -1,0 +1,43 @@
+W162 真机证据（debug 包 versionCode 8 / 1.0.7-debug，PDRM00 / API 33）
+=============================================
+head = 3f7f880cb32f28d6c15c168fc3de2bce643d313e136021a0467834a0b3167606
+at = 2026-12-22T15:30Z (UTC)
+device = PDRM00 (OPPO, ColorOS) / Android 13 (API 33) / 1080x2400
+serial = <device-serial>
+
+安装
+----
+pm install -r 覆盖安装（数据保留；未 uninstall / pm clear）
+装机回读 sha256 与构建一致（dc3aa205…，见 g4_apk_w162.txt）
+
+排版合并（本波主改动）上屏核验（uiautomator dump 文本取证）
+----
+calculator 123*456 交换后：
+  '2.5k in / 89 out (2352 cached, …'  bounds [60,1228][662,1278]（左，weight 收缩省略）
+  '上下文 2.5K / 27.9K'                bounds [686,1228][1020,1278]（右）
+  → 两段同处一行（y 1228–1278），合并前为两条独立竖排行
+calculator 789*123 交换后（usage 命中率前置格式）：
+  '2.5k in / 232 out (94.0%, 2352 cached)'  ← 命中率在前（W162 新格式）
+  '上下文 2.5K / 27.9K'                      ← 同一行右侧
+
+功能冒烟
+----
+calculator 123*456 = 56088 ✓（34ms，缓存 94.0%）
+calculator 789*123 = 97047 ✓（30ms，缓存 94.0%）
+冷启 Displayed 正常（无 ANR / 无崩溃）
+
+性能（dumpsys gfxinfo 聚合口径；本机 ColorOS 不吐逐帧 framestats）
+----
+打字（长文本连输）：p50 16 / p90 24-25 / p95 32 / p99 42 ms（W158 基线 p90 30ms，无回归）
+滚动（长回答会话上下滑 9 次）：Total 276 帧 / Janky 8.33% / p50 9 / p90 12 / p95 18 / p99 40 ms
+  （W161 基线 p90 15-17ms，无回归）
+流式（500 词长回答生成期）：Total 1365 帧 / Janky 9.16% / p50 28 / p90 31 / p95 32 / p99 38 ms
+  （GPU p90 5ms ⇒ 瓶颈仍在 UI 线程文本布局，与 W160 结论一致；本波不触渲染管线）
+
+FATAL
+----
+安装时点（22:40 +0800）之后 logcat：FATAL EXCEPTION = 0 条
+
+取证方式
+----
+uiautomator dump 文本 + screencap 截图（截图不入仓，仅现场核对）；无新增入仓图片。
