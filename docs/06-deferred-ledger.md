@@ -2826,8 +2826,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：+3 → 1424（dirty 绕冻结真值表 / 释放重置+零尺寸守卫 / 草稿进程恢复）；EXPECTED_TESTS 1421→1424；CURRENT_WAVE 160→161；变异 4/4 必红 + 还原 sha256 一致；脚本单测 203。
 > **真机（debug v1.0.7 versionCode 8，PDRM00 / API 33）**：pm install -r 覆盖（数据保留，未 uninstall）；冷启 Displayed 1s307ms；calculator 123*456=56088（50ms，缓存 94.0%）；FATAL=0；入仓图片 0。
 > **挂账**：W5-02 / W9-08 等既有挂账维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
-> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48334/49999（余 1665）**；`fulltest` **1424/0/0/0**；verify manifests / w46 终值收尾批回填。
-> **CI 实况**：推送后收尾批回填（Build / Secret scan / Release run 登记见 `evidence/raw/w161/ci_runs_w161.txt`）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48334/49999（余 1665）**；`fulltest` **1424/0/0/0**；verify-manifests 11 份 88 行 rc=0；w46 scanned=1150 rc=0；脚本单测 203。
+> **CI 实况**：W160 收尾批 tip 补登记 Build `51061415475` / Secret `51061415682` 均 success。首推 93e9901 Build `51075937708` RED（不销不掩：arch-guard 本体 PASS，但 selftest G20 因新 handoff 未含变异目标 W3-05）→ 修订 0746976 补 handoff 挂账锚 W3-05 后 Build `51076532634` success（五 job 全绿）/ Secret `51076531859` success；首推 Secret `51075937561` success。Release tag v1.0.7 → `0746976`：run `51076993661` success（published 2026-12-22T14:08:32Z；APK sha256 `6511c908…`，aapt2 versionCode 8 / 1.0.7，apksigner Verifies / v3 true）。收尾批 tip run 由下一波首笔补登记。
 
 ### W160 段（2026-12-23）— 流式生长冻结（600ms 窗口 + 尺寸容差）+ 端点灾后恢复（后期阶段第 19 波）
 

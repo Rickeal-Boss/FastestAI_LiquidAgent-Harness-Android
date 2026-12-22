@@ -1,0 +1,14 @@
+W161 release — 正式版 v1.0.7（tag v1.0.7 @ 0746976c2fa8bd615997ab9e8eb209bcb6640db7fbda00af0b07ba0d0c5aa815；Release run 51076993661；at = 2026-12-22T14:13Z）
+
+name: LiquidAgent v1.0.7 | published: 2026-12-22T14:08:32Z
+资产：
+- app-release.apk 3896298 B sha256 6511c908f51d7f63e289de35598a3600dd5ed6861b00053e944ef9bd5fcc21a2
+- app-release.aab 5317006 B sha256 6c880a52e4bc5c3480b60a422e95dbbeccd605491069bf3477c83549e351048c
+- mapping.txt 47480399 B
+
+远端下载核验：
+- aapt2 badging：package name='com.rickeal.liquidharness' versionCode='8' versionName='1.0.7'（正式包名）
+- apksigner verify：Verifies；v3 scheme true；v2/v1 false（AGP 9 minSdk 31 最低可用方案）；signers=1
+- 签名证书 DN：C=86, ST=guangdong, CN=zihan zhuang
+口径：正式包只 CI 构建不本地不装机（本波既定）。
+RESULT: RELEASE-VERIFIED

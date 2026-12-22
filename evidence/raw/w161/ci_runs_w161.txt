@@ -1,8 +1,22 @@
-W161 ci_runs — 新仓 CI run 登记（at=2026-12-22T14:05Z；收尾批回填终值）
+W161 ci_runs — 新仓 CI run 登记（at=2026-12-23；收尾批终值）
 
-首推（93e9901 含 c6ae922/ef23c00；push 2026-12-22T13:58:59Z）：
-- Build run 51075937708 — RED：Arch guard job 的 arch-guard 本体 PASS，但 arch-guard-selftest G20 FAIL
-  （新 handoff 只带 W5-02/W9-08，未含 selftest 变异目标 W3-05；删台账 W3-05 后 G20 无可失 ID）
-  ⇒ 修复：handoff 挂账锚补 W3-05 + ci_runs 入仓，重推后由新 run 覆盖验证（终值见下）。
+W160 收尾批 tip run 补登记（W161 首笔，照契约㉒；head 9b78f8a）：
+- Build run 51061415475 — success（五 job）
+- Secret scan run 51061415682 — success
+
+首推（93e9901 含 c6ae922 / ef23c00，push 2026-12-22T13:58:59Z）：
+- Build run 51075937708 — RED（不销不掩）：Arch guard job 的 arch-guard 本体 PASS（ok=28 vacuous=1），
+  但 arch-guard-selftest G20 FAIL（新 handoff 只带 W5-02/W9-08，未含 selftest 变异目标 W3-05；
+  删台账 W3-05 副本后 G20 无可失 ID）⇒ 修复：handoff 挂账锚补 W3-05（重推 0746976）。
+  其余 job：Lint / Assemble Debug / Unit tests / Secret scan 均 success。
 - Secret scan run 51075937561 — success
-- 余下 job（Assemble Debug 已 success；Unit tests / Lint 终态收尾批补记；本 run 整体红不销不掩）
+
+修复批（0746976，push 2026-12-22T14:01:43Z；head 0746976）：
+- Build run 51076532634 — success（五 job 全绿：Lint / Assemble Debug / Unit tests / Arch guard / Secret scan）
+- Secret scan run 51076531859 — success
+- 首推红→修订绿闭环（红 run 保留登记；G20 selftest 修复由 handoff + W3-05 锚生效）。
+
+Release（tag v1.0.7 → 0746976c2fa8bd615997ab9e8eb209bcb6640db7fbda00af0b07ba0d0c5aa815）：
+- Release run 51076993661 — success（published 2026-12-22T14:08:32Z；资产与签名见 release_v1.0.7.txt）
+- Asset sha256：APK 6511c908…；AAB 6c880a52…；aapt2 versionCode 8 / versionName 1.0.7；
+  apksigner Verifies / v3 true / signers=1。
