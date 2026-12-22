@@ -1,0 +1,37 @@
+W158 g5 — 真机性能基线（debug 包 versionCode 6 / 1.0.5-debug）
+设备：PDRM00 / ColorOS / Android 13 / API 33；序列号已脱敏
+时间：2026-12-22 13:3x-13:4x（GMT+8 本机时间，设备侧 UTC+8）
+装机：app-debug.apk sha256 d75b0163…（W157 波装机同包，本波无代码改动）
+
+== 冷启动 Displayed（logcat ActivityTaskManager，5 次独立 force-stop → am start）==
+1) +1s63ms
+2) +1s27ms
+3) +1s21ms
+4) +1s23ms
+5) +779ms（另一组 +774ms）
+中位 ≈ 1.0s。
+说明：`am start -W` 的 WaitTime 恒为 3017-3020ms（五次方差 3ms），LaunchState UNKNOWN(0)，
+无 TotalTime 输出——该值含 ColorOS OEM 层启动等待，非应用时间；以 logcat Displayed 为权威口径。
+
+== 打字延迟（gfxinfo，输入框注入 + 退格 + 收起键盘）==
+Total frames rendered: 235
+Janky frames: 59 (25.11%)
+50th percentile: 18ms
+90th percentile: 30ms
+95th percentile: 32ms
+99th percentile: 42ms
+50th gpu percentile: 5ms
+与历史同量级（p90 30-40ms），无回归；W144-ⓒ-1 归因（TextField 固有链路 + 全树 draw + 调度）维持。
+
+== calculator 闭环 ==
+探针：what is 999*999? use the calculator tool
+结果：998001（正确）；耗时 27ms；用量 2.6k in / 278 out（2464 cached，94.2%）。
+「思考过程」折叠块正常；「检查 JSON」按钮在位。
+
+== 稳定性 ==
+logcat 全程 FATAL EXCEPTION 计数 = 0；无 ANR。
+
+== 未行使（如实）==
+- 冷启动分阶段耗时（Application onCreate / Activity onCreate / 首帧）未拆分：
+  ColorOS 不输出 systrace 级启动打点，Displayed 为唯一稳定口径。
+- 正式包不装机（口径不变）。

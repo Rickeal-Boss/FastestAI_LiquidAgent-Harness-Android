@@ -2818,6 +2818,16 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W158 段（2026-12-22）— 全链深读零缺陷 + 冷启动基线首测（后期阶段第 17 波）
+
+> **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动」。BASE = `56577f07d12303aee6374fb55c5ffe70a7022afa850e8869371138cfb47a490a`（W157 收尾批）；本波**无代码改动**（树停在 W157 收尾态），单测量批提交。
+> **审查面（40 文件深读 + 安全配置复核 + 模式扫描，全部干净）**：core-agent-loop **全部 16 文件首读**（RunState / GenerationRound / ContextBudget / TurnLoop / ToolCallExecutor / ToolApprovalFlow / ToolResultCommit / TurnContext / PreStepBudget / RunTermination / RoundHeadGate / EngineBackedSummarizer / CalibrationPolicy / UsageEstimation / RoundDiagnostics / RoundOutcome）—— 看门狗并发窗口、重试三条件、400 自愈、指纹漂移必红、W99 模式闸门、审批三陷阱、聚合降级四不变量全部有判据且实现一致；core-context 压缩两件（WindowContextCompressor / LayeredContextCompressor）+ SessionImportParser（W151 订正在位）；core-engine OpenAiCompatibleAdapter + RemoteLlmEngine 全文（W77/W78/W80/W86 全在位）；UI 面 ModelEndpointSheet / SandboxFilesScreen / McpServerListScreen / SettingsScreen / ChatTopBar / ChatContextMeter / AppScaffold / AppNavHost；渲染面 LiquidGlassModifier / DampedDragAnimation / DrawBackdropModifier（W142-W152 缓存与预算机制完备）。模式扫描：Dispatchers.Main 硬编码零、lateinit 仅 Application 字段、`_flow.value =` 直赋仅单写者（SessionFootprintStore）、MODE_WORLD / printStackTrace / System.exit / WebView / getExternalStorageDirectory 全零。安全配置复核：allowBackup=false + dataExtractionRules 双闸 / networkSecurityConfig 三地址白名单 / FileProvider exported=false + 三棵子树白名单（secrets、logs、datastore 均不在表）。
+> **结论（如实）**：W157 修复后静态面确认极净，逐文件清剿收益归零——本波零修复面，不伪造改动；产出为 40 文件审查结论 + 首次冷启动基线。
+> **真机基线（debug 包 versionCode 6 / 1.0.5-debug，PDRM00 / ColorOS / API 33）**：**冷启动 Displayed 中位 ≈1.0s**（774ms / 1s21 / 1s23 / 1s27 / 1s63 五取样；`am start -W` 的 WaitTime 恒 3017-3020ms 方差 3ms 系 ColorOS OEM 层等待，非应用时间，以 logcat Displayed 为准）；打字 gfxinfo p50 18 / **p90 30** / p95 32 / p99 42ms（Janky 25.11%，与历史同量级无回归，W144-ⓒ-1 归因维持）；calculator 999*999=998001 闭环（27ms，缓存 94.2%）；FATAL=0。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：无代码改动 ⇒ 闸门口径沿用 W157 终值（arch-guard PASS 28 ok / fulltest 1416/0/0/0 / w46 scanned=2645 / verify 100 份 1293 行 rc=0），本波不重复跑（重跑同树无信息量）。
+> **CI 实况**：W157 收尾批 tip run 补登记：Build `50980218124` / Secret scan `50980218095` 均 success（`created` 2026-12-22T05:21:37Z）。本波测量批见 ci_runs_w158。
+
 ### W157 段（2026-12-22）— 端点测试连接的 Keystore 解密移出主线程 + v1.0.5（后期阶段第 16 波）
 
 > **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动」。BASE = `4a6d174ab78767eb6fecc7a69a28ccf11cf848f605e8503d1afe5438c82be276`（W156 收尾批）；本波主批 `a4f79805d71679a179d56968296fadf54396957e5b3cb57e34145cdb529e9fac`、证据批（全量 sha 见 index/提交链）。

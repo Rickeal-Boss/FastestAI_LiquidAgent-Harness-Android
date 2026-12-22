@@ -1,0 +1,11 @@
+W158 ci_runs — 新仓 CI run 登记（测量批，2026-12-22）
+
+W157 收尾批 tip run 补登记（W158 首笔，照契约；head 56577f07d12303aee6374fb55c5ffe70a7022afa850e8869371138cfb47a490a）：
+- Build run 50980218124 — success（created 2026-12-22T05:21:37Z）
+- Secret scan run 50980218095 — success（created 2026-12-22T05:21:37Z）
+
+本波测量批（head 见 index.md final_evidence_tree；本波无代码改动，Build 五 job 对 W157 同树重跑）：
+- Build run <pending> — <pending>
+- Secret scan run <pending> — <pending>
+
+（本波无 tag / 无 Release；v1.0.5 仍为最新发布版。本批 tip run 由下一波首笔补登记。）
