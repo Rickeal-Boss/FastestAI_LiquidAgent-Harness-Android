@@ -33,6 +33,9 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import com.rickeal.liquidharness.core.design.liquid.backdrops.LayerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.highlight.Highlight
 import com.rickeal.liquidharness.core.design.liquid.highlight.HighlightElement
@@ -234,6 +237,12 @@ private class DrawBackdropNode(
     /** W143（ⓒ-1 销账）：上次布局（位置+尺寸）；坐标未变不 bump 戳。 */
     private var lastLayout: Pair<Offset, IntSize>? = null
 
+    /** W159 滚动冻结：最后一次「位置变化」的时刻（uptimeMillis；0 = 从未移动过）。 */
+    private var lastBackdropMoveAt = 0L
+
+    /** W159：解冻重绘的延迟回调（主线程 Handler；每次位移重排）。 */
+    private var unfreezeHandler: Handler? = null
+    private val unfreezeRunnable = Runnable { invalidateDraw() }
     private val recordBackdropBlock: (DrawScope.() -> Unit) = {
         val canvas = drawContext.canvas
         val padding = padding
@@ -264,7 +273,15 @@ private class DrawBackdropNode(
                 size.height.toInt() + padding.toInt() * 2
             )
             val mustRecord = needsBackdropRecord(backdropStamp, target, recordedStamp, layer.size)
-            if (mustRecord) {
+            // W159：位置驱动的 stamp bump 在冻结窗口内暂不重录（贴旧层，见窗口常量 KDoc）；
+            // 首帧/尺寸变化不冻，超时帧由 Handler 调度的 invalidateDraw 解冻重录。
+            val frozen = mustRecord && shouldFreezeBackdropRecord(
+                hasRecordedLayer = recordedStamp != -1,
+                sizeUnchanged = layer.size == target,
+                msSinceLastMove = SystemClock.uptimeMillis() - lastBackdropMoveAt,
+                freezeWindowMs = BACKDROP_FREEZE_WINDOW_MS,
+            )
+            if (mustRecord && !frozen) {
                 recordLayer(
                     density = this@DrawBackdropNode.requireDensity(),
                     layer = layer,
@@ -379,9 +396,23 @@ private class DrawBackdropNode(
         val position = coordinates.positionInRoot()
         val last = lastLayout
         if (last == null || last.first != position || last.second != coordinates.size) {
+            // W159：只有「位置移动」（非首次、非尺寸变化）才进冻结窗口——首帧与布局
+            // 变化必须立刻重录，没有可冻结的旧层。
+            val moved = last != null && last.first != position
             lastLayout = position to coordinates.size
             backdropStamp++
+            if (moved) {
+                lastBackdropMoveAt = SystemClock.uptimeMillis()
+                scheduleBackdropUnfreeze()
+            }
         }
+    }
+
+    /** W159：停止位移 [BACKDROP_FREEZE_WINDOW_MS] 后触发一次重绘以解冻重录（滚动停止后没有逐帧回调兜底）。 */
+    private fun scheduleBackdropUnfreeze() {
+        val handler = unfreezeHandler ?: Handler(Looper.getMainLooper()).also { unfreezeHandler = it }
+        handler.removeCallbacks(unfreezeRunnable)
+        handler.postDelayed(unfreezeRunnable, BACKDROP_FREEZE_WINDOW_MS)
     }
 
     override fun onObservedReadsChanged() {
@@ -428,6 +459,8 @@ private class DrawBackdropNode(
     }
 
     override fun onDetach() {
+        unfreezeHandler?.removeCallbacks(unfreezeRunnable)
+        unfreezeHandler = null
         val graphicsContext = requireGraphicsContext()
         graphicsLayer?.let { layer ->
             graphicsContext.releaseGraphicsLayer(layer)

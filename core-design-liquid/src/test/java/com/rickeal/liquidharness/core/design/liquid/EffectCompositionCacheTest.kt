@@ -177,6 +177,9 @@ class EffectCompositionCacheTest {
     fun mustRecordConsumptionPinned() {
         // W152-F1（P2-1 上轮 P2-1）：mustRecord 必须来自 needsBackdropRecord 并真正消费在 if 块内
         // （m1 `val mustRecord = true` 恒重录回退必红）；块内置 dirty + 记录戳。
+        // W159：录制入口收窄为「mustRecord && !frozen」（滚动冻结窗口内贴旧层不重录），
+        // 原三断言（recordLayer / 记录戳 / 置 dirty）不变；冻结拦截本身由
+        // DrawBackdropFreezeTest.drawPathHonorsFreezeBeforeRecord 钉住。
         val source = readSource()
         val dbl = source.indexOf("private val drawBackdropLayer")
         assertTrue(dbl > 0, "drawBackdropLayer 必须存在")
@@ -186,9 +189,9 @@ class EffectCompositionCacheTest {
             body.contains("val mustRecord = needsBackdropRecord(backdropStamp, target, recordedStamp, layer.size)"),
             "mustRecord 必须来自 needsBackdropRecord（赋恒真 = 每帧重录源层必红）",
         )
-        val ifIdx = body.indexOf("if (mustRecord) {")
-        assertTrue(ifIdx > 0, "mustRecord 必须被 if 消费（不消费 = 判据空转）")
-        val block = balancedBlockAfter(body, "if (mustRecord) {")
+        val ifIdx = body.indexOf("if (mustRecord && !frozen) {")
+        assertTrue(ifIdx > 0, "mustRecord 必须被 if 消费（不消费 = 判据空转；W159 起入口含 frozen 拦截）")
+        val block = balancedBlockAfter(body, "if (mustRecord && !frozen) {")
         assertTrue(block.contains("recordLayer("), "mustRecord 块内必须调用 recordLayer")
         assertTrue(block.contains("recordedStamp = backdropStamp"), "mustRecord 块内必须记录戳")
         assertTrue(block.contains("effectDirty = true"), "背景重录必须置 effectDirty（防陈旧贴图）")

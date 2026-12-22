@@ -227,7 +227,10 @@ LINE_CAPS=(
   #   4321 行从 :core-design 拆出为 :core-design-liquid（core-design 12600/12600 顶格）。
   #   **拆的是行数不是上限**：core-design 上限 12600 一律不动（现 8279 行，余 4321）；
   #   新模块 600/4400 —— 实占 4321 行，余 79。TOTAL_LINE_CAP 42500 不动。
-  "core-design-liquid|600|4400"
+  #   · W159 功能扩容 4400 → 4500（照 W7 先例「新增功能 +N，分开记账」）：
+  #     滚动冻结（BackdropScrollFreeze.kt + DrawBackdropModifier 接线 ≈ 90 行真实功能
+  #     代码 + KDoc 证据链 + 判据），真机 p90 40ms → 目标 ≈20ms。TOTAL_LINE_CAP 不动。
+  "core-design-liquid|600|4500"
   "core-design|600|12600"
   # W70 拆分（结构专波）：app 1597/1600 触顶 ⇒ 把覆盖层 UI（ConversationDrawer /
   #   AppNavigationBars）拆为 :core-overlay。**拆的是行数不是上限**：单文件 400、

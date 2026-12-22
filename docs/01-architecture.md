@@ -145,7 +145,7 @@ app          ← 全部
 | `:core-mcp` | MCP Client：双 era 握手、tools/list、tools/call、命名空间 | 400 | 1400 | 无 |
 | `:core-data` | AppContainer、持久化、Keystore 信封、日志落盘 | **400** | 4500 | core-data 6818（模型下载 463 + 仓储 475 + 沙箱扫描 357 等丢弃） |
 | `:core-design` | LiquidGlass 设计系统（Glass 组件层）+ 轻量 Markdown 文本工具（W153 自 `:feature-chat` 迁入 `MarkdownText.kt`） | 600 | 12600 | core-design 11749（基本原样） |
-| `:core-design-liquid` | Liquid Glass 渲染内核：liquid/（Backdrop / Highlight / Shadow / 阻尼拖拽）+ motion/（W87 从 `:core-design` 拆出；TOTAL_LINE_CAP 不动） | 600 | 4400 | 无（W87 新增，4321 行由 `:core-design` 搬入） |
+| `:core-design-liquid` | Liquid Glass 渲染内核：liquid/（Backdrop / Highlight / Shadow / 阻尼拖拽）+ motion/（W87 从 `:core-design` 拆出；TOTAL_LINE_CAP 不动；W159 功能扩容 4400→4500，照 W7「新增功能 +N 分开记账」先例：滚动冻结 ≈90 行 + KDoc/判据） | 600 | 4500 | 无（W87 新增，4321 行由 `:core-design` 搬入） |
 | `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述（W66 从 `:feature-chat` 拆出） | 500 | 680 | 无（W66 新增，596 行由 `:feature-chat` 搬入） |
 | `:core-chat-state` | 运行状态层：ChatViewModel / ConversationOps / 会话足迹（W95 从 `:feature-chat` 拆出；W107 再拆出 `:core-chat-history` 后 1075 行；TOTAL_LINE_CAP 不动） | 500 | 1500 | 无（W95 新增，1379 行由 `:feature-chat` 搬入，实测口径） |
 | `:core-chat-history` | 对话历史装配层：手动压缩（`compressBubbles`）/ 气泡↔线上 history 映射 / 流式节流缓冲（W107 从 `:core-chat-state` 拆出；424 行由 `:core-chat-state` 搬入，零 Android / 零 ViewModel / 零 IO） | 400 | 600 | 无（W107 新增，包名保留 `feature.chat`） |

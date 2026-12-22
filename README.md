@@ -8,7 +8,7 @@
 - **模型**：任意 OpenAI 兼容端点（OpenAI / DeepSeek / Ollama / vLLM / SiliconFlow / 自建等）；
   Anthropic / Gemini 原生协议在 `ProviderAdapter` 中预留了扩展位，目前仅实现 OpenAI 兼容族
 - **不含**：本地推理引擎、模型权重、模型下载器。本仓不跑模型，只驱动模型
-- **现状**：v1.0.5（W157），22 个 Gradle 模块，1416 条 JVM 单测，29 条架构守卫，三套 GitHub Actions 流水线
+- **现状**：v1.0.6（W159），22 个 Gradle 模块，1419 条 JVM 单测，29 条架构守卫，三套 GitHub Actions 流水线
 
 ## 为什么另起一个仓
 
