@@ -21,12 +21,14 @@ import com.rickeal.liquidharness.core.data.ProbeOutcome
 import com.rickeal.liquidharness.core.data.SettingsRepository
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.model.validateAdvanced
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
@@ -204,11 +206,15 @@ class SettingsViewModel(
      *
      * @param apiKey 用户刚在输入框里填的值；null = 用已存的密钥（编辑已有端点时）。
      *   这条语义很重要：编辑页不该强制用户重新输入 key 才能点测试。
+     *
+     * W157：已存密钥的回读包 IO——`EndpointSecretStore.read` 是阻塞 Keystore 解密
+     * （R11：冷启几百毫秒，KDoc 自证「不该出现在渲染路径」），而本方法在
+     * `viewModelScope`（Main）上跑；`probe.test` 内部自切 IO，唯独取钥这一步漏包。
      */
     fun test(endpoint: RemoteEndpoint, apiKey: String?) {
         viewModelScope.launch {
             _state.update { it.copy(probing = true, probeTarget = endpoint.id, probeResult = null) }
-            val key = apiKey ?: container.secrets.read(endpoint.id)
+            val key = apiKey ?: withContext(Dispatchers.IO) { container.secrets.read(endpoint.id) }
             val outcome = container.probe.test(endpoint, key)
             _state.update { it.copy(probing = false, probeResult = outcome) }
         }

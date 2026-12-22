@@ -270,8 +270,8 @@ class AppContainer(context: Context) {
      * 见 [ActiveSessionRegistry]），会话层首次拨指针前是 `sandboxes/default`。
      *
      * 首次求值某 sid 会做 `mkdirs()` + `getSystemService()`（阻塞），调用方应在 IO 线程 ——
-     * 会话层的 MCP 同步发生在 `viewModelScope` 首帧，这是已知的冷启动抖动点
-     * （登记在 `docs/notes/w3-provider-matrix.md`）。
+     * 会话层的 MCP 同步解析已在 W156 包进 IO（工具页 / 设置页取表也各自在 IO 段；
+     * 历史抖动点登记见 `docs/notes/w3-provider-matrix.md`）。
      */
     fun toolRegistry(sandboxId: String): ToolRegistry = activeSession.forSession(sandboxId)
 
