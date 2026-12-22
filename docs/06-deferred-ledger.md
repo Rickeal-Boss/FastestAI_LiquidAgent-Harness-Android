@@ -2826,8 +2826,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：+2 → **1426**（`ChatContentWidthTest.usageAndContextShareSingleRow` 合并 Row 结构钉 + `EventReducerTest.usageLabelPutsHitRateBeforeCachedCount` 命中率前置顺序钉）；EXPECTED_TESTS 1424→1426；CURRENT_WAVE 161→162；变异 **2/2 必红** + sha256 还原一致。
 > **真机（debug versionCode 8 / 1.0.7-debug，PDRM00 / API 33）**：pm install -r 覆盖（数据保留）；合并行上屏（`2.5k in / 89 out (…` + `上下文 2.5K / 27.9K` 同行 y 1228–1278）；新格式 `(94.0%, 2352 cached)` 上屏；calculator 123*456=56088（34ms）/ 789*123=97047（30ms）；打字 p90 25ms / 滚动 p90 12ms Janky 8.33% / 流式 p90 31ms Janky 9.16%（GPU p90 5ms）——均无回归；FATAL=0。
 > **挂账**：W3-05 / W5-02 / W9-08 等既有挂账维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
-> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48341/49999（余 1658）**；`fulltest` **1426/0/0/0**；verify-manifests 12 份 95 行 rc=0；w46 scanned=1159 rc=0；脚本单测 203。
-> **CI 实况**：推送后收尾批回填（Build / Secret scan / Release run 登记见 `evidence/raw/w162/ci_runs_w162.txt`）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48341/49999（余 1658）**；`fulltest` **1426/0/0/0**；verify-manifests 12 份 97 行 rc=0；w46 scanned=1161 rc=0；脚本单测 203。
+> **CI 实况**：首推 `f393b26` Build `51096215084` / Secret `51096215054` 双绿（首推即绿链延续 W152→W162）；版本提交 `6ca6b51`（versionCode 9 / 1.0.8）Build `51098563506` / Secret `51098563656` 双绿；Release tag v1.0.8 → run `51100683959` success（published 2026-12-22T15:53:35Z；APK sha256 `2cfae357…`；aapt2 versionCode 9 / 1.0.8 正式包名；apksigner Verifies / v3 true；资产见 `evidence/raw/w162/release_v1.0.8.txt`）。W161 收尾批 tip 补登记：Build `51079349335` / Secret `51079349239` 均 success。收尾批 tip run 由下一波首笔补登记。
 
 ### W161 段（2026-12-23）— 仓库瘦身（历史证据/图片清零）+ W160 自审修复（后期阶段第 20 波）
 

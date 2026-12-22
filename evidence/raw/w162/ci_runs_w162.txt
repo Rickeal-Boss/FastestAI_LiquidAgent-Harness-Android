@@ -1,0 +1,18 @@
+W162 ci_runs — 新仓 CI run 登记（at=2026-12-23；收尾批终值）
+
+W161 收尾批 tip run 补登记（W162 首笔，照契约㉒；head 97dedc1）：
+- Build run 51079349335 — success
+- Secret scan run 51079349239 — success
+
+首推（f393b26 = 主批 3f7f880 + 证据批 f393b26，push 2026-12-22T15:29:21Z）：
+- Build run 51096215084 — success（首推即绿链延续 W152→W162）
+- Secret scan run 51096215054 — success
+
+版本提交（6ca6b51 versionCode 9 / 1.0.8，push 2026-12-22T15:39:35Z）：
+- Build run 51098563506 — success（五 job）
+- Secret scan run 51098563656 — success
+
+Release（tag v1.0.8 → 6ca6b51d95ab4881b0de2ad695ece4dc1fde805423f5b7e4aed79d5579782413）：
+- Release run 51100683959 — success（published 2026-12-22T15:53:35Z；资产与签名见 release_v1.0.8.txt）
+
+收尾批 tip run 由下一波首笔补登记（契约㉒）。

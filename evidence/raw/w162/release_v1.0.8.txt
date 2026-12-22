@@ -1,0 +1,27 @@
+W162 正式版 v1.0.8 发布记录
+=============================================
+tag = v1.0.8 → 6ca6b51d95ab4881b0de2ad695ece4dc1fde805423f5b7e4aed79d5579782413（版本提交，CI 双绿）
+Release run = 51100683959 — success
+published = 2026-12-22T15:53:35Z
+release name = LiquidAgent v1.0.8
+
+资产（github.com/Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android/releases/tag/v1.0.8）
+----
+app-release.apk  3896298 B  sha256 2cfae357c316fb7db75c842f74171e2357b0d5008a1e6e08a49f83a9537e31e2
+app-release.aab  5316365 B  sha256 5ad1ebb3efd7f6a26ea9b6351b7fce5103bbf36887b20c5d64c158d3b7a6f4b6
+mapping.txt      47474214 B
+
+aapt2 dump badging（正式包名 / 版本）
+----
+package: name='com.rickeal.liquidharness' versionCode='9' versionName='1.0.8'
+platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36'
+minSdkVersion:'31'
+
+apksigner verify（构建工具 36.0.0）
+----
+Verifies
+v1 (JAR) false / v2 false / v3 true / v3.1 false / v4 false / SourceStamp false
+Number of signers: 1
+Signer #1 certificate SHA-256 digest: 3d3f621b5a6d5ed0d39fbf33e5b7f7216f379a4a70c92437f28a456fec8c9643
+
+口径：正式包只 CI 构建不本地不装机；真机验证仅 debug 包（见 g4/g5）。
