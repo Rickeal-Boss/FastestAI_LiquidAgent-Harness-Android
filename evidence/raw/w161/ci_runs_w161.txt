@@ -1,0 +1,8 @@
+W161 ci_runs — 新仓 CI run 登记（at=2026-12-22T14:05Z；收尾批回填终值）
+
+首推（93e9901 含 c6ae922/ef23c00；push 2026-12-22T13:58:59Z）：
+- Build run 51075937708 — RED：Arch guard job 的 arch-guard 本体 PASS，但 arch-guard-selftest G20 FAIL
+  （新 handoff 只带 W5-02/W9-08，未含 selftest 变异目标 W3-05；删台账 W3-05 后 G20 无可失 ID）
+  ⇒ 修复：handoff 挂账锚补 W3-05 + ci_runs 入仓，重推后由新 run 覆盖验证（终值见下）。
+- Secret scan run 51075937561 — success
+- 余下 job（Assemble Debug 已 success；Unit tests / Lint 终态收尾批补记；本 run 整体红不销不掩）
