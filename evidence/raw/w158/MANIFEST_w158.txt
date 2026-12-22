@@ -2,6 +2,6 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-65e22a24662fb4d34bbc51bb1ab60113f9da284d16e3c27e0966681b5c6b0b6b  667  evidence/raw/w158/ci_runs_w158.txt
+e785a8a303a063f3dca41ed16f387b3865336abe2acea171ede36efb805e3821  829  evidence/raw/w158/ci_runs_w158.txt
 3d9612fb7b08b5d72a2d8c7f3936139d3dc31049de5209ed19105c4b77667d62  1655  evidence/raw/w158/g5_device.txt
-f9831ceec79379be130e36d8f4c8b1723f73edf49c465ec08a725d913504a069  1877  evidence/raw/w158/index.md
+6eddb16813a0070b9ba3302e8637f228bc897c02d04d778a1b53f00218e19475  1964  evidence/raw/w158/index.md

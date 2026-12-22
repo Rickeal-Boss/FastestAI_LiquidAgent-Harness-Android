@@ -1,7 +1,7 @@
 wave = w158
 base = 56577f07d12303aee6374fb55c5ffe70a7022afa850e8869371138cfb47a490a
 code_tree = 56577f07d12303aee6374fb55c5ffe70a7022afa850e8869371138cfb47a490a（本波无代码改动）
-final_evidence_tree = pending（测量批提交后回填）
+final_evidence_tree = ea85fd2d75da0358909b6614f8a24e9e41cdf8bfb7e0facdeaf1d5e078385554（测量批；本波 tip run 由下一波首笔补登记）
 prev_final_evidence_tree = 56577f07d12303aee6374fb55c5ffe70a7022afa850e8869371138cfb47a490a
 
 ## W158 — 全链深读零缺陷 + 冷启动基线首测

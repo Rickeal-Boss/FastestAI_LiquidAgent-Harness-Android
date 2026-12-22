@@ -4,8 +4,10 @@ W157 收尾批 tip run 补登记（W158 首笔，照契约；head 56577f07d12303
 - Build run 50980218124 — success（created 2026-12-22T05:21:37Z）
 - Secret scan run 50980218095 — success（created 2026-12-22T05:21:37Z）
 
-本波测量批（head 见 index.md final_evidence_tree；本波无代码改动，Build 五 job 对 W157 同树重跑）：
-- Build run <pending> — <pending>
-- Secret scan run <pending> — <pending>
+本波测量批（head ea85fd2d75da0358909b6614f8a24e9e41cdf8bfb7e0facdeaf1d5e078385554；
+push 2026-12-22T05:43:55Z；CURRENT_WAVE 158 起首次 CI，对 W157 同树重跑）：
+- Build run 50983602776 — success（五 job 全绿：Assemble Debug / Unit tests 1416 /
+  Arch guard / Lint (baseline gate) / Secret scan）
+- Secret scan run 50983602669 — success
 
 （本波无 tag / 无 Release；v1.0.5 仍为最新发布版。本批 tip run 由下一波首笔补登记。）
