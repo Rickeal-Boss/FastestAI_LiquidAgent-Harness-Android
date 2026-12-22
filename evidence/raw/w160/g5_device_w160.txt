@@ -1,0 +1,23 @@
+W160 g5 — 真机实测（debug 包 v1.0.7-debug / versionCode 8；设备 PDRM00 / Android 13 / API 33；序列号已脱敏）
+场景：构造 5 轮 calculator 对话（气泡约 20 层玻璃）+ 长文本流式回答；口径 dumpsys gfxinfo framestats（iv=IntendedVsync, fc=SwapBuffers，全程同口径横向可比）
+
+== 流式响应（本波目标场景；修复前基线 = W159 包） ==
+- 基线（W159 包，无流式冻结）：n=120 p50 15.7 / **p90 40.2** / p95 41.7 / p99 44.5 / max 49.5；>28ms 帧 34/120
+  慢帧分段：render（SyncQueued→SwapBuffers）33-36ms ⇒ GPU 侧玻璃重录链；快帧 ui 8.5 + render 6
+  慢帧节奏 ≈500ms/次 ⇒ 与「每次换行长高重录」对齐（W159 滚动冻结 90ms 窗口对稀疏事件无效）
+- 90ms 窗口（W160 首版）：n=120 p90 29.6（a）/ 38.7（b）；>28ms 帧 12/29 ⇒ 换行间隔 500ms ≫ 90ms，
+  每次换行后必然超时解冻重录——窗口必须大于事件间隔（坐实后改 600ms）
+- **600ms 窗口 + 32dp 容差（W160 终版）**：
+  - 捕获 A（文本活跃生长期）：n=120 p50 13.8 / **p90 23.0（-43%）** / p95 25.4 / max 27.6；**>28ms 帧 0/120**
+  - 捕获 B（高速思考期，token 速率极高）：p50 27.5 / p90 30.5 / max 32.4；慢帧为混合型
+    （render 21-27ms = 容差累计 84px≈2 次换行触发一次重录；ui 19.5ms = 长文本布局）——有界、无 40ms+ 帧
+
+== 滚动回归（6+3 次 swipe，与 W159 同口径） ==
+- Total 670 / Janky 25（**3.73%**）/ p50 10ms / **p90 17ms** / p95 17ms / p99 38ms
+- ring 120 帧中仅 4 帧 >30ms（32-37ms，render 28-32ms）= fling 结束后的解冻重录尾帧（预期行为）
+- ⇒ 600ms 窗口对滚动无回归（W159 验收 p90 15ms / Janky 7.41% 同量级）
+
+== 功能闭环 ==
+- calculator：1+1=2 ✓（43ms，缓存 94.2%）
+- 流式长文本：思考+回答正常渲染，无 FATAL（logcat FATAL EXCEPTION 计数 = 0）
+RESULT: DEVICE-PASS

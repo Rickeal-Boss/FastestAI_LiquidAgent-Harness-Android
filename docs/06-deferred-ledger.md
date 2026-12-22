@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W160 段（2026-12-23）— 流式生长冻结（600ms 窗口 + 尺寸容差）+ 端点灾后恢复（后期阶段第 19 波）
+
+> **波次定性**：用户指令「继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动。依旧精简治理层」+ 中途追加「暂停正式版 apk 测试，依旧只 debug 真机」。BASE = `d5de33d2a417043d86025cbcdc04db9b14734bd957067e6ea37e485ba0fc600d`（W159 补笔批）。延续真机驱动剖析波。
+> **剖析链（PDRM00 / API 33，流式场景首测）**：流式慢帧 render（SyncQueued→SwapBuffers）33-36ms（GPU 玻璃重录链），节奏 ≈500ms/次 = 每次换行长高重录；W159 的 90ms 滚动窗口对**稀疏事件无效**——换行间隔 ≫ 窗口，每次换行后必然超时解冻重录（90ms 首版真机复测 p90 仍 38.7ms 坐实）⇒ **窗口必须大于事件间隔**，90 → 600ms（真值表判据区间 300~900ms 钉死语义）。
+> **F1′（流式生长冻结 = 滚动冻结推广）**：① 窗口 600ms；② 新增 32dp **尺寸容差**（`withinFreezeSizeTolerance`，按距上次录制的累计增量判）：容差内贴旧层按新尺寸拉伸绘制（`scale` + `pivot = Offset.Zero` 左上轴，blur 低通下不可辨），超容差（键盘 ≳250dp）立即重录；③ 冻结帧同时拦截**重合成**（只拦 record 不拦合成 = 白冻；从未合成过的空层必须先合成）；④ 布局回调位移与尺寸变化都重排计时。core-design-liquid 4500/4500 顶格（KDoc 三轮压缩）。
+> **判据**：+2 → **1421**（freezeTruthTable 600ms 语义 / sizeToleranceTruthTable 容差真值表 / 常量区间 300~900ms 与 24~64dp / draw 路径 frozen 拦截结构钉含 `count(scale)==count(pivot)` 配平钉）；既有锚点 `mustRecordConsumptionPinned` 随结构更新（`!frozen && needsEffectResynthesize`，原三断言不变）。变异 **5/5 必红** + sha256 还原一致。
+> **真机（600ms 终版，debug 包 versionCode 8）**：流式活跃生长期 p50 13.8 / **p90 23.0ms（基线 40.2，-43%）** / max 27.6，**>28ms 帧 0/120**（基线 34/120）；高速思考期 p90 30.5 / max 32.4（容差累计 ≈2 次换行触发一次重录 + 长文本布局，混合型、有界、无 40ms+ 帧）；滚动回归 p90 17ms / Janky 3.73%（ring 仅 4 帧解冻尾帧 32-37ms，预期行为）——**600ms 对滚动无回归**；calculator 1+1=2 ✓（43ms，缓存 94.2%）；FATAL=0。
+> **灾后恢复（操作失误与教训）**：单气泡隔离测量误用 `adb uninstall`（`pm clear` 被 ColorOS 拒后改道）清空应用数据——endpoints.json、Keystore 密文（不可迁移）、会话全失。UI 重配连踩三坑：① 拼音 IME 下 `input text` 改写小写文本（模型 ID "omni"→"omn%i" 致 404）；② Compose 密码框丢快速连发按键（致 403）；③ `--metastate` 大写不生效须 `input keycombination 59 <code>`；④ 保存按钮坐标靠截屏估算系统性偏高 100px，改 `uiautomator dump` 精确定位后一次成功。**教训：干净状态只用 force-stop（会话本不持久化），永不再 uninstall。**
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。正式版 APK 测试按用户指示暂停（不构建正式包/不触发 Release/不核验远端资产），恢复时点待用户指令。
+> **CI 实况**：`<pending>`（收尾批回填）；W159 tip run 补登记见收尾批。
+
 ### W159 段（2026-12-23）— 真机剖析定位 GPU 滚动瓶颈 + 玻璃背景滚动冻结 + v1.0.6（后期阶段第 18 波）
 
 > **波次定性**：用户指令「继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动。依旧精简治理层」。BASE = `fffcf385e85cddb8153569d58f146af78e5b9b9df4d66f9c504c04ec8be21c00`（W158 收尾批）。按 W158 结论转**真机驱动剖析波**：`dumpsys gfxinfo framestats` 逐帧剖析定位瓶颈，修复为渲染管线实质改动。

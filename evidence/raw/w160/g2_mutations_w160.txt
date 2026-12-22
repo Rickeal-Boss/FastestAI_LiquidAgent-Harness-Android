@@ -1,0 +1,17 @@
+W160 g2 — 判据变异验证（脚本 _scratch_w160_mut.py 实跑；head=主批代码树）
+
+目标源码：
+- core-design-liquid/.../DrawBackdropModifier.kt
+- core-design-liquid/.../BackdropScrollFreeze.kt
+判据：DrawBackdropFreezeTest（真值表/常量区间/源码结构钉）+ EffectCompositionCacheTest（重合成锚点）
+
+变异（改 → 跑模块判据 → 还原 → sha256 assert）：
+[M1] 录制门去掉 frozen 拦截   if (mustRecord && !frozen) { → if (mustRecord) {      → RED(判据生效)
+[M2] 重合成门去掉 frozen 拦截 (!frozen && needsEffectResynthesize( → (needsEffectResynthesize(  → RED(判据生效)
+[M3] 容差常量归零             BACKDROP_FREEZE_SIZE_TOLERANCE_DP = 32f → 0f            → RED(判据生效)
+[M4] 拉伸轴退回默认中心       pivot = Offset.Zero, → （删一处，配平钉 count(scale==count(pivot)) 破坏）→ RED(判据生效)
+[M5] 布局时刻不推进           lastBackdropLayoutAt = SystemClock.uptimeMillis() → 0L          → RED(判据生效)
+
+sha256 还原校验: 全部一致
+== 变异汇总: 5/5 必红
+RESULT: MUTATIONS-ALL-RED

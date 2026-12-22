@@ -1,0 +1,8 @@
+W160 g4 — debug 包身份（head=本波主批；at=2026-12-22）
+
+package: name='com.rickeal.liquidharness.debug' versionCode='8' versionName='1.0.7-debug'
+minSdkVersion:'31'
+sha256(app-debug.apk) = 2df2e2745875b7230c68dc23730ad32722365a83b7460d5802f74000fc9aeb2d
+装机回读 versionCode=8 / versionName=1.0.7-debug（dumpsys package）
+正式包：本波按用户指示暂停（只 debug 真机；不构建正式包、不触发 Release、不做远端资产核验）
+RESULT: IDENTITY-MATCH
