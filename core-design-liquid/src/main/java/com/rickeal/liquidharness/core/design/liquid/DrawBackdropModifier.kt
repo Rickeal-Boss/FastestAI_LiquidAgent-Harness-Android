@@ -305,13 +305,16 @@ private class DrawBackdropNode(
             if (staleOut != null && !effectCacheWithinBudget(target)) {
                 requireGraphicsContext().releaseGraphicsLayer(staleOut)
                 effectOutput = null
+                effectOutputStamp = -1
+                effectOutputSize = IntSize.Zero
             }
             val out = effectOutput
-            // W145-F1/W152：命中跳过重合成（纯函数判据）；W160：冻结帧跳过，但空层（stamp=-1）必须先合成。
-            val outBlank = out != null && effectOutputStamp == -1
-            if (out != null && (outBlank ||
-                (!frozen && needsEffectResynthesize(effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize)))
-            ) {
+            // W145-F1/W152/W161：命中跳过重合成；冻结帧仅拦纯布局驱动，空层（stamp=-1/零尺寸）与 effectDirty 必合成。
+            val outBlank = out != null && (effectOutputStamp == -1 || out.size == IntSize.Zero)
+            val needsSynth = needsEffectResynthesize(
+                effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize
+            )
+            if (out != null && shouldResynthesizeEffect(outBlank, effectDirty, frozen, needsSynth)) {
                 // 合成前源层 topLeft 归零：out 尺寸含 padding，沿用 -padding 会叠加双重偏移。
                 layer.topLeft = IntOffset.Zero
                 recordLayer(
@@ -329,10 +332,10 @@ private class DrawBackdropNode(
                 IntOffset.Zero
             }
             layer.topLeft = topLeft
-            // W160：冻结帧尺寸已变 ⇒ 按新尺寸拉伸贴旧层（糊化下不可辨；解冻帧原尺寸重录）。
+            // W160：冻结帧尺寸已变 ⇒ 以左上角为轴拉伸贴旧层（padding 连同贴图同比缩放 ≤6px，blur 低通不可辨；零尺寸兜底防 Infinity）。
             if (out != null) {
                 out.topLeft = topLeft
-                if (frozen && out.size != target) {
+                if (frozen && out.size != target && out.size.width > 0 && out.size.height > 0) {
                     scale(
                         target.width / out.size.width.toFloat(),
                         target.height / out.size.height.toFloat(),
@@ -341,7 +344,7 @@ private class DrawBackdropNode(
                 } else {
                     drawLayer(out)
                 }
-            } else if (frozen && layer.size != target) {
+            } else if (frozen && layer.size != target && layer.size.width > 0 && layer.size.height > 0) {
                 scale(
                     target.width / layer.size.width.toFloat(),
                     target.height / layer.size.height.toFloat(),
@@ -466,9 +469,11 @@ private class DrawBackdropNode(
             layer.renderEffect = effect
         }
         if (effect == null) {
-            // 背景模糊被关（用户设置）：缓存层语义失效，释放回退原路径。
+            // 背景模糊被关（用户设置）：缓存层语义失效，释放回退原路径并作废合成指纹。
             effectOutput?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
             effectOutput = null
+            effectOutputStamp = -1
+            effectOutputSize = IntSize.Zero
         }
         padding = effectScope.padding
     }
@@ -492,6 +497,13 @@ private class DrawBackdropNode(
             graphicsContext.releaseGraphicsLayer(layer)
             effectOutput = null
         }
+        // W161：释放/摘除即作废录制与合成指纹；重挂或越界回归必须重录重合成（防贴零尺寸旧层）。
+        effectOutputStamp = -1
+        effectOutputSize = IntSize.Zero
+        recordedStamp = -1
+        lastLayout = null
+        lastBackdropLayoutAt = 0L
+        effectDirty = true
 
         effectScope.reset()
         layoutCoordinates = null

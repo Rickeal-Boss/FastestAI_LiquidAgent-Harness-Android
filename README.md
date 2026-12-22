@@ -8,7 +8,7 @@
 - **模型**：任意 OpenAI 兼容端点（OpenAI / DeepSeek / Ollama / vLLM / SiliconFlow / 自建等）；
   Anthropic / Gemini 原生协议在 `ProviderAdapter` 中预留了扩展位，目前仅实现 OpenAI 兼容族
 - **不含**：本地推理引擎、模型权重、模型下载器。本仓不跑模型，只驱动模型
-- **现状**：v1.0.6（W159），22 个 Gradle 模块，1419 条 JVM 单测，29 条架构守卫，三套 GitHub Actions 流水线
+- **现状**：v1.0.7（W161），22 个 Gradle 模块，1424 条 JVM 单测，29 条架构守卫，三套 GitHub Actions 流水线
 
 ## 为什么另起一个仓
 
@@ -103,6 +103,9 @@ CI 见 `.github/workflows/`：
 | `docs/handoff-*.md` | 逐波交接（每波的修复面、判据、真机证据、CI 实况） |
 | `evidence/raw/w*/` | 逐波原始证据（闸门 / 单测 / 真机 / CI 登记，含 MANIFEST） |
 | [`AGENTS.md`](AGENTS.md) | 给 agent 的作业契约（构建、边界、纪律） |
+
+> W161 起仓库工作树只保留现行波次的 handoff 与证据；更早的 94 个历史证据包（含其中 341 张图片，所有入仓图片已清零）、
+> 150 份历史 handoff、134 份 docs/analysis 验收件与 2 份旧 output 验收件已从工作树移除（未重写历史，仍可从 git 历史查阅）。
 
 ## 安全与隐私
 

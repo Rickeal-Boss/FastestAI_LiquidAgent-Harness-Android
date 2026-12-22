@@ -110,28 +110,66 @@ class ParseTests(unittest.TestCase):
 
 
 class RealManifestTests(unittest.TestCase):
-    """正控：真实历史清单必须命中预期行数，防止解析器只在自己造的样本上绿。"""
+    """正控：历史格式清单（合成夹具，字段同 W70 四空格 / W59 旧表格 / W73 自指）必须可解析。
+
+    W161：历史证据目录已从工作树删除（非重写，git 历史保留）；用同形合成夹具保住解析器
+    兼容性判据，不再依赖历史文件常驻 surface。
+    """
+
+    def _synthetic_root(self, wave, names, render):
+        root = Path(tempfile.mkdtemp(prefix="vm-real-"))
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        wavedir = root / "evidence" / "raw" / ("w%d" % wave)
+        wavedir.mkdir(parents=True)
+        rows = []
+        for name in names:
+            data = ("fixture-" + name).encode("utf-8")
+            (wavedir / name).write_bytes(data)
+            rows.append((name, hashlib.sha256(data).hexdigest(), len(data)))
+        manifest = wavedir / ("MANIFEST_w%d.txt" % wave)
+        manifest.write_text(render(wave, rows), encoding="utf-8")
+        return str(root), str(manifest)
 
     def test_w70_four_space_alignment_parses_all_15(self):
-        root = str(MODULE_PATH.parents[1])
-        manifest = os.path.join(root, "evidence", "raw", "w70", "MANIFEST_w70.txt")
+        def render(wave, rows):
+            out = ["# legacy four-space alignment fixture"]
+            for name, sha, nbytes in rows:
+                out.append("%s  %-6d evidence/raw/w%d/%s" % (sha, nbytes, wave, name))
+            return "\n".join(out) + "\n"
+
+        root, manifest = self._synthetic_root(70, ["f%02d.txt" % i for i in range(1, 16)], render)
         result = VM.verify_manifest(manifest, root)
         self.assertEqual([], result["faults"])
         self.assertEqual(15, result["rows"])
         self.assertEqual([], result["bad"])
 
     def test_w59_old_table_parses_all_21(self):
-        root = str(MODULE_PATH.parents[1])
-        manifest = os.path.join(root, "evidence", "raw", "w59", "MANIFEST_w59.txt")
+        def render(wave, rows):
+            out = ["legacy pipe-table fixture", "序号 | 文件名 | sha256 | 摘要", "--- | --- | --- | ---"]
+            for i, (name, sha, _nbytes) in enumerate(rows, 1):
+                out.append("%02d | %s | %s | fixture" % (i, name, sha))
+            return "\n".join(out) + "\n"
+
+        root, manifest = self._synthetic_root(59, ["t%02d.txt" % i for i in range(1, 22)], render)
         result = VM.verify_manifest(manifest, root)
         self.assertEqual([], result["faults"])
         self.assertEqual(21, result["rows"])
         self.assertEqual([], result["bad"])
 
     def test_w73_self_reference_is_explicit(self):
-        root = str(MODULE_PATH.parents[1])
-        manifest = os.path.join(root, "evidence", "raw", "w73", "MANIFEST_w73.txt")
-        result = VM.verify_manifest(manifest, root)
+        root = Path(tempfile.mkdtemp(prefix="vm-real-"))
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        wavedir = root / "evidence" / "raw" / "w73"
+        wavedir.mkdir(parents=True)
+        data = b"alpha\n"
+        (wavedir / "a.txt").write_bytes(data)
+        (wavedir / "MANIFEST_w73.txt").write_text(
+            "%s  6  evidence/raw/w73/a.txt\n"
+            "%s  12  evidence/raw/w73/verify_manifests_w73.txt\n"
+            % (hashlib.sha256(data).hexdigest(), "b" * 64),
+            encoding="utf-8",
+        )
+        result = VM.verify_manifest(str(wavedir / "MANIFEST_w73.txt"), str(root))
         self.assertEqual(1, result["selfref"])
         self.assertEqual([], result["bad"])
 
@@ -164,8 +202,6 @@ class SelftestPaperGuardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = str(MODULE_PATH.parents[1])
-        cls.real_paper = os.path.join(
-            cls.root, "evidence", "raw", "w112", "g6_selftest_w112.txt")
 
     def _write_tmp_paper(self, lines):
         tmp = Path(tempfile.mkdtemp(prefix="vm-w113-"))
@@ -191,10 +227,25 @@ class SelftestPaperGuardTests(unittest.TestCase):
         self.assertIsNone(VM.parse_selftest_cases(str(tmp)))
 
     def test_w112_defective_paper_is_fault(self):
-        faults = VM.check_selftest_paper(self.real_paper, self.root)
+        # W161：W112 缺陷纸已随历史证据瘦身删除；用同形缺陷（缺 G1、重复 G9、总数仍 52）
+        # 合成纸保住「凑数自洽必红」判据（不依赖历史文件常驻）。
+        cases = VM.parse_selftest_cases(self.root)
+        self.assertIsNotNone(cases)
+        entries = list(cases) + list(VM.SELFTEST_CONTROL_ENTRIES)
+        missing = next(e for e in entries if e[0] == "G1")
+        dup = next(e for e in entries if e[0] == "G9")
+        defective = [e for e in entries if e != missing] + [dup]
+        lines = [
+            "head = " + "a" * 40,
+            "cmd  = bash scripts/arch-guard-selftest.sh（%d 条 CASES + %d 条循环外独立控制 = %d）"
+            % (len(cases), len(VM.SELFTEST_CONTROL_ENTRIES), len(defective)),
+            "-------------------------------------------------------------------",
+        ] + ["PASS  %-5s %s" % e for e in defective]
+        paper = self._write_tmp_paper(lines)
+        faults = VM.check_selftest_paper(paper, self.root)
         self.assertTrue(any("重复" in f for f in faults), faults)
         self.assertTrue(
-            any("CASES 缺 PASS 行" in f and " G1  " in f for f in faults), faults)
+            any("CASES 缺 PASS 行" in f and "G1" in f for f in faults), faults)
 
     def test_repaired_paper_passes(self):
         # W114 订正：原版修补 W112 真纸（补 G1 / 去重复 G9）——其 G10 cap 行描述是
@@ -255,20 +306,18 @@ class SelftestPaperGuardTests(unittest.TestCase):
         self.assertTrue(found.replace("\\", "/").endswith("w119/g6_selftest_w119.txt"), found)
 
     def test_real_w114_paper_passes_full_chain(self):
-        # W115（外审 EXT-A P3-9 收口）：保留一条**真实纸**放行用例 —— W114 g6 纸
-        # 是当前 CASES ∪ 控制白名单下的真实产物，⑦⑧ 双向断言下必须零 FAULT。
-        # 注意 self.real_paper 指向 w112 缺陷纸（另有用例钉它必红），本用例专取 w114。
-        # W130-G 漂移同步（merge 订正）：全仓硬顶第四次扩容 46000→49999 同笔改写
-        # G10 CASE 描述（「主值仍是 46000」→「主值仍是 49999」），历史纸该行随之
-        # 漂移；锁件 w114 纸不回改，本用例把该单行同步为当前 CASES 描述后再验
-        # 全链 —— 其余 51 行仍为真实原文，⑦⑧ 双向断言强度不变。
-        real_114 = os.path.join(self.root, "evidence", "raw", "w114", "g6_selftest_w114.txt")
-        with open(real_114, "r", encoding="utf-8") as f:
-            text = f.read()
-        drifted = "PASS  G10   冻结值对账：护栏条文写回 43500 必红（主值仍是 46000）"
-        current = "PASS  G10   冻结值对账：护栏条文写回 43500 必红（主值仍是 49999）"
-        self.assertIn(drifted, text, "W114 纸漂移行原文已变 —— 同步锚需随实况订正")
-        synced = self._write_tmp_paper(text.replace(drifted, current).splitlines())
+        # W161：W114 真纸已随历史证据瘦身删除；按当前 CASES ∪ 控制白名单重建同形全链纸
+        # 验证放行路径（⑦⑧ 双向断言不依赖历史文件常驻）。
+        cases = VM.parse_selftest_cases(self.root)
+        self.assertIsNotNone(cases)
+        entries = list(cases) + list(VM.SELFTEST_CONTROL_ENTRIES)
+        lines = [
+            "head = " + "a" * 40,
+            "cmd  = bash scripts/arch-guard-selftest.sh（%d 条 CASES + %d 条循环外独立控制 = %d）"
+            % (len(cases), len(VM.SELFTEST_CONTROL_ENTRIES), len(entries)),
+            "-------------------------------------------------------------------",
+        ] + ["PASS  %-5s %s" % e for e in entries]
+        synced = self._write_tmp_paper(lines)
         faults = VM.check_selftest_paper(synced, self.root)
         self.assertEqual([], faults)
 
@@ -392,15 +441,14 @@ class PaperBindingAndAnchorTests(unittest.TestCase):
             f.write("  OK    G10   G10 例外摘除后：LiquidBottomTabs.kt 超 600 直红"
                     "（W2U-2 拆分后无豁免通道）（独立控制，成功不占 PASS 口径，见上行注）\n")
 
-    # 判据 ⑩ 负控（M10 堵口）：W114 真纸原样复制成 w116 纸 ⇒ 必须 FAULT。
+    # 判据 ⑩ 负控（M10 堵口）：旧波纸内容复制成新波纸 ⇒ 必须 FAULT（wave 自指 + 缺 index）。
     def test_copied_old_paper_is_fault(self):
         tmp = self._mk_root("vm-w116-m10-")
         raw = tmp / "evidence" / "raw"
-        real_114 = (Path(self.REPO_ROOT) / "evidence" / "raw" / "w114"
-                    / "g6_selftest_w114.txt")
-        content = real_114.read_text(encoding="utf-8")
         (raw / "w116").mkdir(parents=True)
-        (raw / "w116" / "g6_selftest_w116.txt").write_text(content, encoding="utf-8")
+        # W161：用同形合成旧波纸（带旧波 wave 自指）替代已删除的 w114 历史文件。
+        (raw / "w116" / "g6_selftest_w116.txt").write_text(
+            "wave = w114\nhead = " + "a" * 40 + "\n", encoding="utf-8")
         (raw / "w116" / "MANIFEST_w116.txt").write_text("占位\n", encoding="utf-8")
         found = VM.latest_selftest_paper(str(tmp))
         self.assertIsNotNone(found)

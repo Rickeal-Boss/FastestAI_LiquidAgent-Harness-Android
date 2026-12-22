@@ -1,9 +1,0 @@
-# g9 — 功能占比（W143；BASE=d657c9e..工作树 src/main Kotlin diff）
-wave = w143
-head = d657c9e9f4e717bb61f0de336aac7716e3a19395
-at = 2026-12-20T02:16Z
-dirty = yes（工作树 = W143 终态未提交改动）
-口径：`git diff -U0 -- <src/main 模块集>` 的新增行分类（func=代码 / kdoc=注释 / blank=空行）；
-功能占比 funcshare = func / added；本波 funcshare=77.1%。≥70% 达标（本波 77.1%：EXIF 解析器 + 单 fd 通道 + 坐标去重
-均为功能/性能代码，注释占比低）。
----

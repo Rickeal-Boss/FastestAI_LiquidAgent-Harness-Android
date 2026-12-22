@@ -1,3 +1,0 @@
-W94 python unittest（仓内 scripts/tests）
-Ran 72 tests in 8.980s
-OK

@@ -1,5 +1,0 @@
-# W100 证据清单复核（绿纸）
-head = 7942395438956adbc749f3f1cb232867eb578c00（代码批 tip）  dirty = no（源码/文档无未提交改动；本纸与 evidence/raw/w100/ 为当批取证产物）  at = 2026-12-07T14:58:37Z
-cmd = python scripts/verify-manifests.py
-  evidence/raw/w99/MANIFEST_w99.txt  rows=8  verified=8  selfref=0  backslash=0  OK
-summary: manifests=42 rows=580 ok=579 bad=0 selfref=1 faults=0 backslash=31  rc=0

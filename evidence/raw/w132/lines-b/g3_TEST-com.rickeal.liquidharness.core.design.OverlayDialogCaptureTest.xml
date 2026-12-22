@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.rickeal.liquidharness.core.design.OverlayDialogCaptureTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T12:55:05.677Z" hostname="<redacted-value>" time="0.144">
-  <properties/>
-  <testcase name="scanDialogContentDomains" classname="com.rickeal.liquidharness.core.design.OverlayDialogCaptureTest" time="0.135"/>
-  <testcase name="overlayProviderLineIsPresent" classname="com.rickeal.liquidharness.core.design.OverlayDialogCaptureTest" time="0.006"/>
-  <testcase name="chatParamsSheetFixIsInPlace" classname="com.rickeal.liquidharness.core.design.OverlayDialogCaptureTest" time="0.001"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

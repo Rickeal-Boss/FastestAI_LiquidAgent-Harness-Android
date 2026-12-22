@@ -154,9 +154,17 @@ internal fun ChatInputBar(
     // W153：rememberSaveable —— 旋转（Activity 重建）与切页签（SaveableStateHolder）后恢复本地草稿。
     var text by rememberSaveable(inputEpoch) { mutableStateOf(draft) }
     val latestDraft by rememberUpdatedState(draft)
+    var draftSynced by remember(inputEpoch) { mutableStateOf(false) }
     var skillMenuDismissed by remember { mutableStateOf(false) }
     LaunchedEffect(text) { skillMenuDismissed = false } // W145：dismiss 重置挂本地 text（打字期 draft 不变，原 draft 键效应不重启）
-    LaunchedEffect(draft, inputEpoch) { if (draft != text) text = draft }
+    LaunchedEffect(draft, inputEpoch) {
+        if (!draftSynced && draft.isEmpty() && text.isNotEmpty()) {
+            onDraftChange(text) // W161：进程重建后 VM 新建 draft 为空；回写恢复草稿，不用空 draft 覆盖 saveable 值
+        } else if (draft != text) {
+            text = draft
+        }
+        draftSynced = true
+    }
     val inputInteraction = remember { MutableInteractionSource() }
     val inputFocused by inputInteraction.collectIsFocusedAsState()
     LaunchedEffect(inputFocused) {

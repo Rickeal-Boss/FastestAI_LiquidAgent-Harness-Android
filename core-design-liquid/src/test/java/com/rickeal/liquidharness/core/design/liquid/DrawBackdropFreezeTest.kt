@@ -156,10 +156,36 @@ class DrawBackdropFreezeTest {
         val pivots = Regex("pivot = Offset.Zero").findAll(body).count()
         assertTrue(scaleCalls > 0, "冻结拉伸贴图调用必须存在")
         assertEquals(scaleCalls, pivots, "每个 scale( 都必须 pivot = Offset.Zero（缺一处 = 该场景贴图漂移必红）")
-        // W160：冻结帧必须同时拦截重合成（只拦 record 不拦合成 = 白冻）。
+        // W160：冻结帧必须拦截纯布局驱动的重合成；W161：effectDirty 绕过冻结（按压反馈不被推迟）。
         assertTrue(
-            source.contains("!frozen && needsEffectResynthesize"),
-            "冻结帧必须拦截重合成——否则每帧仍跑 RenderEffect 链，冻结失效",
+            source.contains("shouldResynthesizeEffect(outBlank, effectDirty, frozen, needsSynth)"),
+            "重合成门必须走 shouldResynthesizeEffect（冻结只拦纯布局驱动，effectDirty 必绕过）",
+        )
+    }
+
+    @Test
+    fun dirtyBypassesFreezeForEffectResynthesis() {
+        // W161 P2-1：冻结窗口内 effectDirty（按压 / renderEffect 引用变化）必须重合成；
+        // 只有纯布局驱动的 needsResynthesize 才被 frozen 拦。删 effectDirty 例外必红。
+        assertTrue(
+            shouldResynthesizeEffect(outBlank = true, effectDirty = false, frozen = true, needsResynthesize = false),
+            "空层必合成（冻结不得挡首合成）",
+        )
+        assertTrue(
+            shouldResynthesizeEffect(outBlank = false, effectDirty = true, frozen = true, needsResynthesize = true),
+            "effectDirty 必须绕过冻结——否则按压玻璃反馈被推迟到解冻（P2-1 回归）",
+        )
+        assertFalse(
+            shouldResynthesizeEffect(outBlank = false, effectDirty = false, frozen = true, needsResynthesize = true),
+            "冻结窗内纯布局变化必须跳过重合成——否则流式每帧重合成（白冻回归）",
+        )
+        assertTrue(
+            shouldResynthesizeEffect(outBlank = false, effectDirty = false, frozen = false, needsResynthesize = true),
+            "非冻结帧必须重合成",
+        )
+        assertFalse(
+            shouldResynthesizeEffect(outBlank = false, effectDirty = false, frozen = false, needsResynthesize = false),
+            "缓存命中且非脏非空必须跳过",
         )
     }
 }

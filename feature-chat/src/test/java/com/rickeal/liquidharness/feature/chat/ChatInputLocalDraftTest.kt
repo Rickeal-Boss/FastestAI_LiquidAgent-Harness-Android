@@ -316,4 +316,33 @@ class ChatInputLocalDraftTest {
             "dismissed 重置不得留在 LaunchedEffect(draft)（打字期不重启 = 回归）",
         )
     }
+
+    @Test
+    fun processDeathRestoredDraftIsWrittenBackNotCleared() {
+        // W161 P3-3：进程重建时 VM 新建 draft 为空、text 由 rememberSaveable 恢复；首帧
+        // LaunchedEffect 若无条件回填空 draft 会把恢复草稿抹掉。修复：首次同步发现
+        // 「text 非空 + draft 空」时回写 VM，之后的外部重置仍照常 text = draft。
+        val source = readSource()
+        assertTrue(
+            source.contains("var draftSynced by remember(inputEpoch) { mutableStateOf(false) }"),
+            "必须有按 inputEpoch 重置的首次同步标记 draftSynced",
+        )
+        val le = source.indexOf("LaunchedEffect(draft, inputEpoch)")
+        assertTrue(le > 0, "回填效应必须存在")
+        val nextLe = source.indexOf("LaunchedEffect(", le + 10)
+        val body = source.substring(le, if (nextLe > le) nextLe else source.length)
+        assertTrue(
+            body.contains("if (!draftSynced && draft.isEmpty() && text.isNotEmpty()) {"),
+            "首次同步必须识别进程重建恢复态（删 guard = 恢复草稿被空 draft 覆盖必红）",
+        )
+        assertTrue(
+            body.contains("onDraftChange(text)"),
+            "恢复态必须把 saveable 草稿回写 VM（否则失焦/销毁又会用旧 draft 覆盖）",
+        )
+        assertTrue(
+            body.contains("} else if (draft != text) {") && body.contains("text = draft"),
+            "非恢复态仍须跟随 draft 回填（空→空重置 / 发送清空路径不得退化）",
+        )
+        assertTrue(body.contains("draftSynced = true"), "首次同步后必须落标记（否则外部清空被永久拒绝）")
+    }
 }

@@ -150,18 +150,19 @@ class EffectCompositionCacheTest {
     fun effectOutputCacheHitSkipsResynthesis() {
         // W145 P1 修复 + W152-F1：条件必须调用纯函数 needsEffectResynthesize（dirty || 自身戳/尺寸），
         // 块内必须同步记录指纹并清 dirty；原 -1 哨兵恒真 / 删清位 / 短路条件全被钉死。
-        // W160：冻结帧拦截重合成（!frozen 短路），但从未合成过的空层必须先合成（outBlank 兜底）。
+        // W160：冻结帧拦截纯布局驱动重合成；W161：outBlank（stamp=-1 或零尺寸）与 effectDirty 例外走纯函数合成门。
         val source = readSource()
         val dbl = source.indexOf("private val drawBackdropLayer")
         assertTrue(dbl > 0, "drawBackdropLayer 必须存在")
         val nextVal = source.indexOf("override fun", dbl + 10)
         val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
-        val cond = "if (out != null && (outBlank ||"
+        val cond = "if (out != null && shouldResynthesizeEffect(outBlank, effectDirty, frozen, needsSynth)) {"
         val condIdx = body.indexOf(cond)
-        assertTrue(condIdx > 0, "重合成条件必须是「outBlank || (!frozen && 纯函数)」形态（短路/字面恒真回退必红）")
+        assertTrue(condIdx > 0, "重合成条件必须走 shouldResynthesizeEffect 纯函数门（短路/字面恒真回退必红）")
         assertTrue(
-            body.contains("!frozen && needsEffectResynthesize(effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize)"),
-            "重合成必须仍调用纯函数 needsEffectResynthesize 且被 frozen 拦截（删拦截 = 流式每帧重合成）",
+            body.contains("val needsSynth = needsEffectResynthesize(") &&
+                body.contains("effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize"),
+            "重合成必须仍调用纯函数 needsEffectResynthesize（删 = 命中也被迫重合成）",
         )
         assertFalse(body.contains("-1, out.size"), "-1 哨兵恒真（backdropStamp ≥ 0）不得复活")
         // 合成块必须包含三个动作（漏任一必红）：记录指纹 / 清 dirty / 归零 topLeft。
@@ -216,8 +217,12 @@ class EffectCompositionCacheTest {
         val block = balancedBlockAfter(body, rel)
         assertTrue(block.contains("releaseGraphicsLayer(staleOut)"), "越界必须释放已有合成层")
         assertTrue(block.contains("effectOutput = null"), "越界必须清引用（回退 drawLayer(layer)）")
+        assertTrue(
+            block.contains("effectOutputStamp = -1") && block.contains("effectOutputSize = IntSize.Zero"),
+            "W161：越界释放必须同时作废合成指纹——否则回预算重建空层被冻结判为已合成（零尺寸/Infinity）",
+        )
         // 释放必须在重合成前（否则本帧还会重录越界层）。
-        val condIdx = body.indexOf("needsEffectResynthesize(effectDirty")
+        val condIdx = body.indexOf("val needsSynth = needsEffectResynthesize(")
         assertTrue(condIdx > idx, "越界释放必须比重合成条件先执行")
     }
 
@@ -263,6 +268,36 @@ class EffectCompositionCacheTest {
         assertTrue(
             body.contains("effectOutput"),
             "onDetach 必须释放 effectOutput（图层泄漏必红）",
+        )
+        // W161：摘除后作废录制/合成/布局指纹，重挂不得贴零尺寸旧层或沿用冻结时刻。
+        for (reset in listOf(
+            "effectOutputStamp = -1", "effectOutputSize = IntSize.Zero",
+            "recordedStamp = -1", "lastLayout = null", "lastBackdropLayoutAt = 0L", "effectDirty = true",
+        )) {
+            assertTrue(body.contains(reset), "onDetach 必须重置 $reset（重挂贴零尺寸旧层 / 误冻结必红）")
+        }
+    }
+
+    @Test
+    fun releaseResetsFingerprintAndGuardsZeroSizeScale() {
+        // W161 P3-1：释放后重新建层必须被 outBlank 认作空层（stamp=-1 或零尺寸）；
+        // 两处冻结拉伸都必须有 >0 尺寸守卫，防 target/0 = Infinity 绘制。
+        val source = readSource()
+        assertTrue(
+            source.contains("val outBlank = out != null && (effectOutputStamp == -1 || out.size == IntSize.Zero)"),
+            "outBlank 必须同时识别释放未重置与零尺寸重建（旧 stamp 误判已合成必红）",
+        )
+        val dbl = source.indexOf("private val drawBackdropLayer")
+        val nextVal = source.indexOf("override fun", dbl + 10)
+        val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
+        val guarded = Regex("size\\.width > 0 && .*size\\.height > 0").findAll(body).count()
+        assertEquals(2, guarded, "两处冻结拉伸（out / layer）都必须有非零分母守卫")
+        val ue = source.indexOf("private fun updateEffects()")
+        val ueNext = source.indexOf("override fun", ue + 10)
+        val ueBody = source.substring(ue, if (ueNext > ue) ueNext else source.length)
+        assertTrue(
+            ueBody.contains("effectOutputStamp = -1") && ueBody.contains("effectOutputSize = IntSize.Zero"),
+            "效果链关闭释放 effectOutput 时必须作废合成指纹",
         )
     }
 

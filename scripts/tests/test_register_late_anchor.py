@@ -75,12 +75,11 @@ class QuadFormatTests(unittest.TestCase):
         # CI 全量行使，离线复跑跳过该条（可见，不是静默绿）。
         if RLA.head_sha() is None:
             self.skipTest("无 .git 环境（离线副本树）：head 元不可核，显式跳过而非假红")
-        blob, sha, nbytes, head = RLA.quad_tuple(
-            "evidence/raw/w86/check_anchors_w86_final.txt")
+        blob, sha, nbytes, head = RLA.quad_tuple("LICENSE")
         self.assertEqual(
-            "6b4b8339d1c56cd8e2810688ab6c5add058e57d77a174217a12714ad2981308e",
+            "28d521ce77b9bc67b7878d99e48d554ec9ecae982386a551f6092e9a972fd082",
             sha)
-        self.assertEqual(2871, nbytes)
+        self.assertEqual(11342, nbytes)
         # W152（SHA-256 新仓开荒）：对象格式可为 SHA-1（40）或 SHA-256（64）；
         # 只认 40 会让新仓 CI python 单测红（git hash-object 返回 64 位）。
         self.assertIn(len(blob), (40, 64), "blob 哈希长度应为 SHA-1 40 或 SHA-256 64")

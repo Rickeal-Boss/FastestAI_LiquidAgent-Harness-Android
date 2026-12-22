@@ -7,6 +7,8 @@ step 跳过 / 未登记 / 缺汇总行 / head 漂移 / 无 run）。解析器另
 """
 
 import importlib.util
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -205,8 +207,26 @@ class EmitCodeTreeValidationTests(unittest.TestCase):
         self.assertEqual(2, rc)
 
     def test_full_sha_accepted(self):
+        # W161：历史 w121 证据目录已删除；用 tmp 合成最小 emit 树（index + numbers + build.yml）
+        # 保住 40hex 接受语义，不依赖历史文件常驻。
+        tmp = Path(tempfile.mkdtemp(prefix="vt-w121-"))
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        wave = tmp / "evidence" / "raw" / "w121"
+        wave.mkdir(parents=True)
+        (wave / "index.md").write_text(
+            "base = " + "a" * 40 + "\ncode_tree = pending\n"
+            "final_evidence_tree = " + "b" * 40 + "\n"
+            "prev_final_evidence_tree = " + "c" * 40 + "\n",
+            encoding="utf-8",
+        )
+        (wave / "numbers.json").write_text("{}\n", encoding="utf-8")
+        (tmp / ".github" / "workflows").mkdir(parents=True)
+        shutil.copyfile(
+            Path(REPO_ROOT) / ".github" / "workflows" / "build.yml",
+            tmp / ".github" / "workflows" / "build.yml",
+        )
         rc = VT.main(["--wave", "121", "--emit",
-                      "--code-tree", RUN["head_sha"], "--root", REPO_ROOT])
+                      "--code-tree", RUN["head_sha"], "--root", str(tmp)])
         self.assertEqual(0, rc)
 
 
