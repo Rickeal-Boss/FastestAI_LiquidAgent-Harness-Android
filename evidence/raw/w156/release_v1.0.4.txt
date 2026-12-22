@@ -1,0 +1,18 @@
+W156 release — 正式版 v1.0.4 发布记录
+
+- tag：v1.0.4 → b4268516b44437c334b197a4ca75b0be788be8e7f98e41cc3fc58a02f9e042e6（证据批）
+- Release run：50949033255（run_number 6；created 2026-12-22T01:55:10Z；
+  job「Build & (optionally) sign release」01:55:30 → 02:00:05，日志三次 BUILD SUCCESSFUL：
+  debug fallback 1m02s / release APK 2m25s / release AAB 14s；Gate tag release on signing
+  secrets success）
+- published：2026-12-22T02:00:04Z（release id 492132385；「LiquidAgent v1.0.4」）
+- 资产（Release 页实收）：
+  - app-release.apk 3896298 B sha256 61208e34508293de6c46e0c5c569f53d05ec395ffec1793c681beb5fe152c461
+  - app-release.aab 5314080 B
+  - mapping.txt 47455139 B
+- 远端核验（本机下载 release APK 实测）：
+  - aapt2 badging：package: name='com.rickeal.liquidharness'（正式包名，无 .debug 后缀）
+    versionCode='5' versionName='1.0.4'
+  - apksigner verify --print-certs -v：Verifies / v3 scheme true / Number of signers: 1
+    （正式 keystore 证书，非 debug 证书）
+- 口径：正式包仅 CI 构建（本波不本地构建、不装机）；debug 包真机行使见 g5_device.txt。
