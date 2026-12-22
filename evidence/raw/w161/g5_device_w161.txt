@@ -1,0 +1,11 @@
+W161 g5 — 真机实测（debug 包 v1.0.7-debug / versionCode 8；设备 PDRM00 / Android 13 / API 33；序列号已脱敏；at = 2026-12-22T13:56Z）
+
+- 安装：pm install -r 覆盖安装（保留既有数据；未执行 uninstall / pm clear）；装机回读 sha256 同 g4
+- 冷启：logcat ActivityTaskManager Displayed = +1s307ms；首页正常（端点已配置，显示名脱敏）
+- UI 冒烟（uiautomator 文本取证）：点输入框键入 `calculator 123*456` → 点发送
+  · 工具 `calculator` 50ms；回复 `56088`；usage `2.5k in / 30 out (2352 cached, 94.0%)`；
+    上下文 `2.5K / 27.9K`；输入框清空
+  · 旧数据存活：既有端点配置仍在（未丢失密钥）
+- 崩溃：安装时点（21:44 +0800）之后 logcat FATAL EXCEPTION = 0（应用进程零崩溃）
+- 入仓图片：0 张（本波不新增截图；沿用终端 UI dump 文本取证）
+RESULT: DEVICE-SMOKE-PASS

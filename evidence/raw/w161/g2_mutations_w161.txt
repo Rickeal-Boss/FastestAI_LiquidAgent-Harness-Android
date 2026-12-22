@@ -1,0 +1,20 @@
+W161 g2 — 判据变异验证（自动化脚本实跑；at = 2026-12-22T13:56Z；head=ef23c00 干净树）
+方法：逐组改写目标源码 → 目标模块单测必红 → 还原原始字节并 sha256 比对；4/4 必红 + 还原一致。
+
+M1 effectDirty 绕冻结例外摘除（BackdropScrollFreeze.kt：`(effectDirty || !frozen)` → `(!frozen)`）
+- rc=1，DrawBackdropFreezeTest.dirtyBypassesFreezeForEffectResynthesis FAILED（AssertionError: 174）
+- restore_sha256=79263483e7699adff954864f704a17e13e197c2c66d5892c0ad28011673f0148  match=True
+
+M2 越界释放合成指纹重置摘除（DrawBackdropModifier.kt：删 effectOutputStamp=-1 / effectOutputSize=Zero 两行）
+- rc=1，EffectCompositionCacheTest.oversizedTargetReleasesEffectOutput FAILED（AssertionError: 220）
+- restore_sha256=fc7343b36c4ae86d20efbd7646536c7efd4b093c0b28953b31c3b8b11961f6ba  match=True
+
+M3 out 冻结拉伸零尺寸分母守卫摘除（DrawBackdropModifier.kt：删 `size.width > 0 && size.height > 0`）
+- rc=1，EffectCompositionCacheTest.releaseResetsFingerprintAndGuardsZeroSizeScale FAILED（AssertionError: 294）
+- restore_sha256=fc7343b36c4ae86d20efbd7646536c7efd4b093c0b28953b31c3b8b11961f6ba  match=True
+
+M4 进程重建草稿恢复 guard 关闭（ChatInputBar.kt：条件前加 `false &&`）
+- rc=1，ChatInputLocalDraftTest.processDeathRestoredDraftIsWrittenBackNotCleared FAILED（AssertionError: 334）
+- restore_sha256=c3dfcd92345ba473e28cce37e3376cca1fba2346c33a6381b74309b237876e3c  match=True
+
+RESULT: 4/4 RED + RESTORE-MATCH

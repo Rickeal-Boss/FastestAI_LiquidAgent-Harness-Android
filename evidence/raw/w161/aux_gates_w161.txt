@@ -1,0 +1,7 @@
+W161 aux — 辅助闸门（head=ef23c00 干净树；at=2026-12-22T13:58Z）
+
+- w55-probe-form-sync：OK（14 锚点现场渲染样本命中 / 22 全库认领写点命中 / 11 反向哨兵全拦下；A2 脱敏形态齐备）rc=0
+- verify-manifests：manifests=11 rows=86 ok=86 bad=0 selfref=0 faults=0 backslash=0 rc=0（证据批时点；收尾批终值另记）
+- scripts 单测：Ran 203 tests OK
+- w46-local-secret-gate：OK（scanned=1148 legacy_exempt=796 unregistered=0；tracked/untracked/ignored 三路无敏感泄漏）rc=0（证据批时点）
+RESULT: AUX-PASS

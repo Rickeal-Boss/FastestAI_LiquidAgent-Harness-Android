@@ -1,0 +1,9 @@
+W161 g4 — debug 包身份（head=本波主批代码树 c6ae922；at = 2026-12-22T13:56Z）
+
+package: name='com.rickeal.liquidharness.debug' versionCode='8' versionName='1.0.7-debug'
+minSdkVersion:'31' targetSdkVersion:'36'
+sha256(app-debug.apk) = 743878964ee331432d413075647461f6aa9ba63d8033a400430e35c6a85cb528
+bytes(app-debug.apk) = 70290092
+装机回读 sha256（pm path base.apk）= 743878964ee331432d413075647461f6aa9ba63d8033a400430e35c6a85cb528
+安装方式：pm install -r（覆盖安装，保留既有端点/会话数据；未 uninstall / pm clear）
+RESULT: IDENTITY-MATCH

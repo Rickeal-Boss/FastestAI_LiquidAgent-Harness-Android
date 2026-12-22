@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W161 段（2026-12-23）— 仓库瘦身（历史证据/图片清零）+ W160 自审修复（后期阶段第 20 波）
+
+> **波次定性**：用户指令「为了精简仓库表层观感所以接下来波次选择删内容……一笔提交要同批做四件事……注意不是重写……推仓库及 CI 构建正式签名版然后即收尾」。BASE = `9b78f8a47553a85b9ab05c5e79bcf90dca0a75eb684646d9f08fd9488d906194`（W160 收尾批）；主批 `c6ae9225077282e27e5db66d4b75cebae35b3b32b053217d5cf4af66dafaa3c7`。
+> **瘦身（单笔同批，非历史重写）**：删除 1876 个在树文件，工作树 3018→1142（用户 2995 快照口径 2995→1119）：94 个 w57–w151 编号历史证据包（w57 的 MANIFEST.txt 在册；w132c 保留）+ 全部 341 张入仓图片（108.2 MiB，PNG/JPG 清零）+ 150 份历史 handoff（保留 W152–W160 9 份）+ docs/analysis 134 份验收件 + output/C.md、D.md 2 份旧交付件。早期无 MANIFEST 目录与 dispatch/notes 保留；脚本单测旧历史文件夹具改同形合成（203 全绿）。
+> **自审修复（W160 两份审查）**：F1（P2-1）冻结窗内 effectDirty 被 `!frozen` 短路 → 新增 `shouldResynthesizeEffect(outBlank, effectDirty, frozen, needsSynth)`，dirty 绕过冻结、仅纯布局驱动被拦。F2（P3-1）越界释放 / effect==null / onDetach 重置合成与录制指纹（effectOutputStamp=-1、effectOutputSize=Zero、recordedStamp=-1、lastLayout=null、lastBackdropLayoutAt=0、effectDirty=true）；outBlank 认零尺寸层；两处冻结拉伸加非零分母守卫。F3（P3-3）进程重建恢复草稿：首次同步 draft 空而 saveable text 非空时回写 VM，不被空 draft 覆盖。F4 KDoc 去「流式全程零重录」overclaim；core-design-liquid 4499/4500。
+> **判据**：+3 → 1424（dirty 绕冻结真值表 / 释放重置+零尺寸守卫 / 草稿进程恢复）；EXPECTED_TESTS 1421→1424；CURRENT_WAVE 160→161；变异 4/4 必红 + 还原 sha256 一致；脚本单测 203。
+> **真机（debug v1.0.7 versionCode 8，PDRM00 / API 33）**：pm install -r 覆盖（数据保留，未 uninstall）；冷启 Displayed 1s307ms；calculator 123*456=56088（50ms，缓存 94.0%）；FATAL=0；入仓图片 0。
+> **挂账**：W5-02 / W9-08 等既有挂账维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48334/49999（余 1665）**；`fulltest` **1424/0/0/0**；verify manifests / w46 终值收尾批回填。
+> **CI 实况**：推送后收尾批回填（Build / Secret scan / Release run 登记见 `evidence/raw/w161/ci_runs_w161.txt`）。
+
 ### W160 段（2026-12-23）— 流式生长冻结（600ms 窗口 + 尺寸容差）+ 端点灾后恢复（后期阶段第 19 波）
 
 > **波次定性**：用户指令「继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动。依旧精简治理层」+ 中途追加「暂停正式版 apk 测试，依旧只 debug 真机」。BASE = `d5de33d2a417043d86025cbcdc04db9b14734bd957067e6ea37e485ba0fc600d`（W159 补笔批）。延续真机驱动剖析波。
