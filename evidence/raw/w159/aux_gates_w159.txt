@@ -5,6 +5,7 @@ W159 aux_gates — 辅助闸门（head 见 index.md code_tree；at=2026-12-23）
 - scripts 单测：rc=0 —— 203/203（直接导入式 runner，与本机 Python 3.14 discover 口径等价）。
 - verify-manifests：rc=0 —— manifests=102 rows=1304 ok=1303 bad=0 selfref=1
   （证据批时点；收尾批终纸另记）。
-- w46-local-secret-gate：rc=0 —— scanned=2662 legacy_exempt=1346 unregistered=0。
+- w46-local-secret-gate：rc=0 —— 终值 scanned=2664 legacy_exempt=1346 unregistered=0
+  （证据批时点 2662；ci_runs/release 入链后终取 2664）。
   首跑抓到 g2 的 gradle 输出本机路径（file:///D:/… 与 /d/… 两种形态）→
   `<workspace>` 脱敏后复跑通过。

@@ -1,0 +1,17 @@
+W159 ci_runs — 新仓 CI run 登记（at=2026-12-23）
+
+主批（2dce61b，push 2026-12-22T06:54:53Z）：
+- Build run 50994845185 — success
+- Secret scan run 50994845276 — success
+- 首推即绿；首推即绿链延续（W152→W159 连续 7 波）。
+
+W158 收尾批 tip run 补登记（W159 首笔，照契约；head fffcf385e85cddb8153569d58f146af78e5b9b9df4d66f9c504c04ec8be21c00）：
+- Build run 50984353803 — success
+- Secret scan run 50984353807 — success
+
+证据批（52314c2，push 2026-12-22T07:00:02Z）：
+- Build run 50995643748 — success（五 job）
+- Secret scan run 50995643755 — success
+
+Release（tag v1.0.6 → 52314c2）：
+- Release run 50996351393 — success（published 2026-12-22T07:09:56Z；资产与签名见 release_v1.0.6.txt）
