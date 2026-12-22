@@ -1,0 +1,12 @@
+W160 ci_runs — 新仓 CI run 登记（at=2026-12-22T12:47:00Z）
+
+W159 tip run 补登记（W160 首笔，照契约；head d5de33d2a417043d86025cbcdc04db9b14734bd957067e6ea37e485ba0fc600d；纯 docs 回填批只触发 Secret scan）：
+- Secret scan run 51000067876 — success（created 2026-12-22T07:25:58Z）
+- Build 未触发（纯 docs 批 paths-ignore；非失败）。
+
+W160 顺延推送（三笔 aecf624 → 3547157 → c2229d5，push 2026-12-22T12:43:41Z；head c2229d5）：
+- Build run 51060509726 — success（五 job 全绿；created 2026-12-22T12:43:41Z / completed 12:46:41Z）
+- Secret scan run 51060509539 — success（created 2026-12-22T12:43:41Z）
+- 首推即绿链延续（W152→W160；前次顺延的 W160 三笔本次一次推完）。
+
+（本波按用户指示暂停正式版 APK 测试：无 tag / 无 Release；v1.0.6 仍为最新发布版。收尾批 tip run 由下一波首笔补登记。）

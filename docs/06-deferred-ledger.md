@@ -2827,7 +2827,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机（600ms 终版，debug 包 versionCode 8）**：流式活跃生长期 p50 13.8 / **p90 23.0ms（基线 40.2，-43%）** / max 27.6，**>28ms 帧 0/120**（基线 34/120）；高速思考期 p90 30.5 / max 32.4（容差累计 ≈2 次换行触发一次重录 + 长文本布局，混合型、有界、无 40ms+ 帧）；滚动回归 p90 17ms / Janky 3.73%（ring 仅 4 帧解冻尾帧 32-37ms，预期行为）——**600ms 对滚动无回归**；calculator 1+1=2 ✓（43ms，缓存 94.2%）；FATAL=0。
 > **灾后恢复（操作失误与教训）**：单气泡隔离测量误用 `adb uninstall`（`pm clear` 被 ColorOS 拒后改道）清空应用数据——endpoints.json、Keystore 密文（不可迁移）、会话全失。UI 重配连踩三坑：① 拼音 IME 下 `input text` 改写小写文本（模型 ID "omni"→"omn%i" 致 404）；② Compose 密码框丢快速连发按键（致 403）；③ `--metastate` 大写不生效须 `input keycombination 59 <code>`；④ 保存按钮坐标靠截屏估算系统性偏高 100px，改 `uiautomator dump` 精确定位后一次成功。**教训：干净状态只用 force-stop（会话本不持久化），永不再 uninstall。**
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。正式版 APK 测试按用户指示暂停（不构建正式包/不触发 Release/不核验远端资产），恢复时点待用户指令。
-> **CI 实况**：主批+证据批已本地提交；**push 按用户指示顺延下次一并推**（代理国际路由中断：隧道建立成功但 schannel 吊销检查失败 CRYPT_E_NO_REVOCATION_CHECK，`http.schannelCheckRevoke=false` 在 git 2.55.0.windows.3 不生效，openssl 后端缺代理 CA——curl `--ssl-no-revoke` 200 坐实网络路径本身可用）。收尾批（ci_runs/index 终态/MANIFEST 重生成）随下次推送后补。W159 tip run 补登记同批顺延。
+> **CI 实况**：顺延三笔 `aecf624` → `3547157` → `c2229d5` 于 2026-12-22T12:43:41Z 一次推完（新 PAT 签发后；上次 schannel 吊销卡点已消失，首个 token 403 系未授新仓写权限）。Build run `51060509726` success（五 job 全绿）/ Secret scan run `51060509539` success；首推即绿链延续（W152→W160）。W159 tip 补登记：Secret scan `51000067876` success（纯 docs 回填批只触发 Secret scan，Build 经 paths-ignore 未触发）。收尾批（ci_runs_w160 + index 终态 + MANIFEST 重生成 + aux 终值）随本批回填；本波无 tag / 无 Release（正式版按用户指示暂停），v1.0.6 仍为最新发布版。收尾批 tip run 由下一波首笔补登记。
 
 ### W159 段（2026-12-23）— 真机剖析定位 GPU 滚动瓶颈 + 玻璃背景滚动冻结 + v1.0.6（后期阶段第 18 波）
 
