@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.feature.chat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.agent.approval.ToolApprovalDecision
@@ -384,7 +386,7 @@ private fun waitingStatusText(): String {
 
 private const val WAITING_TICK_MILLIS = 1_000L
 
-/** 输入区上方的「状态 → 用量 → 上下文表 → 输入栏」四段（抽出来守 G11）。顺序有语义：状态最上（最需要被看见）、用量次之、上下文表贴着输入栏。 */
+/** 输入区上方的「状态 → 用量+上下文（同一行）→ 输入栏」三段（抽出来守 G11）。顺序有语义：状态最上（最需要被看见）、用量与上下文共用一行贴着输入栏（W162：三行竖排太占空间，合并为一行右对齐）。 */
 @Composable
 internal fun ChatBottomArea(
     state: ChatUiState,
@@ -403,24 +405,34 @@ internal fun ChatBottomArea(
         StatusLine(status)
     }
     val usage = state.usageLabel
-    if (!usage.isNullOrBlank()) {
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
-            contentAlignment = Alignment.CenterEnd,
+    val showUsage = !usage.isNullOrBlank()
+    val showContext = state.contextTokens > 0 && state.contextLimit > 0
+    if (showUsage || showContext) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = usage,
-                style = MaterialTheme.typography.labelSmall,
-                color = LocalGlassColors.current.onGlassSubtle,
-                textAlign = TextAlign.End,
-                modifier = Modifier.photoGuardChip(),
-            )
+            if (showUsage) {
+                Text(
+                    text = usage,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LocalGlassColors.current.onGlassSubtle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // weight(fill=false)：内容超宽时收缩省略（cache 段最长时也不挤掉上下文 chip），
+                    // 内容窄时按内容取宽、剩余空间仍归 Arrangement.End 右对齐。
+                    modifier = Modifier.weight(1f, fill = false).photoGuardChip(),
+                )
+            }
+            if (showContext) {
+                ChatContextMeter(
+                    usedTokens = state.contextTokens,
+                    limitTokens = state.contextLimit,
+                )
+            }
         }
     }
-    ChatContextMeter(
-        usedTokens = state.contextTokens,
-        limitTokens = state.contextLimit,
-    )
     // W144-F2：skill 选中回填移入 ChatInputBar（消费本地打字态，不读 VM 旧值 ——
     // 打字未同步时选 skill 不丢字）。这里只透传 name。
     ChatInputBar(

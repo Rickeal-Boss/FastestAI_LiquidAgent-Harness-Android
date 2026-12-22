@@ -1,8 +1,6 @@
 package com.rickeal.liquidharness.feature.chat
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -46,7 +44,9 @@ internal fun nearFullContext(
 }
 
 /**
- * 一行上下文占用状态：`上下文 12.3K / 32.8K`。
+ * 上下文占用 chip：`上下文 12.3K / 32.8K`。**只渲染 chip 本体**（不自带整行容器）——
+ * W162 起与用量行共用同一右对齐 Row（三行竖排太占空间，用户点名排版优化）；
+ * 宽度不足时由调用方裁剪，本组件不自带整行容器。
  *
  * 为什么要显示：超出窗口会被内核**静默压缩**，用户只看到「模型怎么突然忘了前面说过的」。
  * 把占用量摆出来，就是给「变傻」一个可解释的前兆。
@@ -69,39 +69,32 @@ fun ChatContextMeter(
     if (usedTokens <= 0 || limitTokens <= 0) return
     val colors = LocalGlassColors.current
     val nearFull = nearFullContext(usedTokens, limitTokens)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 2.dp),
-        contentAlignment = Alignment.CenterEnd,
+    Row(
+        modifier = modifier.photoGuardChip(),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.photoGuardChip(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (nearFull) {
-                Icon(
-                    imageVector = Icons.Filled.Warning,
-                    contentDescription = stringResource(R.string.chat_context_near_full),
-                    tint = colors.warning,
-                    modifier = Modifier
-                        .padding(end = 4.dp)
-                        .size(12.dp),
-                )
-            }
-            Text(
-                text = stringResource(
-                    R.string.chat_context_label,
-                    formatTokenCount(usedTokens.toLong()),
-                    formatTokenCount(limitTokens.toLong()),
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (nearFull) colors.warning else colors.onGlassMuted,
-                // 该行可用宽边际不大，limit 上界可达 "131.1K" ⇒ 补截断，避免「切半个字」。
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        if (nearFull) {
+            Icon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = stringResource(R.string.chat_context_near_full),
+                tint = colors.warning,
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .size(12.dp),
             )
         }
+        Text(
+            text = stringResource(
+                R.string.chat_context_label,
+                formatTokenCount(usedTokens.toLong()),
+                formatTokenCount(limitTokens.toLong()),
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (nearFull) colors.warning else colors.onGlassMuted,
+            // 该行可用宽边际不大，limit 上界可达 "131.1K" ⇒ 补截断，避免「切半个字」。
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

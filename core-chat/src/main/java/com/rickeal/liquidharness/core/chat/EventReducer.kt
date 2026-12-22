@@ -297,7 +297,9 @@ object EventReducer {
                     TokenUsage(prompt = prompt, cachedPromptTokens = cached, cacheWriteTokens = cacheWrite)
                 )
                 val rate = (ratio ?: 0.0) * 100.0
-                " (" + cached + " cached, " + String.format(Locale.US, "%.1f", rate) + "%)"
+                // W162：命中率前置 —— W162 起用量与上下文共用一行（排版优化），行宽不足时
+                // 从尾部截断，命中率（可操作的信号）必须比 cached 计数（细节）后消失。
+                " (" + String.format(Locale.US, "%.1f", rate) + "%, " + cached + " cached)"
             }
         }
         return compact(prompt) + " in / " + compact(completion) + " out" + cachePart

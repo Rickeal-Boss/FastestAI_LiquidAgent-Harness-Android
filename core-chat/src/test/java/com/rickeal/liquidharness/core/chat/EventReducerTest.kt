@@ -302,7 +302,7 @@ class EventReducerTest {
     @Test
     fun usageLabelShowsZeroCachedExplicitly() {
         // 「0 命中」必须与「字段缺失」在展示层可区分：
-        // 上报了 0 ⇒ 必须出现 "(0 cached, 0.0%)"，而不是什么都不显示。
+        // 上报了 0 ⇒ 必须出现 "(0.0%, 0 cached)"（W162 起命中率前置），而不是什么都不显示。
         val state = EventReducer.reduce(
             initial,
             AgentEvent.UsageUpdated(prompt = 1000, completion = 10, cachedPrompt = 0),
@@ -319,6 +319,23 @@ class EventReducerTest {
         )
         assertTrue(state.usageLabel.orEmpty().contains("600 cached"))
         assertTrue(state.usageLabel.orEmpty().contains("60.0%"))
+    }
+
+    /**
+     * W162：命中率必须**前置**（"(60.0%, 600 cached)"）。W162 起用量与上下文共用一行，
+     * 行宽不足从尾部截断——命中率（可操作的信号）必须比 cached 计数（细节）后消失。
+     * 交换回旧序「cached, rate」⇒ indexOf 失配必红。
+     */
+    @Test
+    fun usageLabelPutsHitRateBeforeCachedCount() {
+        val state = EventReducer.reduce(
+            initial,
+            AgentEvent.UsageUpdated(prompt = 1000, completion = 10, cachedPrompt = 600),
+        )
+        val label = state.usageLabel.orEmpty()
+        val rateIdx = label.indexOf("60.0%")
+        val cachedIdx = label.indexOf("600 cached")
+        assertTrue("命中率必须先于 cached 计数（尾部截断保命中率）：$label", rateIdx in 0 until cachedIdx)
     }
 
     /**

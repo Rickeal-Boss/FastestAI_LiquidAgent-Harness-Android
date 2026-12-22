@@ -149,4 +149,41 @@ class ChatContentWidthTest {
             "附件条顶部必须留 10dp 让位（悬空半钮不得被裁/被压）",
         )
     }
+
+    /**
+     * W162：用量行与上下文行合并为同一右对齐 Row（用户点名排版优化——输入栏上方
+     * 「状态 / 用量 / 上下文」三行竖排太占空间）。合并后最多两行：状态（有才出现）+ 用量·上下文。
+     *
+     * 必红形态：拆回两行（Row 里的 `spacedBy(8.dp, Alignment.End)` 或 `ChatContextMeter(` 调用
+     * 被挪出 Row）⇒ indexOf 失配必红；`ChatContextMeter` 重新自带 `fillMaxWidth` 整行容器
+     * （三行竖排回潮）同样必红。判别力边界：文本形态抓不到等价重排（如改用 Box 对齐），
+     * 视觉效果由真机截图验收兜底。
+     */
+    @Test
+    fun usageAndContextShareSingleRow() {
+        val screen = readSource(
+            "src/main/java/com/rickeal/liquidharness/feature/chat/ChatScreen.kt",
+            "feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatScreen.kt",
+        )
+        val areaIdx = screen.indexOf("internal fun ChatBottomArea")
+        val inputIdx = screen.indexOf("ChatInputBar(", areaIdx)
+        assertTrue(areaIdx > 0 && inputIdx > areaIdx, "ChatBottomArea 必须存在且先于 ChatInputBar 调用")
+        val area = screen.substring(areaIdx, inputIdx)
+        val rowIdx = area.indexOf("Arrangement.spacedBy(8.dp, Alignment.End)")
+        assertTrue(rowIdx > 0, "用量与上下文必须合并进同一右对齐 Row（spacedBy(8.dp, End)）")
+        assertTrue(area.indexOf("text = usage", rowIdx) > rowIdx, "用量 Text 必须在该 Row 内")
+        assertTrue(area.indexOf("ChatContextMeter(", rowIdx) > rowIdx, "上下文 meter 必须在该 Row 内")
+        assertTrue(
+            area.indexOf("weight(1f, fill = false)", rowIdx) > rowIdx,
+            "用量 Text 必须可收缩（weight fill=false + Ellipsis），cache 段最长时不挤掉上下文 chip",
+        )
+        val meter = readSource(
+            "src/main/java/com/rickeal/liquidharness/feature/chat/ChatContextMeter.kt",
+            "feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatContextMeter.kt",
+        )
+        assertTrue(
+            !meter.contains("fillMaxWidth"),
+            "ChatContextMeter 不得再自带整行容器（fillMaxWidth = 三行竖排回潮）",
+        )
+    }
 }
