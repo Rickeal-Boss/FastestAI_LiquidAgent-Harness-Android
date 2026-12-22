@@ -1,0 +1,27 @@
+W163 aux gates — 干净树 4523187 实跑（证据批时点）
+=====================================================
+head = 4523187380d2750414e01aa20705b11168e9b9e4bea3ff7b1bb2e006c027d02e
+
+verify-manifests（默认模式）
+  manifests=13 rows=102 ok=102 bad=0 selfref=0 faults=0 backslash=0 rc=0
+  evidence/raw/w163/MANIFEST_w163.txt rows=5 verified=5 OK
+
+w46-local-secret-gate
+  summary: scanned=1168 legacy_exempt=796 unregistered=0 rc=0
+  OK no sensitive leak in tracked / untracked / ignored sweeps
+
+scripts 单测（unittest discover）
+  Ran 203 tests in 65.396s — OK
+
+w55-probe-form-sync
+  PROBE_FORMS 区域提取 25 条 raw 整行形态 + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+  OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下
+
+arch-guard（另纸 g1_guard_w163.txt）
+  PASS ok=28 vacuous=1 violation=0 fault=0；全仓 48348/49999
+
+fulltest（另纸 g3_fulltest_w163.txt）
+  1426/0/0/0
+
+变异（另纸 g2_mutations_w163.txt）
+  3/3 判据必红（XML 报告断言消息逐条核对）+ sha256 还原一致

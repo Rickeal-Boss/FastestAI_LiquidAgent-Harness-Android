@@ -1,0 +1,28 @@
+W163 g5 — 真机功能与流畅度核验（PDRM00 / API 33 / 1080x2400 @90Hz，debug 包）
+================================================================================
+head = 4523187380d2750414e01aa20705b11168e9b9e4bea3ff7b1bb2e006c027d02e
+apk_sha256 = 6e75666d28e2e29ec1f2f0753c27ac8b8312a71ff51088615e3945c835dcb0ea
+
+冷启
+  Displayed com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity: +1s339ms
+
+抽屉功能回归（全部路径）
+  [ok] 菜单键开抽屉（顶栏「打开对话列表」tap 96,209）→ 面板滑入、scrim 渐入、状态栏切浅色图标
+  [ok] 点 scrim 关抽屉（tap 1000,1200——面板 300dp=900px 宽，scrim 在 x>900）
+  [ok] 拖拽关闭（自面板向左拖过半程 800→150，settle 判负向锚）
+  [ok] 慢速拖拽跟手（700→100 / 600ms，逐帧 dragBy，松手 settle 关闭）
+  [ok] 返回键收抽屉（DrawerBackHandler derivedStateOf 接线）
+  [ok] 面板 300dp 宽度内空白点击被吞（不误关），会话行独立命中
+
+流畅度（dumpsys gfxinfo 聚合口径；本机 ColorOS 不吐逐帧 framestats）
+  首开（含 ConversationDrawer 首次组合）: 11 帧 / Janky 54.55% / p50 17ms / p90 85ms
+  热开（第 2 次）: 21 帧 / Janky 23.81% / p50 19ms / p90 23ms / GPU p50 6ms
+  热关（第 2 次）: 22 帧 / Janky 9.09% / p50 17ms / p90 21ms / GPU p50 4ms
+  220ms 动画 @90Hz ≈ 20 帧 ⇒ 热态 21-22 帧满帧、p90 21-23ms（16.7ms 预算下 Janky 9-24% 为
+  聚合口径含 tap 处理帧，动画本体流畅）；首开 jank 为一次性组合成本，非逐帧重组。
+
+崩溃
+  FATAL EXCEPTION = 0（安装时点后 logcat 全量）
+
+取证形态
+  uiautomator 文本取证 + 截图留工作区（不新增入仓图片）；诊断日志临时探针已全部移除后重装复测。

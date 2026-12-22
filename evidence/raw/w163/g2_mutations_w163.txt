@@ -1,0 +1,11 @@
+mutA rc=1
+mutA failures contain drawBehind pin: True
+mutA failures contain background ban: False
+mutA restored sha256 ok
+mutB rc=1
+mutB failures contain derivedStateOf pin: True
+mutB restored sha256 ok
+mutC rc=1
+mutC failures contain wiring pin: True
+mutC restored sha256 ok
+final sha256: 1d2a5c58599aa84fc861fa64f7c19b99c8940b0d7bf3c8b8856ffb03e8890a16

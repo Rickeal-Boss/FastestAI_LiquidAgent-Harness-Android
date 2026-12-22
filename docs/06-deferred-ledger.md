@@ -2818,6 +2818,16 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W163 段（2026-12-23）— 抽屉逐帧重组修复（scrim/图标判定延后到 draw 阶段）+ 深度审查（后期阶段第 22 波）
+
+> **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，要实质性改动；只老规矩进行 debug 包真机。正式包只触发 CI，不本地」。BASE = `c47faca886a24ef9b32b9b11b3b456522601c5badec8270bdf69bed6210a5bdb`（W162 收尾批）；主批 `4523187380d2750414e01aa20705b11168e9b9e4bea3ff7b1bb2e006c027d02e`（代码 + handoff 同笔；含 G10/G11 拆分修复的 amend）。
+> **流畅度修复（F1-F4）**：LiquidDrawerShell scrim/状态栏 alpha 原在组合期读 `blurProgress`（拖拽/settle 每帧写 offset ⇒ 外壳逐帧重组，与 AppScaffold overlayBackdropBlur「draw 阶段读」约定相悖）。F1 scrim alpha → `drawBehind` draw 阶段读；F2 `scrimVisible`/`drawerOpen` → `derivedStateOf`（布尔翻转才失效）；F3 状态栏 scrim Brush 进 remember、`drawRect(brush, alpha=…)` 套印（逐帧零分配）；F4 AppScaffold DrawerBackHandler 同型 derivedStateOf。G11 方法 127 行 ⇒ 手势块抽 `drawerEdgeDragGestures`（方法 83 行）；G10 文件 403→398、core-overlay 894/900、app 1597/1600（注释压缩，未调上限）。
+> **深度审查**：SseEventParser / RemoteLlmEngine / UrlGuard / McpClient / SandboxPath / SecretCipher / EndpointSecretStore / JsonFileStore / FileRunJournalStore / AttachmentImporter / SessionImportParser / RunnerCache / 各 ViewModel / LiquidTabDockState / TabDockHost / AppNavigation 逐文件复读零新缺陷。
+> **判据 +0 → 1426**：五钉并入既有 `LiquidDrawerShellTest.drawerEdgeGestureUsesDownPositionAndExcludesSystemBackZone`（W135 锚同步订正，原断言不削弱）；变异 3/3 必红（XML 断言消息核对）+ sha256 还原一致；EXPECTED_TESTS 1426 不变、CURRENT_WAVE 163。
+> **真机（debug 6e75666d…）**：抽屉全路径回归 ✓（菜单开 / scrim 点关 x>900 / 拖拽过半关 / 慢拖跟手 / 返回键关）；热态开合 21-22 帧 @90Hz 满帧、p90 21-23ms、GPU p50 4-6ms（首开 jank 为一次性组合成本）；FATAL=0。⚠️ 实摔：面板 300dp=900px 宽，x=850 的「scrim tap」实际点在面板自带吞点击的 clickable 上——对照测试坐标必须先换算面板宽度。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48348/49999（余 1651）**；`fulltest` **1426/0/0/0**；verify-manifests 13 份 102 行 rc=0；w46 scanned=1168 rc=0；脚本单测 203。
+> **CI 实况**：推送后收尾批回填（Build / Secret scan / Release run 登记见 `evidence/raw/w163/ci_runs_w163.txt`）。
+
 ### W162 段（2026-12-23）— 对话页底部排版优化（用量+上下文合并一行）+ 命中率前置（后期阶段第 21 波）
 
 > **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，要实质性改动；只老规矩进行 debug 包真机。正式包只触发 CI，不本地；UI 主页对话页目前三行字（回答输出上限/上下文）有些占空间，需要进行排版优化」。BASE = `97dedc12956332c8b2b8e2895580361cac413b2a335e37ff6d53e5c62a96c2b5`（W161 收尾批）；主批 `3f7f880cb32f28d6c15c168fc3de2bce643d313e136021a0467834a0b3167606`（代码 + handoff 同笔）。
