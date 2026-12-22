@@ -2827,7 +2827,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：+3 → **1419**（DrawBackdropFreezeTest：真值表 / 窗口常量区间 / draw 路径冻结拦截结构钉）；既有判据 `mustRecordConsumptionPinned` 锚点随结构更新（`if (mustRecord && !frozen)`，原三断言不变，冻结拦截由新判据钉住）。
 > **真机（修复后，同口径）**：滚动 p90 **40 → 15ms（-62.5%）** / p50 17 → 8ms / Janky 30% → 7.8%；滚动中/停止后玻璃渲染正常（截屏核验无黑块/错位）；calculator 111*222=24642 ✓（42ms，缓存 98.9%）；打字 p90 38ms（UI 线程 <1.6ms 无回归；RenderThread 15-24ms 为 GPU 合成基线随气泡数量增长——6 条 vs W158 测量时 2 条，非回归）；FATAL=0。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
-> **CI 实况**：`<pending>`（收尾批回填）；W158 tip run 补登记：Build `50984353803` / Secret scan `50984353807` 均 success。收尾批 tip run 由下一波首笔补登记。
+> **CI 实况**：主批 `2dce61b` Build `50994845185` success / Secret scan `50994845276` success（`created` 2026-12-22T06:54:53Z）；证据批 `52314c2` Build `50995643748` 五 job + Secret `50995643755` 绿；Release v1.0.6 run `50996351393` success（published 2026-12-22T07:09:56Z）；首推即绿（W152→W159 连续 7 波）；W158 tip run 补登记：Build `50984353803` / Secret scan `50984353807` 均 success。收尾批 tip run 由下一波首笔补登记。
 
 ### W158 段（2026-12-22）— 全链深读零缺陷 + 冷启动基线首测（后期阶段第 17 波）
 
