@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -161,15 +162,13 @@ internal fun AppScaffold(container: AppContainer) {
         drawerState = drawerState,
         drawerScope = drawerScope,
         onTwoStageBack = {
-            // W131 P2：返回键回对话页显式补展开（「设置页系统返回 ⇒ 对话页 + 坞自动展开」）——
-            // 动画窗内返回被 dockActive 门压掉后不再有 selected 变化，必须在此补触发。
+            // W131 P2：返回键回对话页显式补展开（动画窗内返回被 dockActive 门压掉后无 selected 变化）。
             if (shouldExpandDockOnBack(selected)) dockTarget = true
             twoStageBack(navController, activity)
         },
     )
     // ④：坞在任意非收起态时，返回键先收坞（覆盖层语义）再轮到两段式返回。注册在 DrawerBackHandler
-    // 之后（LIFO 后注册先派发）；active 是组合期读但走 derivedStateOf（见 LiquidTabDockState 类
-    // KDoc D1）⇒ 动画窗口内恒 true、仅首末两拍失效，不逐帧重组外壳（与抽屉锚点逐帧失效不同）。
+    // 之后（LIFO 后注册先派发）；active 走 derivedStateOf ⇒ 动画窗内恒 true、仅首末两拍失效，不逐帧重组外壳。
     BackHandler(enabled = dockState.active) {
         dockTarget = false
     }
@@ -292,17 +291,16 @@ private fun ShellContent(
     }
 }
 
-/**
- * 抽屉返回键（单独抽小 composable：isOpen 逐帧失效不波及整个外壳）；须注册在 NavHost 之后。
- */
+/** 抽屉返回键（单独抽小 composable）；须注册在 NavHost 之后。W163：isOpen 走 derivedStateOf（翻转才失效），拖拽不逐帧重组本组件。 */
 @Composable
 private fun DrawerBackHandler(
     drawerState: LiquidDrawerState,
     drawerScope: CoroutineScope,
     onTwoStageBack: () -> Unit,
 ) {
-    BackHandler(enabled = drawerState.isOpen) {
+    val drawerOpen by remember(drawerState) { derivedStateOf { drawerState.isOpen } }
+    BackHandler(enabled = drawerOpen) {
         drawerScope.launch { drawerState.close() }
     }
-    BackHandler(enabled = !drawerState.isOpen, onBack = onTwoStageBack)
+    BackHandler(enabled = !drawerOpen, onBack = onTwoStageBack)
 }

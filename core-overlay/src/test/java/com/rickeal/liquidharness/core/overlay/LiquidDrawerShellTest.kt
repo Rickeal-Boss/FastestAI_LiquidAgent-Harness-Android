@@ -133,15 +133,40 @@ class LiquidDrawerShellTest {
             text.contains("drawerDragDirectionLocked(slopAccum, slopAccumY, touchSlop)"),
         )
         // W135（外审 R1 P2-4）：状态栏 scrim 的生产接线钉（删 StatusBarScrimOverlay 调用必红）。
+        // W163 订正锚：alpha 改为延迟读 lambda（draw 阶段求值）——驱动函数与调用点都不得丢。
         assertTrue(
             "状态栏 scrim 必须由 drawerStatusBarScrimAlpha 驱动且保留 StatusBarScrimOverlay 调用",
             normalized.contains(
-                "StatusBarScrimOverlay( alpha = drawerStatusBarScrimAlpha(state.blurProgress), statusBarPx = statusBarPx,",
+                "StatusBarScrimOverlay( alpha = { drawerStatusBarScrimAlpha(state.blurProgress) }, statusBarPx = statusBarPx,",
             ),
         )
         assertFalse(
             "旧线性曲线 0.5×p 不得复活（切浅色图标时仅 0.25 ⇒ 中途 2.86:1）",
             text.contains("DRAWER_STATUS_BAR_SCRIM_ALPHA * state.blurProgress"),
+        )
+        // W163：拖拽逐帧性能钉 —— scrim alpha 必须在 draw 阶段读（drawBehind），
+        // 不得回到组合期 `.background(color)`（每帧写 offset 会逐帧重组外壳）。
+        assertTrue(
+            "scrim alpha 必须在 draw 阶段读（drawBehind + state.scrimAlpha）",
+            normalized.contains(".fillMaxSize() .drawBehind { drawRect(Color.Black.copy(alpha = state.scrimAlpha)) }"),
+        )
+        assertFalse(
+            "scrim 不得回到组合期 background 读 alpha（逐帧重组外壳）",
+            text.contains(".background(Color.Black.copy(alpha = state.scrimAlpha))"),
+        )
+        // W163：可见性与图标切换判定必须走 derivedStateOf（布尔翻转才失效，中间帧不重组）。
+        assertTrue(
+            "scrim 可见性必须 derivedStateOf { state.blurProgress > 0f }",
+            text.contains("derivedStateOf { state.blurProgress > 0f }"),
+        )
+        assertTrue(
+            "状态栏图标切换判定必须 derivedStateOf { state.isOpen }（直接读逐帧重组）",
+            text.contains("derivedStateOf { state.isOpen }"),
+        )
+        // W163：状态栏 scrim 的 Brush 必须 remember（渐变形状固定，alpha 用 drawRect 参数套印）。
+        assertTrue(
+            "状态栏 scrim Brush 必须 remember 且 drawRect 以 alpha 参数套印",
+            text.contains("drawRect(brush = brush, alpha = alpha())"),
         )
     }
 

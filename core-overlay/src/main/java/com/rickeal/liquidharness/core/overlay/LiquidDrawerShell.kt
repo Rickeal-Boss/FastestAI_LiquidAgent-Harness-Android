@@ -3,7 +3,6 @@ package com.rickeal.liquidharness.core.overlay
 import android.app.Activity
 import android.view.WindowInsetsController
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -22,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -52,10 +53,7 @@ import kotlin.math.roundToInt
 /** 抽屉开合动画时长。v3 蓝本（相册左抽屉）：0.2-0.24s 平滑 ease、无弹性过冲、背后内容静止。 */
 const val LIQUID_DRAWER_ANIM_MS = 220
 
-/**
- * 边缘起拖带宽度（dp）：W133 加宽到 64dp（扣系统手势区 ~24dp 后仍 ~40dp 可用，
- * [edgeSwipeUsablePx] 判据钉住）。W134 起 internal 供测试直读。
- */
+/** 边缘起拖带宽度（dp）：W133 加宽到 64dp（扣系统手势区后仍 ≥40dp，见 [edgeSwipeUsablePx]）；W134 起 internal 供测试直读。 */
 internal val EDGE_SWIPE_WIDTH = 64.dp
 
 /**
@@ -74,12 +72,11 @@ internal const val DRAWER_STATUS_BAR_SCRIM_ALPHA = 0.5f
 internal const val DRAWER_STATUS_BAR_SCRIM_RAMP_END_P = 0.5f
 
 /**
- * 状态栏加深 scrim 的进度曲线（W135 P2-1）：p ∈ [0, 0.5] 按四次方爬到满值、之后保持。
- * 旧曲线 0.5×p 在切浅色图标（p>0.5）时只到 0.25 ⇒ p=0.63 白图标压半暗壁纸仅 2.86:1；
- * 对齐后 p=0.5 即满值（≥4.5:1），p=0.5..1 白图标全程达标；四次方让 p<0.5（深色图标
- * 期）背景保持足够亮（p≤0.48 暗图标仍 ≥4.5:1；仅 p∈(0.49,0.5) 切换前一帧级过渡带
- * 3.94~4.47 —— W136 复算订正旧值 4.2~4.47，<4.5、仍高于非文本 3:1；isOpen 在
- * p>0.5 才切浅色，p=0.5 该帧仍是深图标）。判据见 LiquidDrawerShellTest。
+ * 状态栏加深 scrim 的进度曲线（W135 P2-1）：p ∈ [0, 0.5] 四次方爬到满值、之后保持。
+ * 旧曲线 0.5×p 在图标切浅色（p>0.5）时只到 0.25 ⇒ p=0.63 仅 2.86:1；对齐后 p=0.5 即
+ * 满值。四次方让深色图标期（p≤0.48）背景保持足够亮；p∈(0.49,0.5) 帧级过渡带 3.94~4.47
+ * （W136 复算，<4.5、>3:1 非文本阈）—— isOpen 在 p>0.5 才切浅色，p=0.5 该帧仍是深图标。
+ * 判据见 LiquidDrawerShellTest。
  */
 internal fun drawerStatusBarScrimAlpha(progress: Float): Float {
     val ramp = (progress.coerceIn(0f, 1f) / DRAWER_STATUS_BAR_SCRIM_RAMP_END_P).coerceIn(0f, 1f)
@@ -98,9 +95,8 @@ internal fun drawerDragStartsAt(downX: Float, edgePx: Float, isOpen: Boolean): B
 
 /**
  * 手势方向锁（W134 P2-2）：横向累计越过 touchSlop 且 |dx| **严格大于** |dy| 才算横向起拖。
- * W133 的重写只看 |dx| 累计 —— 斜向缓慢滚动（dx 持续小正值）会累计过 slop、误触开抽屉
- * 并打断内容滚动（外审 P2-2）。纵向主导时返回 false，调用方放弃手势（未消费任何事件
- * ⇒ 列表照常滚）。抽成纯函数供 JVM 钉（LiquidDrawerShellTest），变异删方向比较 ⇒ 必红。
+ * W133 只看 |dx| 累计 —— 斜向缓慢滚动会误触开抽屉并打断内容滚动（外审 P2-2）；纵向主导
+ * 返回 false（未消费任何事件 ⇒ 列表照常滚）。纯函数供 JVM 钉，变异删方向比较 ⇒ 必红。
  */
 internal fun drawerDragDirectionLocked(dxAccum: Float, dyAccum: Float, touchSlop: Float): Boolean =
     abs(dxAccum) >= touchSlop && abs(dxAccum) > abs(dyAccum)
@@ -120,15 +116,13 @@ private const val VELOCITY_PROJECTION = 0.15f
  *
  * ## 为什么不用 M3 `ModalNavigationDrawer`
  *
- * M3 `rememberDrawerState` 不暴露动画 spec，0.2-0.24s 的平滑 ease 无法挂上去
- * （v3 蓝本的关键就是「无过冲的短促滑入」，M3 默认弹簧会晃）。自绘壳把锚点偏移
- * 收进本类，动画/手势/进度一处管理。
+ * M3 `rememberDrawerState` 不暴露动画 spec（v3 蓝本要「无过冲的短促滑入」），
+ * 自绘壳把锚点偏移收进本类，动画/手势/进度一处管理。
  *
  * ## 与旧壳的语义同源
  *
- * `blurProgress` 保持 AppScaffold 旧换算的语义：Closed 锚 = −宽度、Open 锚 = 0 ⇒
- * progress = 1 + offset/width，**NaN 兜 0**（旧壳 M3 锚点未初始化时 currentOffset
- * 是 NaN；本类首帧布局前 offset 也是 NaN，同一兜底路径，壳层换算零改动）。
+ * `blurProgress` = 1 + offset/width（Closed 锚 −宽度、Open 锚 0），**NaN 兜 0** ——
+ * 与旧壳 M3 未初始化时的兜底路径逐字节同语义，壳层换算零改动。
  */
 @Stable
 class LiquidDrawerState {
@@ -225,6 +219,7 @@ fun rememberLiquidDrawerState(): LiquidDrawerState = remember { LiquidDrawerStat
  * scrim 之上另有状态栏加深层（[DRAWER_STATUS_BAR_SCRIM_ALPHA]*[drawerStatusBarScrimAlpha]）。
  * 契约：开合走 [LiquidDrawerState.open]/[close]；模糊进度读 [LiquidDrawerState.blurProgress]；
  * `gesturesEnabled=false` 不挂手势（仍可 open）；可见窗经 [LocalDrawerRevealConvergeWindow] 下发。
+ * W163：scrim/状态栏 alpha 与开合判定全部延后到 draw 阶段或 derivedStateOf —— 拖拽逐帧写 offset 只重绘/重布局，不重组外壳。
  */
 @Composable
 fun LiquidDrawerShell(
@@ -245,65 +240,28 @@ fun LiquidDrawerShell(
     val statusBarPx = WindowInsets.statusBars.getTop(density)
     val scope = rememberCoroutineScope()
 
-    // W131 P2：面板恒深色 ⇒ 过半开切浅色图标、关闭恢复随主题（syncDrawerStatusBarIcons）。
+    // W131 P2：面板恒深色 ⇒ 过半开切浅色图标、关闭恢复随主题。W163：isOpen 走
+    // derivedStateOf（翻转才失效），拖拽每帧写 offset 不再逐帧重组外壳。
     val darkTheme = isSystemInDarkTheme()
     val view = LocalView.current
-    LaunchedEffect(state.isOpen, darkTheme) {
-        syncDrawerStatusBarIcons(view, state.isOpen, darkTheme)
+    val drawerOpen by remember(state) { derivedStateOf { state.isOpen } }
+    LaunchedEffect(drawerOpen, darkTheme) {
+        syncDrawerStatusBarIcons(view, drawerOpen, darkTheme)
     }
+    // scrim 是否在屏（W163）：derivedStateOf 只在 0↔正翻转时通知重组，拖拽中间帧不再逐帧失效。
+    val scrimVisible by remember(state) { derivedStateOf { state.blurProgress > 0f } }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .onSizeChanged { state.onWidthChanged(drawerWidthPx) }
-            .pointerInput(gesturesEnabled, state.widthPx) {
-                if (!gesturesEnabled || state.widthPx <= 0f) return@pointerInput
-                val touchSlop = viewConfiguration.touchSlop
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    // W133 真机修复：边缘判据必须读**按下点** —— detectHorizontalDragGestures 的
-                    // onDragStart.start 已越过 touchSlop（≈+32px），40dp 起拖带被吃掉一小半；
-                    // 再叠加系统返回手势区（真机 down.x≤70px 被系统截走）⇒ 左缘拖拽几乎不可用。
-                    if (!drawerDragStartsAt(down.position.x, edgeSwipePx, state.isOpen)) {
-                        return@awaitEachGesture
-                    }
-                    var slopAccum = 0f
-                    var slopAccumY = 0f
-                    var dragging = false
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        val delta = change.positionChange()
-                        val dx = delta.x
-                        if (!dragging) {
-                            slopAccum += dx
-                            slopAccumY += delta.y
-                            if (abs(slopAccum) >= touchSlop) {
-                                // W134 P2-2 方向锁：纵向主导的斜向滚动让给内容滚动 ——
-                                // 此处**未消费**任何事件，列表照常响应；旧实现（W133）只看
-                                // |dx| 累计，斜向缓慢滚动会误触开抽屉并打断内容滚动。
-                                if (!drawerDragDirectionLocked(slopAccum, slopAccumY, touchSlop)) {
-                                    return@awaitEachGesture
-                                }
-                                if (change.isConsumed) break
-                                dragging = true
-                                change.consume()
-                                state.dragBy(slopAccum)
-                            }
-                        } else {
-                            change.consume()
-                            state.dragBy(dx)
-                        }
-                    }
-                    if (dragging) scope.launch { state.settle(0f) }
-                }
+            .drawerEdgeDragGestures(state, gesturesEnabled, edgeSwipePx) {
+                scope.launch { state.settle(0f) }
             },
     ) {
-        // W133：左缘带让给抽屉手势 —— 系统返回手势区与 40dp 起拖带重叠会「打架」（真机
-        // down.x≤70px 被系统截走）。透明节点只申报手势排除，不消费触摸、不参与绘制。
-        // W134 P3-1：收窄到顶部 200dp（平台每边排除上限，全高申报被静默钳掉且真机实测
-        // 中段不生效）—— 诚实形态；起拖可用性主修复是按下点判据 + 64dp 带。
+        // W133：左缘带让给抽屉手势（系统返回手势区与起拖带重叠会「打架」）。透明节点只
+        // 申报手势排除，不消费触摸、不参与绘制。W134 P3-1：收窄到顶部 200dp（平台每边
+        // 排除上限）；起拖可用性主修复是按下点判据 + 64dp 带。
         if (gesturesEnabled) {
             Box(
                 modifier = Modifier
@@ -312,27 +270,27 @@ fun LiquidDrawerShell(
                     .systemGestureExclusion(),
             )
         }
-        // W130 / H 线：把 blurProgress 下发给内容树（顶栏 drawerReveal 消费用）。
-        // 闭包逐帧现读（draw 阶段），settle 反向动画 ⇒ 消隐自动倒放（放开即恢复）。
+        // W130 / H 线：blurProgress 下发给内容树；闭包 draw 阶段现读，settle 反向自动倒放。
         CompositionLocalProvider(
             LocalDrawerRevealProgress provides remember(state) { { state.blurProgress } },
             LocalDrawerRevealConvergeWindow provides convergeWindowP,
         ) {
             content()
         }
-        // scrim：随进度渐入（旧壳 M3 是恒定 32% —— 渐入是 v3「平滑滑入」的一部分）。
-        if (state.blurProgress > 0f) {
+        // scrim：随进度渐入。W163：可见性 derivedStateOf（0↔正翻转失效）、alpha draw 阶段读
+        // —— 每帧写 offset 只重绘不重组（与 AppScaffold overlayBackdropBlur 同一约定）。
+        if (scrimVisible) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = state.scrimAlpha))
+                    .drawBehind { drawRect(Color.Black.copy(alpha = state.scrimAlpha)) }
                     .pointerInput(state.widthPx) {
                         detectTapGestures { scope.launch { state.close() } }
                     },
             )
             // W132 P2-3 / W134：状态栏区加深（白图标压浅壁纸 1.82:1 → ≥4.5:1）。
             StatusBarScrimOverlay(
-                alpha = drawerStatusBarScrimAlpha(state.blurProgress),
+                alpha = { drawerStatusBarScrimAlpha(state.blurProgress) },
                 statusBarPx = statusBarPx,
                 fadePx = with(density) { STATUS_BAR_SCRIM_FADE_DP.toPx() },
             )
@@ -351,9 +309,59 @@ fun LiquidDrawerShell(
 private fun LiquidDrawerState.offsetX(): Float = if (offset.isNaN()) -widthPx else offset
 
 /**
- * 状态栏图标随抽屉开合切换（W131 P2）：抽屉面板恒深色，浅色主题下过半开切浅色图标、
- * 关闭恢复随主题。与 MainActivity.SyncSystemBarIcons 同一语义
- * （APPEARANCE_LIGHT_STATUS_BARS）；minSdk 31 直接用框架 API，不引 androidx.core。
+ * 左缘抽屉拖拽手势（W163 自 [LiquidDrawerShell] 抽出，守 G11）：按下点判边缘 +
+ * 方向锁 + 跟手 dragBy + 松手 settle。判据与真机沿革见 [drawerDragStartsAt] /
+ * [drawerDragDirectionLocked] 与 LiquidDrawerShellTest。
+ */
+private fun Modifier.drawerEdgeDragGestures(
+    state: LiquidDrawerState,
+    gesturesEnabled: Boolean,
+    edgeSwipePx: Float,
+    onSettle: () -> Unit,
+): Modifier = pointerInput(gesturesEnabled, state.widthPx) {
+    if (!gesturesEnabled || state.widthPx <= 0f) return@pointerInput
+    val touchSlop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        // W133 真机修复：边缘判据必须读**按下点**（detectHorizontalDragGestures 的 start
+        // 已越过 touchSlop）+ 系统返回手势区截走 → 读 down.x 才留得住可用起拖带。
+        if (!drawerDragStartsAt(down.position.x, edgeSwipePx, state.isOpen)) {
+            return@awaitEachGesture
+        }
+        var slopAccum = 0f
+        var slopAccumY = 0f
+        var dragging = false
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            val delta = change.positionChange()
+            val dx = delta.x
+            if (!dragging) {
+                slopAccum += dx
+                slopAccumY += delta.y
+                if (abs(slopAccum) >= touchSlop) {
+                    // W134 P2-2 方向锁：纵向主导让给内容滚动（此处未消费任何事件）。
+                    if (!drawerDragDirectionLocked(slopAccum, slopAccumY, touchSlop)) {
+                        return@awaitEachGesture
+                    }
+                    if (change.isConsumed) break
+                    dragging = true
+                    change.consume()
+                    state.dragBy(slopAccum)
+                }
+            } else {
+                change.consume()
+                state.dragBy(dx)
+            }
+        }
+        if (dragging) onSettle()
+    }
+}
+
+/**
+ * 状态栏图标随抽屉开合切换（W131 P2）：面板恒深色，浅色主题下过半开切浅色图标、
+ * 关闭恢复随主题（APPEARANCE_LIGHT_STATUS_BARS；minSdk 31 直接用框架 API）。
  * 宿主非 Activity（preview / 单测）或无 insetsController 时静默退化（不切图标）。
  */
 private fun syncDrawerStatusBarIcons(view: android.view.View, isOpen: Boolean, darkTheme: Boolean) {
@@ -366,24 +374,25 @@ private fun syncDrawerStatusBarIcons(view: android.view.View, isOpen: Boolean, d
 }
 
 /**
- * 状态栏加深 scrim（W132 P2-3 遗留 / W134 修复）：抽屉打开时状态栏白图标压右侧露带的
- * 浅壁纸仅 1.82:1（外审像素实测）。状态栏高度内实色加深、其下 [STATUS_BAR_SCRIM_FADE_DP]
- * 线性渐隐让位。画在 scrim 之上、抽屉面板之下 ⇒ 左半被深色面板盖住，只有右侧露带被加深；
- * 随 [alpha]（∝ blurProgress）渐入。对比度判据见 LiquidDrawerShellTest（含 1.82 负控）。
+ * 状态栏加深 scrim（W132 P2-3 / W134）：白图标压右侧露带 1.82:1 → ≥4.5:1。状态栏高度内
+ * 实色加深、其下 [STATUS_BAR_SCRIM_FADE_DP] 线性渐隐；画在 scrim 之上、面板之下 ⇒ 只加深
+ * 右侧露带。对比度判据见 LiquidDrawerShellTest（含 1.82 负控）。W163：[alpha] 延迟读
+ * （draw 阶段求值），Brush 进 remember、逐帧以 `drawRect(alpha = …)` 套印：零重组零分配。
  */
 @Composable
-private fun StatusBarScrimOverlay(alpha: Float, statusBarPx: Int, fadePx: Float) {
+private fun StatusBarScrimOverlay(alpha: () -> Float, statusBarPx: Int, fadePx: Float) {
     val barBoxPx = (statusBarPx + fadePx).coerceAtLeast(1f)
+    val brush = remember(statusBarPx, fadePx) {
+        Brush.verticalGradient(
+            0f to Color.Black,
+            (statusBarPx / barBoxPx).coerceIn(0f, 1f) to Color.Black,
+            1f to Color.Transparent,
+        )
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(with(LocalDensity.current) { barBoxPx.toDp() })
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = alpha),
-                    (statusBarPx / barBoxPx).coerceIn(0f, 1f) to Color.Black.copy(alpha = alpha),
-                    1f to Color.Transparent,
-                ),
-            ),
+            .drawBehind { drawRect(brush = brush, alpha = alpha()) },
     )
 }
