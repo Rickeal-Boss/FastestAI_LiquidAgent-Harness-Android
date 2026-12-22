@@ -1,16 +1,21 @@
 package com.rickeal.liquidharness.core.design.liquid
 
+import androidx.compose.ui.unit.IntSize
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * W159 滚动冻结判据（真机 gfxinfo 驱动）：滚动中每帧位置变化会 bump backdropStamp，
- * 若每帧全量「重录 backdrop + RenderEffect 合成」，GPU 侧 p90 ≈ 40ms（UI 线程 <1ms）。
- * 冻结窗口内贴旧层、超时帧解冻重录——真值表钉 [shouldFreezeBackdropRecord] 的语义边界，
- * 源码钉 draw 路径的「frozen 不录、解冻必录」结构与位移回调的调度接线。
+ * W159 滚动冻结 + W160 流式生长冻结判据（真机 gfxinfo 驱动）：滚动中每帧位置变化、
+ * 流式中每次换行长高都会 bump backdropStamp，若每帧全量「重录 backdrop + RenderEffect
+ * 合成」，GPU 侧 p90 ≈ 40ms（UI 线程 <1ms）。冻结窗口内贴旧层（滚动贴原图、小增量
+ * 拉伸贴图）、超时帧解冻重录——真值表钉 [shouldFreezeBackdropRecord] 与
+ * [withinFreezeSizeTolerance] 的语义边界，源码钉 draw 路径的「frozen 不录不合、
+ * 解冻必录」结构与布局回调的调度接线。W160 修订：窗口 90→600ms（必须大于流式换行
+ * 节奏 ≈500ms，真机复测 90ms 时每次换行后必然超时解冻重录、p90 仍 40ms）。
  */
 class DrawBackdropFreezeTest {
 
@@ -26,43 +31,43 @@ class DrawBackdropFreezeTest {
 
     @Test
     fun freezeTruthTable() {
-        // 窗口内 + 有旧层 + 尺寸未变 ⇒ 冻结（贴旧层，滚动中 GPU 零重录）。
+        // 窗口内 + 有旧层 + 增量在容差内 ⇒ 冻结（贴旧层，滚动/流式中 GPU 零重录）。
         assertTrue(
             shouldFreezeBackdropRecord(
-                hasRecordedLayer = true, sizeUnchanged = true,
-                msSinceLastMove = 16, freezeWindowMs = 90,
+                hasRecordedLayer = true, sizeDeltaWithinTolerance = true,
+                msSinceLastLayoutChange = 16, freezeWindowMs = 600,
             ),
-            "滚动中（16ms < 90ms）必须冻结——否则每帧全量重录+合成，GPU p90 40ms",
+            "滚动/流式中（16ms < 600ms）必须冻结——否则每帧全量重录+合成，GPU p90 40ms",
         )
         // 首帧无旧层 ⇒ 不冻（没有可贴的层，玻璃会空白）。
         assertFalse(
             shouldFreezeBackdropRecord(
-                hasRecordedLayer = false, sizeUnchanged = true,
-                msSinceLastMove = 16, freezeWindowMs = 90,
+                hasRecordedLayer = false, sizeDeltaWithinTolerance = true,
+                msSinceLastLayoutChange = 16, freezeWindowMs = 600,
             ),
             "首帧（recordedStamp == -1）必须录——冻结空层 = 玻璃消失",
         )
-        // 尺寸变化 ⇒ 不冻（旧层拉伸错位；键盘弹起/气泡长高必须立刻重录）。
+        // 尺寸增量超容差 ⇒ 不冻（贴错尺寸旧层会拉伸错位；键盘弹起/大段长高必须立刻重录）。
         assertFalse(
             shouldFreezeBackdropRecord(
-                hasRecordedLayer = true, sizeUnchanged = false,
-                msSinceLastMove = 16, freezeWindowMs = 90,
+                hasRecordedLayer = true, sizeDeltaWithinTolerance = false,
+                msSinceLastLayoutChange = 16, freezeWindowMs = 600,
             ),
-            "布局尺寸变化必须录——贴错尺寸旧层会拉伸错位",
+            "布局尺寸大增量必须录——贴错尺寸旧层会拉伸错位",
         )
         // 窗口超时 ⇒ 不冻（解冻重录，玻璃内容回到与壁纸对齐）。
         assertFalse(
             shouldFreezeBackdropRecord(
-                hasRecordedLayer = true, sizeUnchanged = true,
-                msSinceLastMove = 91, freezeWindowMs = 90,
+                hasRecordedLayer = true, sizeDeltaWithinTolerance = true,
+                msSinceLastLayoutChange = 601, freezeWindowMs = 600,
             ),
-            "超窗后必须解冻重录——滚动停止 90ms 内玻璃内容恢复对齐",
+            "超窗后必须解冻重录——流式/滚动停止后玻璃内容恢复对齐",
         )
         // 窗口 ≤ 0 ⇒ 永不冻结（开关语义：0 = 关闭冻结）。
         assertFalse(
             shouldFreezeBackdropRecord(
-                hasRecordedLayer = true, sizeUnchanged = true,
-                msSinceLastMove = 0, freezeWindowMs = 0,
+                hasRecordedLayer = true, sizeDeltaWithinTolerance = true,
+                msSinceLastLayoutChange = 0, freezeWindowMs = 0,
             ),
             "freezeWindowMs = 0 必须不冻（开关关闭语义）",
         )
@@ -71,8 +76,50 @@ class DrawBackdropFreezeTest {
     @Test
     fun windowConstantMatchesCriteria() {
         assertTrue(
-            BACKDROP_FREEZE_WINDOW_MS in 50..200,
-            "冻结窗口须在 50~200ms：太短滚动一抖就重录（白冻）、太长停止后玻璃迟迟不对齐",
+            BACKDROP_FREEZE_WINDOW_MS in 300..900,
+            "冻结窗口须在 300~900ms：必须大于流式换行节奏（真机实测 ≈500ms/次）才能在事件" +
+                "稀疏场景持续冻结——W160 实测 90ms 时每次换行后必然超时解冻重录（p90 仍 40ms）；" +
+                "滚动中变化每帧到达，窗口只影响停止后恢复对齐的时延（平滑渐变背景下不可辨）",
+        )
+    }
+
+    @Test
+    fun sizeToleranceTruthTable() {
+        // 84f = 32dp @ 2.625x（真机 PDRM00 密度）；容差按绝对 px 判（错位可见度由 blur 半径决定，与气泡尺寸无关）。
+        val tol = 84f
+        // 零增量（滚动，尺寸不变）⇒ 容差内，贴原图。
+        assertTrue(
+            withinFreezeSizeTolerance(IntSize(200, 300), IntSize(200, 300), tol),
+            "零增量必须在容差内——滚动场景（W159）不得回归",
+        )
+        // 流式换行一次 ≈ +42px（16sp @ 2.625x）⇒ 容差内（本波目标场景：流式生长贴图）。
+        assertTrue(
+            withinFreezeSizeTolerance(IntSize(200, 342), IntSize(200, 300), tol),
+            "流式换行的小增量必须在容差内——否则每 token 全量重录，GPU p90 40ms",
+        )
+        // 键盘弹起 ⇒ 高度大幅缩（≳250dp）⇒ 超容差，必须立刻重录。
+        assertFalse(
+            withinFreezeSizeTolerance(IntSize(200, 900), IntSize(200, 300), tol),
+            "键盘级大增量必须超容差——贴错尺寸旧层会拉伸错位",
+        )
+        // 宽度增量同样受检（宽高任一超容差即不冻）。
+        assertFalse(
+            withinFreezeSizeTolerance(IntSize(290, 300), IntSize(200, 300), tol),
+            "宽度大增量必须超容差",
+        )
+        // 边界：恰好等于容差 ⇒ 容差内（闭区间，含边界值）。
+        assertTrue(
+            withinFreezeSizeTolerance(IntSize(200, 384), IntSize(200, 300), tol),
+            "恰好等于容差必须在容差内（闭区间语义）",
+        )
+    }
+
+    @Test
+    fun sizeToleranceConstantMatchesCriteria() {
+        // 流式换行一次 ≈16~24dp；键盘弹起 ≳250dp。容差须覆盖换行、排除键盘。
+        assertTrue(
+            BACKDROP_FREEZE_SIZE_TOLERANCE_DP in 24f..64f,
+            "尺寸容差须在 24~64dp：太小流式换行仍重录（白冻）、太大键盘弹起也贴图（错位）",
         )
     }
 
@@ -89,14 +136,30 @@ class DrawBackdropFreezeTest {
             recordIdx > frozenIdx,
             "录制入口必须是「mustRecord && !frozen」——冻结必须真正拦住 recordLayer 调用",
         )
-        // 解冻接线：位移回调里记时刻 + 调度延迟重绘（滚动停止后无人触发 draw 会卡在冻结态）。
+        // 解冻接线：布局回调里记时刻 + 调度延迟重绘（滚动/流式停止后无人触发 draw 会卡在冻结态）。
         assertTrue(
-            source.contains("lastBackdropMoveAt = SystemClock.uptimeMillis()"),
-            "位移回调必须记 uptimeMillis 时刻（单调时钟，防系统时间跳变）",
+            source.contains("lastBackdropLayoutAt = SystemClock.uptimeMillis()"),
+            "布局回调必须记 uptimeMillis 时刻（单调时钟，防系统时间跳变）",
         )
         assertTrue(
             source.contains("scheduleBackdropUnfreeze"),
-            "必须有解冻调度——滚动停止后没有逐帧回调，不解冻 = 玻璃永久冻结",
+            "必须有解冻调度——静止后没有逐帧回调，不解冻 = 玻璃永久冻结",
+        )
+        // W160：冻结帧尺寸已变必须拉伸贴旧层（否则长高部分无背景 = 玻璃缺口）。
+        // 每个拉伸调用点都必须以左上角为轴（默认中心轴会把贴图推离节点几十 px）——
+        // 钉出现次数配平，只改一处或删一处都必红。
+        val bodyStart = source.indexOf("private val drawBackdropLayer")
+        val bodyEnd = source.indexOf("override fun MeasureScope.measure", bodyStart)
+        assertTrue(bodyStart > 0 && bodyEnd > bodyStart, "drawBackdropLayer 主体必须存在")
+        val body = source.substring(bodyStart, bodyEnd)
+        val scaleCalls = Regex("scale\\(").findAll(body).count()
+        val pivots = Regex("pivot = Offset.Zero").findAll(body).count()
+        assertTrue(scaleCalls > 0, "冻结拉伸贴图调用必须存在")
+        assertEquals(scaleCalls, pivots, "每个 scale( 都必须 pivot = Offset.Zero（缺一处 = 该场景贴图漂移必红）")
+        // W160：冻结帧必须同时拦截重合成（只拦 record 不拦合成 = 白冻）。
+        assertTrue(
+            source.contains("!frozen && needsEffectResynthesize"),
+            "冻结帧必须拦截重合成——否则每帧仍跑 RenderEffect 链，冻结失效",
         )
     }
 }

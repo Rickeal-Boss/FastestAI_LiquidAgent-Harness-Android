@@ -385,7 +385,7 @@ env:
   #   + SettingsProbeKeystoreIoTest 1（test 取钥包 IO 源码钉）
   # W159（新仓第八波）：新增 3 ⇒ 1416 + 3 = 1419 =
   #   + DrawBackdropFreezeTest 3（冻结真值表 / 窗口常量区间 / draw 路径冻结拦截结构钉）
-  EXPECTED_TESTS: '1419'
+  EXPECTED_TESTS: '1421'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
   #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
@@ -393,7 +393,7 @@ env:
   #  verify-manifests 用 --expect-wave 断言发现纸的波号（W118 起 check_index_anchors /
   #  ⑭ 占位符扫描 / ⑩″ 证据纸时间线 / ⑮ 措辞锚同样按此波号取目录）。每波随
   #  EXPECTED_TESTS 一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
-  CURRENT_WAVE: '159'
+  CURRENT_WAVE: '160'
   # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
   #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w143 numbers.json 维护
   #  （8 check × 3 target = 24；W142 起载体收敛为 handoff / ledger / index 三件）。

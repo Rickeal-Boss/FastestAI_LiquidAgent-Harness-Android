@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -237,10 +239,10 @@ private class DrawBackdropNode(
     /** W143（ⓒ-1 销账）：上次布局（位置+尺寸）；坐标未变不 bump 戳。 */
     private var lastLayout: Pair<Offset, IntSize>? = null
 
-    /** W159 滚动冻结：最后一次「位置变化」的时刻（uptimeMillis；0 = 从未移动过）。 */
-    private var lastBackdropMoveAt = 0L
+    /** W159/W160 冻结窗口：最后一次「布局变化」（位置或尺寸）的时刻（uptimeMillis；0 = 从未变化过）。 */
+    private var lastBackdropLayoutAt = 0L
 
-    /** W159：解冻重绘的延迟回调（主线程 Handler；每次位移重排）。 */
+    /** W159：解冻重绘的延迟回调（主线程 Handler；每次布局变化重排）。 */
     private var unfreezeHandler: Handler? = null
     private val unfreezeRunnable = Runnable { invalidateDraw() }
     private val recordBackdropBlock: (DrawScope.() -> Unit) = {
@@ -273,12 +275,14 @@ private class DrawBackdropNode(
                 size.height.toInt() + padding.toInt() * 2
             )
             val mustRecord = needsBackdropRecord(backdropStamp, target, recordedStamp, layer.size)
-            // W159：位置驱动的 stamp bump 在冻结窗口内暂不重录（贴旧层，见窗口常量 KDoc）；
-            // 首帧/尺寸变化不冻，超时帧由 Handler 调度的 invalidateDraw 解冻重录。
+            // W159/W160：布局驱动的 stamp bump 在冻结窗口内暂不重录（贴旧层）——滚动贴原图、
+            // 流式小增量按新尺寸拉伸贴图；首帧/增量超容差/超窗不冻，超时帧由 Handler 调度解冻重录。
             val frozen = mustRecord && shouldFreezeBackdropRecord(
                 hasRecordedLayer = recordedStamp != -1,
-                sizeUnchanged = layer.size == target,
-                msSinceLastMove = SystemClock.uptimeMillis() - lastBackdropMoveAt,
+                sizeDeltaWithinTolerance = withinFreezeSizeTolerance(
+                    target, layer.size, BACKDROP_FREEZE_SIZE_TOLERANCE_DP.dp.toPx()
+                ),
+                msSinceLastLayoutChange = SystemClock.uptimeMillis() - lastBackdropLayoutAt,
                 freezeWindowMs = BACKDROP_FREEZE_WINDOW_MS,
             )
             if (mustRecord && !frozen) {
@@ -303,8 +307,11 @@ private class DrawBackdropNode(
                 effectOutput = null
             }
             val out = effectOutput
-            // W145-F1：缓存命中（戳/尺寸/效果链均未变）跳过重合成；W152 判据抽纯函数（真值表可测）。
-            if (out != null && needsEffectResynthesize(effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize)) {
+            // W145-F1/W152：命中跳过重合成（纯函数判据）；W160：冻结帧跳过，但空层（stamp=-1）必须先合成。
+            val outBlank = out != null && effectOutputStamp == -1
+            if (out != null && (outBlank ||
+                (!frozen && needsEffectResynthesize(effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize)))
+            ) {
                 // 合成前源层 topLeft 归零：out 尺寸含 padding，沿用 -padding 会叠加双重偏移。
                 layer.topLeft = IntOffset.Zero
                 recordLayer(
@@ -322,9 +329,24 @@ private class DrawBackdropNode(
                 IntOffset.Zero
             }
             layer.topLeft = topLeft
+            // W160：冻结帧尺寸已变 ⇒ 按新尺寸拉伸贴旧层（糊化下不可辨；解冻帧原尺寸重录）。
             if (out != null) {
                 out.topLeft = topLeft
-                drawLayer(out)
+                if (frozen && out.size != target) {
+                    scale(
+                        target.width / out.size.width.toFloat(),
+                        target.height / out.size.height.toFloat(),
+                        pivot = Offset.Zero,
+                    ) { drawLayer(out) }
+                } else {
+                    drawLayer(out)
+                }
+            } else if (frozen && layer.size != target) {
+                scale(
+                    target.width / layer.size.width.toFloat(),
+                    target.height / layer.size.height.toFloat(),
+                    pivot = Offset.Zero,
+                ) { drawLayer(layer) }
             } else {
                 drawLayer(layer)
             }
@@ -396,19 +418,19 @@ private class DrawBackdropNode(
         val position = coordinates.positionInRoot()
         val last = lastLayout
         if (last == null || last.first != position || last.second != coordinates.size) {
-            // W159：只有「位置移动」（非首次、非尺寸变化）才进冻结窗口——首帧与布局
-            // 变化必须立刻重录，没有可冻结的旧层。
-            val moved = last != null && last.first != position
+            // W159/W160：任何布局变化都重排冻结计时（滚动每帧位移、流式逐 token 长高）；
+            // 首帧不调度（无旧层可贴，必须立刻重录）。
+            val relayout = last != null
             lastLayout = position to coordinates.size
             backdropStamp++
-            if (moved) {
-                lastBackdropMoveAt = SystemClock.uptimeMillis()
+            if (relayout) {
+                lastBackdropLayoutAt = SystemClock.uptimeMillis()
                 scheduleBackdropUnfreeze()
             }
         }
     }
 
-    /** W159：停止位移 [BACKDROP_FREEZE_WINDOW_MS] 后触发一次重绘以解冻重录（滚动停止后没有逐帧回调兜底）。 */
+    /** W159：停止布局变化 [BACKDROP_FREEZE_WINDOW_MS] 后触发一次重绘以解冻重录（静止后没有逐帧回调兜底）。 */
     private fun scheduleBackdropUnfreeze() {
         val handler = unfreezeHandler ?: Handler(Looper.getMainLooper()).also { unfreezeHandler = it }
         handler.removeCallbacks(unfreezeRunnable)

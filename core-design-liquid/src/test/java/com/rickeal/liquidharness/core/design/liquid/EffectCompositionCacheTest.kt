@@ -150,14 +150,19 @@ class EffectCompositionCacheTest {
     fun effectOutputCacheHitSkipsResynthesis() {
         // W145 P1 修复 + W152-F1：条件必须调用纯函数 needsEffectResynthesize（dirty || 自身戳/尺寸），
         // 块内必须同步记录指纹并清 dirty；原 -1 哨兵恒真 / 删清位 / 短路条件全被钉死。
+        // W160：冻结帧拦截重合成（!frozen 短路），但从未合成过的空层必须先合成（outBlank 兜底）。
         val source = readSource()
         val dbl = source.indexOf("private val drawBackdropLayer")
         assertTrue(dbl > 0, "drawBackdropLayer 必须存在")
         val nextVal = source.indexOf("override fun", dbl + 10)
         val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
-        val cond = "if (out != null && needsEffectResynthesize(effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize)) {"
+        val cond = "if (out != null && (outBlank ||"
         val condIdx = body.indexOf(cond)
-        assertTrue(condIdx > 0, "重合成条件必须是纯函数调用形态（短路/字面恒真回退必红）")
+        assertTrue(condIdx > 0, "重合成条件必须是「outBlank || (!frozen && 纯函数)」形态（短路/字面恒真回退必红）")
+        assertTrue(
+            body.contains("!frozen && needsEffectResynthesize(effectDirty, backdropStamp, target, effectOutputStamp, effectOutputSize)"),
+            "重合成必须仍调用纯函数 needsEffectResynthesize 且被 frozen 拦截（删拦截 = 流式每帧重合成）",
+        )
         assertFalse(body.contains("-1, out.size"), "-1 哨兵恒真（backdropStamp ≥ 0）不得复活")
         // 合成块必须包含三个动作（漏任一必红）：记录指纹 / 清 dirty / 归零 topLeft。
         val blockEnd = body.indexOf("val topLeft", condIdx)
