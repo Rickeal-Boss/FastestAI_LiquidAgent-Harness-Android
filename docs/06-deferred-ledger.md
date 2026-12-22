@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W157 段（2026-12-22）— 端点测试连接的 Keystore 解密移出主线程 + v1.0.5（后期阶段第 16 波）
+
+> **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动」。BASE = `4a6d174ab78767eb6fecc7a69a28ccf11cf848f605e8503d1afe5438c82be276`（W156 收尾批）；本波主批 `a4f79805d71679a179d56968296fadf54396957e5b3cb57e34145cdb529e9fac`、证据批（全量 sha 见 index/提交链）。
+> **审查面**：深读 20+ 文件（SettingsViewModel 全量 / SkillViewModel / ToolsViewModel / DiagnosticsViewModel / ChatSkillInput / McpServerEditScreen / AppContainer / SkillCatalogImpl / SkillSources / SkillWriter / EndpointSecretStore / EndpointProbe / RemoteLlmEngine 重试循环 / LiquidDrawerShell 帧循环 / ConversationOps bootstrap）+ 定向模式扫描（listener 注册零、SharedPreferences 零、裸 readText/writeText 20 处逐一核线程、while(true) 14 处全为合法帧循环/重试/解析、`secrets.read` 全库唯一调用点）—— 本波定位一处真实性能缺陷 + 一处过时文档陈述。
+> **修复面**：F1（P2 主线程 Keystore 解密）`SettingsViewModel.test` 的 `secrets.read(endpoint.id)` 在 Main 上直接调——`EndpointSecretStore.read` 是阻塞 Keystore 解密 + 文件读（R11：冷启几百毫秒，其 KDoc 自证「不该出现在渲染路径」），点「测试连接」（null key 回读 = 解密路径）时整页卡住；`probe.test` 内部自切 IO 唯独取钥漏包。修复 = 取钥包 `withContext(Dispatchers.IO)`（全库唯一调用点）。F2（文档订正，净 0 行）`AppContainer.toolRegistry` KDoc 的「已知冷启动抖动点」已在 W156 修复、陈述过时。F3 工程：versionCode 5→6 / 1.0.4→1.0.5；EXPECTED_TESTS 1415→1416、CURRENT_WAVE 156→157；README 现状行。
+> **判据**：+1（1415→1416）：`SettingsProbeKeystoreIoTest` +1（test 函数体内 secrets.read 必须在 withContext(Dispatchers.IO) 内，花括号配平提取防 KDoc 恒真）。现场变异 **1/1 红**（自动化脚本去包裹；还原 sha256 assert 通过）。全量 **1416/0/0/0**（166 测试文件）。
+> **真机行使**（debug 包；PDRM00 / ColorOS / Android 13 / API 33）：APK sha256 `d75b0163…`（装机回读同值，versionCode 6 / 1.0.5-debug，覆盖升级）；修复路径行使：设置页 → 端点管理 → 编辑页「测试连接」（API Key 留空 = 已存密钥回读路径）→「连接正常（15940 ms）」上屏、无 ANR；calculator 探针 1234*5678=7006652（51ms，缓存 95.9%）；FATAL=0；gfxinfo p90 36ms 与历史同量级无回归。**未行使（如实）**：Keystore 解密耗时真机不可稳定量化（R11 触发条件为冷启窗口），以 JVM 判据 + 变异 + 功能行使闭环；MCP 端到端 ⛔vacuous；正式包不装机。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48219/49999（余 1780）**；`fulltest` **1416/0/0/0**；w46 scanned=2645 rc=0；verify-manifests 100 份 1293 行 rc=0。
+> **CI 实况**：`a4f7980` Build `50976777117` success / Secret scan `50976777122` success；首推即绿（W152→W157 连续 6 波）；W156 收尾批 tip run 补登记：Build `50954215223` / Secret scan `50954214922` 均 success。收尾批 tip run 由下一波首笔补登记。
+
 ### W156 段（2026-12-22）— MCP 注册表解析移出主线程 + v1.0.4（后期阶段第 15 波）
 
 > **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动」。BASE = `b70e02fa1d6295e040f448ad6517ccb40f77248d95d765f2b9ab2739e6e9b319`（W155 收尾批）；本波主批 `5ba470d48cd34834b3e3d95570c8917844ebd3ef4ee97b1a48c8fcb21b581f11`、证据批（全量 sha 见 index/提交链）。

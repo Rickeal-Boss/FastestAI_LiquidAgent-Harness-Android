@@ -1,0 +1,12 @@
+W157 ci_runs — 新仓 CI run 登记（head a4f79805d71679a179d56968296fadf54396957e5b3cb57e34145cdb529e9fac）
+
+主批（a4f7980，push 2026-12-22）：
+- Build run 50976777117 — success（display_title「W157 主批 — 端点测试连接的 Keystore 解密移出主线程 + v1.0.5」）
+- Secret scan run 50976777122 — success
+- 首推即绿；首推即绿链延续（W152→W157 连续 6 波）。
+
+W156 收尾批 tip run 补登记（W157 首笔，照契约；head 4a6d174ab78767eb6fecc7a69a28ccf11cf848f605e8503d1afe5438c82be276）：
+- Build run 50954215223 — success
+- Secret scan run 50954214922 — success
+
+（Release v1.0.5 run 见 release_v1.0.5.txt；收尾批 tip run 由下一波首笔补登记。）

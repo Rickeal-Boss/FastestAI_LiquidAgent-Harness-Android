@@ -1,0 +1,43 @@
+W157 g5 — debug 包真机实测记录（PDRM00 / Android 13 / API 33）
+转录自 2026-12-22 会话执行记录（adb 于 _j2env/sdk/platform-tools/adb.exe）。
+设备序列号以 <device-serial> 脱敏。
+
+== 1. 装机 ==
+$ adb install -r app/build/outputs/apk/debug/app-debug.apk
+Success
+
+$ adb shell pm path com.rickeal.liquidharness.debug → base.apk 路径（install-hash 已脱敏）
+$ adb shell sha256sum <installed base.apk>
+d75b0163d23b06ad10e41ed96512e7ff892d68266377c11018d61bb96ecd2554
+$ sha256sum app-debug.apk（本地构建产物）
+d75b0163d23b06ad10e41ed96512e7ff892d68266377c11018d61bb96ecd2554
+=> 装机身份一致
+
+== 2. 冷启 ==
+force-stop -> logcat -c -> WAKEUP + MENU -> monkey LAUNCHER -> 6s
+mCurrentFocus=...MainActivity
+
+== 3. 修复路径行使：设置页端点「测试连接」（已存密钥路径 = Keystore 解密）==
+dock 页签 -> 设置 -> 端点管理 -> 点 <endpoint-label> 进编辑页
+（API Key 格显示「已保存；留空则沿用现有密钥」= null key 回读路径）
+-> tap 测试连接 [433,1824] -> 20s
+UI dump: 「连接正常（15940 ms）」上屏；app 稳在前台
+=> 解密 + 探测全链正常，无 ANR、无卡死
+
+== 4. 消息闭环 + calculator 工具探针 ==
+回对话页 -> 输入 "what is 1234*5678? use the calculator tool" -> 发送 -> 30s
+UI dump: calculator / 51ms / 7006652 / 思考过程 / 复制 / 检查 JSON
+  2.5k in / 122 out (2464 cached, 95.9%) / 上下文 2.6K / 127K
+=> 1234*5678=7006652 正确，工具耗时 51ms，缓存 95.9%
+
+== 5. 稳定性 ==
+$ adb logcat -d | grep -c "FATAL EXCEPTION"
+0
+
+== 6. 流畅度 ==
+$ adb dumpsys gfxinfo com.rickeal.liquidharness.debug
+Total frames rendered: 2204
+Janky frames: 988 (44.83%)
+50th percentile: 23ms
+90th percentile: 36ms
+=> p90 36ms 与历史同量级（W156 40ms），本波无回归；冷启/页切/键盘动画混合场景口径。
