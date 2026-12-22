@@ -1,0 +1,22 @@
+W159 g5 — 真机实测（debug 包 v1.0.6；设备型号 PDRM00 / Android 13 / API 33；序列号已脱敏）
+
+== 剖析（修复前基线，同波起点） ==
+- 打字逐帧（gfxinfo framestats）：帧 18-35ms；UI 线程段 8-10ms；RenderThread+GPU ≈6ms
+- 滚动（gfxinfo，6+3 次 swipe）：Total 20 / Janky 20 (100%) / p50 17ms / p90 40ms / p95 44ms
+- 滚动慢帧分段：total 47.3ms = input 2.6 + layoutdraw 0.8 + **render 43.9**；
+  total 43.0ms = input 2.5 + layoutdraw 0.8 + **render 39.6** ⇒ 瓶颈在 RenderThread（GPU 侧玻璃链）
+- 对照（玻璃质感档位切「通透」）：Total 369 / Janky 71 (19.24%) / p50 14ms / **p90 29ms**
+  ⇒ blur 半径-成本关系坐实
+
+== 修复实现 ==
+- 滚动冻结：位置变化 90ms 窗口内贴旧缓存层不重录；停止后 Handler 调度 invalidateDraw 解冻重录
+- 首帧/尺寸变化/窗口超时不冻结（防错位）；按压 effects 走 effectDirty 不受影响
+
+== 修复后（均衡档，与修复前同口径） ==
+- 滚动：Total 243 / Janky 18 (7.41%) / **p50 8ms / p90 15ms**（修复前 p90 40ms ⇒ -62.5%）
+- 滚动中截屏：玻璃气泡/顶栏/输入条渲染正常（无黑块/空白/错位）；停止后恢复态一致
+- calculator 闭环：111*222 = 24642 ✓（42ms，缓存 98.9%）
+- 打字复测：p90 38ms（UI 线程 <1.6ms 无回归；RenderThread 15-24ms 与 W158 同源——
+  GPU 合成基线随气泡数量增长，本波 6 条气泡 vs W158 测量时 2 条，非回归）
+- FATAL EXCEPTION 计数 = 0
+RESULT: DEVICE-PASS

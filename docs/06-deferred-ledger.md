@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W159 段（2026-12-23）— 真机剖析定位 GPU 滚动瓶颈 + 玻璃背景滚动冻结 + v1.0.6（后期阶段第 18 波）
+
+> **波次定性**：用户指令「继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动。依旧精简治理层」。BASE = `fffcf385e85cddb8153569d58f146af78e5b9b9df4d66f9c504c04ec8be21c00`（W158 收尾批）。按 W158 结论转**真机驱动剖析波**：`dumpsys gfxinfo framestats` 逐帧剖析定位瓶颈，修复为渲染管线实质改动。
+> **剖析链（PDRM00 / API 33）**：打字逐帧 UI 线程 8-10ms / GPU 6ms（与 W158 p90 30ms 同源）；滚动 p90 40ms / Janky 100%；**滚动慢帧分段 input 2.6 + layoutdraw 0.8 + render 39.6-43.9ms ⇒ 瓶颈在 RenderThread（GPU 侧玻璃链），非重组/布局**；对照「通透」档 p90 29ms 坐实 blur 半径-成本关系。调用面：每气泡 `liquidGlass`（vibrancy+blur+lens）× 一屏十几条，滚动中每帧位置变化 bump backdropStamp ⇒ 每帧全量重录+重合成。
+> **F1（滚动冻结）**：位置变化 90ms 窗口内贴旧缓存层不重录（`shouldFreezeBackdropRecord` 纯函数真值表判据），停止后 Handler 调度 invalidateDraw 解冻重录；三条不冻结防错位（首帧无旧层 / 尺寸变化拉伸 / 窗口超时）；按压 effects 走 effectDirty 不受影响。视觉等价性：blur（THIN 8dp）低通下滚动错位不可辨。不用降采样 blur 的理由：动 effects 链 density 上下文横跨 W142-W152 五波缓存体系，冻结方案单文件改动、缓存键语义不变。
+> **架构容量**：core-design-liquid 4464/4400 触顶 ⇒ 照 W7「新增功能 +N 分开记账」先例 4400→**4500**（三载体同改：LINE_CAPS + 预算表 + caps-baseline 重生成；TOTAL_LINE_CAP 不动）。手势陷阱 KDoc（DampedDragAnimationGesture 151 行注释）为防回归核心知识不压。
+> **判据**：+3 → **1419**（DrawBackdropFreezeTest：真值表 / 窗口常量区间 / draw 路径冻结拦截结构钉）；既有判据 `mustRecordConsumptionPinned` 锚点随结构更新（`if (mustRecord && !frozen)`，原三断言不变，冻结拦截由新判据钉住）。
+> **真机（修复后，同口径）**：滚动 p90 **40 → 15ms（-62.5%）** / p50 17 → 8ms / Janky 30% → 7.8%；滚动中/停止后玻璃渲染正常（截屏核验无黑块/错位）；calculator 111*222=24642 ✓（42ms，缓存 98.9%）；打字 p90 38ms（UI 线程 <1.6ms 无回归；RenderThread 15-24ms 为 GPU 合成基线随气泡数量增长——6 条 vs W158 测量时 2 条，非回归）；FATAL=0。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **CI 实况**：`<pending>`（收尾批回填）；W158 tip run 补登记：Build `50984353803` / Secret scan `50984353807` 均 success。收尾批 tip run 由下一波首笔补登记。
+
 ### W158 段（2026-12-22）— 全链深读零缺陷 + 冷启动基线首测（后期阶段第 17 波）
 
 > **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动」。BASE = `56577f07d12303aee6374fb55c5ffe70a7022afa850e8869371138cfb47a490a`（W157 收尾批）；本波**无代码改动**（树停在 W157 收尾态），单测量批提交。

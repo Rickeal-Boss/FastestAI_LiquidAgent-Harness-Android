@@ -1,0 +1,7 @@
+W159 g4 — debug 包身份（head=本波主批；at=2026-12-23）
+
+package: name='com.rickeal.liquidharness.debug' versionCode='7' versionName='1.0.6-debug'
+minSdkVersion:'31'
+sha256(app-debug.apk) = b198e20dc11ffdc96a363fcb3f685268dac38ae633e184ce7677132169ab3a48
+装机回读 sha256（pm path base.apk）= b198e20dc11ffdc96a363fcb3f685268dac38ae633e184ce7677132169ab3a48
+RESULT: IDENTITY-MATCH

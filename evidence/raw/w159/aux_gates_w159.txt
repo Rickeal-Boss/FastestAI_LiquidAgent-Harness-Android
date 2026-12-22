@@ -1,0 +1,10 @@
+W159 aux_gates — 辅助闸门（head 见 index.md code_tree；at=2026-12-23）
+
+- w55-probe-form-sync：rc=0 —— 14 条锚点现场渲染样本命中 / 22 条全库认领写点命中 /
+  11 条反向哨兵全拦下 / A2 脱敏形态齐备。
+- scripts 单测：rc=0 —— 203/203（直接导入式 runner，与本机 Python 3.14 discover 口径等价）。
+- verify-manifests：rc=0 —— manifests=102 rows=1304 ok=1303 bad=0 selfref=1
+  （证据批时点；收尾批终纸另记）。
+- w46-local-secret-gate：rc=0 —— scanned=2662 legacy_exempt=1346 unregistered=0。
+  首跑抓到 g2 的 gradle 输出本机路径（file:///D:/… 与 /d/… 两种形态）→
+  `<workspace>` 脱敏后复跑通过。
