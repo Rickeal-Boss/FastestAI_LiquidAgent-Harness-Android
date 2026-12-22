@@ -3,7 +3,7 @@
 wave = w157
 base = 4a6d174ab78767eb6fecc7a69a28ccf11cf848f605e8503d1afe5438c82be276
 code_tree = a4f79805d71679a179d56968296fadf54396957e5b3cb57e34145cdb529e9fac
-final_evidence_tree = pending（证据批提交后回填）
+final_evidence_tree = 83a706590f7db0dc15cab45cfbdf7e142a3cc4452640b5118bafb71669605163（证据批；收尾批 tip run 由下一波首笔补登记）
 prev_final_evidence_tree = 4a6d174ab78767eb6fecc7a69a28ccf11cf848f605e8503d1afe5438c82be276
 
 | 文件 | 内容 | 备注 |

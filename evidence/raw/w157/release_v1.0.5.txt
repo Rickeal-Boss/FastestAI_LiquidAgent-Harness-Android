@@ -1,0 +1,15 @@
+W157 release — 正式版 v1.0.5 发布记录
+
+- tag：v1.0.5 → 83a706590f7db0dc15cab45cfbdf7e142a3cc4452640b5118bafb71669605163（证据批）
+- Release run：50978729634（created 2026-12-22T05:11:58Z）
+- published：2026-12-22T05:17:52Z（release「LiquidAgent v1.0.5」）
+- 资产（Release 页实收）：
+  - app-release.apk 3896298 B sha256 5e43365d47ec2d9032913616b24c1f636dc3990a6d258893c03cd00805813ddd
+  - app-release.aab 5314617 B
+  - mapping.txt 47458623 B
+- 远端核验（本机下载 release APK 实测）：
+  - aapt2 badging：package: name='com.rickeal.liquidharness'（正式包名，无 .debug 后缀）
+    versionCode='6' versionName='1.0.5'
+  - apksigner verify --print-certs -v：Verifies / v3 scheme true / Number of signers: 1
+    （正式 keystore 证书，非 debug 证书）
+- 口径：正式包仅 CI 构建（本波不本地构建、不装机）；debug 包真机行使见 g5_device.txt。

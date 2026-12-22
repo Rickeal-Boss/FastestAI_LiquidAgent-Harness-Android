@@ -5,8 +5,17 @@ W157 ci_runs — 新仓 CI run 登记（head a4f79805d71679a179d56968296fadf5439
 - Secret scan run 50976777122 — success
 - 首推即绿；首推即绿链延续（W152→W157 连续 6 波）。
 
+证据批（83a706590f7db0dc15cab45cfbdf7e142a3cc4452640b5118bafb71669605163，push 2026-12-22）：
+- Build run 50978206790 — success（五 job 全绿：Assemble Debug (JDK 21) /
+  Unit tests 1416 / Arch guard (29 guards + mutation selftest) / Secret scan / Lint (baseline gate)；
+  Unit tests job 内 Verify evidence manifests rc=0 + EXPECTED_TESTS 1416 对账通过）
+- Secret scan run 50978206761 — success
+
 W156 收尾批 tip run 补登记（W157 首笔，照契约；head 4a6d174ab78767eb6fecc7a69a28ccf11cf848f605e8503d1afe5438c82be276）：
 - Build run 50954215223 — success
 - Secret scan run 50954214922 — success
 
-（Release v1.0.5 run 见 release_v1.0.5.txt；收尾批 tip run 由下一波首笔补登记。）
+Release v1.0.5（tag v1.0.5 → 证据批）：
+- Release run 50978729634 — success（published 2026-12-22T05:17:52Z；资产与核验见 release_v1.0.5.txt）
+
+（收尾批 tip run 由下一波首笔补登记。）
