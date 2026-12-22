@@ -1,0 +1,20 @@
+wave = w156
+head = 5ba470d48cd34834b3e3d95570c8917844ebd3ef4ee97b1a48c8fcb21b581f11
+at = 2026-12-21T21:20:00Z
+dirty = yes（本波证据目录未跟踪；各闸门实跑时口径见各行）
+note = w55 / w46 / verify-manifests / scripts 单测四路 rc=0
+
+W156 辅助闸门（主批 5ba470d 树实跑）
+
+- w55-probe-form-sync：rc=0 —— 14 条锚点现场渲染样本命中、22 条全库认领写点命中、
+  11 条反向哨兵全拦下；A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 +
+  控制流为最后返回表达式。
+- w46-local-secret-gate：rc=0 —— scanned=2632 legacy_exempt=1346 unregistered=0。
+  首跑抓到两处：g2 的 gradle 输出本机绝对路径（盘符正斜杠与 /d/ 双形态）→
+  `<workspace>` 脱敏；g5 的 `package:` 前缀被盘符路径形态误命中（前缀末字母 +
+  冒号 + /data/...）→ 改写为 `installed base.apk = …` 后复跑通过
+  （脱敏记录见本波 handoff）。
+- verify-manifests：rc=0 —— manifests=99 rows=1284 ok=1283 bad=0 selfref=1 faults=0
+  （证据批时点；selfref=1 为 MANIFEST_w156 登记行自引用，既有口径；收尾批终纸另记）。
+- scripts 单测：203 tests OK（直接导入式 runner；本机 Python 3.14 的 unittest
+  discover 对无 __init__.py 目录报 not importable，CI python3 版本可跑，行为等价）。

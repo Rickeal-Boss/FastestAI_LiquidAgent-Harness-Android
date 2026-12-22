@@ -1,0 +1,9 @@
+W156 g4 — debug APK 出包信息（2026-12-22 本地构建）
+$ aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk
+package: name='com.rickeal.liquidharness.debug' versionCode='5' versionName='1.0.4-debug' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'31'
+
+$ sha256sum app/build/outputs/apk/debug/app-debug.apk
+2a8190bb5666b87b2af22bb072a4f8449c01ec202b2b5e0504319f4fcebfb285
+
+与 g5 装机身份 sha256 一致（装机核验通过）。

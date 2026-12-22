@@ -1,0 +1,1125 @@
+W156 g2 — 判据变异验证（自动化脚本 _scratch_w156_mut.py，2026-12-22）
+基线 sha256: ConversationOps.kt=39ab8944dd628b9a… ExtrasViewModel.kt=4e0dca4e103ca413…
+
+== 变异 A：syncMcpTools 去掉 withContext(Dispatchers.IO) 包裹 ==
+[localbuild] repo            = <workspace>/_newrepo_work
+[localbuild] JAVA_HOME       = <workspace>/_j2env/jdk/jdk-21.0.12.1+1
+[localbuild] ANDROID_HOME    = <workspace>/_j2env/sdk
+[localbuild] GRADLE_USER_HOME= <workspace>/_j2env/gradle-home
+[localbuild] proxy           = 127.0.0.1:1799 (from https_proxy)
+[localbuild] java -version   = openjdk version "21.0.12.1" 2026-08-18 LTS
+[localbuild] launcher        = ./gradlew  task=:core-chat-state:testDebugUnitTest --tests com.rickeal.liquidharness.feature.chat.McpSyncIoDispatchTest
+[localbuild] 开始构建（失败先看输出里的 '^\* What went wrong' 段）
+-------------------------------------------------------------------
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core-kernel:preBuild UP-TO-DATE
+> Task :core-agent-loop:preBuild UP-TO-DATE
+> Task :core-mcp:preBuild UP-TO-DATE
+> Task :core-agent-loop:preDebugBuild UP-TO-DATE
+> Task :core-kernel:preDebugBuild UP-TO-DATE
+> Task :core-context:preBuild UP-TO-DATE
+> Task :core-context:preDebugBuild UP-TO-DATE
+> Task :core-log:preBuild UP-TO-DATE
+> Task :core-chat-history:preBuild UP-TO-DATE
+> Task :core-chat:preBuild UP-TO-DATE
+> Task :core-engine:preBuild UP-TO-DATE
+> Task :core-agent:preBuild UP-TO-DATE
+> Task :core-chat-state:preBuild UP-TO-DATE
+> Task :core-chat:preDebugBuild UP-TO-DATE
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-engine:preDebugBuild UP-TO-DATE
+> Task :core-net:preBuild UP-TO-DATE
+> Task :core-skills:preBuild UP-TO-DATE
+> Task :core-model:preBuild UP-TO-DATE
+> Task :core-mcp:preDebugBuild UP-TO-DATE
+> Task :core-model:preDebugBuild UP-TO-DATE
+> Task :core-skills:preDebugBuild UP-TO-DATE
+> Task :core-net:preDebugBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :core-chat-state:preDebugBuild UP-TO-DATE
+> Task :core-chat-history:preDebugBuild UP-TO-DATE
+> Task :core-agent:preDebugBuild UP-TO-DATE
+> Task :core-log:preDebugBuild UP-TO-DATE
+> Task :core-kernel:generateDebugResources UP-TO-DATE
+> Task :core-context:generateDebugResources UP-TO-DATE
+> Task :core-data:generateDebugResources UP-TO-DATE
+> Task :core-chat:generateDebugResources UP-TO-DATE
+> Task :core-agent-loop:generateDebugResources UP-TO-DATE
+> Task :core-log:generateDebugResources UP-TO-DATE
+> Task :core-agent:generateDebugResources UP-TO-DATE
+> Task :core-mcp:generateDebugResources UP-TO-DATE
+> Task :core-chat-history:generateDebugResources UP-TO-DATE
+> Task :core-skills:generateDebugResources UP-TO-DATE
+> Task :core-chat-state:generateDebugResources UP-TO-DATE
+> Task :core-model:generateDebugResources UP-TO-DATE
+> Task :core-net:generateDebugResources UP-TO-DATE
+> Task :core-engine:generateDebugResources UP-TO-DATE
+> Task :core-agent:processDebugNavigationResources UP-TO-DATE
+> Task :core-chat-history:processDebugNavigationResources UP-TO-DATE
+> Task :core-chat-state:processDebugNavigationResources UP-TO-DATE
+> Task :core-context:processDebugNavigationResources UP-TO-DATE
+> Task :core-agent-loop:processDebugNavigationResources UP-TO-DATE
+> Task :core-chat:processDebugNavigationResources UP-TO-DATE
+> Task :core-chat-history:javaPreCompileDebug UP-TO-DATE
+> Task :core-context:javaPreCompileDebug UP-TO-DATE
+> Task :core-chat-state:javaPreCompileDebug UP-TO-DATE
+> Task :core-agent-loop:javaPreCompileDebug UP-TO-DATE
+> Task :core-agent:javaPreCompileDebug UP-TO-DATE
+> Task :core-net:packageDebugResources UP-TO-DATE
+> Task :core-engine:packageDebugResources UP-TO-DATE
+> Task :core-skills:packageDebugResources UP-TO-DATE
+> Task :core-data:packageDebugResources UP-TO-DATE
+> Task :core-log:packageDebugResources UP-TO-DATE
+> Task :core-mcp:packageDebugResources UP-TO-DATE
+> Task :core-chat-state:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-chat:javaPreCompileDebug UP-TO-DATE
+> Task :core-log:processDebugNavigationResources UP-TO-DATE
+> Task :core-data:processDebugNavigationResources UP-TO-DATE
+> Task :core-net:processDebugNavigationResources UP-TO-DATE
+> Task :core-engine:processDebugNavigationResources UP-TO-DATE
+> Task :core-skills:processDebugNavigationResources UP-TO-DATE
+> Task :core-mcp:processDebugNavigationResources UP-TO-DATE
+> Task :core-model:packageDebugResources UP-TO-DATE
+> Task :core-agent:packageDebugResources UP-TO-DATE
+> Task :core-chat-history:packageDebugResources UP-TO-DATE
+> Task :core-kernel:packageDebugResources UP-TO-DATE
+> Task :core-context:packageDebugResources UP-TO-DATE
+> Task :core-agent-loop:packageDebugResources UP-TO-DATE
+> Task :core-chat:packageDebugResources UP-TO-DATE
+> Task :core-model:processDebugNavigationResources UP-TO-DATE
+> Task :core-chat-state:packageDebugResources UP-TO-DATE
+> Task :core-kernel:processDebugNavigationResources UP-TO-DATE
+> Task :core-chat-history:parseDebugLocalResources UP-TO-DATE
+> Task :core-model:parseDebugLocalResources UP-TO-DATE
+> Task :core-log:parseDebugLocalResources UP-TO-DATE
+> Task :core-net:parseDebugLocalResources UP-TO-DATE
+> Task :core-skills:parseDebugLocalResources UP-TO-DATE
+> Task :core-data:parseDebugLocalResources UP-TO-DATE
+> Task :core-engine:parseDebugLocalResources UP-TO-DATE
+> Task :core-chat-state:parseDebugLocalResources UP-TO-DATE
+> Task :core-agent-loop:parseDebugLocalResources UP-TO-DATE
+> Task :core-kernel:parseDebugLocalResources UP-TO-DATE
+> Task :core-agent:parseDebugLocalResources UP-TO-DATE
+> Task :core-context:parseDebugLocalResources UP-TO-DATE
+> Task :core-chat:parseDebugLocalResources UP-TO-DATE
+> Task :core-data:generateDebugRFile UP-TO-DATE
+> Task :core-mcp:parseDebugLocalResources UP-TO-DATE
+> Task :core-log:generateDebugRFile UP-TO-DATE
+> Task :core-model:generateDebugRFile UP-TO-DATE
+> Task :core-engine:generateDebugRFile UP-TO-DATE
+> Task :core-skills:generateDebugRFile UP-TO-DATE
+> Task :core-net:generateDebugRFile UP-TO-DATE
+> Task :core-log:javaPreCompileDebug UP-TO-DATE
+> Task :core-data:javaPreCompileDebug UP-TO-DATE
+> Task :core-chat-state:generateDebugRFile UP-TO-DATE
+> Task :core-net:javaPreCompileDebug UP-TO-DATE
+> Task :core-kernel:generateDebugRFile UP-TO-DATE
+> Task :core-agent-loop:generateDebugRFile UP-TO-DATE
+> Task :core-context:generateDebugRFile UP-TO-DATE
+> Task :core-chat-state:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :core-agent:generateDebugRFile UP-TO-DATE
+> Task :core-mcp:generateDebugRFile UP-TO-DATE
+> Task :core-chat:generateDebugRFile UP-TO-DATE
+> Task :core-engine:javaPreCompileDebug UP-TO-DATE
+> Task :core-skills:javaPreCompileDebug UP-TO-DATE
+> Task :core-chat-history:generateDebugRFile UP-TO-DATE
+> Task :core-kernel:javaPreCompileDebug UP-TO-DATE
+> Task :core-mcp:javaPreCompileDebug UP-TO-DATE
+> Task :core-model:compileDebugKotlin UP-TO-DATE
+> Task :core-model:javaPreCompileDebug UP-TO-DATE
+> Task :core-model:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-model:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-model:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-chat-state:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :core-model:processDebugJavaRes UP-TO-DATE
+> Task :core-log:compileDebugKotlin UP-TO-DATE
+> Task :core-log:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-log:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-kernel:compileDebugKotlin UP-TO-DATE
+> Task :core-log:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-kernel:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-kernel:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-kernel:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-log:processDebugJavaRes UP-TO-DATE
+> Task :core-kernel:processDebugJavaRes UP-TO-DATE
+> Task :core-net:compileDebugKotlin UP-TO-DATE
+> Task :core-net:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-net:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-net:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-net:processDebugJavaRes UP-TO-DATE
+> Task :core-context:compileDebugKotlin UP-TO-DATE
+> Task :core-context:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-context:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-context:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-context:processDebugJavaRes UP-TO-DATE
+> Task :core-engine:compileDebugKotlin UP-TO-DATE
+> Task :core-engine:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-engine:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-engine:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-engine:processDebugJavaRes UP-TO-DATE
+> Task :core-agent:compileDebugKotlin UP-TO-DATE
+> Task :core-agent:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-agent:processDebugJavaRes UP-TO-DATE
+> Task :core-agent:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-skills:compileDebugKotlin UP-TO-DATE
+> Task :core-skills:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-skills:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-skills:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-agent-loop:compileDebugKotlin UP-TO-DATE
+> Task :core-agent-loop:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent-loop:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-skills:processDebugJavaRes UP-TO-DATE
+> Task :core-agent-loop:processDebugJavaRes UP-TO-DATE
+> Task :core-agent-loop:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-mcp:compileDebugKotlin UP-TO-DATE
+> Task :core-mcp:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-mcp:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-mcp:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-mcp:processDebugJavaRes UP-TO-DATE
+> Task :core-chat:compileDebugKotlin UP-TO-DATE
+> Task :core-chat:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-chat:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-chat:processDebugJavaRes UP-TO-DATE
+> Task :core-chat:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-data:compileDebugKotlin UP-TO-DATE
+> Task :core-data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-data:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-data:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-data:processDebugJavaRes UP-TO-DATE
+> Task :core-chat-history:compileDebugKotlin UP-TO-DATE
+> Task :core-chat-history:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-chat-history:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-chat-history:processDebugJavaRes UP-TO-DATE
+> Task :core-chat-history:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-chat-state:compileDebugKotlin UP-TO-DATE
+> Task :core-chat-state:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-chat-state:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-chat-state:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-chat-state:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :core-chat-state:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core-chat-state:processDebugJavaRes UP-TO-DATE
+> Task :core-chat-state:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :core-chat-state:testDebugUnitTest
+
+McpSyncIoDispatchTest > syncMcpToolsResolvesRegistryInsideIoDispatcher FAILED
+    java.lang.AssertionError at McpSyncIoDispatchTest.kt:33
+
+> Task :core-chat-state:testDebugUnitTest FAILED
+145 actionable tasks: 1 executed, 144 up-to-date
+-------------------------------------------------------------------
+[localbuild] 失败 (rc=1)
+[localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+[localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+[localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+
+[stderr]
+xargs: environment is too large for exec
+
+1 test completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core-chat-state:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///<workspace>/_newrepo_work/core-chat-state/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':core-chat-state:testDebugUnitTest'.
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
+	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
+	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There were failing tests. See the report at: file:///<workspace>/_newrepo_work/core-chat-state/build/reports/tests/testDebugUnitTest/index.html
+	at org.gradle.api.tasks.testing.AbstractTestTask.executeTests(AbstractTestTask.java:616)
+	at org.gradle.api.tasks.testing.Test.executeTests(Test.java:772)
+	at com.android.build.gradle.tasks.factory.AndroidUnitTest.executeTests(AndroidUnitTest.java:203)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:259)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
+	... 30 more
+
+
+BUILD FAILED in 2m 42s
+
+== 变异 B：currentRegistry 删包裹 ==
+[localbuild] repo            = <workspace>/_newrepo_work
+[localbuild] JAVA_HOME       = <workspace>/_j2env/jdk/jdk-21.0.12.1+1
+[localbuild] ANDROID_HOME    = <workspace>/_j2env/sdk
+[localbuild] GRADLE_USER_HOME= <workspace>/_j2env/gradle-home
+[localbuild] proxy           = 127.0.0.1:1799 (from https_proxy)
+[localbuild] java -version   = openjdk version "21.0.12.1" 2026-08-18 LTS
+[localbuild] launcher        = ./gradlew  task=:feature-settings:testDebugUnitTest --tests com.rickeal.liquidharness.feature.settings.McpSettingsIoDispatchTest
+[localbuild] 开始构建（失败先看输出里的 '^\* What went wrong' 段）
+-------------------------------------------------------------------
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core-design-liquid:preBuild UP-TO-DATE
+> Task :core-design:preBuild UP-TO-DATE
+> Task :core-context:preBuild UP-TO-DATE
+> Task :core-mcp:preBuild UP-TO-DATE
+> Task :core-skills:preBuild UP-TO-DATE
+> Task :core-net:preBuild UP-TO-DATE
+> Task :core-agent-loop:preBuild UP-TO-DATE
+> Task :core-agent:preBuild UP-TO-DATE
+> Task :core-log:preBuild UP-TO-DATE
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-engine:preBuild UP-TO-DATE
+> Task :feature-settings:preBuild UP-TO-DATE
+> Task :core-model:preBuild UP-TO-DATE
+> Task :core-kernel:preBuild UP-TO-DATE
+> Task :core-design-liquid:preDebugBuild UP-TO-DATE
+> Task :core-model:preDebugBuild UP-TO-DATE
+> Task :core-kernel:preDebugBuild UP-TO-DATE
+> Task :feature-settings:preDebugBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :core-log:preDebugBuild UP-TO-DATE
+> Task :core-agent:preDebugBuild UP-TO-DATE
+> Task :core-agent-loop:preDebugBuild UP-TO-DATE
+> Task :core-skills:preDebugBuild UP-TO-DATE
+> Task :core-net:preDebugBuild UP-TO-DATE
+> Task :core-context:preDebugBuild UP-TO-DATE
+> Task :core-mcp:preDebugBuild UP-TO-DATE
+> Task :core-engine:preDebugBuild UP-TO-DATE
+> Task :core-design:preDebugBuild UP-TO-DATE
+> Task :core-skills:generateDebugResources UP-TO-DATE
+> Task :core-kernel:generateDebugResources UP-TO-DATE
+> Task :core-context:generateDebugResources UP-TO-DATE
+> Task :core-mcp:generateDebugResources UP-TO-DATE
+> Task :core-model:generateDebugResources UP-TO-DATE
+> Task :core-design-liquid:generateDebugResources UP-TO-DATE
+> Task :core-data:generateDebugResources UP-TO-DATE
+> Task :core-agent:generateDebugResources UP-TO-DATE
+> Task :core-agent-loop:generateDebugResources UP-TO-DATE
+> Task :core-engine:generateDebugResources UP-TO-DATE
+> Task :core-net:generateDebugResources UP-TO-DATE
+> Task :core-design:generateDebugResources UP-TO-DATE
+> Task :feature-settings:generateDebugResources UP-TO-DATE
+> Task :core-log:generateDebugResources UP-TO-DATE
+> Task :core-kernel:processDebugNavigationResources UP-TO-DATE
+> Task :core-net:processDebugNavigationResources UP-TO-DATE
+> Task :core-log:processDebugNavigationResources UP-TO-DATE
+> Task :core-design:processDebugNavigationResources UP-TO-DATE
+> Task :core-agent:processDebugNavigationResources UP-TO-DATE
+> Task :core-design-liquid:processDebugNavigationResources UP-TO-DATE
+> Task :core-log:javaPreCompileDebug UP-TO-DATE
+> Task :core-design-liquid:javaPreCompileDebug UP-TO-DATE
+> Task :core-design:javaPreCompileDebug UP-TO-DATE
+> Task :core-net:javaPreCompileDebug UP-TO-DATE
+> Task :core-agent:javaPreCompileDebug UP-TO-DATE
+> Task :core-kernel:javaPreCompileDebug UP-TO-DATE
+> Task :core-skills:packageDebugResources UP-TO-DATE
+> Task :core-context:packageDebugResources UP-TO-DATE
+> Task :core-model:packageDebugResources UP-TO-DATE
+> Task :core-engine:packageDebugResources UP-TO-DATE
+> Task :core-agent-loop:packageDebugResources UP-TO-DATE
+> Task :core-data:packageDebugResources UP-TO-DATE
+> Task :core-skills:processDebugNavigationResources UP-TO-DATE
+> Task :feature-settings:packageDebugResources UP-TO-DATE
+> Task :core-mcp:packageDebugResources UP-TO-DATE
+> Task :core-engine:processDebugNavigationResources UP-TO-DATE
+> Task :core-agent-loop:processDebugNavigationResources UP-TO-DATE
+> Task :core-model:processDebugNavigationResources UP-TO-DATE
+> Task :feature-settings:processDebugNavigationResources UP-TO-DATE
+> Task :core-context:processDebugNavigationResources UP-TO-DATE
+> Task :core-data:processDebugNavigationResources UP-TO-DATE
+> Task :core-net:packageDebugResources UP-TO-DATE
+> Task :core-kernel:packageDebugResources UP-TO-DATE
+> Task :core-design-liquid:packageDebugResources UP-TO-DATE
+> Task :core-design:packageDebugResources UP-TO-DATE
+> Task :core-mcp:processDebugNavigationResources UP-TO-DATE
+> Task :core-log:packageDebugResources UP-TO-DATE
+> Task :core-agent:packageDebugResources UP-TO-DATE
+> Task :core-kernel:parseDebugLocalResources UP-TO-DATE
+> Task :core-model:parseDebugLocalResources UP-TO-DATE
+> Task :core-data:parseDebugLocalResources UP-TO-DATE
+> Task :feature-settings:parseDebugLocalResources UP-TO-DATE
+> Task :core-net:parseDebugLocalResources UP-TO-DATE
+> Task :core-agent-loop:parseDebugLocalResources UP-TO-DATE
+> Task :core-agent:parseDebugLocalResources UP-TO-DATE
+> Task :core-context:parseDebugLocalResources UP-TO-DATE
+> Task :core-engine:parseDebugLocalResources UP-TO-DATE
+> Task :core-log:parseDebugLocalResources UP-TO-DATE
+> Task :core-design:parseDebugLocalResources UP-TO-DATE
+> Task :core-design-liquid:parseDebugLocalResources UP-TO-DATE
+> Task :core-mcp:parseDebugLocalResources UP-TO-DATE
+> Task :core-skills:parseDebugLocalResources UP-TO-DATE
+> Task :feature-settings:generateDebugRFile UP-TO-DATE
+> Task :core-agent-loop:generateDebugRFile UP-TO-DATE
+> Task :core-kernel:generateDebugRFile UP-TO-DATE
+> Task :core-mcp:generateDebugRFile UP-TO-DATE
+> Task :core-data:generateDebugRFile UP-TO-DATE
+> Task :core-context:generateDebugRFile UP-TO-DATE
+> Task :core-data:javaPreCompileDebug UP-TO-DATE
+> Task :core-context:javaPreCompileDebug UP-TO-DATE
+> Task :core-mcp:javaPreCompileDebug UP-TO-DATE
+> Task :core-agent-loop:javaPreCompileDebug UP-TO-DATE
+> Task :feature-settings:javaPreCompileDebug UP-TO-DATE
+> Task :core-net:generateDebugRFile UP-TO-DATE
+> Task :core-model:generateDebugRFile UP-TO-DATE
+> Task :core-design-liquid:generateDebugRFile UP-TO-DATE
+> Task :core-design:generateDebugRFile UP-TO-DATE
+> Task :core-engine:generateDebugRFile UP-TO-DATE
+> Task :core-skills:generateDebugRFile UP-TO-DATE
+> Task :core-agent:generateDebugRFile UP-TO-DATE
+> Task :feature-settings:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-log:generateDebugRFile UP-TO-DATE
+> Task :core-skills:javaPreCompileDebug UP-TO-DATE
+> Task :core-engine:javaPreCompileDebug UP-TO-DATE
+> Task :feature-settings:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :core-model:compileDebugKotlin UP-TO-DATE
+> Task :core-model:javaPreCompileDebug UP-TO-DATE
+> Task :core-model:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-model:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-model:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-model:processDebugJavaRes UP-TO-DATE
+> Task :core-log:compileDebugKotlin UP-TO-DATE
+> Task :core-log:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-log:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-log:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-log:processDebugJavaRes UP-TO-DATE
+> Task :core-kernel:compileDebugKotlin UP-TO-DATE
+> Task :core-kernel:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-kernel:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-net:compileDebugKotlin UP-TO-DATE
+> Task :core-kernel:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-net:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-kernel:processDebugJavaRes UP-TO-DATE
+> Task :core-net:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-net:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-net:processDebugJavaRes UP-TO-DATE
+> Task :core-design-liquid:compileDebugKotlin UP-TO-DATE
+> Task :core-design-liquid:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-design-liquid:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-design-liquid:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-design-liquid:processDebugJavaRes UP-TO-DATE
+> Task :core-context:compileDebugKotlin UP-TO-DATE
+> Task :core-context:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-context:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-engine:compileDebugKotlin UP-TO-DATE
+> Task :core-context:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-context:processDebugJavaRes UP-TO-DATE
+> Task :core-engine:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-engine:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-engine:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-engine:processDebugJavaRes UP-TO-DATE
+> Task :core-design:compileDebugKotlin UP-TO-DATE
+> Task :core-design:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-design:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-design:processDebugJavaRes UP-TO-DATE
+> Task :core-design:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-settings:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :core-agent:compileDebugKotlin UP-TO-DATE
+> Task :core-agent:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-agent:processDebugJavaRes UP-TO-DATE
+> Task :core-agent:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-mcp:compileDebugKotlin UP-TO-DATE
+> Task :core-skills:compileDebugKotlin UP-TO-DATE
+> Task :core-mcp:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-skills:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-mcp:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-skills:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-mcp:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-skills:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-agent-loop:compileDebugKotlin UP-TO-DATE
+> Task :core-skills:processDebugJavaRes UP-TO-DATE
+> Task :core-mcp:processDebugJavaRes UP-TO-DATE
+> Task :core-agent-loop:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent-loop:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-agent-loop:processDebugJavaRes UP-TO-DATE
+> Task :core-agent-loop:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-data:compileDebugKotlin UP-TO-DATE
+> Task :core-data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-data:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-data:processDebugJavaRes UP-TO-DATE
+> Task :core-data:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-settings:compileDebugKotlin
+> Task :feature-settings:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-settings:processDebugJavaRes UP-TO-DATE
+> Task :feature-settings:bundleLibCompileToJarDebug
+> Task :feature-settings:bundleLibRuntimeToJarDebug
+> Task :feature-settings:compileDebugUnitTestKotlin
+> Task :feature-settings:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature-settings:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :feature-settings:testDebugUnitTest
+
+McpSettingsIoDispatchTest > currentRegistryResolvesInsideIoDispatcher FAILED
+    java.lang.AssertionError at McpSettingsIoDispatchTest.kt:38
+
+> Task :feature-settings:testDebugUnitTest FAILED
+145 actionable tasks: 5 executed, 140 up-to-date
+-------------------------------------------------------------------
+[localbuild] 失败 (rc=1)
+[localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+[localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+[localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+
+[stderr]
+xargs: environment is too large for exec
+
+2 tests completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':feature-settings:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///<workspace>/_newrepo_work/feature-settings/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':feature-settings:testDebugUnitTest'.
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
+	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
+	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There were failing tests. See the report at: file:///<workspace>/_newrepo_work/feature-settings/build/reports/tests/testDebugUnitTest/index.html
+	at org.gradle.api.tasks.testing.AbstractTestTask.executeTests(AbstractTestTask.java:616)
+	at org.gradle.api.tasks.testing.Test.executeTests(Test.java:772)
+	at com.android.build.gradle.tasks.factory.AndroidUnitTest.executeTests(AndroidUnitTest.java:203)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:259)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
+	... 30 more
+
+
+BUILD FAILED in 2m 48s
+
+== 变异 B+C：叠加调用点退直调（计数钉） ==
+[localbuild] repo            = <workspace>/_newrepo_work
+[localbuild] JAVA_HOME       = <workspace>/_j2env/jdk/jdk-21.0.12.1+1
+[localbuild] ANDROID_HOME    = <workspace>/_j2env/sdk
+[localbuild] GRADLE_USER_HOME= <workspace>/_j2env/gradle-home
+[localbuild] proxy           = 127.0.0.1:1799 (from https_proxy)
+[localbuild] java -version   = openjdk version "21.0.12.1" 2026-08-18 LTS
+[localbuild] launcher        = ./gradlew  task=:feature-settings:testDebugUnitTest --tests com.rickeal.liquidharness.feature.settings.McpSettingsIoDispatchTest
+[localbuild] 开始构建（失败先看输出里的 '^\* What went wrong' 段）
+-------------------------------------------------------------------
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core-design:preBuild UP-TO-DATE
+> Task :core-model:preBuild UP-TO-DATE
+> Task :core-net:preBuild UP-TO-DATE
+> Task :core-data:preBuild UP-TO-DATE
+> Task :core-skills:preBuild UP-TO-DATE
+> Task :feature-settings:preBuild UP-TO-DATE
+> Task :core-agent:preBuild UP-TO-DATE
+> Task :core-kernel:preBuild UP-TO-DATE
+> Task :core-context:preBuild UP-TO-DATE
+> Task :core-engine:preBuild UP-TO-DATE
+> Task :core-log:preBuild UP-TO-DATE
+> Task :core-mcp:preBuild UP-TO-DATE
+> Task :core-design-liquid:preBuild UP-TO-DATE
+> Task :core-agent-loop:preBuild UP-TO-DATE
+> Task :core-design:preDebugBuild UP-TO-DATE
+> Task :core-agent-loop:preDebugBuild UP-TO-DATE
+> Task :core-mcp:preDebugBuild UP-TO-DATE
+> Task :core-log:preDebugBuild UP-TO-DATE
+> Task :core-context:preDebugBuild UP-TO-DATE
+> Task :core-kernel:preDebugBuild UP-TO-DATE
+> Task :core-agent:preDebugBuild UP-TO-DATE
+> Task :core-design-liquid:preDebugBuild UP-TO-DATE
+> Task :core-skills:preDebugBuild UP-TO-DATE
+> Task :core-data:preDebugBuild UP-TO-DATE
+> Task :core-engine:preDebugBuild UP-TO-DATE
+> Task :core-net:preDebugBuild UP-TO-DATE
+> Task :feature-settings:preDebugBuild UP-TO-DATE
+> Task :core-model:preDebugBuild UP-TO-DATE
+> Task :core-agent-loop:generateDebugResources UP-TO-DATE
+> Task :core-log:generateDebugResources UP-TO-DATE
+> Task :core-kernel:generateDebugResources UP-TO-DATE
+> Task :core-skills:generateDebugResources UP-TO-DATE
+> Task :core-design-liquid:generateDebugResources UP-TO-DATE
+> Task :feature-settings:generateDebugResources UP-TO-DATE
+> Task :core-engine:generateDebugResources UP-TO-DATE
+> Task :core-agent:generateDebugResources UP-TO-DATE
+> Task :core-net:generateDebugResources UP-TO-DATE
+> Task :core-mcp:generateDebugResources UP-TO-DATE
+> Task :core-design:generateDebugResources UP-TO-DATE
+> Task :core-data:generateDebugResources UP-TO-DATE
+> Task :core-model:generateDebugResources UP-TO-DATE
+> Task :core-context:generateDebugResources UP-TO-DATE
+> Task :feature-settings:processDebugNavigationResources UP-TO-DATE
+> Task :core-agent:processDebugNavigationResources UP-TO-DATE
+> Task :core-data:processDebugNavigationResources UP-TO-DATE
+> Task :core-mcp:processDebugNavigationResources UP-TO-DATE
+> Task :core-design-liquid:processDebugNavigationResources UP-TO-DATE
+> Task :core-engine:processDebugNavigationResources UP-TO-DATE
+> Task :core-agent:javaPreCompileDebug UP-TO-DATE
+> Task :core-data:javaPreCompileDebug UP-TO-DATE
+> Task :core-mcp:javaPreCompileDebug UP-TO-DATE
+> Task :core-design-liquid:javaPreCompileDebug UP-TO-DATE
+> Task :feature-settings:javaPreCompileDebug UP-TO-DATE
+> Task :feature-settings:preDebugUnitTestBuild UP-TO-DATE
+> Task :core-engine:javaPreCompileDebug UP-TO-DATE
+> Task :core-design:packageDebugResources UP-TO-DATE
+> Task :core-context:packageDebugResources UP-TO-DATE
+> Task :core-skills:packageDebugResources UP-TO-DATE
+> Task :core-model:packageDebugResources UP-TO-DATE
+> Task :core-agent-loop:packageDebugResources UP-TO-DATE
+> Task :core-kernel:packageDebugResources UP-TO-DATE
+> Task :core-net:packageDebugResources UP-TO-DATE
+> Task :core-log:packageDebugResources UP-TO-DATE
+> Task :feature-settings:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :core-kernel:processDebugNavigationResources UP-TO-DATE
+> Task :core-design:processDebugNavigationResources UP-TO-DATE
+> Task :core-context:processDebugNavigationResources UP-TO-DATE
+> Task :core-model:processDebugNavigationResources UP-TO-DATE
+> Task :core-skills:processDebugNavigationResources UP-TO-DATE
+> Task :core-agent-loop:processDebugNavigationResources UP-TO-DATE
+> Task :core-log:processDebugNavigationResources UP-TO-DATE
+> Task :core-net:processDebugNavigationResources UP-TO-DATE
+> Task :core-agent:packageDebugResources UP-TO-DATE
+> Task :core-data:packageDebugResources UP-TO-DATE
+> Task :core-engine:packageDebugResources UP-TO-DATE
+> Task :core-design-liquid:packageDebugResources UP-TO-DATE
+> Task :feature-settings:packageDebugResources UP-TO-DATE
+> Task :core-log:parseDebugLocalResources UP-TO-DATE
+> Task :core-data:parseDebugLocalResources UP-TO-DATE
+> Task :core-model:parseDebugLocalResources UP-TO-DATE
+> Task :feature-settings:parseDebugLocalResources UP-TO-DATE
+> Task :core-skills:parseDebugLocalResources UP-TO-DATE
+> Task :core-design:parseDebugLocalResources UP-TO-DATE
+> Task :core-agent-loop:parseDebugLocalResources UP-TO-DATE
+> Task :core-engine:parseDebugLocalResources UP-TO-DATE
+> Task :core-design-liquid:parseDebugLocalResources UP-TO-DATE
+> Task :core-net:parseDebugLocalResources UP-TO-DATE
+> Task :core-agent:parseDebugLocalResources UP-TO-DATE
+> Task :core-context:parseDebugLocalResources UP-TO-DATE
+> Task :core-kernel:parseDebugLocalResources UP-TO-DATE
+> Task :core-mcp:packageDebugResources UP-TO-DATE
+> Task :core-engine:generateDebugRFile UP-TO-DATE
+> Task :feature-settings:generateDebugRFile UP-TO-DATE
+> Task :core-data:generateDebugRFile UP-TO-DATE
+> Task :core-kernel:generateDebugRFile UP-TO-DATE
+> Task :core-skills:generateDebugRFile UP-TO-DATE
+> Task :core-log:generateDebugRFile UP-TO-DATE
+> Task :core-agent:generateDebugRFile UP-TO-DATE
+> Task :core-net:generateDebugRFile UP-TO-DATE
+> Task :core-design:generateDebugRFile UP-TO-DATE
+> Task :core-context:generateDebugRFile UP-TO-DATE
+> Task :core-agent-loop:generateDebugRFile UP-TO-DATE
+> Task :core-design-liquid:generateDebugRFile UP-TO-DATE
+> Task :core-model:generateDebugRFile UP-TO-DATE
+> Task :core-log:javaPreCompileDebug UP-TO-DATE
+> Task :core-net:javaPreCompileDebug UP-TO-DATE
+> Task :core-design:javaPreCompileDebug UP-TO-DATE
+> Task :core-context:javaPreCompileDebug UP-TO-DATE
+> Task :core-agent-loop:javaPreCompileDebug UP-TO-DATE
+> Task :core-skills:javaPreCompileDebug UP-TO-DATE
+> Task :core-kernel:javaPreCompileDebug UP-TO-DATE
+> Task :core-mcp:parseDebugLocalResources UP-TO-DATE
+> Task :core-mcp:generateDebugRFile UP-TO-DATE
+> Task :core-model:compileDebugKotlin UP-TO-DATE
+> Task :core-model:javaPreCompileDebug UP-TO-DATE
+> Task :core-model:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-model:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-model:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-model:processDebugJavaRes UP-TO-DATE
+> Task :core-log:compileDebugKotlin UP-TO-DATE
+> Task :core-kernel:compileDebugKotlin UP-TO-DATE
+> Task :core-log:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-kernel:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-log:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-log:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-kernel:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-kernel:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-log:processDebugJavaRes UP-TO-DATE
+> Task :core-kernel:processDebugJavaRes UP-TO-DATE
+> Task :core-net:compileDebugKotlin UP-TO-DATE
+> Task :core-net:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-net:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-net:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-net:processDebugJavaRes UP-TO-DATE
+> Task :core-context:compileDebugKotlin UP-TO-DATE
+> Task :core-context:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-context:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-design-liquid:compileDebugKotlin UP-TO-DATE
+> Task :core-context:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-design-liquid:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-design-liquid:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-design-liquid:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-context:processDebugJavaRes UP-TO-DATE
+> Task :core-design-liquid:processDebugJavaRes UP-TO-DATE
+> Task :core-engine:compileDebugKotlin UP-TO-DATE
+> Task :core-engine:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-engine:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-engine:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-engine:processDebugJavaRes UP-TO-DATE
+> Task :core-agent:compileDebugKotlin UP-TO-DATE
+> Task :core-agent:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-agent:processDebugJavaRes UP-TO-DATE
+> Task :core-agent:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-design:compileDebugKotlin UP-TO-DATE
+> Task :core-design:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-design:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-design:processDebugJavaRes UP-TO-DATE
+> Task :core-design:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-settings:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :core-agent-loop:compileDebugKotlin UP-TO-DATE
+> Task :core-agent-loop:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent-loop:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-mcp:compileDebugKotlin UP-TO-DATE
+> Task :core-mcp:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-agent-loop:processDebugJavaRes UP-TO-DATE
+> Task :core-mcp:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-mcp:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-agent-loop:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-skills:compileDebugKotlin UP-TO-DATE
+> Task :core-mcp:processDebugJavaRes UP-TO-DATE
+> Task :core-skills:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-skills:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core-skills:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-skills:processDebugJavaRes UP-TO-DATE
+> Task :core-data:compileDebugKotlin UP-TO-DATE
+> Task :core-data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core-data:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core-data:processDebugJavaRes UP-TO-DATE
+> Task :core-data:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature-settings:compileDebugKotlin
+> Task :feature-settings:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature-settings:processDebugJavaRes UP-TO-DATE
+> Task :feature-settings:bundleLibRuntimeToJarDebug
+> Task :feature-settings:bundleLibCompileToJarDebug
+> Task :feature-settings:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :feature-settings:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature-settings:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :feature-settings:testDebugUnitTest
+
+McpSettingsIoDispatchTest > currentRegistryResolvesInsideIoDispatcher FAILED
+    java.lang.AssertionError at McpSettingsIoDispatchTest.kt:38
+
+McpSettingsIoDispatchTest > noDirectToolRegistryCallOutsideTheHelper FAILED
+    java.lang.AssertionError at McpSettingsIoDispatchTest.kt:50
+
+> Task :feature-settings:testDebugUnitTest FAILED
+145 actionable tasks: 4 executed, 141 up-to-date
+-------------------------------------------------------------------
+[localbuild] 失败 (rc=1)
+[localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+[localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+[localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+
+[stderr]
+xargs: environment is too large for exec
+
+2 tests completed, 2 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':feature-settings:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///<workspace>/_newrepo_work/feature-settings/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':feature-settings:testDebugUnitTest'.
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
+	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
+	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There were failing tests. See the report at: file:///<workspace>/_newrepo_work/feature-settings/build/reports/tests/testDebugUnitTest/index.html
+	at org.gradle.api.tasks.testing.AbstractTestTask.executeTests(AbstractTestTask.java:616)
+	at org.gradle.api.tasks.testing.Test.executeTests(Test.java:772)
+	at com.android.build.gradle.tasks.factory.AndroidUnitTest.executeTests(AndroidUnitTest.java:203)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:259)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
+	... 30 more
+
+
+BUILD FAILED in 2m 35s
+
+== 还原核验 ==
+restore A verified / restore B verified / restore B+C verified（sha256 与基线一致，脚本内 assert 通过）
+RESULT: ALL-MUTATIONS-RED

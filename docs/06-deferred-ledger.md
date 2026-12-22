@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W156 段（2026-12-22）— MCP 注册表解析移出主线程 + v1.0.4（后期阶段第 15 波）
+
+> **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动」。BASE = `b70e02fa1d6295e040f448ad6517ccb40f77248d95d765f2b9ab2739e6e9b319`（W155 收尾批）；本波主批 `5ba470d48cd34834b3e3d95570c8917844ebd3ef4ee97b1a48c8fcb21b581f11`、证据批（全量 sha 见 index/提交链）。
+> **审查面**：深读 55+ 文件（诊断导出 / 恢复链路 / URL 守卫 / 沙箱文件 / 技能写入 / 提示词组装 / 记忆存储 / 工具护栏 / app 壳层 / core-data 全量）+ 全库模式扫描（吞 CancellationException / 裸 `!!` / Thread.sleep / GlobalScope 零命中）—— 155 波后代码面极净，本波定位一处真实性能缺陷。
+> **修复面**：F1（P2 主线程阻塞 IO）`ConversationOps.syncMcpTools` 的 `toolRegistry(sandboxId)` 在调用方线程解析——首次解析某 sid 做 `mkdirs()` + `getSystemService()`（阻塞），三处调用点（冷启 init / 每次新对话 / 逐出后首条 run）全在 Main；同文件 `syncPlanMirror` 与 `agentRunnerFor` 早已同款包 IO，唯独此处漏包（AppContainer KDoc 自认的冷启抖动点）。修复 = 解析移入 `withContext(Dispatchers.IO)`。F2（P3 同型）`ExtrasViewModel` 四处 `toolRegistry()` 直调（MCP 保存后同步 / 关闭 / 刷新 / 删除）收口到私有 `currentRegistry()`（内部包 IO）。F3（G10 腾行）ConversationOps KDoc 14→7 行（507→500 整）；core-chat-state 1425/1500、feature-settings 3443/3500。F4 工程：versionCode 4→5 / 1.0.3→1.0.4；EXPECTED_TESTS 1412→1415、CURRENT_WAVE 155→156；README 现状行。
+> **判据**：+3（1412→1415）：`McpSyncIoDispatchTest` +1（syncMcpTools 函数体内解析必须在 withContext(Dispatchers.IO) 内，花括号配平提取防 KDoc 恒真）、`McpSettingsIoDispatchTest` +2（currentRegistry 定义体整行钉 + 直调恰好 1 处双变异面）。现场变异 **3/3 红**（自动化脚本：A 去包裹 / B 删包裹 / B+C 调用点退直调；还原 sha256 逐一 assert）。全量 **1415/0/0/0**（166 测试文件）。
+> **真机行使**（debug 包；PDRM00 / ColorOS / Android 13 / API 33）：APK sha256 `2a8190bb…`（装机回读同值，versionCode 5 / 1.0.4-debug，覆盖升级）；发送闭环 calculator 探针 777*888=689976（36ms，缓存 96.1%，上下文 2.6K/127K）；修复路径行使：连续 3 次新建对话 + 设置页 MCP 刷新全链无 FATAL/ANR（FATAL EXCEPTION=0）；gfxinfo p50 18 / p90 40 / p95 44ms（冷启+页切+键盘混合口径，与历史同量级无回归）。**未行使（如实）**：MCP 端到端 ⛔vacuous（既有用户裁决不测，w63probe/w124probe 离线）；正式包不装机（本波口径）。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 维持；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48219/49999（余 1780）**；`fulltest` **1415/0/0/0**；w46 scanned=2633 rc=0；verify-manifests 99 份 1284 行 rc=0。
+> **CI 实况**：`5ba470d` Build `50894123892` success（run_number 13，`created` 2026-12-21T20:40:11Z）/ Secret scan `50894123899` success；首推即绿（W152→W156 连续 5 波）；W155 收尾批 tip run 补登记：Build `50875348699` / Secret scan `50875348647` 均 success。收尾批 tip run 由下一波首笔补登记。
+
 ### W155 段（2026-12-21）— McpClient 跨线程可见性 + 分页上限诚实失败 + v1.0.3（后期阶段第 14 波）
 
 > **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，主要是实质性改动」。BASE = `a26046b1d72db41e94730fbe7018d8dafa54d07805c5e6b3cca653ec427fd80e`（W154 收尾批）；本波主批 `e400d5fff55c336541325732e1eb0e7d50ec5fcbf7437edf657cdc98c3cc40b4`、证据批 `c748c2218`（全量 sha 见 index/提交链）。

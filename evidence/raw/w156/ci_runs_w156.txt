@@ -1,0 +1,12 @@
+W156 ci_runs — 新仓 CI run 登记（head 5ba470d48cd34834b3e3d95570c8917844ebd3ef4ee97b1a48c8fcb21b581f11）
+
+主批（5ba470d，push 2026-12-21T20:40:11Z）：
+- Build run 50894123892 — success（run_number 13；display_title「W156 主批 — MCP 注册表解析移出主线程 + v1.0.4」）
+- Secret scan run 50894123899 — success
+- 首推即绿；首推即绿链延续（W152→W156 连续 5 波）。
+
+W155 收尾批 tip run 补登记（W156 首笔，照契约；head b70e02fa1d6295e040f448ad6517ccb40f77248d95d765f2b9ab2739e6e9b319）：
+- Build run 50875348699 — success（created 2026-12-21T18:59:54Z）
+- Secret scan run 50875348647 — success（created 2026-12-21T18:59:54Z）
+
+（Release v1.0.4 run 与资产见 release_v1.0.4.txt，收尾批回填。）
