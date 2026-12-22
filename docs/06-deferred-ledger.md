@@ -2826,7 +2826,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据 +0 → 1426**：五钉并入既有 `LiquidDrawerShellTest.drawerEdgeGestureUsesDownPositionAndExcludesSystemBackZone`（W135 锚同步订正，原断言不削弱）；变异 3/3 必红（XML 断言消息核对）+ sha256 还原一致；EXPECTED_TESTS 1426 不变、CURRENT_WAVE 163。
 > **真机（debug 6e75666d…）**：抽屉全路径回归 ✓（菜单开 / scrim 点关 x>900 / 拖拽过半关 / 慢拖跟手 / 返回键关）；热态开合 21-22 帧 @90Hz 满帧、p90 21-23ms、GPU p50 4-6ms（首开 jank 为一次性组合成本）；FATAL=0。⚠️ 实摔：面板 300dp=900px 宽，x=850 的「scrim tap」实际点在面板自带吞点击的 clickable 上——对照测试坐标必须先换算面板宽度。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48348/49999（余 1651）**；`fulltest` **1426/0/0/0**；verify-manifests 13 份 102 行 rc=0；w46 scanned=1168 rc=0；脚本单测 203。
-> **CI 实况**：推送后收尾批回填（Build / Secret scan / Release run 登记见 `evidence/raw/w163/ci_runs_w163.txt`）。
+> **CI 实况**：首推 `e269ddf` Build `51164896551` / Secret `51164896787` 双绿（首推即绿链延续 W152→W163）；版本提交 `9f701d2`（versionCode 10 / 1.0.9）Build `51167178887` / Secret `51167179688` 双绿；Release tag v1.0.9 → run `51169360703` success（published 2026-12-22T21:10:09Z；APK sha256 `d531f75a…`；aapt2 versionCode 10 / 1.0.9 正式包名；apksigner Verifies / v3 true）。W162 收尾批 tip 补登记：Build `51104335144` / Secret `51104335407` 均 success。本波收尾批 tip run 由下一波首笔按契约㉒ 补登记。
 
 ### W162 段（2026-12-23）— 对话页底部排版优化（用量+上下文合并一行）+ 命中率前置（后期阶段第 21 波）
 

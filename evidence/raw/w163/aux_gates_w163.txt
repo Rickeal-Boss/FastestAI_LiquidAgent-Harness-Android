@@ -1,13 +1,13 @@
-W163 aux gates — 干净树 4523187 实跑（证据批时点）
+W163 aux gates — 干净树实跑（收尾批终值）
 =====================================================
 head = 4523187380d2750414e01aa20705b11168e9b9e4bea3ff7b1bb2e006c027d02e
 
 verify-manifests（默认模式）
-  manifests=13 rows=102 ok=102 bad=0 selfref=0 faults=0 backslash=0 rc=0
-  evidence/raw/w163/MANIFEST_w163.txt rows=5 verified=5 OK
+  manifests=13 rows=106 ok=106 bad=0 selfref=0 faults=0 backslash=0 rc=0
+  evidence/raw/w163/MANIFEST_w163.txt rows=9 verified=9 OK
 
 w46-local-secret-gate
-  summary: scanned=1168 legacy_exempt=796 unregistered=0 rc=0
+  summary: scanned=1170 legacy_exempt=796 unregistered=0 rc=0
   OK no sensitive leak in tracked / untracked / ignored sweeps
 
 scripts 单测（unittest discover）

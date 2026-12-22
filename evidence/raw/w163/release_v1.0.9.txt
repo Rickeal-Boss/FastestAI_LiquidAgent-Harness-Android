@@ -1,0 +1,25 @@
+W163 release — v1.0.9 正式版发布记录（正式包只 CI 构建，本地不构建不装机）
+================================================================================
+head（版本提交）= 9f701d25322d8bedce5cc2cce06bd45fc671029d14ba2fe524642b4f04499eca
+tag = v1.0.9（指向版本提交）
+release_run = 51169360703（Release workflow，conclusion=success）
+published_at = 2026-12-22T21:10:09Z
+
+资产（GitHub Releases v1.0.9）
+  app-release.apk  bytes = 3896298  sha256 = d531f75ab221c4fd0a790fb5e99b1bf02839f59246e91922394e676e651a803b
+  app-release.aab  bytes = 5317446
+  mapping.txt      bytes = 47493037
+
+aapt2 dump badging（正式包名）
+  package: name='com.rickeal.liquidharness' versionCode='10' versionName='1.0.9'
+  minSdkVersion:'31'
+
+apksigner verify
+  Verifies = true
+  v1(JAR) = false / v2 = false / v3 = true / v3.1 = false / v4 = false / SourceStamp = false
+  Number of signers = 1
+
+CI 登记
+  首推（证据批 e269ddf）：Build 51164896551 success / Secret 51164896787 success（首推即绿，绿链延续 W152→W163）
+  版本提交（9f701d2）：Build 51167178887 success / Secret 51167179688 success
+  Release（tag v1.0.9）：run 51169360703 success
