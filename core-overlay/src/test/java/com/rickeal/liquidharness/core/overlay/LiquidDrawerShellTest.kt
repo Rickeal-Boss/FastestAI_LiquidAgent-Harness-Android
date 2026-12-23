@@ -168,6 +168,48 @@ class LiquidDrawerShellTest {
             "状态栏 scrim Brush 必须 remember 且 drawRect 以 alpha 参数套印",
             text.contains("drawRect(brush = brush, alpha = alpha())"),
         )
+        // W165（W163 判据缺口收口）：只钉声明不够——消费点回退（声明留着、直读回来）必须红。
+        assertTrue(
+            "scrimVisible 必须真被 if 消费（保留声明改回 if (state.blurProgress > 0f) = 逐帧重组回流）",
+            normalized.contains("if (scrimVisible) {"),
+        )
+        assertFalse(
+            "scrim 可见性不得在组合期直读 blurProgress",
+            text.contains("if (state.blurProgress > 0f)"),
+        )
+        assertTrue(
+            "图标切换效应必须消费 drawerOpen（LaunchedEffect(drawerOpen, darkTheme)）",
+            normalized.contains("LaunchedEffect(drawerOpen, darkTheme)"),
+        )
+        assertFalse(
+            "图标切换效应启动键不得直读 state.isOpen",
+            text.contains("LaunchedEffect(state.isOpen"),
+        )
+        assertTrue(
+            "状态栏 scrim Brush 必须 remember(statusBarPx, fadePx)（逐帧零分配）",
+            normalized.contains("val brush = remember(statusBarPx, fadePx) {"),
+        )
+    }
+
+    /** W165（W163-F4 判据缺口）：AppScaffold.DrawerBackHandler 的 derivedStateOf 消费点钉死——直读回退必红。 */
+    @Test
+    fun drawerBackHandlerUsesDerivedStateOf() {
+        val source = listOf(
+            File("../app/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt"),
+            File("app/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+        assertNotNull("AppScaffold.kt 源码不可达——本钉子不得静默跳过", source)
+        val text = source!!
+        val fnIdx = text.indexOf("private fun DrawerBackHandler(")
+        assertTrue("DrawerBackHandler 必须存在", fnIdx > 0)
+        val body = text.substring(fnIdx)
+        assertTrue(
+            "DrawerBackHandler 的 drawerOpen 必须走 derivedStateOf { drawerState.isOpen }",
+            body.contains("val drawerOpen by remember(drawerState) { derivedStateOf { drawerState.isOpen } }"),
+        )
+        assertTrue("开抽屉返回键必须消费派生值 drawerOpen", body.contains("BackHandler(enabled = drawerOpen) {"))
+        assertTrue("两段式返回必须消费派生值 !drawerOpen", body.contains("BackHandler(enabled = !drawerOpen, onBack = onTwoStageBack)"))
+        assertFalse("组合期直读 drawerState.isOpen 不得复活（拖拽逐帧重组两个 BackHandler）", body.contains("enabled = drawerState.isOpen"))
     }
 
     // ── W134：方向锁 / 可用带 / 状态栏对比度 ─────────────────────────────────

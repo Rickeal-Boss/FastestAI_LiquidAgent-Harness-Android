@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -386,7 +387,26 @@ private fun waitingStatusText(): String {
 
 private const val WAITING_TICK_MILLIS = 1_000L
 
-/** 输入区上方的「状态 → 用量+上下文（同一行）→ 输入栏」三段（抽出来守 G11）。顺序有语义：状态最上（最需要被看见）、用量与上下文共用一行贴着输入栏（W162：三行竖排太占空间，合并为一行右对齐）。 */
+/** W165：大字体放下用量行回退两行——fontScale 超阈后上下文 chip 自身可吃掉大半行宽，用量只剩开头几个字符（命中率也被截掉）。 */
+internal const val USAGE_ROW_STACK_FONT_SCALE = 1.3f
+
+/** W165 纯函数：fontScale 超阈 ⇒ 用量与上下文分两行右对齐；默认字号仍 W162 单行合并。 */
+internal fun usageRowStacks(fontScale: Float): Boolean = fontScale > USAGE_ROW_STACK_FONT_SCALE
+
+/** 用量标签本体（单行省略 + 玻璃护读 chip）；W165 起由单行/大字体两行两路复用（Row 内可收缩，两行时按内容取宽）。 */
+@Composable
+private fun UsageLabel(usage: String, modifier: Modifier = Modifier) {
+    Text(
+        text = usage,
+        style = MaterialTheme.typography.labelSmall,
+        color = LocalGlassColors.current.onGlassSubtle,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.photoGuardChip(),
+    )
+}
+
+/** 输入区上方的「状态 → 用量+上下文（同一行）→ 输入栏」三段（抽出来守 G11）。顺序有语义：状态最上（最需要被看见）、用量与上下文共用一行贴着输入栏（W162：三行竖排太占空间，合并为一行右对齐；W165：大字体回退两行）。 */
 @Composable
 internal fun ChatBottomArea(
     state: ChatUiState,
@@ -408,28 +428,26 @@ internal fun ChatBottomArea(
     val showUsage = !usage.isNullOrBlank()
     val showContext = state.contextTokens > 0 && state.contextLimit > 0
     if (showUsage || showContext) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showUsage) {
-                Text(
-                    text = usage,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LocalGlassColors.current.onGlassSubtle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    // weight(fill=false)：内容超宽时收缩省略（cache 段最长时也不挤掉上下文 chip），
-                    // 内容窄时按内容取宽、剩余空间仍归 Arrangement.End 右对齐。
-                    modifier = Modifier.weight(1f, fill = false).photoGuardChip(),
-                )
+        if (usageRowStacks(LocalDensity.current.fontScale)) {
+            // W165：大字体（≳1.5x）下单行会让用量被上下文 chip 挤到只剩「2.5…」⇒ 回退两行右对齐，
+            // 各自独占整行（命中率前置的收益在大字体下同样成立）。
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.End,
+            ) {
+                if (showUsage) UsageLabel(usage)
+                if (showContext) ChatContextMeter(state.contextTokens, state.contextLimit)
             }
-            if (showContext) {
-                ChatContextMeter(
-                    usedTokens = state.contextTokens,
-                    limitTokens = state.contextLimit,
-                )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // weight(fill=false)：内容超宽时收缩省略（cache 段最长时也不挤掉上下文 chip），
+                // 内容窄时按内容取宽、剩余空间仍归 Arrangement.End 右对齐。
+                if (showUsage) UsageLabel(usage, Modifier.weight(1f, fill = false))
+                if (showContext) ChatContextMeter(state.contextTokens, state.contextLimit)
             }
         }
     }

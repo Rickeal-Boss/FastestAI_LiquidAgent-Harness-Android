@@ -32,3 +32,6 @@ internal fun withinFreezeSizeTolerance(target: IntSize, recorded: IntSize, toler
 internal fun shouldResynthesizeEffect(
     outBlank: Boolean, effectDirty: Boolean, frozen: Boolean, needsResynthesize: Boolean,
 ): Boolean = outBlank || ((effectDirty || !frozen) && needsResynthesize)
+/** W165：冻结帧重合成时源层未重录（仍是旧尺寸）⇒ 须按 target/源层 左上轴拉伸铺满，否则新长出的带没有 backdrop。 */
+internal fun shouldStretchFrozenSource(frozen: Boolean, source: IntSize, target: IntSize): Boolean =
+    frozen && source != target && source.width > 0 && source.height > 0

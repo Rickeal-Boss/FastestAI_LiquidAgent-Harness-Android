@@ -395,26 +395,25 @@ env:
   # W163（新仓第十二波）：新增 0 ⇒ 1426（抽屉逐帧重组修复：W163 判据以断言形式
   #   并入既有 LiquidDrawerShellTest.drawerEdgeGestureUsesDownPositionAndExcludesSystemBackZone，
   #   不新增 @Test ⇒ 数目不变）
-  EXPECTED_TESTS: '1426'
+  # W165（新仓第十四波）：新增 3 ⇒ 1426 + 3 = 1429 =
+  #   + DrawBackdropFreezeTest 1（冻结重合成必须拉伸未重录源层，W161 回归收口）
+  #   + LiquidDrawerShellTest 1（AppScaffold DrawerBackHandler derivedStateOf 消费点）
+  #   + ChatContentWidthTest 1（大字体用量行回退两行，命中率不被挤掉）
+  EXPECTED_TESTS: '1429'
   # ---------------------------------------------------------------------------
-  # 【波次常量】W117 起（外审 E-117-05，M13 堵口）：latest 发现器是浮动的——伪造
-  #  更大波号的完整证据链会把三个 latest 判据一起拖走（外审 M13 实测）。
-  #  CI 显式传本波号：number-reconcile 用 --wave $CURRENT_WAVE（不再 latest），
-  #  verify-manifests 用 --expect-wave 断言发现纸的波号（W118 起 check_index_anchors /
-  #  ⑭ 占位符扫描 / ⑩″ 证据纸时间线 / ⑮ 措辞锚同样按此波号取目录）。每波随
-  #  EXPECTED_TESTS 一起维护；忘 bump ⇒ fail-closed 红（spec 缺失 / 波号不符）。
-  CURRENT_WAVE: '164'
-  # 【数字对账覆盖锚】W117（外审 E-117-04，M12 堵口）：spec 被静默删 check /
-  #  删 target 时与这两个常量的对账断裂 ⇒ rc=2。数值随 w143 numbers.json 维护
-  #  （8 check × 3 target = 24；W142 起载体收敛为 handoff / ledger / index 三件）。
+  # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
+  #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若
+  #  evidence/raw 下出现波号更大的目录 ⇒ FAULT（fail-closed）；每波随 EXPECTED_TESTS
+  #  一起 bump，忘 bump ⇒ 新证据目录被判「未登记未来波」。
+  #  （W152 起 CI 不再通过 env 引用它：--expect-wave / --selftest-paper-latest /
+  #   number-reconcile 全链随开荒简化下线，旧注释的 --wave $CURRENT_WAVE 已不适用。）
+  CURRENT_WAVE: '165'
+  # 【已退役·W152 开荒简化】RECONCILE_CHECKS / RECONCILE_TARGETS / RECONCILE_SPEC_SHA
+  #  原为 number-reconcile / verify_spec_truth 的覆盖锚；旧仓 40 位 SHA-1 交付链在新仓
+  #  不适用，两脚本已不在 CI 调用（脚本内注明退役），CI 对它们的引用为零。
+  #  常量原值保留仅防旧工具本地复跑缺参；恢复对账链时须重建 numbers.json 面后再启用。
   RECONCILE_CHECKS: '3'
   RECONCILE_TARGETS: '9'
-  # 【覆盖面指纹锚】W118（外审 E-118-01，M12′ 堵口）+ W119（E-119-05，S1-3 堵口）
-  #  + W120（E-120-02，命中数锚）：数量锚只钉「几个 target」不钉「覆盖哪些位置」；
-  #  W119 起指纹**纳入 pattern**；W120 起纳入每个 target 的 **expect_hits 声明**
-  #  （每条 check 的源 pattern + 每个 target 的 file / pattern / expect_hits，
-  #  去空白规范化后排序拼接取 sha256，算法见 number-reconcile.py _spec_fingerprint
-  #  docstring）。换靶 / 增删 target / 收窄 pattern / 改命中数声明 ⇒ 指纹变 ⇒ rc=2。
   RECONCILE_SPEC_SHA: '886c61445376e9a6254d63122842ef338bbe049b616bf104d991e96a43fbd168'
 jobs:
   # ===========================================================================
@@ -741,7 +740,8 @@ jobs:
         # 本步保留与历史无关的两道机器门禁：
         #   ① 判据脚本自身单测（scripts/tests，覆盖 MANIFEST / 脱敏 / 对账等纯逻辑）；
         #   ② 全量在仓证据 MANIFEST 的哈希/字节复算（verify-manifests 默认模式）。
-        # 主门禁不降级：全量 JVM 单测（EXPECTED_TESTS 精确对账）、arch-guard 29 守卫 +
+        # 主门禁不降级：全量 JVM 单测（EXPECTED_TESTS 精确对账）、arch-guard 29 条判据
+        # （28 OK + 1 VACUOUS）+
         # 52 例变异自证、lint、密钥扫描（gitleaks + trufflehog + 3b-ext 三路）保持不变。
         run: |
           set -uo pipefail

@@ -53,6 +53,12 @@
       # （证据纸在 code_tree 与工作树之间只许 commit/at 行变化与追加新行，
       # 堵「at 与纸内工具 ts 同改即双绿」）；⑬ 增函数体实质锚（no-op 化必红）；
       # ⑮ 扩语义族（「零 FAULT」「全链 0 FAULT」等改写形同判）。
+      #
+      # 【退役声明 · W152 开荒简化 / W165 补注】`--selftest-paper` / `--selftest-paper-latest`
+      # 及 ⑩–⑯ 判据链以旧仓 40 位 SHA-1 交付锚 / 跨仓 run 登记为真值源，在 SHA-256 新仓
+      # 不适用 ⇒ CI 已不再调用（CI 只跑默认模式：在仓 MANIFEST 哈希复算 + 判据 ⑫ 钉波 +
+      # scripts/tests 单测）。本地手跑该模式时最新波缺 g6 纸 ⇒ fail-closed 输出
+      # 「未找到合规 g6 纸」/ rc=2 属预期（退役路径的保留行为，不是证据数据故障）。
 """
 
 import glob
@@ -1614,7 +1620,8 @@ def main() -> int:
         discovered = latest_selftest_paper(root)
         if discovered is None:
             print("FAULT  selftest-paper-latest: 未找到合规 g6 纸"
-                  "（最大波目录缺 g6 纸 / 缺 MANIFEST_w<N>.txt，fail-closed）")
+                  "（最大波目录缺 g6 纸 / 缺 MANIFEST_w<N>.txt，fail-closed；"
+                  "W152 开荒简化后本模式已不在 CI 调用，仅旧波本地复核）")
             rc = 2 if rc == 0 else rc
         else:
             # W117（E-117-05，M13 堵口）：波号钉死 —— `latest` 发现器是浮动的

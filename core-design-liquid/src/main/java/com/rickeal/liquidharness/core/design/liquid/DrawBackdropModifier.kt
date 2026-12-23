@@ -77,8 +77,7 @@ fun Modifier.drawPlainBackdrop(
         )
 }
 
-/** **液态玻璃主入口**：背景录制 → 效果链（blur/lens/色散/vibrancy）→ 玻璃本体 → 前景。
- * 顺序：onDrawBehind（接触阴影）→ onDrawBackdrop → onDrawSurface（底色/内阴影/噪点）→ drawContent → onDrawFront（高光/边框）；缺任一层退化为「磨砂塑料」。端口自 Kyant0 backdrop 库（Apache-2.0）。 */
+/** **液态玻璃主入口**：背景录制 → 效果链（blur/lens/色散/vibrancy）→ 玻璃本体 → 前景；顺序 onDrawBehind → onDrawBackdrop → onDrawSurface → drawContent → onDrawFront，缺层退化为「磨砂塑料」。端口自 Kyant0 backdrop 库（Apache-2.0）。 */
 fun Modifier.drawBackdrop(
     backdrop: Backdrop,
     shape: () -> Shape,
@@ -147,9 +146,8 @@ private class DrawBackdropElement(
         node.onDrawBackdrop = onDrawBackdrop
         node.onDrawSurface = onDrawSurface
         node.onDrawFront = onDrawFront
-        // W144-F1：effectsKey 非空时结构比较——打字等纯 content 重组（key 不变）跳过
-        // invalidateDrawCache ⇒ RenderEffect 链不重建、GPU pass 不重跑；null = 未接
-        // key 的调用点保持旧行为（每次重组重算）。
+        // W144-F1：effectsKey 非空时结构比较——纯 content 重组（key 不变）跳过 invalidateDrawCache
+        // ⇒ RenderEffect 链不重建、GPU pass 不重跑；null = 旧行为（每次重组重算）。
         if (effectsKey == null || node.effectsKey != effectsKey) {
             node.effectsKey = effectsKey
             node.invalidateDrawCache()
@@ -275,8 +273,7 @@ private class DrawBackdropNode(
                 size.height.toInt() + padding.toInt() * 2
             )
             val mustRecord = needsBackdropRecord(backdropStamp, target, recordedStamp, layer.size)
-            // W159/W160：布局驱动的 stamp bump 在冻结窗口内暂不重录（贴旧层）——滚动贴原图、
-            // 流式小增量按新尺寸拉伸贴图；首帧/增量超容差/超窗不冻，超时帧由 Handler 调度解冻重录。
+            // W159/W160：冻结窗内布局驱动的 stamp bump 暂不重录（贴旧层；滚动贴原图、小增量拉伸）；首帧/超容差/超窗不冻，超时由 Handler 调度解冻。
             val frozen = mustRecord && shouldFreezeBackdropRecord(
                 hasRecordedLayer = recordedStamp != -1,
                 sizeDeltaWithinTolerance = withinFreezeSizeTolerance(
@@ -317,11 +314,11 @@ private class DrawBackdropNode(
             if (out != null && shouldResynthesizeEffect(outBlank, effectDirty, frozen, needsSynth)) {
                 // 合成前源层 topLeft 归零：out 尺寸含 padding，沿用 -padding 会叠加双重偏移。
                 layer.topLeft = IntOffset.Zero
-                recordLayer(
-                    density = this@DrawBackdropNode.requireDensity(),
-                    layer = out,
-                    size = target
-                ) { drawLayer(layer) }
+                recordLayer(density = this@DrawBackdropNode.requireDensity(), layer = out, size = target) {
+                    if (shouldStretchFrozenSource(frozen, layer.size, target)) {
+                        scale(target.width / layer.size.width.toFloat(), target.height / layer.size.height.toFloat(), pivot = Offset.Zero) { drawLayer(layer) }
+                    } else { drawLayer(layer) }
+                }
                 effectOutputStamp = backdropStamp
                 effectOutputSize = target
                 effectDirty = false

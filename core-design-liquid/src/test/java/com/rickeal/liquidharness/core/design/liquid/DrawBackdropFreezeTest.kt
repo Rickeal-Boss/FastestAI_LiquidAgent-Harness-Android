@@ -164,6 +164,44 @@ class DrawBackdropFreezeTest {
     }
 
     @Test
+    fun frozenResynthesisStretchesStaleSourceLayer() {
+        // W165 P2-1（W161 回归）：冻结帧 effectDirty 绕过冻结重合成时源层未重录（旧尺寸），
+        // 直接 drawLayer(layer) 到 target 会把新长出的 ≤32dp 带留空（只有玻璃底色没 backdrop）。
+        // 真值表：仅「冻结 + 尺寸已变 + 双维非零」才拉伸铺满。
+        val old = IntSize(200, 300)
+        val grown = IntSize(200, 342)
+        assertTrue(shouldStretchFrozenSource(frozen = true, source = old, target = grown), "冻结+尺寸增长必须拉伸铺满")
+        assertFalse(shouldStretchFrozenSource(frozen = false, source = old, target = grown), "非冻结帧源层已重录，不得缩放")
+        assertFalse(shouldStretchFrozenSource(frozen = true, source = old, target = old), "尺寸相同不得缩放")
+        assertFalse(shouldStretchFrozenSource(frozen = true, source = IntSize(0, 300), target = grown), "零宽源层不得除零")
+        assertFalse(shouldStretchFrozenSource(frozen = true, source = IntSize(200, 0), target = grown), "零高源层不得除零")
+        // 源码钉：重合成块必须真实消费纯函数并按左上轴拉伸（回退为裸 drawLayer(layer) 必红）。
+        val source = readSource()
+        val dbl = source.indexOf("private val drawBackdropLayer")
+        assertTrue(dbl > 0, "drawBackdropLayer 必须存在")
+        val nextVal = source.indexOf("override fun", dbl + 10)
+        val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
+        val cond = "if (out != null && shouldResynthesizeEffect(outBlank, effectDirty, frozen, needsSynth)) {"
+        val condIdx = body.indexOf(cond)
+        assertTrue(condIdx > 0, "重合成块必须存在")
+        val blockEnd = body.indexOf("val topLeft", condIdx)
+        assertTrue(blockEnd > condIdx, "重合成块必须以 topLeft 计算收尾（结构漂移）")
+        val block = body.substring(condIdx, blockEnd)
+        val guardIdx = block.indexOf("if (shouldStretchFrozenSource(frozen, layer.size, target)) {")
+        assertTrue(guardIdx > 0, "冻结重合成必须消费 shouldStretchFrozenSource（裸 drawLayer = 新长出带缺 backdrop）")
+        val elseIdx = block.indexOf("} else {", guardIdx)
+        assertTrue(elseIdx > guardIdx, "拉伸分支必须有 else 直绘")
+        val stretched = block.substring(guardIdx, elseIdx)
+        assertTrue(
+            stretched.contains(
+                "scale(target.width / layer.size.width.toFloat(), target.height / layer.size.height.toFloat(), pivot = Offset.Zero) { drawLayer(layer) }",
+            ),
+            "拉伸必须左上轴（pivot = Offset.Zero）且铺满 target",
+        )
+        assertTrue(block.substring(elseIdx).contains("drawLayer(layer)"), "非冻结/同尺寸保持直绘")
+    }
+
+    @Test
     fun dirtyBypassesFreezeForEffectResynthesis() {
         // W161 P2-1：冻结窗口内 effectDirty（按压 / renderEffect 引用变化）必须重合成；
         // 只有纯布局驱动的 needsResynthesize 才被 frozen 拦。删 effectDirty 例外必红。

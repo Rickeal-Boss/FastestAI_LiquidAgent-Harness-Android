@@ -78,6 +78,11 @@ spec 文件：`<root>/evidence/raw/w<N>/numbers.json`
   python3 scripts/number-reconcile.py --wave 117 --expect-spec-sha <hex64>   # W118 覆盖面指纹锚
   python3 scripts/number-reconcile.py --selftest          # 仓内正/负控（不需 spec）
   python3 scripts/number-reconcile.py --wave 115 --root <拷贝树>   # 负控：对拷贝树跑
+
+退役声明（W152 开荒简化 / W165 补注）：本脚本的 40 位 SHA-1 交付锚 / numbers.json 对账面
+  （W161 起停更）随 SHA-256 新仓开荒简化已不在 CI 调用（CI 只跑 verify-manifests 默认模式 +
+  scripts/tests 单测）。本地对最新波手跑必然 fail-closed（缺 numbers.json ⇒ faults≥1 / rc=2）——
+  那是退役路径的保留行为，不是证据数据故障；恢复对账链须先按 W142 载体口径重建 numbers.json。
 """
 
 import argparse

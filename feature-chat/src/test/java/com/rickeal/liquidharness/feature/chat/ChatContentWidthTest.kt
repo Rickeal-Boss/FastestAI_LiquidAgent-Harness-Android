@@ -171,8 +171,14 @@ class ChatContentWidthTest {
         val area = screen.substring(areaIdx, inputIdx)
         val rowIdx = area.indexOf("Arrangement.spacedBy(8.dp, Alignment.End)")
         assertTrue(rowIdx > 0, "用量与上下文必须合并进同一右对齐 Row（spacedBy(8.dp, End)）")
-        assertTrue(area.indexOf("text = usage", rowIdx) > rowIdx, "用量 Text 必须在该 Row 内")
-        assertTrue(area.indexOf("ChatContextMeter(", rowIdx) > rowIdx, "上下文 meter 必须在该 Row 内")
+        assertTrue(
+            area.indexOf("UsageLabel(usage, Modifier.weight(1f, fill = false))", rowIdx) > rowIdx,
+            "用量必须在该 Row 内且可收缩（weight fill=false + Ellipsis），cache 段最长时不挤掉上下文 chip",
+        )
+        assertTrue(
+            area.indexOf("ChatContextMeter(state.contextTokens, state.contextLimit)", rowIdx) > rowIdx,
+            "上下文 meter 必须在该 Row 内",
+        )
         assertTrue(
             area.indexOf("weight(1f, fill = false)", rowIdx) > rowIdx,
             "用量 Text 必须可收缩（weight fill=false + Ellipsis），cache 段最长时不挤掉上下文 chip",
@@ -184,6 +190,40 @@ class ChatContentWidthTest {
         assertTrue(
             !meter.contains("fillMaxWidth"),
             "ChatContextMeter 不得再自带整行容器（fillMaxWidth = 三行竖排回潮）",
+        )
+    }
+
+    /**
+     * W165 P3-3（外部审查大字体边缘）：fontScale ≳1.5 时上下文 chip 自身可占 ≈220dp+，
+     * 单行合并把用量挤到只剩开头几个字符（命中率也被截掉）⇒ 超阈回退两行右对齐。
+     * 必红形态：阈值改写（真值表）/ 分支恒假或删两行分支（源码接线钉）⇒ 本条 RED。
+     */
+    @Test
+    fun usageRowStacksOnLargeFontSoUsageKeepsWidth() {
+        assertTrue(USAGE_ROW_STACK_FONT_SCALE in 1.15f..1.5f, "阈值必须在 1.15~1.5 区间（默认字号单行、中大字体两行）")
+        assertTrue(!usageRowStacks(1.0f), "默认字号必须保持单行合并（W162）")
+        assertTrue(!usageRowStacks(USAGE_ROW_STACK_FONT_SCALE), "阈值边界（等于）保持单行（严格大于）")
+        assertTrue(usageRowStacks(USAGE_ROW_STACK_FONT_SCALE + 0.01f), "越过阈值必须回退两行")
+        assertTrue(usageRowStacks(1.5f), "字体放大到 1.5 必须回退两行")
+        assertTrue(usageRowStacks(2.0f), "超大字体必须回退两行")
+        val screen = readSource(
+            "src/main/java/com/rickeal/liquidharness/feature/chat/ChatScreen.kt",
+            "feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatScreen.kt",
+        )
+        val branchIdx = screen.indexOf("if (usageRowStacks(LocalDensity.current.fontScale)) {")
+        assertTrue(branchIdx > 0, "用量行必须按 fontScale 走 usageRowStacks 分支（删分支 = 大字体截断回归）")
+        val elseIdx = screen.indexOf("} else {", branchIdx)
+        assertTrue(elseIdx > branchIdx, "必须保留默认字号单行 Row 分支")
+        val stacked = screen.substring(branchIdx, elseIdx)
+        assertTrue(
+            stacked.contains("UsageLabel(usage)") && stacked.contains("ChatContextMeter(state.contextTokens, state.contextLimit)"),
+            "大字体两行分支必须同时保留用量与上下文（不得用省略其中一方换宽度）",
+        )
+        assertTrue(!stacked.contains("weight("), "大字体两行分支不得再有权重收缩（各自独占整行）")
+        val single = screen.substring(elseIdx, screen.indexOf("ChatInputBar(", elseIdx).let { if (it > elseIdx) it else screen.length })
+        assertTrue(
+            single.contains("UsageLabel(usage, Modifier.weight(1f, fill = false))"),
+            "默认字号单行分支必须保留 Row + 用量可收缩（W162 形态）",
         )
     }
 }
