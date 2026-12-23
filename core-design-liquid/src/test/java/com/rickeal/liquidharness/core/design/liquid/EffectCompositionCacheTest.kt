@@ -243,7 +243,7 @@ class EffectCompositionCacheTest {
     fun updateEffectsMarksDirtyOnEffectChange() {
         // updateEffects 必须比较 renderEffect 引用并置 effectDirty；effect == null 时释放缓存层。
         val source = readSource()
-        val ue = source.indexOf("private fun updateEffects()")
+        val ue = source.indexOf("private fun updateEffects(")
         assertTrue(ue > 0, "updateEffects 必须存在")
         val nextFn = source.indexOf("override fun", ue + 10)
         val body = source.substring(ue, if (nextFn > ue) nextFn else source.length)
@@ -292,7 +292,7 @@ class EffectCompositionCacheTest {
         val body = source.substring(dbl, if (nextVal > dbl) nextVal else source.length)
         val guarded = Regex("size\\.width > 0 && .*size\\.height > 0").findAll(body).count()
         assertEquals(2, guarded, "两处冻结拉伸（out / layer）都必须有非零分母守卫")
-        val ue = source.indexOf("private fun updateEffects()")
+        val ue = source.indexOf("private fun updateEffects(")
         val ueNext = source.indexOf("override fun", ue + 10)
         val ueBody = source.substring(ue, if (ueNext > ue) ueNext else source.length)
         assertTrue(

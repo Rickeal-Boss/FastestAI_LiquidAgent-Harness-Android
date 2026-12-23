@@ -369,9 +369,8 @@ private class DrawBackdropNode(
         val withinBudget = GlassLayerBudget.allows(size.width, size.height)
         if (withinBudget) {
             budgetDegraded = false
-            if (effectScope.update(this)) {
-                updateEffects()
-            }
+            val sync = effectScope.update(this)
+            if (sync != SCOPE_SYNC_NONE) updateEffects(markDirtyOnChange = sync != SCOPE_SYNC_SIZE)
         } else if (!budgetDegraded) {
             budgetDegraded = true
             // 诊断只留 debug 包（release 被 R8 删），给真机取证一个锚点。
@@ -418,8 +417,7 @@ private class DrawBackdropNode(
         val position = coordinates.positionInRoot()
         val last = lastLayout
         if (last == null || last.first != position || last.second != coordinates.size) {
-            // W159/W160：任何布局变化都重排冻结计时（滚动每帧位移、流式逐 token 长高）；
-            // 首帧不调度（无旧层可贴，必须立刻重录）。
+            // W159/W160：任何布局变化都重排冻结计时（滚动每帧位移、流式逐 token 长高）；首帧不调度（无旧层可贴，必须立刻重录）。
             val relayout = last != null
             lastLayout = position to coordinates.size
             backdropStamp++
@@ -452,17 +450,16 @@ private class DrawBackdropNode(
         observeReads { updateEffects() }
     }
 
-    private fun updateEffects() {
+    private fun updateEffects(markDirtyOnChange: Boolean = true) {
         if (!isRenderEffectSupported()) return
 
         effectScope.apply(effects)
         val effect = effectScope.renderEffect
         val layer = graphicsLayer
         if (layer != null) {
-            // W144-F1：效果链引用变 ⇒ 缓存作废重合成；同引用（effectsKey 拦住重算）保持有效。
-            if (layer.renderEffect !== effect) {
-                effectDirty = true
-            }
+            // W144-F1/W166：非「仅尺寸同步」且引用变 ⇒ 合成缓存作废；尺寸变仍换 renderEffect（lens 的
+            // size uniform 烧在效果里），但冻结帧不置脏 ⇒ 跳过重合成、旧 out 拉伸贴图（流式换行不再每行重合成）。
+            if (markDirtyOnChange && layer.renderEffect !== effect) effectDirty = true
             layer.renderEffect = effect
         }
         if (effect == null) {

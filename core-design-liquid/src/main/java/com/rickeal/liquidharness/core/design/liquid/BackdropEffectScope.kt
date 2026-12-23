@@ -54,28 +54,18 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
         return runtimeShaderCache.obtainRuntimeShader(key, string)
     }
 
-    /**
-     * 同步当前 DrawScope 的最新状态。返回 true 表示状态变了（调用方应重算 effects）。
-     */
-    fun update(scope: DrawScope): Boolean {
-        val newDensity = scope.density
-        val newFontScale = scope.fontScale
-        val newSize = scope.size
-        val newLayoutDirection = scope.layoutDirection
-
-        val changed = newDensity != density ||
-            newFontScale != fontScale ||
-            newSize != size ||
-            newLayoutDirection != layoutDirection
-
-        if (changed) {
-            density = newDensity
-            fontScale = newFontScale
-            size = newSize
-            layoutDirection = newLayoutDirection
+    /** 同步当前 DrawScope 状态。返回位掩码（[SCOPE_SYNC_SIZE] / [SCOPE_SYNC_EFFECT]，0 = 无变化）。 */
+    fun update(scope: DrawScope): Int {
+        val effectInputChanged = scope.density != density || scope.fontScale != fontScale ||
+            scope.layoutDirection != layoutDirection
+        val sync = scopeSyncMask(effectInputChanged, scope.size != size)
+        if (sync != SCOPE_SYNC_NONE) {
+            density = scope.density
+            fontScale = scope.fontScale
+            layoutDirection = scope.layoutDirection
+            size = scope.size
         }
-
-        return changed
+        return sync
     }
 
     /**
@@ -100,3 +90,16 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
         runtimeShaderCache.clear()
     }
 }
+
+/** W166：`update` 位掩码——尺寸变（流式换行等布局驱动）/ 效果输入（density·fontScale·layoutDirection）变。 */
+internal const val SCOPE_SYNC_SIZE = 1
+internal const val SCOPE_SYNC_EFFECT = 2
+internal const val SCOPE_SYNC_NONE = 0
+
+/**
+ * W166 纯函数：把「效果输入变」与「仅尺寸变」分开——尺寸变要重建 RenderEffect（lens 的 size uniform
+ * 烧在效果里），但冻结帧里**不得**把合成缓存置脏（否则流式每换一行都全量重合成，W160 冻结白做）。
+ */
+internal fun scopeSyncMask(effectInputChanged: Boolean, sizeChanged: Boolean): Int =
+    (if (effectInputChanged) SCOPE_SYNC_EFFECT else SCOPE_SYNC_NONE) or
+        (if (sizeChanged) SCOPE_SYNC_SIZE else SCOPE_SYNC_NONE)

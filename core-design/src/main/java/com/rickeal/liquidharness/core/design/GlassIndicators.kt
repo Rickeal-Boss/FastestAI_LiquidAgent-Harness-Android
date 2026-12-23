@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,18 +15,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** 思考中的三点呼吸指示器（错相位 + 缩放，不用线性位移）。 */
+/**
+ * 思考中的三点呼吸指示器（错相位 + 缩放，不用线性位移）。
+ *
+ * W166：3 点改由**单个 Canvas** 在 draw 期读 3 个动画 State 现值绘制（原 3 个
+ * `graphicsLayer`+`background` 节点 = 每帧 3 次图层失效/3 个 RenderNode）；仍在用的
+ * `rememberInfiniteTransition` 持续动画（流式轮次胶囊全程显示）每帧只失效这一个绘制节点。
+ */
 @Composable
 fun GlassThinkingIndicator(
     modifier: Modifier = Modifier,
@@ -34,30 +39,31 @@ fun GlassThinkingIndicator(
 ) {
     val colors = LocalGlassColors.current
     val transition = rememberInfiniteTransition(label = "thinking")
+    val dotSpec = RepeatMode.Reverse
+    val dot0 = transition.animateFloat(
+        initialValue = 0.55f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(620, 0, LinearEasing), dotSpec), label = "dot0",
+    )
+    val dot1 = transition.animateFloat(
+        initialValue = 0.55f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(620, 130, LinearEasing), dotSpec), label = "dot1",
+    )
+    val dot2 = transition.animateFloat(
+        initialValue = 0.55f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(620, 260, LinearEasing), dotSpec), label = "dot2",
+    )
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        for (index in 0..2) {
-            val scale by transition.animateFloat(
-                initialValue = 0.55f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 620, delayMillis = index * 130, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "dot$index",
-            )
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                    }
-                    .background(color = colors.onGlassMuted, shape = CircleShape),
-            )
+        // 直径 7dp × 3 + 间距 8dp × 2 = 37dp；画布内圆心 (r + i×15dp, r)。draw 期读 .value ⇒ 零重组。
+        Canvas(modifier = Modifier.size(width = 37.dp, height = 7.dp)) {
+            val r = 3.5.dp.toPx()
+            val step = 15.dp.toPx()
+            drawCircle(colors.onGlassMuted, radius = r * dot0.value, center = Offset(r, r))
+            drawCircle(colors.onGlassMuted, radius = r * dot1.value, center = Offset(r + step, r))
+            drawCircle(colors.onGlassMuted, radius = r * dot2.value, center = Offset(r + step * 2, r))
         }
         if (label != null) {
             Text(

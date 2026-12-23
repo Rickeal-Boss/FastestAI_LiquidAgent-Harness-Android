@@ -202,6 +202,46 @@ class DrawBackdropFreezeTest {
     }
 
     @Test
+    fun sizeOnlyScopeSyncDoesNotDirtyEffectCacheDuringFreeze() {
+        // W166：画布尺寸变（流式换行）必须重建 RenderEffect（lens 的 size uniform 烧在效果里），
+        // 但**不得**把合成缓存置脏——旧逻辑里 updateEffects() 在尺寸变的重建后 `renderEffect !== effect`
+        // 置 effectDirty=true ⇒ W161 的 effectDirty 绕冻结闸门被布局驱动帧误触 ⇒ 冻结帧每换一行仍全量重合成
+        // （W160 冻结的「跳过重合成」失效）。现在只有真实效果输入变更（press/effectsKey）才置脏。
+        // 位掩码真值表：
+        assertEquals(SCOPE_SYNC_NONE, scopeSyncMask(effectInputChanged = false, sizeChanged = false), "无变化必须 NONE")
+        assertEquals(SCOPE_SYNC_SIZE, scopeSyncMask(effectInputChanged = false, sizeChanged = true), "仅尺寸变必须只带 SIZE 位")
+        assertEquals(SCOPE_SYNC_EFFECT, scopeSyncMask(effectInputChanged = true, sizeChanged = false), "效果输入变必须带 EFFECT 位")
+        assertEquals(
+            SCOPE_SYNC_EFFECT or SCOPE_SYNC_SIZE,
+            scopeSyncMask(effectInputChanged = true, sizeChanged = true),
+            "双变必须两位都在（非 SIZE 单值 ⇒ 照常置脏）",
+        )
+        // 源码钉：draw 必须把「仅尺寸」分流为 markDirtyOnChange=false；updateEffects 的 dirty 必须受闸门；
+        // observeEffects（按压等 observed 读变更）保持默认 markDirty=true（W161-F1 不被削弱）。
+        val source = readSource()
+        assertTrue(
+            source.contains("if (sync != SCOPE_SYNC_NONE) updateEffects(markDirtyOnChange = sync != SCOPE_SYNC_SIZE)"),
+            "draw 期状态同步必须把「仅尺寸」与效果变更分流（SIZE 不得置合成脏）",
+        )
+        val ue = source.indexOf("private fun updateEffects(")
+        assertTrue(ue > 0, "updateEffects 必须存在")
+        val nextFn = source.indexOf("override fun", ue + 10)
+        val ueBody = source.substring(ue, if (nextFn > ue) nextFn else source.length)
+        assertTrue(
+            ueBody.contains("if (markDirtyOnChange && layer.renderEffect !== effect) effectDirty = true"),
+            "effectDirty 必须受 markDirtyOnChange 闸门保护（无闸门 = 流式换行每行重合成，冻结白做）",
+        )
+        assertFalse(
+            Regex("if \\(layer\\.renderEffect !== effect\\)").containsMatchIn(ueBody),
+            "无闸门的 effectDirty 旧形态不得复活",
+        )
+        assertTrue(
+            source.contains("observeReads { updateEffects() }"),
+            "observeEffects 必须保持默认 markDirty=true（按压反馈绕过冻结不被削弱）",
+        )
+    }
+
+    @Test
     fun dirtyBypassesFreezeForEffectResynthesis() {
         // W161 P2-1：冻结窗口内 effectDirty（按压 / renderEffect 引用变化）必须重合成；
         // 只有纯布局驱动的 needsResynthesize 才被 frozen 拦。删 effectDirty 例外必红。

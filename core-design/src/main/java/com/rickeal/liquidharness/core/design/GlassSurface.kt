@@ -419,7 +419,7 @@ private fun ThinkingBlock(
             }
             if (!expanded) {
                 Text(
-                    text = thinking.replace('\n', ' '),
+                    text = thinkingPreview(thinking),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onGlassSubtle,
                     maxLines = 2,
