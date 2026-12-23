@@ -1,0 +1,16 @@
+W167 变异 — 4/4 必红 + 还原 sha256 一致
+================================================================================
+head = 0279d9f1b06932f190c4a378b5805360303f23fdf6f9ad5a75264b3f51db80da（主批，amend 后）
+驱动 = _scratch/w167f1p_mutations.py（串行，fulltest 无并发）
+
+m1  screen-switch-unwired      SettingsScreen 删 backdropBlur 传参          -> RED  rc=1
+m2  viewmodel-no-override-write SettingsViewModel 删 override 双写行        -> RED  rc=1
+m3  main-no-rehydrate          MainActivity 删启动回灌行                     -> RED  rc=1
+m4  route-null-callback        SettingsRoute 回调改 null                     -> RED  rc=1
+
+ALL_RED=True
+每条变异后还原并 sha256 比对一致（驱动内置 assert）。
+
+判别力边界：m1/m4 钉「开关渲染与回调接线」（删传参/置 null ⇒ BackdropBlurWiringTest
+结构断言红）；m2 钉「双写完整性」（删 override 行 ⇒ 全链接线钉红）；m3 钉「持久语义」
+（删回灌 ⇒ 重启断链红）。F1（veil frozen）已回退，无判据无变异，如实登记。

@@ -2818,6 +2818,18 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W167 段（2026-12-23）— 设置页「背景模糊」开关（最贵渲染开销的用户入口补齐）+ veil 冻结 A/B 证伪回退（后期阶段第 26 波）
+
+> **波次定性**：用户指令「继续完全自主 全面漏洞修复、bug修复、性能优化、流畅度优化 深度审查并修复及真机实测。注意不要出现空转，要实质性改动；只老规矩进行 debug 包真机。正式包只触发 CI ，不本地」。BASE = `114fb45`（W166 收尾批）；主批 `0279d9f`（代码 + 判据 + build.yml + handoff 同笔；含 G10/G11 拆分修复 amend）。
+> **F1'（交付）**：设置页「背景模糊」开关——`GlassConfig.enableBackdropBlur` 是全 App 最贵渲染开销（每玻璃节点每帧离屏录背景 + 高斯），`GlassBackdropBlurOverride` KDoc 自 W1 声明「必须有用户能关掉它的入口」但入口一直没建。补齐全链（DataStore 单一真值源 + 进程 override 双写，glassPreset 同款）：SettingsRepository 键/Flow/setter（默认 true 零回归）→ SettingsViewModel 双写（先盘后 override 即时生效）→ SettingsRoute 直采 → AppearanceCard 开关行（CyberJoystickSwitch）→ MainActivity 启动读回灌。行数 core-data 3909/4500、feature-settings 3489/3500（G10 触顶压回：CapabilitiesCard 横排签名）、app 1596/1600；G11 触顶拆 CapabilitiesCard（SettingsScreen 124→<120）。
+> **F1（回退，如实登记）**：veil 冻结智能化（chatVeilFrozen）——动机 W166 长内容抽屉 29-34ms；真机 A/B（vs W166 基线包交替 2 轮）p90 **38 vs 38 / 38 vs 38 零差异**，主因在抽屉玻璃链非 veil 重录；且 W136 P2-1 同款方案已因「零收益+冻旧帧」回退（WallpaperWiringTest 负控钉）。不保留测不出收益的复杂度。
+> **真机（debug 77e5a19f… 装机回读一致）**：F1' 开关关→灰+玻璃退化即时生效；重启保持关（DataStore 持久）✓；重开恢复 ✓。**关闸流畅度对照（同 prompt 长内容热态）**：抽屉拖拽 p90 **38→15ms（-60%）**、GPU p90 14-19→5ms、Janky 49%→8.9%——W166 抽屉慢帧主因坐实=真实背景模糊；滚动 p90 10→8ms。冷启 1s348ms；calculator 56088 ✓（94.2% cached）；流式 count 1..30 全序列 ✓（93.5% cached）；页签坞/设置/外观卡/抽屉全路径 ✓；FATAL=0（设备日志 59317 行）。⚠️ 观察项：uiautomator 的 checked 对 CyberJoystickSwitch 恒 false（未暴露语义状态），功能以截图+玻璃背景目视为准；stateDescriptionOn/Off 缺失登记无障碍观察项不代裁。
+> **深度审查**：TurnLoop / ToolApprovalFlow（审批三陷阱）/ ToolCallExecutor / SkillViewModel / SkillCatalogImpl / SkillSources / SkillWriter / SkillImportValidator / AndroidManifest 安全面 / AttachmentImporter / EventReducer append / ChatInputBar 打字链 / ChatScreen 参数下传链 / overlayBackdropBlur 缩略图管线复核 / ProgressiveVeil frozen 语义复核——无新功能级缺陷（静态面收益归零延续）。
+> **判据**：+2 → **1434**（`appearanceCardRendersBackdropBlurSwitch` / `backdropBlurWiredFromDataStoreToOverride`）；EXPECTED_TESTS 1432→1434；CURRENT_WAVE 166→167；变异 **4/4 必红** + sha256 还原一致。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 14ms 仍超 90Hz 11.1ms 预算，不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48449/49999（余 1550）**；`fulltest` **1434/0/0/0**；verify-manifests rc=0；w46 scanned=1214 rc=0；脚本单测 203（终值以 aux_gates_w167.txt 为准）。
+> **CI 实况**：（收尾批回填：首推 / 版本提交 / Release v1.0.13 run 四字段）
+
 ### W166 段（2026-12-23）— 冻结帧仅尺寸同步不再置合成脏（流式换行跳过重合成）+ 思考预览截断 + 三点指示器单画布 + 深度审查（后期阶段第 25 波）
 
 > **波次定性**：用户指令「继续完全自主 全面漏洞修复、bug修复、性能优化、流畅度优化 深度审查并修复及真机实测。注意不要出现空转，要实质性改动；只老规矩进行 debug 包真机。正式包只触发 CI ，不本地」。BASE = `92da44f`（W165 收尾批）；主批 `5322b5a`（代码 + 判据 + build.yml + handoff 同笔）。

@@ -1,0 +1,14 @@
+W167 APK — debug 包（干净树 0279d9f 构建）
+================================================================================
+head = 0279d9f1b06932f190c4a378b5805360303f23fdf6f9ad5a75264b3f51db80da
+apk = app/build/outputs/apk/debug/app-debug.apk
+size = 71,724,620 B
+sha256 = 77e5a19f0adf8b4741a461570ac1f0cbb5c5a6d544855453f43608e4f9aadfa8
+badging = com.rickeal.liquidharness.debug / versionCode 13 / versionName 1.0.12-debug
+minSdk 31 / targetSdk 36 / compileSdk 36
+
+装机回读（pm path -> sha256sum）
+  /data/app/~~gHHTFHjoHiui2EV_Wt0h4Q==/com.rickeal.liquidharness.debug-Zp0Yaafn-MBTq70bhutwvg==/base.apk
+  = 77e5a19f0adf8b4741a461570ac1f0cbb5c5a6d544855453f43608e4f9aadfa8（与构建一致）
+
+正式包只 CI 构建不本地不装机（契约口径）；本波正式版 v1.0.13（versionCode 14）待 CI 绿后 tag。

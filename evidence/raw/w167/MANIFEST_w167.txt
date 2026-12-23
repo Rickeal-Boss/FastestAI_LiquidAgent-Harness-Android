@@ -1,0 +1,11 @@
+# MANIFEST W167 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+b2e4bc26253776e358a4ee0ba238345e34342e0d84b16e15ee3b21add62bd00c  983  evidence/raw/w167/aux_gates_w167.txt
+a97f18a38e171c2f199a58360077288f87df6162cb23f6bc79b601aeb2358a0d  4663  evidence/raw/w167/g1_guard_w167.txt
+2206976faadcd32c459fd4592d159614de9b0f2e1ed2b01e1891604d22734d19  1098  evidence/raw/w167/g2_mutations_w167.txt
+3e18b02f64ef2cc553ad5d7cd6f0243ca6d7a90097d30c1ae1b7d0974198ad10  33322  evidence/raw/w167/g3_fulltest_w167.txt
+e179ed07967d9400528592fa78f58a50693ede145eb71ef69d03ea86f42a7ffc  836  evidence/raw/w167/g4_apk_w167.txt
+20a550a62b949163a4ca02791ec013236085f31d03d3dc621ea779225b9a528f  2144  evidence/raw/w167/g5_device_w167.txt
+933d4fd1a4613ec0e3e4c1310231da10b574a7c892fb0b43c596d27732a0a544  978  evidence/raw/w167/index.md

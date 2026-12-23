@@ -1,0 +1,28 @@
+W167 真机 — debug 包 77e5a19f…（PDRM00 / API 33 / 1080x2400 @90Hz）
+================================================================================
+装机 = pm install -r 覆盖保数据，回读 sha256 同 g4；冷启 Displayed 1s348ms。
+设备日志 = /data/local/tmp/w167f_verify.log 59,317 行，FATAL EXCEPTION = 0。
+
+F1' 开关功能（设置 → 外观 → 背景模糊）
+  - 默认开（蓝）：设置页卡片背景真实模糊可见；
+  - 关：开关变灰 + 玻璃立即退化（底色/描边保留，背景变实底）——进程 override 即时生效；
+  - 重启（force-stop + am start）：开关保持关（checked 视觉灰 + 玻璃仍退化）⇒ DataStore 持久 ✓；
+  - 重开：开关变蓝 + 玻璃恢复模糊 ✓。
+  ⚠️ 观察项：uiautomator dump 的 checked 属性对 CyberJoystickSwitch 恒 false（自定义组件
+  未暴露语义状态）——功能以截图目视 + 玻璃背景为准；语义播报（stateDescriptionOn/Off）缺失
+  登记为无障碍观察项，不代裁。
+
+流畅度对照（同 prompt 造长内容、热态、gfxinfo reset 后测）
+  抽屉拖拽（长内容）  开闸 p90 38ms / GPU p90 14-19ms / Janky 49%
+                      关闸 p90 15ms / GPU p90 5ms  / Janky 8.9%   （-60% / GPU -70%）
+                      ⇒ W166 的「长内容抽屉 29-34ms」主因坐实 = 真实背景模糊
+                        （每玻璃节点每帧离屏录背景 + 高斯），F1' 开关直接消除该成本。
+  滚动（长内容）      开闸 p90 10ms / GPU 4ms；关闸 p90 8ms / GPU 4ms（主线程重排主导，veil 占比小）
+  打字                开闸 p90 14ms（W166 基线 14，持平）
+  F1 veil frozen A/B  W167(已回退) vs W166 基线包交替 2 轮：p90 38 vs 38 / 38 vs 38（零差异，
+                      主因不在 veil 重录；W136 P2-1 同款先例已在案）
+
+功能回归（开闸默认态）
+  calculator 123*456 = 56088 ✓（2.4k in / 36 out，94.2% cached）
+  流式 count 1..30 全序列上屏 ✓（2.5k in / 333 out，93.5% cached）+ 思考块折叠正常
+  页签坞 / 设置 / 外观卡 / 抽屉全路径 ✓
