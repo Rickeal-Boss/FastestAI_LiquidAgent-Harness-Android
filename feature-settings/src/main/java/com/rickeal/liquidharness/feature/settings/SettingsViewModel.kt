@@ -13,6 +13,7 @@ import com.rickeal.liquidharness.core.agent.context.decideSwitch
 import com.rickeal.liquidharness.core.agent.context.evaluateSwitch
 import com.rickeal.liquidharness.core.agent.context.noticeOf
 import com.rickeal.liquidharness.core.design.GlassMaterialPreset
+import com.rickeal.liquidharness.core.design.GlassBackdropBlurOverride
 import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.data.EndpointSaveError
@@ -313,6 +314,18 @@ class SettingsViewModel(
     /** W135：自定义壁纸 uri（空串 = 删键恢复默认）；单一真值源 = DataStore（不回写 state）。 */
     fun setWallpaperUri(uri: String) {
         viewModelScope.launch { container.settings.setWallpaperUri(uri) }
+    }
+
+    /**
+     * W167：背景模糊总闸。**双写**（与 setGlassPreset 同款）：DataStore（持久，下次启动
+     * 读回灌 override）+ `GlassBackdropBlurOverride`（进程内即时生效——读它的
+     * `glassConfig` 所在组合随 mutableStateOf 变化重组，无需重启）。
+     */
+    fun setEnableBackdropBlur(enabled: Boolean) {
+        viewModelScope.launch {
+            container.settings.setEnableBackdropBlur(enabled)
+            GlassBackdropBlurOverride.setBlurEnabled(enabled)
+        }
     }
 
     /**

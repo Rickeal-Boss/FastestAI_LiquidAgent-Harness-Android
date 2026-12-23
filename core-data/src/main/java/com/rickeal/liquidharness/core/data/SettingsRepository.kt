@@ -163,6 +163,22 @@ class SettingsRepository(
     }
 
     /**
+     * W167：真实背景模糊总闸（`GlassConfig.enableBackdropBlur`）。默认 **true**（现役观感）。
+     *
+     * 这是全 App **最贵**的渲染开销（每个玻璃节点每帧离屏录背景 + 高斯模糊），
+     * `GlassBackdropBlurOverride` 的 KDoc 自 W1 起就声明「必须有一个用户能关掉它的入口」，
+     * 但入口一直没建 —— 本键补上。消费链：`:app` 启动读回灌 override（与 glassPreset 同款
+     * 「DataStore 单一真值源 + 进程 override 即时生效」双写），设置页写盘 + 直采回显。
+     */
+    val enableBackdropBlur: Flow<Boolean> = safeData().map { prefs ->
+        prefs[KEY_ENABLE_BACKDROP_BLUR] ?: DEFAULT_ENABLE_BACKDROP_BLUR
+    }
+
+    suspend fun setEnableBackdropBlur(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_ENABLE_BACKDROP_BLUR] = enabled }
+    }
+
+    /**
      * W135（探路件需求①）：自定义壁纸的 SAF uri（持久权限的 `content://` 字符串）。
      * 空串 = 恢复默认（删键，语义同 [setPromptTemplate]）。**不入日志、不上报**。
      */
@@ -258,6 +274,7 @@ class SettingsRepository(
         private val KEY_WORKSPACE_FULL = booleanPreferencesKey("workspace_full_access")
         private val KEY_GLASS_PRESET = stringPreferencesKey("glass_preset")
         private val KEY_WALLPAPER_URI = stringPreferencesKey("wallpaper_uri")
+        private val KEY_ENABLE_BACKDROP_BLUR = booleanPreferencesKey("enable_backdrop_blur")
 
         /** 与 `AgentPolicy.compressContext` 的默认值同源（true），改一处必须改两处并加断言。 */
         const val DEFAULT_COMPRESS_CONTEXT: Boolean = true
@@ -278,6 +295,9 @@ class SettingsRepository(
 
         /** 与 `AgentPolicy.maxContextTokens` 的默认值同源（32 000），改一处必须改两处并加断言。 */
         const val DEFAULT_MAX_CONTEXT_TOKENS: Int = 32_000
+
+        /** W167：背景模糊总闸默认 **true**（与 `GlassConfig.enableBackdropBlur` 默认同源）。 */
+        const val DEFAULT_ENABLE_BACKDROP_BLUR: Boolean = true
 
         const val MIN_MAX_CONTEXT_TOKENS: Int = 8_000
 

@@ -77,6 +77,9 @@ fun SettingsScreen(
     /** W126 批D：玻璃质感三预设档（通透/均衡/浓郁）。null = 宿主不提供，不渲染外观组。 */
     glassPreset: String = "",
     onSetGlassPreset: ((String) -> Unit)? = null,
+    /** W167：背景模糊总闸（全 App 最贵渲染开销的用户开关；单一真值源 = DataStore）。 */
+    enableBackdropBlur: Boolean = true,
+    onSetBackdropBlur: ((Boolean) -> Unit)? = null,
     /** W135：自定义壁纸（单一真值源 = DataStore；空串 = 默认壁纸）。 */
     wallpaperUri: String = "",
     onPickWallpaper: ((String) -> Unit)? = null,
@@ -112,25 +115,15 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
         ) {
             EndpointsCard(activeName, onManageEndpoints)
-            GlassCard(contentPadding = PaddingValues(14.dp)) {
-                Column {
-                    GroupTitle(stringResource(R.string.settings_section_capabilities))
-                    // 回调 null = 本构建没有该页：不渲染行（不摆假入口）。
-                    CapabilityRows(
-                        onManageSkills = onManageSkills,
-                        onManageMcp = onManageMcp,
-                        onManageMemory = onManageMemory,
-                        onManageTools = onManageTools,
-                        onManageSandbox = onManageSandbox,
-                    )
-                }
-            }
+            CapabilitiesCard(onManageSkills, onManageMcp, onManageMemory, onManageTools, onManageSandbox)
             // W126 批D：玻璃质感三预设档（互斥单值；写 DataStore + 进程 override 双写）。
             // W135：外观组同载自定义壁纸行（选图 / 恢复默认）。
-            if (onSetGlassPreset != null || onPickWallpaper != null) {
+            if (onSetGlassPreset != null || onPickWallpaper != null || onSetBackdropBlur != null) {
                 AppearanceCard(
                     presetIndex = glassPresetIndex,
                     onPick = { index -> onSetGlassPreset?.invoke(GlassMaterialPreset.entries[index].name) },
+                    backdropBlur = enableBackdropBlur,
+                    onSetBackdropBlur = onSetBackdropBlur,
                     wallpaperUri = wallpaperUri,
                     onPickWallpaper = onPickWallpaper,
                     onClearWallpaper = onClearWallpaper,
@@ -236,11 +229,34 @@ private fun SettingsHeader(
     )
 }
 
-/** 外观分组（W126 批D）：玻璃质感三预设档 + W135 自定义壁纸行。独立成函数守 G11。 */
+/** 能力分组（技能 / MCP / 记忆 / 工具 / 沙箱）。拆出守 G11（W167：主函数加外观开关行后触顶）。 */
+@Composable
+private fun CapabilitiesCard(
+    onManageSkills: (() -> Unit)?, onManageMcp: (() -> Unit)?, onManageMemory: (() -> Unit)?,
+    onManageTools: (() -> Unit)?, onManageSandbox: (() -> Unit)?,
+) {
+    GlassCard(contentPadding = PaddingValues(14.dp)) {
+        Column {
+            GroupTitle(stringResource(R.string.settings_section_capabilities))
+            // 回调 null = 本构建没有该页：不渲染行（不摆假入口）。
+            CapabilityRows(
+                onManageSkills = onManageSkills,
+                onManageMcp = onManageMcp,
+                onManageMemory = onManageMemory,
+                onManageTools = onManageTools,
+                onManageSandbox = onManageSandbox,
+            )
+        }
+    }
+}
+
+/** 外观分组（W126 批D）：玻璃质感三预设档 + W167 背景模糊总闸 + W135 自定义壁纸行。独立成函数守 G11。 */
 @Composable
 private fun AppearanceCard(
     presetIndex: Int,
     onPick: (Int) -> Unit,
+    backdropBlur: Boolean,
+    onSetBackdropBlur: ((Boolean) -> Unit)?,
     wallpaperUri: String,
     onPickWallpaper: ((String) -> Unit)?,
     onClearWallpaper: (() -> Unit)?,
@@ -263,6 +279,21 @@ private fun AppearanceCard(
                 selectedIndex = presetIndex,
                 onSelected = onPick,
             )
+            if (onSetBackdropBlur != null) {
+                // W167：真实背景模糊是最贵的渲染开销（每玻璃节点每帧离屏录制 + 高斯），
+                // 关掉后玻璃仍有底色渐变 + 内描边 + 边缘光（观感降级，不是崩溃）。
+                GlassSettingRow(
+                    title = stringResource(R.string.settings_backdrop_blur),
+                    subtitle = stringResource(R.string.settings_backdrop_blur_hint),
+                    modifier = Modifier.padding(top = 8.dp),
+                    trailing = {
+                        CyberJoystickSwitch(
+                            checked = backdropBlur,
+                            onCheckedChange = onSetBackdropBlur,
+                        )
+                    },
+                )
+            }
             if (onPickWallpaper != null) {
                 WallpaperRows(
                     wallpaperUri = wallpaperUri,

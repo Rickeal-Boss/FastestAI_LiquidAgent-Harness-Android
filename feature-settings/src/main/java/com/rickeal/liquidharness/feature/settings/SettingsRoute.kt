@@ -132,6 +132,11 @@ fun NavGraphBuilder.settingsGraph(
             // W126 批D：玻璃质感三预设档（单一真值源 = DataStore，与 markdownRender 同款直采）。
             glassPreset = container.settings.glassPreset.collectAsStateWithLifecycle("").value,
             onSetGlassPreset = viewModel::setGlassPreset,
+            // W167：背景模糊总闸（单一真值源 = DataStore；ViewModel 双写进程 override）。
+            enableBackdropBlur = container.settings.enableBackdropBlur.collectAsStateWithLifecycle(
+                com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_ENABLE_BACKDROP_BLUR,
+            ).value,
+            onSetBackdropBlur = viewModel::setEnableBackdropBlur,
             // W135：自定义壁纸（单一真值源 = DataStore；空串 = 默认壁纸）。
             wallpaperUri = container.settings.wallpaperUri.collectAsStateWithLifecycle("").value,
             onPickWallpaper = viewModel::setWallpaperUri,

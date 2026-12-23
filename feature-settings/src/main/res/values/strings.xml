@@ -10,6 +10,9 @@
     <!-- W126 批D：玻璃质感三预设档。 -->
     <string name="settings_section_appearance">外观</string>
     <string name="settings_glass_preset_hint">玻璃质感全局档位：通透更薄更显折射，浓郁更糊更实，均衡为当前标定值。</string>
+    <!-- W167：背景模糊总闸（全 App 最贵渲染开销的用户开关）。 -->
+    <string name="settings_backdrop_blur">背景模糊</string>
+    <string name="settings_backdrop_blur_hint">真实毛玻璃效果（最贵的渲染开销）。低端机或发热时关闭可显著省电，玻璃仍保留底色与描边。</string>
     <string name="settings_glass_preset_translucent">通透</string>
     <string name="settings_glass_preset_balanced">均衡</string>
     <string name="settings_glass_preset_rich">浓郁</string>

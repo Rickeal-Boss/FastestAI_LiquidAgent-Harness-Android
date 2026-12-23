@@ -32,10 +32,8 @@ class MainActivity : ComponentActivity() {
         val container = (application as LiquidHarnessApplication).container
         setContent {
             val darkTheme = isSystemInDarkTheme()
-            // 玻璃渲染开关：本仓 W1 设置页只有端点 / 关于 / 诊断，没有「背景模糊」开关的
-            // 落点，故直接读 core-design 的进程级覆盖值（默认 true）。将来接入主题设置时
-            // 把这里换成 `themeState.enableBackdropBlur` 即可 —— 这正是
-            // GlassBackdropBlurOverride 的 KDoc 预留的迁移路径。
+            // 玻璃渲染开关：读 core-design 的进程级覆盖值；W167 起设置页有「背景模糊」开关
+            // （DataStore 持久），启动读回灌 override（与下方 glassPreset 同款双写语义）。
             val glassConfig = GlassConfig(enableBackdropBlur = GlassBackdropBlurOverride.enabled)
             // W126 批D：启动读回玻璃质感预设档（DataStore 单一真值源）灌进程 override。
             // 首帧在协程读盘前是 BALANCED（= W125 标定值），读盘后切到持久档 —— 与
@@ -44,6 +42,7 @@ class MainActivity : ComponentActivity() {
                 GlassPresetOverride.apply(
                     GlassMaterialPreset.fromStorage(container.settings.glassPreset.first()),
                 )
+                GlassBackdropBlurOverride.setBlurEnabled(container.settings.enableBackdropBlur.first())
             }
             LiquidAgentTheme(darkTheme = darkTheme, glassConfig = glassConfig) {
                 SyncSystemBarIcons(darkTheme = darkTheme)

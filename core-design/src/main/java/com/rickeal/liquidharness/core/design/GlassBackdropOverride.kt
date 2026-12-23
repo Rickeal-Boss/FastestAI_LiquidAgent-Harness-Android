@@ -17,10 +17,10 @@ import androidx.compose.runtime.setValue
  * `ThemeState` 在 `:core-data`，本轮 UI 施工不越界改它（分工边界）。
  * 代价是这个开关**进程内有效、重启后回到默认 true**。
  *
- * core-data 侧加上 `ThemeState.enableBackdropBlur` 之后，迁移只需要两处：
- *  1. `LiquidAgentApp` 里 `enableBackdropBlur = GlassBackdropBlurOverride.enabled`
- *     改成 `enableBackdropBlur = themeState.enableBackdropBlur`；
- *  2. 设置页的 `onCheckedChange` 改成 `viewModel.onThemeChange(...copy(enableBackdropBlur = it))`。
+ * W167 迁移落地：`:core-data` 的 `SettingsRepository.enableBackdropBlur`（DataStore 持久）
+ * 是单一真值源；`:app` 启动读回灌本 override（首帧默认 true，读盘后切到持久档，与
+ * glassPreset 同款双写语义），设置页写盘 + 直采回显。本 object 退化为**进程内即时生效**
+ * 的中转，持久语义全在 DataStore。
  */
 object GlassBackdropBlurOverride {
     /** 是否启用真实背景模糊。默认 true（保留液态玻璃的真实观感）。 */
