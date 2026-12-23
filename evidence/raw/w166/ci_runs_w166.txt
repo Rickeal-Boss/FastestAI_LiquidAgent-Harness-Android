@@ -1,0 +1,20 @@
+W166 ci_runs — 新仓 CI run 登记（全部 success，红 run 不销不掩）
+================================================================================
+首推（证据批 a61056fa4d31731491904ac526754a1a6b5544983164109c84d3c0f574f79cdc）
+  Build       51336330977  completed success  created 2026-12-23T12:49:41Z
+  Secret scan 51336331105  completed success  created 2026-12-23T12:49:41Z
+
+版本提交（fe4dcd5f78b5ab5cda480305a9031d06daf2eb2ad8d4b72c41d6505e3cdc5bc9）
+  Build       51337139947  completed success  created 2026-12-23T12:53:53Z
+  Secret scan 51337139899  completed success  created 2026-12-23T12:53:53Z
+
+Release（tag v1.0.12）
+  Release     51337139968  completed success  created 2026-12-23T12:53:53Z
+  published_at 2026-12-23T12:59:49Z；APK sha256 3ba9985f85bbabc527d9562d63e15af8f16bbbd7ed7fb092da997bdfd6ac57b0（3,896,290 B）
+
+上一波（W165）收尾批 tip run 补登记（契约㉒，API 实查 head_sha=92da44f）
+  Build       51325055215  completed success  created 2026-12-23T11:50:15Z
+  Secret scan 51325055444  completed success  created 2026-12-23T11:50:15Z
+
+注：主批 5322b5a 与证据批同批推送（tip = a61056f，Build/Secret 以 tip 为准，主批无独立 run）。
+本波收尾批 tip run 由下一波（W167）首笔按契约㉒补登记。

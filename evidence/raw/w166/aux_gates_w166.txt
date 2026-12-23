@@ -28,3 +28,13 @@ fulltest（另纸 g3_fulltest_w166.txt）
   7/7 必红（F1 3 / F2 3 / F3 1）+ sha256 还原一致
 
 注：ci_runs / release 两件在收尾批追加后 MANIFEST 重生成（届时 rows=9 / 总计 132，终值见收尾批）。
+
+W166 aux gates — 收尾批终值（head = fe4dcd5f78b5ab5cda480305a9031d06daf2eb2ad8d4b72c41d6505e3cdc5bc9）
+================================================================================
+verify-manifests（默认模式，MANIFEST 生成后复算）
+  summary: manifests=16 rows=132 ok=132 bad=0 selfref=0 faults=0 backslash=0  rc=0
+  evidence/raw/w166/MANIFEST_w166.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+
+w46-local-secret-gate
+  summary: scanned=1207 legacy_exempt=796 unregistered=0 rc=0
+  OK no sensitive leak in tracked / untracked / ignored sweeps
