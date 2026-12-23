@@ -1,0 +1,31 @@
+W164 aux gates — 干净树实跑（收尾批终值）
+================================================================================
+head = 4d99a2c6b8cbfea1fd50f2547756cee25a9413d8175d1687d0b102eb5dd07e65（收尾批工作树；fulltest/arch-guard 锚 f07688e 基线，本波零代码改动）
+
+verify-manifests（默认模式，MANIFEST 重生成后复算）
+  manifests=14 rows=114 ok=114 bad=0 selfref=0 faults=0 backslash=0 rc=0
+  evidence/raw/w164/MANIFEST_w164.txt rows=8 verified=8 OK
+
+w46-local-secret-gate
+  summary: scanned=1182 legacy_exempt=796 unregistered=0 rc=0
+  OK no sensitive leak in tracked / untracked / ignored sweeps
+
+scripts 单测（unittest discover，直接导入式 runner）
+  Ran 203 tests — OK（TOTAL 203 run 203 fail 0 err 0）
+
+w55-probe-form-sync
+  PROBE_FORMS 区域提取 25 条 raw 整行形态 + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+  OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下
+
+arch-guard（另纸 g1_guard_w164.txt）
+  PASS ok=28 vacuous=1 violation=0 fault=0
+
+fulltest（另纸 g3_fulltest_w164.txt）
+  1426/0/0/0
+
+变异：本波零代码改动，无判据变更 ⇒ 无变异行使（如实登记，非「仅正控」口径）
+
+本波环境实摔（如实登记，非代码问题）：与并行会话共存致系统内存耗尽
+（DOS error 1455 页面文件太小）→ test executor OOM 假红 / single-use daemon 崩溃
+（"This daemon has stopped"）/ 磁盘抖动致简单命令分钟级。用户级 gradle.properties
+临时 org.gradle.workers.max=2 限流后独占复跑取完整绿终态，跑完撤除，仓库文件零改动。

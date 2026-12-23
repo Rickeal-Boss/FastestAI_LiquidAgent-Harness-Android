@@ -2,7 +2,11 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+550ffe0e3ae9d5693a4372780c28df88889caa7de43943d2a8e24b946a4d306e  1659  evidence/raw/w164/aux_gates_w164.txt
+443090aa89855e40a9585bf2bf71120f6b56d2ef5c915dbce6ef952c433927eb  1186  evidence/raw/w164/ci_runs_w164.txt
 85515d5eac5e2dd6c792283e8bf8c2f8b6a20402d4eb9e2cb417180518be9828  4663  evidence/raw/w164/g1_guard_w164.txt
 5120fba5c4b826a8e9410e030844ea1f1b14930900b8006da94863788bb80d6f  33320  evidence/raw/w164/g3_fulltest_w164.txt
 8bfaf589bfb63391fca70c238eae547e3f4df7b381e05eb6b32293d62b62b47f  755  evidence/raw/w164/g4_apk_w164.txt
 d02408694f4208a0c1dd912eee72b637398da459ffa77a3c37aadef8e47a3a1b  2857  evidence/raw/w164/g5_device_w164.txt
+5f88f70de67bd56a3be63369132146d7030721fa48e8a98b619c1ca1c9593009  1213  evidence/raw/w164/index.md
+9709b2bc783bc2773ae1c1c69ba542b5b5c9724c99a2c7a3818cda9abe20989d  1378  evidence/raw/w164/release_v1.0.10.txt
