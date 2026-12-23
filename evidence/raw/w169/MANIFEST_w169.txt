@@ -1,0 +1,9 @@
+# MANIFEST W169 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+bed82c960da408b76e8d8321f1d424a4300bcba880d8845aa9ad3115988f43ee  981  evidence/raw/w169/aux_gates_w169.txt
+c5f2800aa8bfa368c04e1598f9fb52dbf7a0f7222dd36ae69838c1cab82cec48  4663  evidence/raw/w169/g1_guard_w169.txt
+35100d865a016b4d91f449d353ceafdb579eab0ec2c9cfb26b2c3041958c2cb1  43137  evidence/raw/w169/g3_fulltest_w169.txt
+d7ca97e79106c42745d019ba1e161f53dbdf6d776338bd5acb3137946a446a0e  1821  evidence/raw/w169/g5_device_w169.txt
+0105dfab302e8b47714cada0a17407fca7188fff87b66c23c4b545b904056326  1064  evidence/raw/w169/index.md

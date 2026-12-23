@@ -2818,6 +2818,14 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W169 段（2026-12-24）— 审查覆盖波：core-data / core-mcp / core-chat-state / feature-skills 全文件审读 + 真机性能基线复测（后期阶段第 28 波）
+
+> **波次定性**：零代码改动波（W164 先例）：W165–W168 未审查面全量收口 + W144-ⓒ-1 打字挂账基线复测。BASE = `303af92`（W168 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。**本波无判据变更 ⇒ 无变异行使（如实登记，无 g2 纸）。**
+> **审查**：4 模块 45 文件 6607 行全文件审读——core-data 31 文件 3909 行（SecretCipher/EndpointSecretStore/JsonFileStore/AppContainer/SettingsRepository/EndpointStore/EndpointOps/EndpointProbe/RunnerCache/SessionRegistry/ActiveSessionRegistry/SessionStore/FileMemoryStore/FileRunJournalStore/McpServerStore/McpToolSources/NetMcpTransport/DiagnosticsExporter/SessionImportParser/WallpaperDecoder/AttachmentImporter/AgentLogFileStore 等）/ core-mcp 5 文件 808 行（JsonRpc/McpClient/McpSchema/McpTransport）/ core-chat-state 6 文件 1425 行（ChatViewModel/ConversationOps/BranchReturnOps/SessionIdentityState/ParentContext/SessionFootprint）/ feature-skills 3 文件 465 行。**零功能级缺陷**：密钥 AES-256-GCM+随机 IV、双 id 白名单 fail-closed、CE 全链前置重抛、TOCTOU 落盘成功才切内存态、MCP 不可信输入净化+强制审批、RunnerCache keepWhile 在途不换锁——既有安全设计逐项核对在位。
+> **真机（debug b1d58bcc…，与 W168 同包）**：打字（24 键逐键注入/framestats 逐帧）p50 15.2 / p90 20.7 / p99 29.3ms / Janky 4.5%——**W144-ⓒ-1 挂账基线 28–30ms ⇒ 20ms 改善确认，维持挂账不销**（TextField 固有链路，ChatInputBar 已集齐 W144-F2/W145-F1/W154-F1/W161，无低垂果实）；滚动 p90 16ms / Janky 8.1%；抽屉 100ms 快扫顺势开（W168-F1 保持）；背景模糊开关 checked true→false→true（W168-F2 保持）；calculator 777*13=10101 ✓；FATAL=0。
+> **CI 实况**：（收尾批回填：证据批/收尾批双 run 四字段）
+> **契约㉒**：W168 收尾批 303af92 tip 补登记：Build `51398670532` / Secret `51398670404` 均 success（实查 head_sha=303af92）。本波收尾批 tip run 由下一波（W170）首笔按契约㉒补登记。
+
 ### W168 段（2026-12-24）— 抽屉 fling 速度投掷 + 开关 checked 无障碍语义（深度审查四模块，停发正式版首波）（后期阶段第 27 波）
 
 > **波次定性**：用户指令「完全自主深度审查（全面漏洞修复、bug修复、性能优化、流畅度优化）并修复及真机实测」+ 2026-12-24 新裁决「每波不再发正式版，等完善后再发」。BASE = `fcb861c`（W167 收尾批）；主批见 `git log`（代码 + 判据 + build.yml + handoff 同笔）。**本波不发版本批、不打 tag、不触发 Release。**
@@ -2828,7 +2836,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：+3 → **1437**（`drawerSettleTargetUsesVelocityProjection` / `drawerSettleReceivesTrackedVelocity` / `joystickToggleExposesCheckedSemantics`）；EXPECTED_TESTS 1434→1437；CURRENT_WAVE 167→168；变异 **3/3 必红** + sha256 还原一致。
 > **挂账**：W144-ⓒ-1 维持（打字 p90 不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁（含 stateDescriptionOn/Off 文案）；本波不新增台账 ID 行。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48459/49999（余 1540）**；`fulltest` **1437/0/0/0**；verify-manifests rc=0；w46 scanned rc=0；脚本单测 203（终值以 aux_gates_w168.txt 为准）。
-> **CI 实况**：首推 `502fa53` Build `51397373207` / Secret `51397373147` 双绿（主批 575b38c 同批推送）；本波无版本批、无 Release（2026-12-24 用户新裁决：自 W168 起每波不再发正式版，等用户认为完善后再发）。W167 收尾批 tip 补登记：Build `51381587506` / Secret `51381587372` 均 success（实查 head_sha=fcb861c）。本波收尾批 tip run 由下一波（W169）首笔按契约㉒补登记。
+> **CI 实况**：首推 `502fa53` Build `51397373207` / Secret `51397373147` 双绿（主批 575b38c 同批推送）；本波无版本批、无 Release（2026-12-24 用户新裁决：自 W168 起每波不再发正式版，等用户认为完善后再发）。W167 收尾批 tip 补登记：Build `51381587506` / Secret `51381587372` 均 success（实查 head_sha=fcb861c）。W168 收尾批 tip 补登记：Build `51398670532` / Secret `51398670404` 均 success（实查 head_sha=303af92）。本波收尾批 tip run 由下一波（W170）首笔按契约㉒补登记。
 
 ### W167 段（2026-12-23）— 设置页「背景模糊」开关（最贵渲染开销的用户入口补齐）+ veil 冻结 A/B 证伪回退（后期阶段第 26 波）
 

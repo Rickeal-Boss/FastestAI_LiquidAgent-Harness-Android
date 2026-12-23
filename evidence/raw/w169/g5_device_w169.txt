@@ -1,0 +1,30 @@
+W169 g5 — 真机性能基线复测 + 回归（PDRM00 / API 33 / 1080x2400 @90Hz，debug 包）
+================================================================================
+head = （证据批回填，零代码改动波）
+apk_sha256 = b1d58bcc…（W168 证据批 g4 同一构建产物；装机回读一致，见 W168 g4_apk_w168.txt）
+
+打字流畅度（W144-ⓒ-1 挂账基线复测；逐键 keyevent 注入 24 键 / gfxinfo framestats 逐帧解析）
+  frames=76  p50=15.2ms  p75=18.3ms  p90=20.7ms  p95=25.9ms  p99=29.3ms  max=29.3ms
+  Janky 4.5%（2/44 轮另测）/ legacy 口径 45%（含 IME 动画帧，如实并记）
+  慢帧分布：连续 18–29ms 一串（非偶发尖峰）= BasicTextField 每键全文重排版固有链路
+  + 全树 draw + 调度；ChatInputBar 已集齐 W144-F2（打字本地态）/ W145-F1（文本层
+  graphicsLayer 隔离）/ W154-F1（高度封顶）/ W161（草稿回写），无低垂果实。
+  ⇒ W144-ⓒ-1 挂账基线 28–30ms ⇒ 20ms，**改善确认、维持挂账不销**。
+
+滚动流畅度（会话页 5 往返 swipe 300ms）
+  frames=321  p90=16ms  p95=17ms  p99=18ms  Janky 8.1%
+  （W164 基线 p90 18/17/19/19 ⇒ 持平偏好，无回归）
+
+抽屉（W168-F1 回归）
+  100ms 快扫 120→700px：抽屉打开 ✓（速度投掷修复保持）
+
+设置开关（W168-F2 回归；uiautomator dump 文本取证）
+  「真实毛玻璃效果」CHECKABLE checked=true → 点关 false → 再点开 true ✓
+  「气泡 Markdown 渲染」checked=false（默认 false，语义正确反映实际状态）✓
+
+功能回归
+  [ok] calculator：777*13 → 工具卡 41ms → 回复 10101 ✓
+  [ok] 输入栏多行草稿 / 发送按钮键盘顶起位点击 ✓
+  [ok] 页签坞：对话 ⇄ 设置切换 ✓
+
+FATAL=0（logcat -d 全量 grep 'FATAL EXCEPTION'）
