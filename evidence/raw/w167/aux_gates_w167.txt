@@ -18,4 +18,13 @@ w55-probe-form-sync
 
 arch-guard（另纸 g1_guard_w167.txt）
 
-注：ci_runs / release 两件在收尾批追加后 MANIFEST 重生成（届时 rows=8 / 总计 134，终值见收尾批）。
+W167 aux gates — 收尾批终值（head = fe043080cdb666c43a6998c503a561617863c0420dfda4d5ca5d7f1e3e5170ca）
+================================================================================
+verify-manifests（默认模式，MANIFEST 生成后复算）
+  summary: manifests=17 rows=141 ok=141 bad=0 selfref=0 faults=0 backslash=0  rc=0
+  evidence/raw/w167/MANIFEST_w167.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+
+w46-local-secret-gate
+  summary: scanned=1219 legacy_exempt=796 unregistered=0 rc=0
+  OK no sensitive leak in tracked / untracked / ignored sweeps
+

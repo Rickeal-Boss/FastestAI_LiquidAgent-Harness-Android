@@ -2828,7 +2828,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：+2 → **1434**（`appearanceCardRendersBackdropBlurSwitch` / `backdropBlurWiredFromDataStoreToOverride`）；EXPECTED_TESTS 1432→1434；CURRENT_WAVE 166→167；变异 **4/4 必红** + sha256 还原一致。
 > **挂账**：W144-ⓒ-1 维持（打字 p90 14ms 仍超 90Hz 11.1ms 预算，不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增台账 ID 行。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48449/49999（余 1550）**；`fulltest` **1434/0/0/0**；verify-manifests rc=0；w46 scanned=1214 rc=0；脚本单测 203（终值以 aux_gates_w167.txt 为准）。
-> **CI 实况**：（收尾批回填：首推 / 版本提交 / Release v1.0.13 run 四字段）
+> **CI 实况**：首推 `d3b9a7f` Build `51369703045` / Secret `51369702984` 双绿；版本提交 `fe04308`（versionCode 14 / 1.0.13）Build `51370099525` / Secret `51370099830` 双绿；Release tag v1.0.13 → run `51370099529` success（published 2026-12-23T15:38:27Z；release_id 494816172；APK sha256 `0301b803…` / 3,913,622 B；aapt versionCode 14 / 1.0.13 正式包名；apksigner Verifies / v3 true）。W166 收尾批 tip 补登记：Build `51339611736` / Secret `51339612011` 均 success（实查 head_sha=114fb45）。本波收尾批 tip run 由下一波（W168）首笔按契约㉒补登记。**2026-12-24 用户新裁决：自 W168 起每波不再发正式版（不 bump 版本、不打 tag、不触发 Release），等用户认为完善后再发。**
 
 ### W166 段（2026-12-23）— 冻结帧仅尺寸同步不再置合成脏（流式换行跳过重合成）+ 思考预览截断 + 三点指示器单画布 + 深度审查（后期阶段第 25 波）
 
@@ -2839,7 +2839,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机（debug 5e496b1a… 70531224 B 装机回读一致）**：冷启 Displayed 1s307ms（基线 1s313 持平）；calculator 123*456=56088（26ms）✓；流式 count 1..30 / 30..60 全序列 ✓；F2 折叠思考预览语义 len=160（截断生效、2 行目视不变）→ 点开 len=1325 完整 ✓；F1 场景（对话参数 GlassTextField 聚焦+多行生长）目视无缺带 ✓；F3 三点胶囊目视正常 ✓；页签坞/设置/工具 14/两段式返回/抽屉全路径 ✓；流畅度 打字 p90 14（W165 15）/ 滚动 10（17）/ 抽屉空对话 18（21；长回复+veil 背景 29-34ms 内容相关）/ 流式同会话交叉 A/B 慢UI/token W166≈0.50 vs W165≈0.66（方差大不称显著，无回归）；FATAL=0（设备日志 17989 行）。⚠️ 实摔：息屏 Dozing 时 A/B 全 0 帧（先 keyevent 224 唤醒）；back 退出 Activity 后会话清空（不持久化），滚动测量需先备内容。
 > **挂账**：W144-ⓒ-1 维持（打字 p90 14ms 仍超 90Hz 11.1ms 预算，不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增台账 ID 行。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48390/49999（余 1609）**；`fulltest` **1432/0/0/0**；verify-manifests 16 份 130 行 rc=0；w46 scanned=1205 rc=0；脚本单测 203。
-> **CI 实况**：首推 `a61056f` Build `51336330977` / Secret `51336331105` 双绿；版本提交 `fe4dcd5`（versionCode 13 / 1.0.12）Build `51337139947` / Secret `51337139899` 双绿；Release tag v1.0.12 → run `51337139968` success（published 2026-12-23T12:59:49Z；release_id 494590723；APK sha256 `3ba9985f…` / 3,896,290 B；aapt2 versionCode 13 / 1.0.12 正式包名；apksigner Verifies / v3 true）。W165 收尾批 tip 补登记：Build `51325055215` / Secret `51325055444` 均 success（实查 head_sha=92da44f）。本波收尾批 tip run 由下一波（W167）首笔按契约㉒补登记。
+> **CI 实况**：首推 `a61056f` Build `51336330977` / Secret `51336331105` 双绿；版本提交 `fe4dcd5`（versionCode 13 / 1.0.12）Build `51337139947` / Secret `51337139899` 双绿；Release tag v1.0.12 → run `51337139968` success（published 2026-12-23T12:59:49Z；release_id 494590723；APK sha256 `3ba9985f…` / 3,896,290 B；aapt2 versionCode 13 / 1.0.12 正式包名；apksigner Verifies / v3 true）。W165 收尾批 tip 补登记：Build `51325055215` / Secret `51325055444` 均 success（实查 head_sha=92da44f）。W166 收尾批 tip run 补登记（W167 首笔按契约㉒，实查 head_sha=114fb45）：Build `51339611736` / Secret `51339612011` 均 success。
 
 ### W165 段（2026-12-23）— 冻结重合成缺带修复 + W163 判据消费点收口 + 大字体用量行回退 + 开荒简化残留清理（后期阶段第 24 波）
 

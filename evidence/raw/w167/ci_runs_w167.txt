@@ -1,0 +1,22 @@
+W167 ci_runs — 新仓 CI run 登记（全部 success，红 run 不销不掩）
+================================================================================
+首推（证据批 d3b9a7f0244a165874279624c143a5c2d4273e7c21a9a44fe38f14274e37b8c6；主批 0279d9f 同批推送，tip = d3b9a7f）
+  Build       51369703045  completed success  created 2026-12-23T15:31:38Z
+  Secret scan 51369702984  completed success  created 2026-12-23T15:31:37Z
+
+版本提交（fe043080cdb666c43a6998c503a561617863c0420dfda4d5ca5d7f1e3e5170ca）
+  Build       51370099525  completed success  created 2026-12-23T15:33:25Z
+  Secret scan 51370099830  completed success  created 2026-12-23T15:33:25Z
+
+Release（tag v1.0.13）
+  Release     51370099529  completed success  created 2026-12-23T15:33:25Z
+  published_at 2026-12-23T15:38:27Z；APK sha256 0301b803ebc49af3833de1a7c20413d4c9ebc890c2b4ffadee5f76ba1b9eefbd（3,913,622 B）
+
+上一波（W166）收尾批 tip run 补登记（契约㉒，API 实查 head_sha=114fb45）
+  Build       51339611736  completed success  created 2026-12-23T13:06:37Z
+  Secret scan 51339612011  completed success  created 2026-12-23T13:06:37Z
+
+注：主批 0279d9f 与证据批同批推送（tip = d3b9a7f，Build/Secret 以 tip 为准，主批无独立 run）。
+本波收尾批 tip run 由下一波（W168）首笔按契约㉒补登记。
+2026-12-24 用户新裁决：自 W168 起每波不再发正式版（不 bump 版本、不打 tag、不触发 Release），
+等用户认为完善后再发正式版。

@@ -1,0 +1,25 @@
+W167 release — 正式版 v1.0.13 发布记录
+================================================================================
+head = fe043080cdb666c43a6998c503a561617863c0420dfda4d5ca5d7f1e3e5170ca（发布准备批，tag 锚点）
+tag = v1.0.13 → fe04308
+Release run = 51370099529  completed success  created 2026-12-23T15:33:25Z
+published_at = 2026-12-23T15:38:27Z
+release_id = 494816172  name = LiquidAgent v1.0.13  draft=false prerelease=false
+url = https://github.com/Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android/releases/tag/v1.0.13
+
+资产（3 件，size API 实查）
+  app-release.apk  3,913,622 B  sha256 0301b803ebc49af3833de1a7c20413d4c9ebc890c2b4ffadee5f76ba1b9eefbd（下载回读实算）
+  app-release.aab  5,322,805 B  sha256 318ff3df80807ac213b25b6f1852bf1c9d6d1e272ccb3b874b2abfe2762b1d4e（下载回读实算）
+  mapping.txt     47,560,792 B  sha256 未核验（47.5MB 本环境下载约 10KB/s，放弃全量下载；仅 API 实查 size）
+
+核验（下载回读，非转抄）
+  apk sha256（重下载比对）= 0301b803ebc49af3833de1a7c20413d4c9ebc890c2b4ffadee5f76ba1b9eefbd
+  签名 = Verifies（v3 scheme=true，v1/v2/v3.1/v4=false，signer 1 名）
+  包名 = com.rickeal.liquidharness（正式包名，非 .debug）
+  versionCode = 14 / versionName = 1.0.13
+  minSdk 31 / targetSdk 36 / compileSdk 36
+
+本波性质：设置页「背景模糊」开关（F1' 交付，最贵渲染开销的用户入口补齐）+ veil 冻结 A/B
+证伪回退（F1 如实登记）；主批 0279d9f + 证据批 d3b9a7f + 发布准备 fe04308（版本号）。
+正式包只 CI 构建不本地不装机（契约口径）。
+2026-12-24 用户新裁决：自 W168 起每波不再发正式版，等用户认为完善后再发。

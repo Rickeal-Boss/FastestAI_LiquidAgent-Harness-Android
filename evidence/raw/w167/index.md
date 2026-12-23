@@ -12,6 +12,8 @@
 | g3_fulltest_w167.txt | fulltest 1434/0/0/0（21 模块） |
 | g4_apk_w167.txt | debug APK sha256 77e5a19f… / 71,724,620 B / versionCode 13 / 1.0.12-debug / 装机回读一致 |
 | g5_device_w167.txt | F1' 开关（关/重启持久/重开恢复）+ 抽屉拖拽 38→15ms 关闸对照 + calculator/流式回归 + FATAL=0 |
-| aux_gates_w167.txt | verify 终值（证据批后回填）/ w46 scanned=1214 rc=0 / 脚本单测 203 / w55 OK |
+| aux_gates_w167.txt | verify 终值（收尾批回填，17 份 141 行 rc=0）/ w46 scanned=1219 rc=0 / 脚本单测 203 / w55 OK |
+| ci_runs_w167.txt | 新仓 CI run 登记（首推/版本/Release 全 success + W166 tip 补登记 + W168 起停发正式版裁决） |
+| release_v1.0.13.txt | 正式版 v1.0.13 发布记录（资产摘要 / 签名 v3 Verifies） |
 
 final_evidence_tree = 见收尾批提交
