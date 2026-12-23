@@ -2827,7 +2827,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机（debug bb753380… 装机回读一致）**：冷启首启 1s479ms / 复启 1s026ms（W164 基线 1s313）；calculator 123*456=56088 ✓；流式 count 1..30 / 30..60 全序列 ✓；F1 场景（对话参数 GlassTextField 聚焦+多行生长）目视无缺带；F3 大字体 1.6 两行回退 usage 整行完整 / 恢复「中号」1.15 单行同行 ✓；页签坞/设置/工具 14/两段式返回/抽屉全路径 ✓；流畅度 打字 p90 15（基线 18）/ 滚动 17（17）/ 抽屉拖拽 21（21-23）/ 流式交叉 A/B 26-36 vs 26-28（GPU 3-4ms 正常，组内方差主导，非本波回归）；FATAL=0。⚠️ 实摔：ColorOS 拒 `settings put system font_scale` → 经设置 UI 改；抽屉边缘起拖 x=40px 落在系统手势区被截走（x=120 正常）。
 > **挂账**：W144-ⓒ-1 维持（打字 p90 15ms 仍超 90Hz 11.1ms 预算，环境波动口径延续，不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增台账 ID 行。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48366/49999（余 1633）**；`fulltest` **1429/0/0/0**；verify-manifests rc=0；w46 scanned rc=0；脚本单测 203（终值以 aux_gates_w165.txt 为准）。
-> **CI 实况**：（收尾批回填：首推 / 版本提交 / Release v1.0.11 run 四字段）
+> **CI 实况**：首推 `c740874` Build `51322738853` / Secret `51322738721` 双绿；版本提交 `f1d8f0e`（versionCode 12 / 1.0.11）Build `51323503178` / Secret `51323503302` 双绿；Release tag v1.0.11 → run `51323503253` success（published 2026-12-23T11:46:35Z；release_id 494496519；APK sha256 `5eddc989…` / 3,896,290 B；aapt2 versionCode 12 / 1.0.11 正式包名；apksigner Verifies / v3 true）。W164 收尾批 tip 补登记：Build `51292133538` / Secret `51292133728` 均 success（实查 head_sha=88292ca）。本波收尾批 tip run 由下一波（W166）首笔按契约㉒补登记。
 
 ### W164 段（2026-12-23）— 全链真机回归验证（深度审查零新缺陷 + 四项流畅度基线复测）（后期阶段第 23 波）
 

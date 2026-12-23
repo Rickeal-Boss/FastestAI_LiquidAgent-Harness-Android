@@ -1,14 +1,14 @@
-W165 aux gates — 干净树实跑（证据批终值）
+W165 aux gates — 干净树实跑（收尾批终值）
 ================================================================================
-head = 8f60efb989268edea29babaeecd986b64c1d02c1bf0e7e83ecbe5033265abd76
+head = 8f60efb989268edea29babaeecd986b64c1d02c1bf0e7e83ecbe5033265abd76（主批；收尾批工作树）
 
-verify-manifests（默认模式，MANIFEST 生成后复算）
-  summary: manifests=15 rows=121 ok=121 bad=0 selfref=0 faults=0 backslash=0  rc=0
-  evidence/raw/w165/MANIFEST_w165.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+verify-manifests（默认模式，MANIFEST 重生成后复算）
+  summary: manifests=15 rows=123 ok=123 bad=0 selfref=0 faults=0 backslash=0  rc=0
+  evidence/raw/w165/MANIFEST_w165.txt  rows=9  verified=9  selfref=0  backslash=0  OK
 
 w46-local-secret-gate
   w46-local-secret-gate: head = 8f60efb989268edea29babaeecd986b64c1d02c1bf0e7e83ecbe5033265abd76
-  summary: scanned=1191 legacy_exempt=796 unregistered=0 rc=0
+  summary: scanned=1193 legacy_exempt=796 unregistered=0 rc=0
   OK no sensitive leak in tracked / untracked / ignored sweeps
 
 scripts 单测（unittest discover，直接导入式 runner）
@@ -25,5 +25,3 @@ fulltest（另纸 g3_fulltest_w165.txt）
 
 变异（另纸 g2_mutations_w165.txt）
   8/8 必红（新增 3 判据 + W163 消费点 5 钉 + AppScaffold 1 钉）+ sha256 还原一致
-
-注：ci_runs / release 两件在收尾批追加后 MANIFEST 重生成（届时 rows=9 / 总计 123，终值见收尾批）。
