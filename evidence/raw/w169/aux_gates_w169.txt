@@ -1,7 +1,7 @@
 W169 aux 门禁终值（证据批后回填；MANIFEST 重生成后见收尾批终值）
 ================================================================================
 
-verify-manifests（收尾批后复算终值见下）
+verify-manifests（证据批终值）：manifests=19 rows=154 ok=154 bad=0 selfref=0 faults=0 backslash=0 rc=0
 w46-local-secret-gate: summary scanned=1233 legacy_exempt=796 unregistered=0 rc=0
   （route1(tracked)=0 / route2(untracked)=0 / route3(ignored)=0）
 scripts 单测：Ran 203 tests / OK
@@ -12,4 +12,5 @@ G10 全仓：48459/49999（余 1540；零代码改动，与 W168 一致）
 无变异行使：零代码改动波，无判据变更（W164 先例，如实登记）。
 本波无 release 纸（2026-12-24 用户裁决停发正式版）。
 
-verify-manifests 终值（收尾批回填前）：manifests=19 rows=154 ok=154 bad=0 selfref=0 faults=0 backslash=0 rc=0
+verify-manifests 收尾终值（ci_runs 入册后重算）：manifests=19 rows=155 ok=155 bad=0
+selfref=0 faults=0 backslash=0 rc=0

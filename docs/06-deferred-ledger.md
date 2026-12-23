@@ -2823,7 +2823,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **波次定性**：零代码改动波（W164 先例）：W165–W168 未审查面全量收口 + W144-ⓒ-1 打字挂账基线复测。BASE = `303af92`（W168 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。**本波无判据变更 ⇒ 无变异行使（如实登记，无 g2 纸）。**
 > **审查**：4 模块 45 文件 6607 行全文件审读——core-data 31 文件 3909 行（SecretCipher/EndpointSecretStore/JsonFileStore/AppContainer/SettingsRepository/EndpointStore/EndpointOps/EndpointProbe/RunnerCache/SessionRegistry/ActiveSessionRegistry/SessionStore/FileMemoryStore/FileRunJournalStore/McpServerStore/McpToolSources/NetMcpTransport/DiagnosticsExporter/SessionImportParser/WallpaperDecoder/AttachmentImporter/AgentLogFileStore 等）/ core-mcp 5 文件 808 行（JsonRpc/McpClient/McpSchema/McpTransport）/ core-chat-state 6 文件 1425 行（ChatViewModel/ConversationOps/BranchReturnOps/SessionIdentityState/ParentContext/SessionFootprint）/ feature-skills 3 文件 465 行。**零功能级缺陷**：密钥 AES-256-GCM+随机 IV、双 id 白名单 fail-closed、CE 全链前置重抛、TOCTOU 落盘成功才切内存态、MCP 不可信输入净化+强制审批、RunnerCache keepWhile 在途不换锁——既有安全设计逐项核对在位。
 > **真机（debug b1d58bcc…，与 W168 同包）**：打字（24 键逐键注入/framestats 逐帧）p50 15.2 / p90 20.7 / p99 29.3ms / Janky 4.5%——**W144-ⓒ-1 挂账基线 28–30ms ⇒ 20ms 改善确认，维持挂账不销**（TextField 固有链路，ChatInputBar 已集齐 W144-F2/W145-F1/W154-F1/W161，无低垂果实）；滚动 p90 16ms / Janky 8.1%；抽屉 100ms 快扫顺势开（W168-F1 保持）；背景模糊开关 checked true→false→true（W168-F2 保持）；calculator 777*13=10101 ✓；FATAL=0。
-> **CI 实况**：（收尾批回填：证据批/收尾批双 run 四字段）
+> **CI 实况**：证据批 `3f985c7` Build `51409312438` / Secret `51409312170` 双绿
+> （首推即绿，created 2026-12-23T18:40:02Z）；本波无版本批无 Release。
 > **契约㉒**：W168 收尾批 303af92 tip 补登记：Build `51398670532` / Secret `51398670404` 均 success（实查 head_sha=303af92）。本波收尾批 tip run 由下一波（W170）首笔按契约㉒补登记。
 
 ### W168 段（2026-12-24）— 抽屉 fling 速度投掷 + 开关 checked 无障碍语义（深度审查四模块，停发正式版首波）（后期阶段第 27 波）
