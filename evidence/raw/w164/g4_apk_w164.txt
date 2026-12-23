@@ -1,0 +1,13 @@
+W164 g4 — APK 构建与装机核验（debug 包）
+================================================================================
+head = f07688e（W163 收尾批 / 本波 BASE，零代码改动）
+构建：bash scripts/localbuild.sh :app:assembleDebug --console=plain → rc=0
+产物：app/build/outputs/apk/debug/app-debug.apk
+apk_sha256 = 99437bd659401214d4c78ed60c3031d9394f444bdaa35dbf6c63de90ee17dcd2
+apk_bytes  = 69566270
+versionName = 1.0.9-debug（debug 变体；正式版 v1.0.10 见 release_v1.0.10.txt）
+
+装机核验（pm install -r 覆盖保数据，未 uninstall / pm clear）
+  [ok] pm install → Success
+  [ok] 装机回读 sha256 = 99437bd659401214d4c78ed6…（与构建产物逐字节一致）
+  [ok] package 版本 = 1.0.9-debug

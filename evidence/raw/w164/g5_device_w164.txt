@@ -1,0 +1,40 @@
+W164 g5 — 真机全链回归（PDRM00 / API 33 / 1080x2400 @90Hz，debug 包）
+================================================================================
+head = f07688e（本波 BASE，零代码改动）
+apk_sha256 = 99437bd659401214d4c78ed60c3031d9394f444bdaa35dbf6c63de90ee17dcd2
+装机 = pm install -r 覆盖保数据；装机回读 sha256 与构建产物一致
+
+冷启
+  Displayed com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity: +1s313ms
+  （W161 基线 1s307ms 持平；FATAL=0）
+
+功能回归（uiautomator dump 文本取证，不回灌截图）
+  [ok] calculator 端到端：输入 123*456 → 发送 → 工具卡 calculator 24ms/27ms
+       → 回复 56088 ✓（工具轨迹卡：参数/结果/思考过程折叠块/正文顺序与代码一致）
+  [ok] 流式长回复：count 1..30 → 全序列上屏，2.4k in / 990 out（缓存 96.0%）
+  [ok] 用量+上下文合并行（W162）：2.4k in / … (94.2%, 2352 cached) 与 上下文 chip 同行右对齐
+  [ok] 页签坞：单按钮展开（对话/设置两页签）→ 点设置切页 → 选完即收
+  [ok] 设置页：端点/能力/技能/MCP/记忆/工具/沙箱/外观/诊断 全分组渲染
+  [ok] 工具页：14 工具全列（副作用档位/审批要求标注完整）
+  [ok] 两段式返回：工具页 → 系统返回 → 对话页（twoStageBack 设计）
+  [ok] 抽屉全路径：菜单键开 / 拖拽跟手 / 过半关 / 返回键关（W163 回归无退化）
+  [ok] journal 推进：run-journal.jsonl mtime/行数随 run 前进
+
+流畅度（dumpsys gfxinfo 聚合口径；本机 ColorOS 不吐逐帧 framestats）
+  打字（64 键连输）      : 130 帧 / Janky 31.54% / p50 14 / p90 18 / p95 21 / p99 31
+  滚动（消息列表往返×3） : 227 帧 / Janky 19.38% / p50  7 / p90 17 / p95 18 / p99 19
+  流式窗口（思考+生成 30s): 1232 帧 / Janky  6.17% / p50 15 / p90 19 / p95 21 / p99 23
+  抽屉拖拽（开+关 W163 口径):  21 帧 / Janky  4.76% / p50 18 / p90 19 / p95 19 / p99 23
+  对照基线：打字 W162 p90 25 / 滚动 W162 12-17 / 流式 W160 23 / 抽屉拖拽 W163 21-23
+  ⇒ 四项全部处于或优于基线，无回归
+
+观察项（行为核实，非缺陷）
+  页签栈保留：设置→工具页→系统返回（twoStageBack 回对话页）→ 坞点「设置」落在
+  工具页（navigateTop 的 saveState/restoreState 标准页签栈保留语义）；设置根经
+  工具页左上返回箭头可达。是否改「页签点击回落根」待字面，不代裁。
+
+测试 harness 实摔（非代码问题，如实登记）
+  uiautomator dump 含 IME 后面的应用节点：键盘弹起时按屏幕底部坐标会击中键盘，
+  「页签坞无响应」两次均为误击；键盘收起（mInputShown=false）后同坐标即正常。
+
+FATAL = 0（安装时点后 logcat 全量 grep FATAL EXCEPTION）

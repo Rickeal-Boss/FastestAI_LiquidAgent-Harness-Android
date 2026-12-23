@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W164 段（2026-12-23）— 全链真机回归验证（深度审查零新缺陷 + 四项流畅度基线复测）（后期阶段第 23 波）
+
+> **波次定性**：用户指令「继续。现阶段依旧为自主自审自修，请你完全自主深度审查（全面漏洞修复、bug修复、性能优化、流畅度优化）并修复及真机实测 进行本地功能 adb调试…推仓库及 CI 构建正式签名版然后即收尾」。BASE = `f07688e`（W163 收尾批）。**零 `.kt` 代码改动**（审查面全干净，不伪造改动，W158 先例）；本波交付 = 深度审查结论 + 真机全链回归测量 + 正式版 v1.0.10（versionCode 11）。
+> **深度审查**（W163 未近审面逐文件复读）：HttpTransport / BoundedRead / StreamAccumulator（DeltaTracker 两击）/ EventReducer / ChatViewModel / ConversationOps / LiquidGlassModifier / GlassSlider / GlassTopBar / GlassIconButton / GlassSurface(BubbleContent/ThinkingBlock) / EndpointStore / SettingsRepository / WallpaperDecoder / ChatScreen / ChatInputBar / ChatBubble / SettingsScreen / SpeakTool —— **零新缺陷**；全库模式扫描零命中。`BoundedBytes.data` 单调用点无拷贝热点。
+> **判据 +0 → 1426**：零代码改动，EXPECTED_TESTS 不变；CURRENT_WAVE 163→164。
+> **真机（debug 99437bd6…，装机回读一致）**：冷启 Displayed 1s313ms（W161 基线 1s307 持平）；calculator 123*456=56088 ✓ 24-27ms 缓存 94.2%；流式长回复完整（990 out / 缓存 96.0%）；页签坞/设置/工具 14/两段式返回/抽屉全路径 ✓；**流畅度四项处基线或更优**——打字 p90 **18**（W162 25）/ 滚动 p90 **17**（W162 12-17）/ 流式 p90 **19**（W160 23）/ 抽屉拖拽 p90 **19**（W163 21-23）；FATAL=0。⚠️ 实摔（harness 面）：uiautomator dump 含 IME 后面的应用节点，键盘弹起时底部坐标击中键盘——「页签坞无响应」两次均为误击，键盘收起后同坐标正常。
+> **观察项（不代裁）**：设置→工具→系统返回→坞点「设置」落在工具页 = `navigateTop` saveState/restoreState 标准页签栈保留语义，设置根经工具页返回箭头可达；是否改「页签点击回落根」属产品语义，登记待字面，不新开台账 ID 行。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 今日 18ms，为 W144-W147 区间 28-42ms 低端，环境波动口径延续，仍超 90Hz 11.1ms 预算，不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48348/49999（余 1651）**；`fulltest` **1426/0/0/0**；verify-manifests rc=0；w46 scanned rc=0；脚本单测 203（终值以 aux_gates_w164.txt 为准）。
+> **CI 实况**：（收尾批回填：首推 / 版本提交 / Release v1.0.10 run 四字段）
+
 ### W163 段（2026-12-23）— 抽屉逐帧重组修复（scrim/图标判定延后到 draw 阶段）+ 深度审查（后期阶段第 22 波）
 
 > **波次定性**：用户指令「全面漏洞修复、bug修复、性能优化、流畅度优化 继续完全自主深度审查并修复及真机实测。注意不要出现空转，要实质性改动；只老规矩进行 debug 包真机。正式包只触发 CI，不本地」。BASE = `c47faca886a24ef9b32b9b11b3b456522601c5badec8270bdf69bed6210a5bdb`（W162 收尾批）；主批 `4523187380d2750414e01aa20705b11168e9b9e4bea3ff7b1bb2e006c027d02e`（代码 + handoff 同笔；含 G10/G11 拆分修复的 amend）。
