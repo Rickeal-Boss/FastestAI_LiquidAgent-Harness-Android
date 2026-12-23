@@ -1,0 +1,19 @@
+W165 g4 — debug APK（干净树 8f60efb 构建，真机装机核验）
+=========================================================
+head = 8f60efb989268edea29babaeecd986b64c1d02c1bf0e7e83ecbe5033265abd76
+built_at = 2026-12-23T11:17Z（localbuild :app:assembleDebug）
+
+APK
+  file = app/build/outputs/apk/debug/app-debug.apk
+  bytes = 69582650
+  sha256 = bb7533805ee7414980f7d47a1e813374da7bf2b74b27f0f7c4d6cbf73a8e6035
+
+aapt2 dump badging
+  package: name='com.rickeal.liquidharness.debug' versionCode='11' versionName='1.0.10-debug'
+  minSdkVersion:'31'  targetSdkVersion:'36'  compileSdkVersion:'36'
+  （注：versionCode 11 / 1.0.10 为 W164 发布准备批所 bump；W165 发布准备批（本批之后）才升 12 / 1.0.11）
+
+装机（pm install -r 覆盖，数据保留，未 uninstall / pm clear）
+  install = Success
+  installed path = /data/app/~~<sandbox>/com.rickeal.liquidharness.debug-<hash>/base.apk
+  installed sha256 = bb7533805ee7414980f7d47a1e813374da7bf2b74b27f0f7c4d6cbf73a8e6035（与本地一致；重新安装后复核同值）

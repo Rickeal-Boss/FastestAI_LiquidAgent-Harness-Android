@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W165 段（2026-12-23）— 冻结重合成缺带修复 + W163 判据消费点收口 + 大字体用量行回退 + 开荒简化残留清理（后期阶段第 24 波）
+
+> **波次定性**：用户指令「继续。现阶段依旧为自主自审自修；外审报告可辅助参考；完全自主深度审查（全面漏洞修复、bug 修复、性能优化、流畅度优化）并修复及真机实测 + 推仓库及 CI 构建正式签名版然后即收尾」。BASE = `88292ca`（W164 收尾批）；主批 `8f60efb`（代码 + handoff 同笔）。
+> **修复面**：F1（P2-1 外审 / W161 回归）冻结帧 effectDirty 绕过冻结重合成时源层未重录（旧尺寸）→ 新长出 ≤32dp 带缺 backdrop；新增纯函数 `shouldStretchFrozenSource(frozen, source, target)`，重合成块按冻结拉伸同规则（scale 左上轴 pivot=Offset.Zero）铺满；core-design-liquid 4499/4500 顶格（KDoc 压缩 3 处腾行）。F2（P3-1）W163 判据缺口收口：LiquidDrawerShellTest 补 5 条消费点断言（if (scrimVisible) / LaunchedEffect(drawerOpen, darkTheme) / remember(statusBarPx, fadePx) + 2 负控）；新增 `drawerBackHandlerUsesDerivedStateOf` 钉 AppScaffold F4。F3（P3-3）大字体（fontScale>1.3）用量行回退两行右对齐（`usageRowStacks` 纯函数 + UsageLabel 复用），默认字号仍 W162 单行合并。F4（外审 §二 P2）build.yml 注释订正（核实 CURRENT_WAVE 实为 verify-manifests ⑫ 钉波所读，不删；RECONCILE_* 标已退役；arch-guard 29 条判据 = 28 OK + 1 VACUOUS）；number-reconcile.py / verify-manifests.py 补退役声明。
+> **深度审查**：全库「组合期读动画进度」扫描（animateFloatAsState / mutableFloatStateOf / blurProgress / LocalDrawerRevealProgress 消费点逐处核对）除 W163 已修外零新命中；冻结/合成/释放三链四组合推演；未发现其他新缺陷。
+> **判据**：+3 → **1429**（`frozenResynthesisStretchesStaleSourceLayer` / `drawerBackHandlerUsesDerivedStateOf` / `usageRowStacksOnLargeFontSoUsageKeepsWidth`）；EXPECTED_TESTS 1426→1429；CURRENT_WAVE 164→165；变异 **8/8 必红** + sha256 还原一致。
+> **真机（debug bb753380… 装机回读一致）**：冷启首启 1s479ms / 复启 1s026ms（W164 基线 1s313）；calculator 123*456=56088 ✓；流式 count 1..30 / 30..60 全序列 ✓；F1 场景（对话参数 GlassTextField 聚焦+多行生长）目视无缺带；F3 大字体 1.6 两行回退 usage 整行完整 / 恢复「中号」1.15 单行同行 ✓；页签坞/设置/工具 14/两段式返回/抽屉全路径 ✓；流畅度 打字 p90 15（基线 18）/ 滚动 17（17）/ 抽屉拖拽 21（21-23）/ 流式交叉 A/B 26-36 vs 26-28（GPU 3-4ms 正常，组内方差主导，非本波回归）；FATAL=0。⚠️ 实摔：ColorOS 拒 `settings put system font_scale` → 经设置 UI 改；抽屉边缘起拖 x=40px 落在系统手势区被截走（x=120 正常）。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 15ms 仍超 90Hz 11.1ms 预算，环境波动口径延续，不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48366/49999（余 1633）**；`fulltest` **1429/0/0/0**；verify-manifests rc=0；w46 scanned rc=0；脚本单测 203（终值以 aux_gates_w165.txt 为准）。
+> **CI 实况**：（收尾批回填：首推 / 版本提交 / Release v1.0.11 run 四字段）
+
 ### W164 段（2026-12-23）— 全链真机回归验证（深度审查零新缺陷 + 四项流畅度基线复测）（后期阶段第 23 波）
 
 > **波次定性**：用户指令「继续。现阶段依旧为自主自审自修，请你完全自主深度审查（全面漏洞修复、bug修复、性能优化、流畅度优化）并修复及真机实测 进行本地功能 adb调试…推仓库及 CI 构建正式签名版然后即收尾」。BASE = `f07688e`（W163 收尾批）。**零 `.kt` 代码改动**（审查面全干净，不伪造改动，W158 先例）；本波交付 = 深度审查结论 + 真机全链回归测量 + 正式版 v1.0.10（versionCode 11）。

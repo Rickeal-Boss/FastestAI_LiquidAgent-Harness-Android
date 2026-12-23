@@ -1,0 +1,58 @@
+W165 g5 — 真机验证（PDRM00 / API 33 / 1080x2400 @90Hz，debug 包，uiautomator 文本取证 + 本地截图目视）
+================================================================================
+head = 8f60efb989268edea29babaeecd986b64c1d02c1bf0e7e83ecbe5033265abd76
+apk_sha256 = bb7533805ee7414980f7d47a1e813374da7bf2b74b27f0f7c4d6cbf73a8e6035
+装机 = pm install -r 覆盖保数据（未 uninstall / pm clear）；装机回读 sha256 与构建产物一致
+设备侧 logcat = /data/local/tmp/w165_verify.log（安装时点起全程落盘，100315 行）
+
+冷启
+  首启 Displayed com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity: +1s479ms
+  复启（force-stop 后）: +1s026ms（W164 基线 1s313ms；首启含安装后首建开销，复启更优）
+
+功能回归（[ok] = 文本取证通过）
+  [ok] calculator 端到端（默认字号）：输入 123*456 → 发送 → 工具卡 calculator 28ms / 结果 56088
+       → 思考过程块 → 回复 56088；usage `2.4k in / 218 out (94.2%, 2352 cached)` 与
+       `上下文 2.5K / 27.9K` 同行（[60,1228][662,1278] / [686,1228][1020,1278]）——W162 单行合并保持
+  [ok] F1 场景（玻璃输入框聚焦 + 多行换行生长）：对话参数 sheet → 提示词模板 GlassTextField
+       （maxLines=8）聚焦后立即注入 43 词文本 → EditText bounds [156,1412][924,1556] 长到
+       [156,1053][924,1488]（+约 6 行）；本地截图目视：玻璃底/边框/文字连续，无缺带、无错位
+       （截图仅本地目视，不入仓；触发窗口窄，未构造逐帧前后对拍——JVM 真值表+源码钉+变异 m1/m2 覆盖）
+  [ok] 流式长回复：`count 1 to 30` → 回复 `1 2 3 4 5 6 7 8 9 10 ... 29 30` 全序列上屏；
+       2.5k in / 182 out（0.0%, 0 cached）；另轮 `count 30 to 60` → 30..60 全序列，
+       2.5k in / 423 out（92.4%, 2352 cached）
+  [ok] F3 大字体两行回退（font_scale 1.6，经系统设置 UI 设「超大」并应用）：
+       usage `2.4k in / 36 out (98.6%, 2464 cached)` 独占一行 [73,1140][1020,1209]（完整未截断），
+       `上下文 2.5K / 27.9K` 下一行右对齐 [547,1209][1020,1278]
+  [ok] F3 默认字号单行恢复（恢复「中号」→ settings get = 1.15）：usage [60,1228][662,1278] +
+       `上下文 2.5K / 27.9K` [686,1228][1020,1278] 同行右对齐（与 W162/W164 取证一致）
+  [ok] 页签坞：单按钮展开（对话 / 设置）→ 点设置切页 → 设置页分组渲染（端点管理/能力/外观…）
+       → Agent 工具页「共 14 个 · 已启用 14 个」→ 系统返回回落对话页（twoStageBack）
+  [ok] 抽屉：菜单键开（本地工作区 / 新建对话 / 会话 / 当前对话）→ 系统返回关；
+       边缘拖拽（起点 x=120px，64dp 带内系统手势区外）开+关跟手正常
+  [ok] journal：files/harness/run-journal.jsonl 3682 B mtime 19:22（随 run 推进）
+
+流畅度（dumpsys gfxinfo 聚合口径；本机 ColorOS 不吐逐帧 framestats）
+  打字（64 键 keyevent 连输，133 帧）   : Janky 6.77%  / p50 11 / p90 15 / p95 20 / p99 30
+                                          （W164 基线 p90 18 → 优）
+  滚动（消息列表往返×3，230 帧）        : Janky 0.87%  / p50  7 / p90 17 / p95 17 / p99 18
+                                          （W164 基线 p90 17 → 持平）
+  抽屉拖拽（开+关含 settle，86 帧）      : Janky 15.12% / p50 12 / p90 21 / p95 26 / p99 38
+                                          （W163/W164 热态 p90 21-23 → 基线内）
+  流式窗口（同 prompt 交叉 A/B，20s 窗口，键盘收起后发送）：
+    prompt = `numbers 1-30 comma separated only`；基线 APK = 88292ca 原树重建（sha256 57f5adf1… 69566266 B）
+    轮次        帧数   p50   p90   p95   p99   慢UI帧  输出tokens
+    W165 a      1047   18    26    29    42    131     692
+    W164 基线 a  503   16    28    32    44    113     292
+    W165 b       592   18    36    40    46    199     396
+    W164 基线 b  452    9    26    29    46     63     283
+    ⇒ GPU p90 两版均 2-4ms 正常；p90 组间差（26/36 vs 28/26）≤ 组内方差（随回复长度/节奏波动；
+      W164 会话历史值 19ms 在本会话用 W164 同码复测为 26-28 ⇒ 指标漂移非本波代码回归，如实登记）。
+
+FATAL = 0（设备侧 logcat 100315 行 grep `FATAL EXCEPTION` = 0；crash buffer 无本包记录）
+
+实摔 / 备注（非代码缺陷）
+  1. `settings put system font_scale` 被 ColorOS 拒（shell 无 WRITE_SETTINGS）→ 改经系统设置 UI
+     （显示与亮度 → 字体 → 字体大小滑块 → 应用）设「超大」=1.6，测后恢复「中号」=1.15（原值）。
+  2. 抽屉边缘拖拽起点 x=40px 落在系统返回手势区被系统截走（页面回退）→ 改 x=120px 正常；
+     与 W134 edgeSwipeUsablePx（64dp 带 − 24dp 系统手势区 = 40dp 可用）判据一致。
+  3. 键盘弹起时 uiautomator dump 含 IME 后应用节点（W164 既有实摔）：坐标一律按当前 dump 取。
