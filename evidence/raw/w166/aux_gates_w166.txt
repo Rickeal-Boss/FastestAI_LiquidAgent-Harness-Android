@@ -1,0 +1,30 @@
+W166 aux gates — 干净树实跑（证据批终值）
+================================================================================
+head = 5322b5a430da006a7621ddc967b6f09584fbdf48378be4a4cf341d13ba91bc2e
+
+verify-manifests（默认模式，MANIFEST 生成后复算）
+  summary: manifests=16 rows=130 ok=130 bad=0 selfref=0 faults=0 backslash=0  rc=0
+  evidence/raw/w166/MANIFEST_w166.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+
+w46-local-secret-gate
+  w46-local-secret-gate: head = 5322b5a430da006a7621ddc967b6f09584fbdf48378be4a4cf341d13ba91bc2e
+  summary: scanned=1205 legacy_exempt=796 unregistered=0 rc=0
+  OK no sensitive leak in tracked / untracked / ignored sweeps
+
+scripts 单测（unittest discover，直接导入式 runner）
+  Ran 203 tests in 23.993s — OK
+
+w55-probe-form-sync
+  OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下
+
+arch-guard（另纸 g1_guard_w166.txt）
+  PASS ok=28 vacuous=1 violation=0 fault=0；全仓 48390/49999（余 1609）
+  core-design 10422/12600（49 文件；GlassSurface 600 触顶 → F2 辅助函数拆 ThinkingPreview.kt，G10 只拆不拓）
+
+fulltest（另纸 g3_fulltest_w166.txt）
+  1432/0/0/0（21 模块）
+
+变异（另纸 g2_mutations_w166.txt）
+  7/7 必红（F1 3 / F2 3 / F3 1）+ sha256 还原一致
+
+注：ci_runs / release 两件在收尾批追加后 MANIFEST 重生成（届时 rows=9 / 总计 132，终值见收尾批）。

@@ -1,0 +1,60 @@
+W166 g5 — 真机验证（PDRM00 / API 33 / 1080x2400 @90Hz，debug 包，uiautomator 文本取证 + 本地截图目视）
+================================================================================
+head = 5322b5a430da006a7621ddc967b6f09584fbdf48378be4a4cf341d13ba91bc2e
+apk_sha256 = 5e496b1a43214cb24a3178f08f531b98334745195887b4cdfc52527789c5bbc3
+装机 = pm install -r 覆盖保数据（未 uninstall / pm clear）；装机回读 sha256 与构建产物一致
+设备侧 logcat = /data/local/tmp/w166_verify2.log（终版安装时点起全程落盘，17989 行）
+注：W166 期间装过两次等价 debug 包（初建 2cbf5931@ab1745f 与终版 5e496b1a@5322b5a，仅 F2 拆文件等价）；
+    g4/g5 以终版为准。
+
+冷启
+  Displayed com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity: +1s307ms
+  （W164 基线 1s313ms 持平；初建包首启 1s299ms）
+
+功能回归（[ok] = 文本取证通过）
+  [ok] calculator 端到端：输入 123*456 → 工具卡 calculator 26ms / 结果 56088 → 思考过程块 → 回复 56088；
+       usage `2.4k in / 255 out (94.2%, 2352 cached)` 与 `上下文 2.5K / 27.9K` 同行
+       （[60,1228][662,1278] / [686,1228][1020,1278]）——W162 单行合并保持
+  [ok] F3 三点指示器（流式轮次胶囊）：流式中 uiautomator 得 `1/12 轮`；本地截图目视顶部胶囊内
+       3 个圆点（错相位缩放、呼吸动画）位置/大小正常，与改前同构（不入仓截图）
+  [ok] F2 思考折叠预览截断：流式中/结束后 思考块折叠文本 TextView 语义串 len=160（THINKING_PREVIEW_MAX_CHARS），
+       目视仍为 2 行预览；点开折叠块 → 展开文本 len=1325（完整未截断）→ 收起恢复 2 行预览
+  [ok] F1 场景：对话参数 sheet → 提示词模板 GlassTextField（maxLines=8）聚焦后立即注入 43 词 →
+       EditText bounds [156,1412][924,1556] 长到 [156,1053][924,1488]（+约 6 行）；本地截图目视：
+       玻璃底/边框/文字连续，无缺带、无错位（不入仓）
+  [ok] 流式长回复：`count 1 to 30` → 回复 1..30 全序列上屏（另有 1/行 编号形态 1..24+ 可见）；
+       usage `2.5k in / 518 out (93.4%, 2352 cached)`；`count 30 to 60` 第二轮正常
+  [ok] 页签坞：单按钮展开（对话 / 设置）→ 设置页分组（端点管理/技能/MCP 服务器/Agent 工具…）
+       → Agent 工具页「共 14 个 · 已启用 14 个」→ 系统返回回落对话页（twoStageBack）
+       （注：两段式返回后坞按 W130/E 设计自动展开，首次点顶栏会被坞外捕获层收坞——设计行为非缺陷）
+  [ok] 抽屉：菜单键开（本地工作区 / 新建对话 / 当前对话 / 仅本次运行）→ 系统返回关；
+       边缘拖拽（起点 x=120px，64dp 带内系统手势区外）开+关跟手正常
+
+流畅度（dumpsys gfxinfo 聚合口径；本机 ColorOS 不吐逐帧 framestats）
+  打字（64 键 keyevent 连输，135 帧）    : Janky 2.96%  / p50 11 / p90 14 / p95 20 / p99 24
+                                           （W165 p90 15、W164 18 → 持平或优）
+  滚动（消息列表往返×3，216 帧）         : Janky 0.93%  / p50  8 / p90 10 / p95 10 / p99 17
+                                           （W165 p90 17 → 优；两轮长回复内容）
+  抽屉拖拽（开+关含 settle）             : 空对话背景 93 帧 p90 18 / p95 19 / p99 23（W165 21 → 优）；
+                                           背景含两条长回复+veil 时 90-92 帧 p90 29-34ms（GPU p90 12-13ms，
+                                           内容相关负载，非本波改动面）
+  流式窗口（同 prompt 交叉 A/B，20s 窗口，键盘收起后发送）：
+    prompt = `numbers 1-30 comma separated only`；基线 APK = W165 debug（sha256 bb753380…，69582650 B）
+    轮次        帧数   p50   p90   p95   p99   慢UI帧  输出tokens  慢UI/token
+    W166 终版 a  424   14    24    28    46     37      181        0.20
+    W165 基线 a 1280   26    36    36    40    900     1000        0.90
+    W166 终版 b  778   24    36    38    42    398      632        0.63
+    W165 基线 b  585   14    31    36    44    197      308        0.64
+    此前 F1-only 3 轮（w166 vs w165）：慢UI/token 0.13/0.32、0.79/0.53、0.43/0.37
+    ⇒ 汇总 W166≈0.50 vs W165≈0.66 慢 UI 帧/token（方向一致略优），但组内方差极大（0.13–0.90）⇒
+      不宣称统计显著；GPU p90 两版 2-4ms 正常；无回归信号。流式指标受模型输出长度/节奏主导，如实登记。
+
+FATAL = 0（设备侧 logcat 17989 行 grep `FATAL EXCEPTION` = 0；crash buffer 无本包记录）
+
+实摔 / 备注（非代码缺陷）
+  1. 屏幕自动息屏（Dozing）会让新一轮 A/B 全 0 帧——测量前须 `input keyevent 224` 唤醒并确认
+     `mWakefulness=Awake` / `mCurrentFocus` 为目标包。
+  2. 对话不持久化：back 退出 Activity 后再次 `am start` 为新会话（列表清空、rememberSaveable 草稿恢复）；
+     滚动/抽屉测量须先备足内容（空列表 0 帧）。
+  3. 流式 gfxinfo 强依赖模型回复长度与节奏（同码同 prompt 输出 token 181–1000 不等）⇒ 仅同会话交替
+     A/B + 按 token 归一，不跨会话横比。

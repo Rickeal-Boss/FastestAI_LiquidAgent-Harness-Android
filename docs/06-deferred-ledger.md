@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W166 段（2026-12-23）— 冻结帧仅尺寸同步不再置合成脏（流式换行跳过重合成）+ 思考预览截断 + 三点指示器单画布 + 深度审查（后期阶段第 25 波）
+
+> **波次定性**：用户指令「继续完全自主 全面漏洞修复、bug修复、性能优化、流畅度优化 深度审查并修复及真机实测。注意不要出现空转，要实质性改动；只老规矩进行 debug 包真机。正式包只触发 CI ，不本地」。BASE = `92da44f`（W165 收尾批）；主批 `5322b5a`（代码 + 判据 + build.yml + handoff 同笔）。
+> **修复面**：F1（W160 冻结 × W161 effectDirty 绕冻结交叉缺口）`BackdropEffectScopeImpl.update` 原只返 Boolean（尺寸变=变了）→ `draw()` 每次尺寸变（流式换行/多行生长）都 `updateEffects()` 新建 RenderEffect 链（lens 的 size uniform 烧在效果里、必须重建）→ `renderEffect !== effect` 置 `effectDirty=true` → W161「effectDirty 绕冻结」闸门误把纯布局驱动放过 ⇒ 冻结窗每换行仍全量重合成（W160 冻结「跳过重合成」被绕过）。修复 = 位掩码（SCOPE_SYNC_SIZE=1 / SCOPE_SYNC_EFFECT=2 + `scopeSyncMask` 纯函数）+ `updateEffects(markDirtyOnChange=true)` 闸门；非冻结帧置脏仍由 recordLayer 块、按压走 observeEffects 默认置脏；core-design-liquid 4499/4500。F2 `ThinkingBlock` 折叠预览 `thinkingPreview()`（前 160 字符 + 压换行，O(上限)；旧 `thinking.replace` 每 flush 全量拷贝 + 2 行 Text 持续重排）→ 超长预览串稳定可跳过重组/重排；辅助函数拆 `ThinkingPreview.kt`（GlassSurface 600 触顶，G10 只拆不拓）。F3 `GlassThinkingIndicator` 3 个 graphicsLayer 点 → 单 Canvas draw 期读 dot0/1/2.value（几何/相位等价，每帧 3 层失效 → 1 绘制节点）。
+> **深度审查**：ChatViewModel / EventReducer / ChatMessageList / GlassSurface / LiquidGlassModifier+效果链 / SandboxFiles / SettingsViewModel / ModelEndpointSheet / SkillWriter+Validator / 启动路径 / TabDockHost — 无新功能级缺陷（静态面收益归零延续）。
+> **判据**：+3 → **1432**（`sizeOnlyScopeSyncDoesNotDirtyEffectCacheDuringFreeze` / `thinkingPreviewBoundsWorkAndStabilizesLongThinking` / `thinkingIndicatorDrawsThreeDotsInSingleCanvasReadingStateAtDrawTime`）；EXPECTED_TESTS 1429→1432；CURRENT_WAVE 165→166；变异 **7/7 必红** + sha256 还原一致；EffectCompositionCacheTest 锚同步（updateEffects( 签名）。
+> **真机（debug 5e496b1a… 70531224 B 装机回读一致）**：冷启 Displayed 1s307ms（基线 1s313 持平）；calculator 123*456=56088（26ms）✓；流式 count 1..30 / 30..60 全序列 ✓；F2 折叠思考预览语义 len=160（截断生效、2 行目视不变）→ 点开 len=1325 完整 ✓；F1 场景（对话参数 GlassTextField 聚焦+多行生长）目视无缺带 ✓；F3 三点胶囊目视正常 ✓；页签坞/设置/工具 14/两段式返回/抽屉全路径 ✓；流畅度 打字 p90 14（W165 15）/ 滚动 10（17）/ 抽屉空对话 18（21；长回复+veil 背景 29-34ms 内容相关）/ 流式同会话交叉 A/B 慢UI/token W166≈0.50 vs W165≈0.66（方差大不称显著，无回归）；FATAL=0（设备日志 17989 行）。⚠️ 实摔：息屏 Dozing 时 A/B 全 0 帧（先 keyevent 224 唤醒）；back 退出 Activity 后会话清空（不持久化），滚动测量需先备内容。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 14ms 仍超 90Hz 11.1ms 预算，不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48390/49999（余 1609）**；`fulltest` **1432/0/0/0**；verify-manifests 16 份 130 行 rc=0；w46 scanned=1205 rc=0；脚本单测 203。
+> **CI 实况**：（收尾批回填：首推 / 版本提交 / Release v1.0.12 run 四字段）
+
 ### W165 段（2026-12-23）— 冻结重合成缺带修复 + W163 判据消费点收口 + 大字体用量行回退 + 开荒简化残留清理（后期阶段第 24 波）
 
 > **波次定性**：用户指令「继续。现阶段依旧为自主自审自修；外审报告可辅助参考；完全自主深度审查（全面漏洞修复、bug 修复、性能优化、流畅度优化）并修复及真机实测 + 推仓库及 CI 构建正式签名版然后即收尾」。BASE = `88292ca`（W164 收尾批）；主批 `8f60efb`（代码 + handoff 同笔）。
