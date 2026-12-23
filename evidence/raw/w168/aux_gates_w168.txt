@@ -17,3 +17,14 @@ arch-guard（另纸 g1_guard_w168.txt）
 
 注：ci_runs 一件在收尾批追加后 MANIFEST 重生成（终值见收尾批）。本波无 release 纸
 （2026-12-24 用户裁决停发正式版）。
+
+W168 aux gates — 收尾批终值（head = 502fa5339b34d5ca5d97ee163117568689cf5bc44aaf3ddb1f86e1249762df15）
+================================================================================
+verify-manifests（默认模式，MANIFEST 生成后复算）
+  summary: manifests=18 rows=149 ok=149 bad=0 selfref=0 faults=0 backslash=0  rc=0
+  evidence/raw/w168/MANIFEST_w168.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+
+w46-local-secret-gate
+  summary: scanned=1230 legacy_exempt=796 unregistered=0 rc=0
+  OK no sensitive leak in tracked / untracked / ignored sweeps
+

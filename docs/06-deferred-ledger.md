@@ -2828,7 +2828,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：+3 → **1437**（`drawerSettleTargetUsesVelocityProjection` / `drawerSettleReceivesTrackedVelocity` / `joystickToggleExposesCheckedSemantics`）；EXPECTED_TESTS 1434→1437；CURRENT_WAVE 167→168；变异 **3/3 必红** + sha256 还原一致。
 > **挂账**：W144-ⓒ-1 维持（打字 p90 不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁（含 stateDescriptionOn/Off 文案）；本波不新增台账 ID 行。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48459/49999（余 1540）**；`fulltest` **1437/0/0/0**；verify-manifests rc=0；w46 scanned rc=0；脚本单测 203（终值以 aux_gates_w168.txt 为准）。
-> **CI 实况**：（收尾批回填：首推双 run 四字段）
+> **CI 实况**：首推 `502fa53` Build `51397373207` / Secret `51397373147` 双绿（主批 575b38c 同批推送）；本波无版本批、无 Release（2026-12-24 用户新裁决：自 W168 起每波不再发正式版，等用户认为完善后再发）。W167 收尾批 tip 补登记：Build `51381587506` / Secret `51381587372` 均 success（实查 head_sha=fcb861c）。本波收尾批 tip run 由下一波（W169）首笔按契约㉒补登记。
 
 ### W167 段（2026-12-23）— 设置页「背景模糊」开关（最贵渲染开销的用户入口补齐）+ veil 冻结 A/B 证伪回退（后期阶段第 26 波）
 

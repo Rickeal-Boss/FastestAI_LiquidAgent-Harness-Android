@@ -1,0 +1,14 @@
+W168 ci_runs — 新仓 CI run 登记（全部 success，红 run 不销不掩）
+================================================================================
+首推（证据批 502fa5339b34d5ca5d97ee163117568689cf5bc44aaf3ddb1f86e1249762df15；主批 575b38c 同批推送，tip = 502fa53）
+  Build       51397373207  completed success  created 2026-12-23T17:41:51Z
+  Secret scan 51397373147  completed success  created 2026-12-23T17:41:51Z
+
+上一波（W167）收尾批 tip run 补登记（契约㉒，API 实查 head_sha=fcb861c）
+  Build       51381587506  completed success  created 2026-12-23T16:26:51Z
+  Secret scan 51381587372  completed success  created 2026-12-23T16:26:51Z
+
+注：主批 575b38c 与证据批同批推送（tip = 502fa53，Build/Secret 以 tip 为准，主批无独立 run）。
+本波无版本批、无 Release（2026-12-24 用户新裁决：自 W168 起每波不再发正式版，等用户认为
+完善后再发）。
+本波收尾批 tip run 由下一波（W169）首笔按契约㉒补登记。
