@@ -1,0 +1,19 @@
+W168 aux gates — 干净树实跑（证据批终值）
+================================================================================
+head = 575b38cb9b34d5ca5d97ee163117568689cf5bc44aaf3ddb1f86e1249762df15
+
+w46-local-secret-gate
+  summary: scanned=1222 legacy_exempt=796 unregistered=0 rc=0
+  OK no sensitive leak in tracked / untracked / ignored sweeps
+
+scripts 单测（unittest discover，直接导入式 runner）
+  Ran 203 tests in 22.976s — OK
+
+w55-probe-form-sync
+  OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下
+
+verify-manifests（MANIFEST 生成后复算，终值见收尾批）
+arch-guard（另纸 g1_guard_w168.txt）
+
+注：ci_runs 一件在收尾批追加后 MANIFEST 重生成（终值见收尾批）。本波无 release 纸
+（2026-12-24 用户裁决停发正式版）。

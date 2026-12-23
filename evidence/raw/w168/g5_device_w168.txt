@@ -1,0 +1,37 @@
+W168 真机 — debug 包 b1d58bcc…（装机回读一致）PDRM00 / API 33 / 1080x2400 @90Hz
+================================================================================
+head = 575b38c（主批，干净树）
+装机 = com.rickeal.liquidharness.debug，pm path sha256 与构建一致
+  /data/app/~~7jXLc46nk1k__x1DahZ6Ag==/com.rickeal.liquidharness.debug-aRHtCwsRfzRtxNW0sctnLg==/base.apk
+  = b1d58bcc7f6cc81c6248108499c2ca74e883d415d18fcad7343cd597066f71bf
+
+F2 主验证（checked 无障碍语义）
+  修复前（W167 包）：开关实际开着（默认 true），uiautomator 树 checked="false" 恒定
+  修复后（本波）：
+    开（默认）   → CHECKABLE checked=true （节点 [756,1134][932,1296]）
+    点关         → checked=false + 玻璃退化（底色+描边保留，截图 _w168_blur_off.png）
+    再点开       → checked=true
+  ✓ 状态随实际翻转（W167 观察项根因消除）
+
+F1 主验证（抽屉 fling 速度投掷）
+  修复前（W167 包）：120ms 快扫 640px 弹回（settle 恒按位置判定）
+  修复后（本波）：
+    100ms 快扫 580px → 抽屉顺势打开 ✓
+    300ms 中速 640px → 打开 ✓（settle 基本功能）
+    600ms 慢拖 640px → 打开 ✓（跟手拖拽）
+
+功能回归
+  calculator 123*456=56088 ✓（24ms）
+  流式 count 回复正常（95.9% cached；思考卡 + 命中率行正常）
+  页签坞 / 设置 / 外观卡 / 抽屉全路径 ✓
+
+流畅度（dumpsys gfxinfo，开闸状态抽屉拖拽 3 轮开合）
+  Total frames 393 / Janky 34.10%
+  p90 31ms / p95 34ms / p99 46ms / GPU p90 10ms
+  （W167 开闸基线 p90 38ms / GPU 14-19ms —— 持平偏好，无回归）
+
+冷启
+  am start -W：WaitTime 3026ms（ColorOS OEM 等待口径，非纯冷启指标）
+
+FATAL
+  logcat 全量 14,246 行，FATAL EXCEPTION = 0 ✓
