@@ -215,6 +215,64 @@ class LiquidDrawerShellTest {
     // ── W134：方向锁 / 可用带 / 状态栏对比度 ─────────────────────────────────
 
     /**
+     * W168：settle 目标判定必须消费投掷速度——位置 + velocity×系数 投影后过半判开。
+     * 此前 onSettle 恒传 0 速度，速度投影是死代码：快速轻扫（位移小、速度大）只按
+     * 松手位置弹回。变异 m1（投影删掉、projected=base）⇒ 速度场景红；变异 m2
+     * （调用点回退常量 0）⇒ 源码钉红（见 [drawerSettleReceivesTrackedVelocity]）。
+     */
+    @Test
+    fun drawerSettleTargetUsesVelocityProjection() {
+        val width = 900f
+        val mid = -width / 2f
+        // 位置略不过半（-460）+ 向右投掷速度 2000px/s：投影 -460+300=-160 > -450 ⇒ 开。
+        assertEquals(0f, drawerSettleTarget(-460f, 2000f, width), 1e-4f)
+        // 同位置向左投掷：投影更负 ⇒ 关。
+        assertEquals(-width, drawerSettleTarget(-460f, -2000f, width), 1e-4f)
+        // 速度 0 退化为纯位置判定（W168 前唯一在跑的路径，保持兼容）。
+        assertEquals(-width, drawerSettleTarget(-460f, 0f, width), 1e-4f)
+        assertEquals(0f, drawerSettleTarget(-440f, 0f, width), 1e-4f)
+        // 边界：投影恰好落在中点不判开（严格大于，与 isOpen 同语义）。
+        assertEquals(-width, drawerSettleTarget(mid - 300f, 2000f, width), 1e-4f)
+        assertTrue(drawerSettleTarget(mid - 299f, 2000f, width) == 0f)
+    }
+
+    /**
+     * W168 接线钉：onSettle 必须带手势循环实测的 fling 速度，settle 调用点必须消费它。
+     * 回退常量 0（W168 前形态）⇒ 本条红。
+     */
+    @Test
+    fun drawerSettleReceivesTrackedVelocity() {
+        val source = listOf(
+            File("src/main/java/com/rickeal/liquidharness/core/overlay/LiquidDrawerShell.kt"),
+            File("core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/LiquidDrawerShell.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+        assertNotNull("LiquidDrawerShell.kt 源码不可达——本钉子不得静默跳过", source)
+        val text = source!!
+        val normalized = text.replace(Regex("\\s+"), " ")
+        // 手势循环必须有速度估计（最近一次 move 的瞬时速度）并在松手时传入 onSettle。
+        assertTrue(
+            "拖拽循环必须估计 fling 速度（flingVelocityX）",
+            text.contains("flingVelocityX = (change.position.x - lastMoveX) / dtMs * 1000f"),
+        )
+        assertTrue(
+            "松手必须把实测速度传给 onSettle（不得回退常量 0）",
+            normalized.contains("if (dragging) onSettle(flingVelocityX)"),
+        )
+        assertFalse("onSettle 不得回退无参形态", text.contains("if (dragging) onSettle()"))
+        // settle 调用点必须消费速度参数（不得写死 0f）。
+        assertTrue(
+            "settle 调用必须消费 onSettle 的速度参数",
+            normalized.contains("scope.launch { state.settle(velocity) }"),
+        )
+        assertFalse("settle 调用不得写死 0f 速度", text.contains("state.settle(0f)"))
+        // settle 本体必须经 drawerSettleTarget 判目标（纯函数判据的唯一消费点）。
+        assertTrue(
+            "settle 目标必须经 drawerSettleTarget（速度投影唯一执行点）",
+            text.contains("animateTo(drawerSettleTarget(base, velocityPxPerS, widthPx))"),
+        )
+    }
+
+    /**
      * 方向锁（W134 P2-2）：横向累计越过 touchSlop 且 |dx| 严格大于 |dy| 才起拖。
      * 斜向缓慢滚动（dx 持续小正值、累计过 slop）在旧实现（W133）会误触开抽屉并打断
      * 内容滚动 —— 本判据把「横向主导」钉成行为；变异删 `abs(dxAccum) > abs(dyAccum)` ⇒ 红。

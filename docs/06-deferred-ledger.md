@@ -2818,6 +2818,18 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W168 段（2026-12-24）— 抽屉 fling 速度投掷 + 开关 checked 无障碍语义（深度审查四模块，停发正式版首波）（后期阶段第 27 波）
+
+> **波次定性**：用户指令「完全自主深度审查（全面漏洞修复、bug修复、性能优化、流畅度优化）并修复及真机实测」+ 2026-12-24 新裁决「每波不再发正式版，等完善后再发」。BASE = `fcb861c`（W167 收尾批）；主批见 `git log`（代码 + 判据 + build.yml + handoff 同笔）。**本波不发版本批、不打 tag、不触发 Release。**
+> **深度审查**：core-net（BoundedRead / HttpTransport / SseEventParser / UrlGuard）/ core-chat-history（ChatHistoryMapper / ManualCompress / StreamFlushBuffer）/ core-overlay（LiquidDrawerShell / ConversationDrawer / AppNavigationBars）/ feature-tools（六文件）全文件审读——前两者与 feature-tools 无新缺陷；core-overlay 发现 1 个实质缺陷（F1）。
+> **F1（交付）**：抽屉 fling 速度投掷——`settle(velocityPxPerS)` 的速度投影（`VELOCITY_PROJECTION=0.15f`）自 W152 种子起是死代码（唯一调用点恒传 `0f`），快速轻扫只按松手位置判定（不过半即弹回）。修复：抽纯函数 `drawerSettleTarget`（速度投影唯一执行点）+ 手势循环以最近一次 move 的瞬时速度估计 fling 速度 + `onSettle(flingVelocityX)`。真机：100ms 快扫 580px 顺势打开（修复前 120ms 快扫 640px 都弹回）。
+> **F2（交付）**：CyberJoystickSwitch checked 无障碍语义——`clickable(role=Switch)` 只给角色不给状态，真机 uiautomator 树里开关实际开着而 `checked="false"` 恒定（W167 观察项根因）。修复：`joystickToggle` 改走 `toggleable(value=checked, role=Switch)`（自带 Checked 语义，GlassSwitch 同款）；stateDescription 文案仍由调用方传（ⓓ 不代裁）。真机：CHECKABLE checked=true→点关 false→再点开 true 翻转 ✓。
+> **真机（debug b1d58bcc… 装机回读一致）**：F1/F2 主验证如上；calculator 56088 ✓（24ms）/ 流式正常（95.9% cached）/ 页签坞/设置/外观卡/抽屉全路径 ✓；抽屉拖拽（开闸）p90 31ms / GPU p90 10ms（W167 基线 38 / 14-19，无回归）；冷启 WaitTime 3026ms（ColorOS OEM 等待口径）；FATAL=0（设备日志 14246 行）。
+> **判据**：+3 → **1437**（`drawerSettleTargetUsesVelocityProjection` / `drawerSettleReceivesTrackedVelocity` / `joystickToggleExposesCheckedSemantics`）；EXPECTED_TESTS 1434→1437；CURRENT_WAVE 167→168；变异 **3/3 必红** + sha256 还原一致。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁（含 stateDescriptionOn/Off 文案）；本波不新增台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48459/49999（余 1540）**；`fulltest` **1437/0/0/0**；verify-manifests rc=0；w46 scanned rc=0；脚本单测 203（终值以 aux_gates_w168.txt 为准）。
+> **CI 实况**：（收尾批回填：首推双 run 四字段）
+
 ### W167 段（2026-12-23）— 设置页「背景模糊」开关（最贵渲染开销的用户入口补齐）+ veil 冻结 A/B 证伪回退（后期阶段第 26 波）
 
 > **波次定性**：用户指令「继续完全自主 全面漏洞修复、bug修复、性能优化、流畅度优化 深度审查并修复及真机实测。注意不要出现空转，要实质性改动；只老规矩进行 debug 包真机。正式包只触发 CI ，不本地」。BASE = `114fb45`（W166 收尾批）；主批 `0279d9f`（代码 + 判据 + build.yml + handoff 同笔；含 G10/G11 拆分修复 amend）。
@@ -2828,7 +2840,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：+2 → **1434**（`appearanceCardRendersBackdropBlurSwitch` / `backdropBlurWiredFromDataStoreToOverride`）；EXPECTED_TESTS 1432→1434；CURRENT_WAVE 166→167；变异 **4/4 必红** + sha256 还原一致。
 > **挂账**：W144-ⓒ-1 维持（打字 p90 14ms 仍超 90Hz 11.1ms 预算，不销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增台账 ID 行。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48449/49999（余 1550）**；`fulltest` **1434/0/0/0**；verify-manifests rc=0；w46 scanned=1214 rc=0；脚本单测 203（终值以 aux_gates_w167.txt 为准）。
-> **CI 实况**：首推 `d3b9a7f` Build `51369703045` / Secret `51369702984` 双绿；版本提交 `fe04308`（versionCode 14 / 1.0.13）Build `51370099525` / Secret `51370099830` 双绿；Release tag v1.0.13 → run `51370099529` success（published 2026-12-23T15:38:27Z；release_id 494816172；APK sha256 `0301b803…` / 3,913,622 B；aapt versionCode 14 / 1.0.13 正式包名；apksigner Verifies / v3 true）。W166 收尾批 tip 补登记：Build `51339611736` / Secret `51339612011` 均 success（实查 head_sha=114fb45）。本波收尾批 tip run 由下一波（W168）首笔按契约㉒补登记。**2026-12-24 用户新裁决：自 W168 起每波不再发正式版（不 bump 版本、不打 tag、不触发 Release），等用户认为完善后再发。**
+> **CI 实况**：首推 `d3b9a7f` Build `51369703045` / Secret `51369702984` 双绿；版本提交 `fe04308`（versionCode 14 / 1.0.13）Build `51370099525` / Secret `51370099830` 双绿；Release tag v1.0.13 → run `51370099529` success（published 2026-12-23T15:38:27Z；release_id 494816172；APK sha256 `0301b803…` / 3,913,622 B；aapt versionCode 14 / 1.0.13 正式包名；apksigner Verifies / v3 true）。W166 收尾批 tip 补登记：Build `51339611736` / Secret `51339612011` 均 success（实查 head_sha=114fb45）。W167 收尾批 tip run 补登记（W168 首笔按契约㉒，实查 head_sha=fcb861c）：Build `51381587506` / Secret `51381587372` 均 success。**2026-12-24 用户新裁决：自 W168 起每波不再发正式版（不 bump 版本、不打 tag、不触发 Release），等用户认为完善后再发。**
 
 ### W166 段（2026-12-23）— 冻结帧仅尺寸同步不再置合成脏（流式换行跳过重合成）+ 思考预览截断 + 三点指示器单画布 + 深度审查（后期阶段第 25 波）
 

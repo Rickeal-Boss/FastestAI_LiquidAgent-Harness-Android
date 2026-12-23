@@ -3,7 +3,7 @@ package com.rickeal.liquidharness.core.design
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Modifier
@@ -66,10 +66,11 @@ internal fun Modifier.joystickDrag(
 /**
  * 摇杆的语义与点击（外提，行数闸门 G11）。
  *
- * TalkBack 状态语义（审查 P2-2）：clickable(role = Role.Switch) 只给角色不给状态，
- * 念不出开/关，故补 stateDescription（文案由调用方传，null ⇒ 不设）。role 不重复设：
- * clickable 已挂 Role.Switch，同一节点上重复写只是噪音。stateDescription 读组合期
- * checked：本组件 checked 变化必触发重组，无陈旧快照问题。
+ * W168：clickable(role = Role.Switch) 只给角色不给状态——真机坐实 uiautomator 树里
+ * checked 恒 false（开关实际开着），TalkBack 也只靠可选的 stateDescription 兜底。
+ * 改走 [toggleable](value = checked)：自带 Checked 布尔语义（映射
+ * AccessibilityNodeInfo.isChecked，与 GlassSwitch 同款），双击仍切换。
+ * stateDescription 文案仍由调用方传（null ⇒ 不设，ⓓ 观察项不代裁）。
  */
 internal fun Modifier.joystickToggle(
     checked: Boolean,
@@ -84,11 +85,12 @@ internal fun Modifier.joystickToggle(
         val stateLabel = if (checked) stateDescriptionOn else stateDescriptionOff
         if (stateLabel != null) stateDescription = stateLabel
     }
-    .clickable(
+    .toggleable(
+        value = checked,
         interactionSource = interactionSource,
         indication = null,
         role = Role.Switch,
-        onClick = {
+        onValueChange = {
             // 触感前置：haptics.toggle 与 GlassSwitch 同纪律 —— 只在提交位点发，
             // 严禁挂 LaunchedEffect(checked) 回显收集器（外部回流也会震）。
             haptics.toggle(!currentChecked)
