@@ -2829,7 +2829,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机（debug 12a8a339…，装机回读 sha256 一致）**：777*13→10101（tools=1 cancelled=false activeMs 8656）；新对话立即发送 12+34→46（tools=1 cancelled=false activeMs 7520）；沙箱根层 `__error__` 文件树页渲染不崩（共 1 项）、删除确认三连点树清空无错误横幅且文件已删；logcat 9,052,160 B FATAL=0/ANR=0；journal 79 对配平。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48712/49999（余 1287）**；`fulltest` **1489/0/0/0**；变异 **23/23 必红**；w46 scanned=1322 legacy_exempt=796 unregistered=0 rc=0；台账符号 test-class refs=73 test-method refs=126；scripts 单测 203 OK；w55 OK；lint 59 warnings 2 hints 无新增；verify-manifests 终值见 `evidence/raw/w175/aux_gates_w175.txt`。
 > **挂账**：本波不新增 §一 台账 ID 行；W136 / W137 待用户销账项与 ⓓ 待字面项维持不动；模型正文/用户输入上屏脱敏（需产品裁决）、身份切换错误文案复用 `RUN_SETUP_FAILED`（与超时静默返回）登记后续议题。
-> **契约㉒**：主批已补登 W174 收尾批 `af3cfef` tip 双 run（Build `51570987281` / Secret `51570987142`）至 `ci_runs_w174.txt` 并重算 w174 MANIFEST；本波 main 推送 run 终值见 `evidence/raw/w175/ci_runs_w175.txt`，收尾批 tip run 由下一波首笔补登。
+> **契约㉒**：主批已补登 W174 收尾批 `af3cfef` tip 双 run（Build `51570987281` / Secret `51570987142`）至 `ci_runs_w174.txt` 并重算 w174 MANIFEST。
+> **CI 实况**：首推 `0494610` Build `51626553701` failure（Arch guard / Unit tests / Assemble / Lint 均 success，仅 gitleaks `generic-api-key` 命中 `EventReducerTest` 新增 `val secret = "sk-proj-…"` 合成夹具）与 Secret `51626553802` failure（同因，红 run 不销不掩）；修正批二 `e0acb3a` 在 `.gitleaks.toml` 精确路径放行该测试文件后 Build `51626861835` / Secret `51626861913` 双绿（EXPECTED_TESTS=1489 对账通过）；本波无版本批无 Release，`ci_runs_w175.txt` 登四字段，收尾批 tip run 由下一波首笔补登。
 
 ### W174 段（2026-12-24）— MCP 权限与跨表残留 / 404 自愈重握手 / finish 后流尾与 Retry-After / 终态回滚 / 身份切换门 / 密钥脱敏幂等 + 渲染热路径与流畅度 + v1.0.14 正式签名发布（后期阶段第 33 波）
 
