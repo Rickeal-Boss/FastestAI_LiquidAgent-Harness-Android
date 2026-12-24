@@ -107,9 +107,9 @@ internal fun drawerSettleTarget(base: Float, velocityPxPerS: Float, widthPx: Flo
     return if (projected > -widthPx / 2f) 0f else -widthPx
 }
 
-/** 非抬手退出（upAtMs<=0）或距最后有效位移超 [FLING_STALE_MS] 时不投掷旧速度。 */
+/** 非抬手退出（upAtMs 小于 lastMoveAtMs）或距最后有效位移超 [FLING_STALE_MS] 时不投掷旧速度。 */
 internal fun effectiveFlingVelocity(v: Float, lastMoveAtMs: Long, upAtMs: Long): Float =
-    if (lastMoveAtMs <= 0L || upAtMs <= 0L || upAtMs < lastMoveAtMs || upAtMs - lastMoveAtMs > FLING_STALE_MS) 0f else v
+    if (lastMoveAtMs <= 0L || upAtMs < lastMoveAtMs || upAtMs - lastMoveAtMs > FLING_STALE_MS) 0f else v
 
 /**
  * 自绘抽屉的状态（W126 批C / ③）：偏移、开合、壳层模糊进度。
