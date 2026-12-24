@@ -245,7 +245,7 @@ class ManualCompressTest {
     @Test
     fun focusIsSingleLineCappedAndBudgeted() {
         val bubbles = twentyBubbles()
-        val focus = "a".repeat(500) + "\r\nb"
+        val focus = "a".repeat(50) + "\r\n" + "b".repeat(500)
 
         val outcome = runBlocking { compressBubbles(bubbles, budgetTokens = 200, focus = focus) }
 
@@ -256,7 +256,8 @@ class ManualCompressTest {
         assertFalse(summary.contains('\r'))
         val focusPart = summary.substringAfter("Focus: ")
         assertEquals("focus 必须限长到 MAX_FOCUS_CHARS", MAX_FOCUS_CHARS, focusPart.length)
-        assertEquals("a".repeat(MAX_FOCUS_CHARS), focusPart)
+        assertEquals("a".repeat(50) + "  " + "b".repeat(48), focusPart)
+        assertFalse("截断窗口内的换行必须已折成空格", focusPart.contains('\r') || focusPart.contains('\n'))
         assertTrue(
             "整条摘要估算 token 必须落在预留内: " + TokenEstimator.estimate(summary),
             TokenEstimator.estimate(summary) <= SUMMARY_TOKENS_RESERVE,

@@ -413,7 +413,9 @@ env:
   #   + ManualCompressTest 1（focus 单行限长）+ LiquidDrawerShellTest 1（dragBy 取消动画代次）
   #   + ToolResultCommitTest 1（displayOutput 上屏脱敏）+ EventReducerTest 1（轨迹参数/结果脱敏）
   #   + RunTerminationTest 1（contextLimitHint 透传）
-  EXPECTED_TESTS: '1488'
+  # W175 复审补丁：新增 1 ⇒ 1488 + 1 = 1489 =
+  #   + SecretRedactorTest 1（JSON 引号键形态 {"api_key":"..."} / Basic / Proxy-Authorization 脱敏）
+  EXPECTED_TESTS: '1489'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若

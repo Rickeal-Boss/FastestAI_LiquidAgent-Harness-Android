@@ -81,13 +81,10 @@ class ToolResultLimiter {
     private fun markOf(omitted: Int): String = "\n[truncated: " + omitted + " chars omitted]"
 
     /**
-     * 按字符上限截断，且**不切断代理对**：切点落在高位代理上时退一格，
-     * 否则会产出半个 emoji（JSON 编码后是非法 UTF-16 转义，部分端点直接 400）。
+     * 按字符上限截断，且**不切断代理对**（委托共享 [safeCutChars]，与各模块同一口径）：
+     * 切点落在高位代理上时退一格，否则会产出半个 emoji（JSON 编码后是非法 UTF-16 转义，部分端点直接 400）。
      */
-    private fun safeCut(text: String, limit: Int): String {
-        val cut = text.substring(0, limit)
-        return if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
-    }
+    private fun safeCut(text: String, limit: Int): String = safeCutChars(text, limit)
 
     private companion object {
         /** 标记的最坏宽度：`\n[truncated: 99999 chars omitted]` = 33，留到 48 只为整数好看。 */

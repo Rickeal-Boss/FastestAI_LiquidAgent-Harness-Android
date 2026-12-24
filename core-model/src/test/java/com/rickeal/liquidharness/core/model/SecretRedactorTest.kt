@@ -127,6 +127,27 @@ class SecretRedactorTest {
         assertEquals(once, SecretRedactor.redact(once), "脱敏幂等")
     }
 
+    /** 类 8d（W175 复审 P2）：JSON 引号键形态（`{"api_key":"..."}`）同样必须命中。 */
+    @Test
+    fun jsonQuotedSecretFieldsAreRedacted() {
+        val a = SecretRedactor.redact("""{"api_key":"AbCdEfGhIjKlMnOp"}""")
+        assertFalse(a.contains("AbCdEfGhIjKlMnOp"))
+        assertTrue(a.contains("***"))
+        assertEquals(a, SecretRedactor.redact(a), "脱敏幂等")
+
+        val b = SecretRedactor.redact("""{"Authorization":"Basic dXNlcjpwYXNz"}""")
+        assertFalse(b.contains("dXNlcjpwYXNz"))
+        assertTrue(b.contains("Basic ***"))
+
+        val proxied = SecretRedactor.redact("Proxy-Authorization: Basic dXNlcjpwYXNz")
+        assertFalse(proxied.contains("dXNlcjpwYXNz"))
+        assertTrue(proxied.contains("Proxy-Authorization"))
+        assertTrue(proxied.contains("Basic ***"))
+
+        val ordinary = """{"other":"ordinaryValue123"}"""
+        assertEquals(ordinary, SecretRedactor.redact(ordinary))
+    }
+
     /** 类 9b：被限长切掉 END 的未闭合 PEM 也整段吃掉（截断威胁面）。 */
     @Test
     fun unterminatedPemPrivateKeyIsRedacted() {

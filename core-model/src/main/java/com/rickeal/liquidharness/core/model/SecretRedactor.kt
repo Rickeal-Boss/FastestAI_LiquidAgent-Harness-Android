@@ -39,9 +39,9 @@ object SecretRedactor {
     // ---- 4. HTTP 头里的 Bearer ----
     private val BEARER = Regex("""(?i)\bBearer\s+[A-Za-z0-9._\-]{8,}""")
 
-    // ---- 4b. HTTP 头里的 Basic（绑定 Authorization 上下文，避免误伤英文散文） ----
+    // ---- 4b. HTTP 头里的 Basic（绑定 Authorization 上下文；兼容 JSON 引号键，避免误伤英文散文） ----
     private val AUTHORIZATION_BASIC =
-        Regex("""(?i)(\bAuthorization\s*[:=]\s*["']?)Basic\s+[A-Za-z0-9+/=]{8,}""")
+        Regex("""(?i)(\bAuthorization\b["']?\s*[:=]\s*["']?)Basic\s+[A-Za-z0-9+/=]{8,}""")
 
     // ---- 5. AWS Access Key ID ----
     private val AWS_ACCESS_KEY = Regex("""\b(?:AKIA|ASIA)[0-9A-Z]{16}\b""")
@@ -55,10 +55,10 @@ object SecretRedactor {
     // ---- 8. JWT（header.payload.signature） ----
     private val JWT = Regex("""\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}""")
 
-    // ---- 9. `Authorization: xxx` / `X-Api-Key: xxx` / `api_key=xxx` ----
+    // ---- 9. `Authorization: xxx` / `X-Api-Key: xxx` / `api_key=xxx`（含 JSON 引号键） ----
     // 值允许单个 `*`（密钥可能含 `*`），但拒绝 `***`（已打码标记不得二次吞掉 sk-ant-*** 之类的形态）。
     private val AUTH_FIELD = Regex(
-        """(?i)(?<![A-Za-z0-9])(Authorization|X-Api-Key|X-Goog-Api-Key|api[-_]?key)(\s*[:=]\s*)["']?(?:(?!\*\*\*)[^\s"',;]){8,}"""
+        """(?i)(?<![A-Za-z0-9])(Authorization|X-Api-Key|X-Goog-Api-Key|api[-_]?key)(["']?\s*[:=]\s*["']?)(?:(?!\*\*\*)[^\s"',;]){8,}"""
     )
 
     // ---- 10. URL 查询参数（只替换值，保留参数名 —— AGENTS.md §六） ----
