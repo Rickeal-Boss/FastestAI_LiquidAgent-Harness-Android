@@ -1,0 +1,17 @@
+W171 g2 — 变异必红验证（2/2 必红 + sha256 还原一致）
+================================================================================
+wave = w171
+head = 2536e2cde60e25da7974824019900985b62d6d26b9de711d7557ee073dc14f60
+at = 2026-12-24T04:12Z
+dirty = 0（主批 2536e2c 之后，终态源码逐字节还原；还原 sha256 7d26068e2de1c0d2…）
+
+目标：core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/interactive/InteractiveHighlight.kt
+判据：core-design-liquid/src/test/java/com/rickeal/liquidharness/core/design/liquid/interactive/InteractiveHighlightNoRecomposeTest.kt
+命令：bash scripts/localbuild.sh :core-design-liquid:testDebugUnitTest --tests
+      com.rickeal.liquidharness.core.design.liquid.interactive.InteractiveHighlightNoRecomposeTest --console=plain
+
+m1 touchOffset 回退 mutableStateOf（逐帧重组）：rc=RED(必红)
+m2 删除 drawNode?.invalidateDraw()（落点变化不重绘）：rc=RED(必红)
+
+还原校验：restore ok sha256=7d26068e2de1c0d2（与原文件一致）
+mutation red: 2/2

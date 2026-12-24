@@ -1,0 +1,13 @@
+W171 g4 — debug APK 构建 + 装机身份回读
+================================================================================
+wave = w171
+head = 2536e2cde60e25da7974824019900985b62d6d26b9de711d7557ee073dc14f60
+at = 2026-12-24T04:10Z
+dirty = 0（主批 2536e2c 代码构建；仅 debug 包，正式包只 CI 触发，不本地不装机）
+
+产物：app/build/outputs/apk/debug/app-debug.apk
+大小：70532272 B
+sha256(构建产物) = 397baff0d6762b8708e8aac1269cacb1a216a2b51e260e1ea924293178960495
+sha256(装机回读) = 397baff0d6762b8708e8aac1269cacb1a216a2b51e260e1ea924293178960495
+装机包名：com.rickeal.liquidharness.debug
+装机身份：pm path → /data/app/.../com.rickeal.liquidharness.debug-.../base.apk → sha256 一致
