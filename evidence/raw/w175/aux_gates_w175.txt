@@ -1,0 +1,17 @@
+W175 aux 门禁终值（收尾批证据件定型后实跑，顺序：定稿 → gen-manifest → verify + w46 复算）
+================================================================================
+wave = w175
+head = 697ece16543ff76347626837cc60b2d9cb272d3c11aebd2ff4dc3afde87d4bc7
+at = 2026-12-24T16:44:00Z 附近
+dirty = 0（代码提交干净树；证据件入仓前复算口径一致）
+
+verify-manifests 收尾实跑终值：summary: manifests=25 rows=204 ok=204 bad=0 selfref=0 faults=0 backslash=0  rc=0（w175 含 8 行证据件）
+w46-local-secret-gate 收尾实跑：summary scanned=1324 legacy_exempt=796 unregistered=0 rc=0（tracked/untracked/ignored 三路均 0 泄漏）
+w46-ledger-symbol-check：OK all backticked test symbols (with test context) resolvable in *.kt（test-class refs=73 test-method refs=126）
+scripts 单测（python3 -m unittest discover -s scripts/tests -p 'test_*.py'）：Ran 203 tests / OK / rc=0
+w55-probe-form-sync：OK 14 条锚点现场渲染样本命中 / 22 条全库认领写点命中 / 11 条反向哨兵全拦下 / A2 两类脱敏齐备
+lintDebug：:app:lintDebug BUILD SUCCESSFUL（59 warnings 2 hints，与 W174 一致无新增；G14 baseline 1 条不变）
+arch-guard（含交接 handoff-20261224-wave175.md 与台账 W175 段 G20 全扫）：result=PASS ok=28 vacuous=1 violation=0 fault=0（G20 OK、G21 VACUOUS=1）
+G10 全仓：48712/49999（余 1287；core-model 2465/2600、core-agent-loop 3077/3100、core-overlay 892/900、feature-settings 3494/3500、feature-chat 3513/3520、core-design-liquid 4467/4500、core-chat-state 1469/1500、feature-tools 1447/2600；ChatViewModel.kt 498/500、ConversationOps.kt 500/500）
+G12 AgentRunner：185/200
+CI 终值：见 ci_runs_w175.txt（本波无 tag 无 Release）。

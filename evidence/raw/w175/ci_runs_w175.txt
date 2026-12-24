@@ -1,0 +1,12 @@
+W175 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w175
+head = b6640375f857e3adfb96bb25bb0f17856f4722ebb3db4942936505408c7c9e0e
+at = 2026-12-24T16:05:00Z
+
+契约㉒ 补登（W174 收尾批 af3cfefb96ce824696049b5ca985909f505f8419a048afc7e3ef1e3f77430a74 tip 双 run，已在本波主批 b664037 登记进 evidence/raw/w174/ci_runs_w174.txt 并重算 w174 MANIFEST）：
+  Build      51570987281  completed  success  push  2026-12-24T11:01:02Z
+  Secret     51570987142  completed  success  push  2026-12-24T11:01:01Z
+
+本波 main 推送（无版本批、无 tag、无 release.yml 运行）：
+  待推送后由本波收尾批实查回填（契约㉒：收尾批自身 tip 的 run 由下一波首笔补登）。

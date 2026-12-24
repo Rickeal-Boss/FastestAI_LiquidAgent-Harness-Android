@@ -1,0 +1,14 @@
+W175 g4 — debug APK 构建与装机回读一致性（仅 debug 包本地构建与装机；本波不发正式签名版）
+================================================================================
+wave = w175
+head = 697ece16543ff76347626837cc60b2d9cb272d3c11aebd2ff4dc3afde87d4bc7
+at = 2026-12-24T16:31Z 附近（构建于 16:29–16:31；装机于 16:32 后）
+dirty = 0（干净树取证；debug 包由代码提交 697ece1 构建并装机回读 sha256 一致）
+
+构建命令：bash scripts/localbuild.sh :app:assembleDebug :app:lintDebug --console=plain（rc=0，BUILD SUCCESSFUL，Lint 59 warnings 2 hints 与 W174 一致无新增）
+产物路径：app/build/outputs/apk/debug/app-debug.apk
+字节数：70110696
+sha256 = 12a8a339366629007ef9525c6e18b4861376f5460350cf9a55db873b76a3f313
+装机方式：唤醒后 push 至 /data/local/tmp/w175f.apk 并 pm install -r（返回 Success）
+安装后回读：pm path -> base.apk 经 exec-out 流算 sha256 = 12a8a339366629007ef9525c6e18b4861376f5460350cf9a55db873b76a3f313（与本地构建逐字节一致）；dumpsys package 实读 versionCode 15 / versionName 1.0.14-debug
+正式包口径：本波不发正式签名版、不打 tag、不跑 release.yml；正式包只由 CI release.yml 构建签名。

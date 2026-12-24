@@ -1,0 +1,35 @@
+W175 g2 — 变异必红验证（非等价变异 23/23 必红 + sha256 还原一致）
+================================================================================
+wave = w175
+head = 697ece16543ff76347626837cc60b2d9cb272d3c11aebd2ff4dc3afde87d4bc7
+at = 2026-12-24T16:24Z 附近（在最终代码提交 697ece1 上逐条注入，每条跑完即还原）
+dirty = 0（每条变异注入前工作树干净；还原后逐字节 sha256 比对并确认 git status --short 为空）
+
+口径说明：每次只注入 1 处变异，运行目标测试类（:module:testDebugUnitTest --tests <FQN>），判据为进程 rc!=0 且新写 TEST-*.xml 失败/错误数 >0，并逐字节比对 sha256 还原、git status --short 为空。
+- 覆盖：上屏脱敏接线（m1–m4）、safeCutChars 下沉统一（m5–m9）、沙箱哨兵 key/节点 key 隔离（m10）、压缩 focus 限长（m11）、抽屉动画代次（m12–m13）、SecretRedactor 新规则与星号值类（m14–m17）、身份切换超时/失败提示（m18–m19）、McpClient 404 epoch（m20）、RunTermination contextLimitHint（m21）、删除确认 acted 守卫（m22）、JSON 引号键形态（m23，复审 P2 面）。
+- 每条的失败用例名逐行见下；纯源码钉（m4/m12/m13/m18/m19/m22）如实登记为源码消费点钉，非行为测。
+
+m1 ToolResultCommit.truncate 不再填 displayOutput（上屏脱敏接线断）: RED(必红) [54s] 失败用例: ToolResultCommitTest.truncateRedactsDisplayOutputButKeepsRawOutput
+m2 EventReducer 轨迹参数回退原文（不上屏脱敏）: RED(必红) [61s] 失败用例: EventReducerTest.traceArgumentsAreRedactedAndResultUsesDisplayOutput
+m3 EventReducer 结果展示回退 output 原文（不用 shown）: RED(必红) [56s] 失败用例: EventReducerTest.traceArgumentsAreRedactedAndResultUsesDisplayOutput
+m4 审批卡参数回退原文（不上屏脱敏）: RED(必红) [61s] 失败用例: IdentitySwitchJoinTest.runOnceAwaitsIdentitySwitchBeforeSnapshottingIdentity
+m5 safeCutChars 去代理对回退: RED(必红) [44s] 失败用例: SafeCutCharsTest.safeCutCharsDropsOnlyOrphanHighSurrogate
+m6 StructuredSummary GOAL 折半回退裸 substring: RED(必红) [25s] 失败用例: StructuredSummaryTest.fitToBudgetGoalHalvingDoesNotSplitSurrogatePair
+m7 SkillParser 正文截断回退裸 take: RED(必红) [49s] 失败用例: SkillParserTest.bodyTruncationDoesNotSplitSurrogatePair
+m8 McpSchema cleanText 回退裸 take: RED(必红) [26s] 失败用例: McpSchemaTest.cleanTextDoesNotSplitSurrogatePair; McpSchemaTest.descriptionTruncationDoesNotSplitSurrogatePair
+m9 SandboxFiles 预览截断回退裸切片: RED(必红) [51s] 失败用例: SandboxFilesTest.readPreviewHeadDoesNotSplitSurrogatePair
+m10 SandboxFilesScreen 节点 key 回退裸路径（哨兵相撞面）: RED(必红) [30s] 失败用例: SandboxTreeTest.sandboxKeysDoNotCollideWithSentinelItems
+m11 ManualCompress focus 回退无上限/不处理 \r: RED(必红) [46s] 失败用例: ManualCompressTest.focusIsSingleLineCappedAndBudgeted
+m12 抽屉 dragBy 不回增动画代次（手势不打断动画）: RED(必红) [28s] 失败用例: LiquidDrawerShellTest.dragByCancelsInFlightAnimation
+m13 抽屉 animateTo 取帧后不复检代次: RED(必红) [48s] 失败用例: LiquidDrawerShellTest.dragByCancelsInFlightAnimation
+m14 SecretRedactor Authorization Basic 规则回退: RED(必红) [24s] 失败用例: SecretRedactorTest.basicAuthorizationIsRedacted; SecretRedactorTest.jsonQuotedSecretFieldsAreRedacted
+m15 SecretRedactor AUTH_FIELD 值类回退排除 *: RED(必红) [45s] 失败用例: SecretRedactorTest.asteriskInsideKeyIsFullyRedacted
+m16 SecretRedactor 去 *** 负向前瞻（已打码 sk-ant-*** 被二次吞）: RED(必红) [24s] 失败用例: SecretRedactorTest.anthropicKeyIsRedacted
+m17 SecretRedactor 未闭合 PEM 兜底回退: RED(必红) [46s] 失败用例: SecretRedactorTest.unterminatedPemPrivateKeyIsRedacted
+m18 发送侧身份等待去超时兜底: RED(必红) [32s] 失败用例: IdentitySwitchJoinTest.runOnceAwaitsIdentitySwitchBeforeSnapshottingIdentity
+m19 newConversation 落盘失败不提示（false 分支删）: RED(必红) [45s] 失败用例: IdentitySwitchJoinTest.runOnceAwaitsIdentitySwitchBeforeSnapshottingIdentity
+m20 McpClient 404 分支不递增 sessionEpoch（迟到旧 200 复活旧会话）: RED(必红) [27s] 失败用例: McpClientTest.sessionExpiredHttp404ClearsSessionAndRehandshakesOnNextCall
+m21 RunTermination Failed 不带 contextLimitHint: RED(必红) [46s] 失败用例: RunTerminationTest.failedEventCarriesContextLimitHint
+m22 删除确认回退无 acted 守卫（退场动画期可二次触发）: RED(必红) [19s] 失败用例: DialogExitAnimationWiringTest.confirmAndDeleteButtonsDoNotUnmountBeforeDismissAnimation
+m23 SecretRedactor AUTH_FIELD 回退不兼容 JSON 引号键（复审 P2 面）: RED(必红) [46s] 失败用例: SecretRedactorTest.jsonQuotedSecretFieldsAreRedacted
+mutation red: 23/23

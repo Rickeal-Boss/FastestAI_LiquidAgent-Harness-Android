@@ -2818,6 +2818,19 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W175 段（2026-12-24）— 上屏脱敏契约接线（displayOutput）+ 代理对截断统一 safeCutChars + SecretRedactor 扩面（含 JSON 引号键）+ focus 限长/沙箱 key 隔离/抽屉动画代次/身份切换超时（后期阶段第 34 波）
+
+> **波次定性**：实质修复波（纯 API Harness 安全与健壮性：修前 `displayOutput` 生产零赋值，工具结果/审批参数原文上屏；JSON 引号键参数形态漏脱敏）。BASE = `af3cfef`（W174 收尾批），代码提交 = 主批 `b664037` + 修正批 `697ece1`（复审 1 P2 + 2 P3 落地）。判据 1474→1489（+15 新 @Test，主批 +14、修正批 +1；`EXPECTED_TESTS` 1489 双向对账），`CURRENT_WAVE` 升 175。本波不发版本、无 Release（用户 2026-12-24 指令）。
+> **审查**：两路只读深审（未读面：core-model 20 文件 2441 行、core-chat、core-chat-history、core-overlay、feature-tools、feature-skills 逐行；core-design/feature-settings/feature-chat 抽审）+ 主理人现树复核 + 独立 diff 复审（通过，无阻断）+ 变异 23/23 必红 + 真机实测。
+> **安全与上屏脱敏**：`ToolResultCommit.truncate` 出口统一填 `displayOutput`（`output` 原文保留供回灌与执行；空命中保持 null；聚合占位清 `displayOutput`），`EventReducer.startTrace` 轨迹参数与 `ChatViewModel` 审批参数上屏前过 `SecretRedactor`。
+> **截断与脱敏规则**：`safeCutChars` 下沉 `core-model` 单一实现并统一消费（`StructuredSummary` 折半 / `SkillParser` 正文 / `McpSchema` 四处 / `SandboxFiles.readPreviewHead` / `McpToolSources.cutSafeOutput` / `ToolResultLimiter` 私有路径委托）；`SecretRedactor` 值类允许单个星号并拒绝已打码三连星号、分隔段兼容 JSON 引号键（`{"api_key":"..."}` / `{"Authorization":"Basic ..."}` / `Proxy-Authorization`）、新增未闭合 PEM 兜底（幂等、不误伤散文与已打码前缀）。
+> **状态与 UI**：`ManualCompress` focus 去回车换行 + 限长 100；`SandboxFilesScreen` 哨兵 key 与 `node:` 节点 key 隔离；三处删除确认 `acted` 守卫；`LiquidDrawerState.dragBy` 递增 `animGen` + `animateTo` 取帧后复检；`IdentitySwitchGate` 等待 5s 超时 + `newConversation` 落盘失败置错误码；ChatInputBar 缩进与失实注释订正。`ChatViewModel` 压注释保 498/500。
+> **判据**：新增 `SecretRedactorTest` 4 / `StructuredSummaryTest` 1 / `SkillParserTest` 1 / `McpSchemaTest` 2 / `SandboxFilesTest` 1 / `SandboxTreeTest` 1 / `ManualCompressTest` 1 / `LiquidDrawerShellTest` 1 / `ToolResultCommitTest` 1 / `EventReducerTest` 1 / `RunTerminationTest` 1；既有加固：`IdentitySwitchJoinTest` 4 断言、`DialogExitAnimationWiringTest` 3 屏 acted 断言、`McpClientTest` 404 用例重排（删 404 分支 epoch++ 必红）、`ManualCompressTest` 换行断言移入截断窗内（去空转）。
+> **真机（debug 12a8a339…，装机回读 sha256 一致）**：777*13→10101（tools=1 cancelled=false activeMs 8656）；新对话立即发送 12+34→46（tools=1 cancelled=false activeMs 7520）；沙箱根层 `__error__` 文件树页渲染不崩（共 1 项）、删除确认三连点树清空无错误横幅且文件已删；logcat 9,052,160 B FATAL=0/ANR=0；journal 79 对配平。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48712/49999（余 1287）**；`fulltest` **1489/0/0/0**；变异 **23/23 必红**；w46 scanned=1322 legacy_exempt=796 unregistered=0 rc=0；台账符号 test-class refs=73 test-method refs=126；scripts 单测 203 OK；w55 OK；lint 59 warnings 2 hints 无新增；verify-manifests 终值见 `evidence/raw/w175/aux_gates_w175.txt`。
+> **挂账**：本波不新增 §一 台账 ID 行；W136 / W137 待用户销账项与 ⓓ 待字面项维持不动；模型正文/用户输入上屏脱敏（需产品裁决）、身份切换错误文案复用 `RUN_SETUP_FAILED`（与超时静默返回）登记后续议题。
+> **契约㉒**：主批已补登 W174 收尾批 `af3cfef` tip 双 run（Build `51570987281` / Secret `51570987142`）至 `ci_runs_w174.txt` 并重算 w174 MANIFEST；本波 main 推送 run 终值见 `evidence/raw/w175/ci_runs_w175.txt`，收尾批 tip run 由下一波首笔补登。
+
 ### W174 段（2026-12-24）— MCP 权限与跨表残留 / 404 自愈重握手 / finish 后流尾与 Retry-After / 终态回滚 / 身份切换门 / 密钥脱敏幂等 + 渲染热路径与流畅度 + v1.0.14 正式签名发布（后期阶段第 33 波）
 
 > **波次定性**：实质修复与正式发布波（用户本轮新指令恢复 CI 正式签名发布，覆盖 W168–W173 停发裁决）。BASE = `e75cd70`（W173 收尾批），代码提交 = 主批 `d02d84a` + 精简批 `3e8fb69`（去等价死条件子句，净逻辑不变）。判据 1458→1474，严格 `@Test` 与 `EXPECTED_TESTS` 1474 双向对账一致，`CURRENT_WAVE` 升 174。

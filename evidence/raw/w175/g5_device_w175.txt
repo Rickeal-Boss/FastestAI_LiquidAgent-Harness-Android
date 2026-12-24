@@ -1,0 +1,34 @@
+W175 g5 — 真机实测：工具 run / 新对话立即发送 / 沙箱哨兵 key 与删除 acted / 稳定性（纯 adb+uiautomator+journal+logcat，不回灌截图）
+================================================================================
+wave = w175
+head = 697ece16543ff76347626837cc60b2d9cb272d3c11aebd2ff4dc3afde87d4bc7
+at = 2026-12-24T16:38Z 附近（实测窗口 16:32–16:38）
+dirty = 0（debug 包由代码提交 697ece1 构建并装机回读 sha256 一致）
+
+设备说明：有线 adb，Android 13（SDK 33），分辨率 1080x2400；机型串与序列号属隐私边界，不复述。
+环境纪律：交互前 keyevent 224 保屏；uiautomator 仅取 text/content-desc 与 bounds，未输出会话正文；设备侧 logcat 落盘后仅统计 FATAL EXCEPTION / ANR 行数（原始件留在工作区临时目录未入仓）。
+debug 包：本地构建 app-debug.apk 70110696 B sha256 12a8a339366629007ef9525c6e18b4861376f5460350cf9a55db873b76a3f313，push 后 pm install -r 返回 Success；pm path 回读 base.apk 流算 sha256 一致（versionCode 15 / 1.0.14-debug）。
+
+1. 冷启与空态
+   - force-stop 后 monkey 启动 -> 首屏聊天页；可读节点：打开对话列表 / 更多操作 / 沙箱工作空间 / 新对话 / 发送 / 切换页签；无崩溃。
+
+2. 工具 run（calculator）
+   - 点击输入区输入 777*13 -> IME 弹起，发送按钮上移（动态 dump 取 bounds 中心）；点发送。
+   - 界面显示模型正文「The result of 777 * 13 is 10101.」（usage 2.4k in / 260 out）；journal run_started -> run_settled tools=1 cancelled=false activeMs=8656 成对单次终态。通过。
+
+3. 新对话 + 立即发送（身份切换门成功分支）
+   - 点「新对话」后立即输入 12+34 发送：界面显示「46」（usage 2.4k in / 27 out）；journal run_started -> run_settled tools=1 cancelled=false activeMs=7520 成对。通过。
+
+4. 沙箱哨兵同名文件与删除 acted
+   - 在当前会话沙箱 workspace 预置根层文件 __error__（run-as 写 9B）-> 打开「沙箱工作空间」：页头「树状 · 共 1 项」、行 __error__ 9 B 正常渲染，未崩溃（修复前哨兵 key 与节点 key 同名会抛重复 key）。
+   - 点行内「删除」-> 确认框（删除这一项？/ 取消 / 删除）-> 连点确认 3 次（60ms 间隔）：页头变「树状 · 共 0 项」+ 空态「沙箱还没有文件」，无错误横幅；run-as ls workspace 为空（文件确已删除）；三连点未触发二次 delete 的误报。通过。
+
+5. 稳定性
+   - 设备侧 logcat -b all 全量落盘（拉回 9052160 B）：FATAL EXCEPTION=0、ANR in=0。
+   - journal 全文件 158 行：run_started=79、run_settled=79 完全配平（其中 tools=1 共 26 条）。
+
+未在真机行使（如实登记，不冒充通过）：
+- 上屏脱敏端到端（displayOutput 非空出现在真机轨迹卡）：需模型调用 file_read / 审批卡读取含密钥文件，依赖外部模型端点行为；由 ToolResultCommitTest / EventReducerTest / IdentitySwitchJoinTest / SecretRedactorTest 覆盖。
+- Basic 认证脱敏、未闭合 PEM、focus 限长、JSON 引号键脱敏：纯逻辑，JVM 判据覆盖（SecretRedactorTest / ManualCompressTest）。
+- 抽屉拖拽打断进行中动画：需毫秒级时序（adb input 延迟大于动画窗口），由 LiquidDrawerShellTest 源码钉覆盖。
+- 帧率/流畅度复测：本波未改打字/滚动热路径，未重复采集 gfxinfo（不宣称提升）。
