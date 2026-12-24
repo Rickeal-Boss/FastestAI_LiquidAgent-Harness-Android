@@ -2818,6 +2818,15 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W172 段（2026-12-24）— ProgressiveVeil 坐标去组合态（三处遮盖带消除位置变化重组）+ 剩余 UI 热路径审查（后期阶段第 31 波）
+
+> **波次定性**：实质性能修复波（W171 同源纪律收口）：全仓 `onGloballyPositioned` + 组合态扫描 10 处，修复 ProgressiveVeil 位置变化重组。BASE = `ca88691`（W171 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。判据 1441→1443，变异 2/2 必红。
+> **审查**：逐处核对 ProgressiveVeil / GlassTriggerFx / LiquidPopup / ChatTopBar / ChatInputBar / DrawBackdropModifier / LayerBackdropModifier 的坐标与状态语义；其余为布局/弹窗锚点真值或已有 draw 阶段纪律，无功能级缺陷。
+> **F1 遮盖带坐标去组合态**：`ProgressiveVeil` 的 `coordinates` 原 `mutableStateOf<LayoutCoordinates?>` 在 onGloballyPositioned 写快照组合态、仅 drawWithCache.onDrawBehind 读 ⇒ IME 起落 / 页签坞展开 / insets 位置变化触发整组件重组与 9 采样 stops、3 套 Brush、BlurEffect 重建（3 处生产调用：对话页顶遮盖、设置页顶遮盖、AppScaffold 底部遮盖）。修复 = `AtomicReference<LayoutCoordinates?>` + `VeilCoordinatesElement`/`VeilCoordinatesNode`（DrawModifierNode + GlobalPositionAwareModifierNode）显式 `invalidateDraw()`（W163/W171 同款纪律）。G10 core-design-liquid 4450/4500（余 50）。
+> **真机（debug 84705e34…）**：对话页顶遮盖空闲态与 IME 弹起态均正常（无黑带/残影/闪烁）；设置页顶遮盖 + 底部遮盖正常；calculator 777*13=10101 ✓；背景模糊开关 checked=true（W170 复原保持）✓；抽屉 100ms 快扫 ✓；FATAL=0。
+> **CI 实况**：（收尾批回填：证据批/收尾批双 run 四字段）
+> **契约㉒**：W171 收尾批 ca88691 tip 补登记：Build `51509121724` / Secret `51509121685` 均 success（实查 head_sha=ca88691）。本波收尾批 tip run 由下一波（W173）首笔按契约㉒补登记。
+
 ### W171 段（2026-12-24）— 玻璃交互高光去组合态（消除全控件逐帧重组）+ 设置/交互链路审查（后期阶段第 30 波）
 
 > **波次定性**：实质性能修复波：core-skills / feature-settings / core-design-liquid 热路径 / app 深度审查后修复全玻璃交互控件的逐帧重组热路径。BASE = `d7333cf`（W170 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。判据 1439→1441，变异 2/2 必红。
@@ -2826,7 +2835,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机（debug 397baff0…）**：静止按压菜单玻璃图标钮截帧对比空闲态 `mean_diff=16.52 / changed_px=22906/25600`（高光与形变保真）✓；页签坞点击展开 ✓；背景模糊开关 checked=true（W170 复原保持）✓；calculator 777*13=10101 ✓；抽屉 100ms 快扫 ✓；FATAL=0。设置页滚动 gfx p90 29ms / Janky 42.09%（背景模糊 ON，玻璃设计固有成本，非本波回归）。
 > **CI 实况**：首推 2536e2c + a6ac6a2 Build `51508461403` / Secret `51508461333` 双绿
 > （created 2026-12-24T04:22:25Z）；本波无版本批无 Release。
-> **契约㉒**：W170 收尾批 d7333cf tip 补登记：Build `51504696640` / Secret `51504696638` 均 success（实查 head_sha=d7333cf）。本波收尾批 tip run 由下一波（W172）首笔按契约㉒补登记。
+> **契约㉒**：W170 收尾批 d7333cf tip 补登记：Build `51504696640` / Secret `51504696638` 均 success（实查 head_sha=d7333cf）。W171 收尾批 tip 补登记：Build `51509121724` / Secret `51509121685` 均 success（实查 head_sha=ca88691）。本波收尾批 tip run 由下一波（W173）首笔按契约㉒补登记。
 
 ### W170 段（2026-12-24）— 流式贴底首帧缺陷修复 + 压缩区过滤记忆化 + 流式 GPU A/B 归因（深度审查内核与 UI 主链，后期阶段第 29 波）
 

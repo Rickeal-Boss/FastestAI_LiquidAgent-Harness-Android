@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -15,10 +14,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -77,12 +81,15 @@ fun ProgressiveVeil(
     val blurLayer = rememberGraphicsLayer()
     // 刻意用 AtomicReference 而不是 snapshot 状态：只在绘制阶段读写，状态写入会每次触发重绘失效。
     val recorded = remember { AtomicReference(IntSize.Zero) }
-    val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // W172：coordinates 只在 draw 阶段读取 —— 用普通 AtomicReference + 自定义节点显式
+    // invalidateDraw（W163/W171 同款纪律），避免 IME / 页签坞 / insets 位置变化时
+    // 写组合态触发重组与 drawWithCache 重建（9 采样 + 3 套 Brush + BlurEffect）。
+    val coordinates = remember { AtomicReference<LayoutCoordinates?>(null) }
     Spacer(
         modifier = modifier
             .fillMaxWidth()
             .height(veilHeight)
-            .onGloballyPositioned { coordinates.value = it }
+            .then(remember { VeilCoordinatesElement(coordinates) })
             .drawWithCache {
                 val heightPx = size.height
                 // 9 个采样（两端各 2 个落在斜率≈0 区，足够连续）；底边遮盖取 1-fraction。
@@ -93,7 +100,7 @@ fun ProgressiveVeil(
                 val tintBrush = brush(tint, tintAlpha)
                 blurLayer.renderEffect = BlurEffect(null, blurMax.toPx(), blurMax.toPx(), TileMode.Clamp)
                 onDrawBehind {
-                    val at = coordinates.value
+                    val at = coordinates.get()
                     if (at != null && (!frozen || recorded.get() != size.toIntSize())) {
                         recordLayer(density = this, layer = blurLayer) {
                             with(backdrop) { drawBackdrop(this@recordLayer, at, null) }
@@ -110,4 +117,28 @@ fun ProgressiveVeil(
                 }
             },
     )
+}
+
+/** W172：坐标只进 draw 阶段引用，位置变化显式 invalidateDraw，不写快照组合态。 */
+private class VeilCoordinatesElement(
+    private val coordinates: AtomicReference<LayoutCoordinates?>,
+) : ModifierNodeElement<VeilCoordinatesNode>() {
+
+    override fun create(): VeilCoordinatesNode = VeilCoordinatesNode(coordinates)
+    override fun update(node: VeilCoordinatesNode) { node.coordinates = coordinates }
+    override fun InspectorInfo.inspectableProperties() { name = "veilCoordinates" }
+    override fun equals(other: Any?): Boolean =
+        other is VeilCoordinatesElement && coordinates === other.coordinates
+    override fun hashCode(): Int = System.identityHashCode(coordinates)
+}
+
+private class VeilCoordinatesNode(
+    var coordinates: AtomicReference<LayoutCoordinates?>,
+) : DrawModifierNode, GlobalPositionAwareModifierNode, Modifier.Node() {
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        this.coordinates.set(coordinates)
+        invalidateDraw()
+    }
+    override fun ContentDrawScope.draw() { drawContent() }
 }
