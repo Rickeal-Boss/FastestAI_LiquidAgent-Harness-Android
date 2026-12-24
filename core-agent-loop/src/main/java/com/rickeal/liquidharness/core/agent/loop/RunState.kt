@@ -155,7 +155,8 @@ class RunState(
     /**
      * W42：本 run **至今**是否收到过 provider 真实 usage（run 级持久，不在 [beginRound] 重置）。
      * 与 [promptTokens] / [completionTokens] 分开：估算兜底也累加 token，拿累计值反推
-     * 「观测过」会把「没测」写成「没命中」；W41 曾在 beginRound 重置导致生产恒 `n/a-usage`。
+     * 「观测过」会把「没测」写成「没命中」；旧名 `usageObservedThisRound` 曾在 beginRound
+     * 重置导致生产恒 `n/a-usage`（W41 教训，本字段按 run 级持久）。
      */
     var usageEverObserved: Boolean = false
         private set
