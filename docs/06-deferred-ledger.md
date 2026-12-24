@@ -2833,7 +2833,10 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **F9〔P2〕压缩指针陈旧快照写回守卫**：`ConversationOps` 两路径全部 `state.update` 加 `it.bubbles !== snapshot.bubbles` 身份守卫。
 > **F10〔P2〕MCP refresh × unregister 竞态**：按 config.id 串行 Mutex + unregister 代次双检 + 提交前重读 `McpServerStore`。
 > **F11〔P2〕SkillWriter 原子创建**：判重改 `SKILL.md.isFile` + 临时目录原子 rename，空目录残片不再永久阻塞。
-> **真机 / 门禁 / CI**：待证据批与收尾批回填。
+> **真机（debug 2441fbed…）**：calculator 777*13=10101 ✓；正常结束单次终态 / 中途停止单次取消终态 ✓（journal 成对）；设置页与 MCP/技能列表渲染正常；视觉无黑带/残影；打字 p90 20.5ms（W169 20.7ms 基线无回归）/ 滚动 p90 10.7ms（W169 16ms）；FATAL=0。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48557/49999（余 1442）**；`fulltest` **1458/0/0/0**；变异 **14/14 必红**；APK **70532720** B；verify-manifests 23 份 187 行 rc=0；w46 scanned=1295；scripts 203；w55 OK。
+> **修正批**：CI 首推 Secret scan `51527123753` 在 w46-ledger-symbol-check 报 RED（F1 压缩 RunState KDoc 误删台账符号锚 `usageObservedThisRound`）；修正批 `4375ead` 补回该符号锚（净 +1 行，零行为改动），本地符号门 + arch-guard + fulltest 全绿，红 run 不销不掩。
+> **CI 实况**：首推 4dc3c8e+c37fb47 Build `51527123847` success / Secret `51527123753` failure（符号锚回归，已由 4375ead 修正，红 run 不销不掩）；修正批 4375ead+f00e790 Build `51528910360` / Secret `51528910387` 双绿（EXPECTED_TESTS=1458 / CURRENT_WAVE=173 对账通过）。本波无版本批、无 Release。
 > **契约㉒**：W172 收尾批 5f52292 tip 补登记：Build `51512702652` / Secret `51512702556` 均 success（实查 head_sha=5f52292）。本波收尾批 tip run 由下一波（W174）首笔按契约㉒补登记。
 
 ### W172 段（2026-12-24）— ProgressiveVeil 坐标去组合态（三处遮盖带消除位置变化重组）+ 剩余 UI 热路径审查（后期阶段第 31 波）

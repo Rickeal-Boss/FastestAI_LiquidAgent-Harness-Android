@@ -1,0 +1,22 @@
+W173 CI run 登记（GitHub Actions 实查）
+================================================================================
+wave = w173
+at = 2026-12-24T06:42Z
+
+首推（主批 4dc3c8e + 证据批 c37fb47 一次推送，head_sha=c37fb47）：
+  Build      51527123847  completed  success  2026-12-24T06:30:16Z
+  Secret     51527123753  completed  failure  2026-12-24T06:30:16Z
+    失败点：w46-ledger-symbol-check RED ledger symbol not found in any *.kt: usageObservedThisRound
+    根因：F1 压缩 RunState W42 KDoc 时删掉历史符号名；红 run 不销不掩。
+  EXPECTED_TESTS=1458 / CURRENT_WAVE=173 对账通过（Build 全 job 绿）
+
+修正批（4375ead）+ 证据修正批（f00e790）推送，head_sha=f00e790：
+  Build      51528910360  completed  success  2026-12-24T06:41:56Z
+  Secret     51528910387  completed  success  2026-12-24T06:41:56Z  w46-ledger-symbol-check OK
+  EXPECTED_TESTS=1458 / CURRENT_WAVE=173 对账通过，五 job 全绿
+
+契约㉒补登记（W172 收尾批 5f52292，本波主批首笔登记进台账 W172 段）：
+  Build      51512702652  success
+  Secret     51512702556  success
+
+本波无版本批、无 tag、无 Release（2026-12-24 用户裁决停发正式版）。

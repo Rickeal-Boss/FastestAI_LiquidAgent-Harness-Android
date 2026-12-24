@@ -1,18 +1,20 @@
-W173 aux 门禁终值（干净树 4375ead 实跑；MANIFEST 重生成后见收尾批终值）
+W173 aux 门禁终值（收尾批 4375ead 干净树实跑，ci_runs 入册后重算）
 ================================================================================
 wave = w173
 head = 4375ead73728d3a19b10c9874268b2a5d30b5a2b83a44a7c6d9fbd5e7bf7617b
-at = 2026-12-24T06:29:05Z
-dirty = 0（证据批文件入册后重算；收尾批终值另记）
+at = 2026-12-24T06:45:00Z
+dirty = 0
 
-verify-manifests（证据批终值）：manifests=23 rows=185 ok=185 bad=0
+verify-manifests 收尾终值：manifests=23 rows=187 ok=187 bad=0
 selfref=0 faults=0 backslash=0 rc=0
-w46-local-secret-gate: summary scanned=1293 legacy_exempt=796 unregistered=0 rc=0
+w46-local-secret-gate: summary scanned=1295 legacy_exempt=796 unregistered=0 rc=0
   （route1(tracked)=0 / route2(untracked)=0 / route3(ignored)=0）
+w46-ledger-symbol-check: OK all backticked test symbols (with test context) resolvable in *.kt
+  （test-class refs=61 test-method refs=126 kt-files=473）
 scripts 单测：Ran 203 tests / OK
 w55-probe-form-sync：OK 14 锚点现场渲染样本命中 / 22 认领写点命中 / 11 反向哨兵全拦下 /
   A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
-G10 全仓：48557/49999（主批 4375ead 干净树）
+G10 全仓：48557/49999（余 1442；修正批 4375ead 干净树）
 G10 顶格模块：core-chat-state ConversationOps.kt 500/500、core-design GlassSurface.kt 600/600
   （W130/E 先例压缩 KDoc 腾行，未调上限）
 G12 AgentRunner：185/200
