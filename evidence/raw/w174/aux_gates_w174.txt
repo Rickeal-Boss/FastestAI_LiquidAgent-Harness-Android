@@ -1,16 +1,17 @@
-W174 aux 门禁终值（证据件定型后实跑，生成顺序：定稿 aux → gen-manifest → verify 复算）
+W174 aux 门禁终值（收尾批证据件定型后实跑，顺序：定稿 → gen-manifest → verify + w46 复算）
 ================================================================================
 wave = w174
-head = 3e8fb69dba0ae2cb8dc3629e6e38d0fab0f3245a5fa01bafedb8bef37f111ceb
-at = 2026-12-24T10:42:38Z
-dirty = 0（代码提交干净树取证；证据件未提交前复算哈希与工作树逐字节一致）
+head = ed582e6c0eda165566f8b6e279fb7c8fc489ba598d56eb78e8f359d7a11946ec
+at = 2026-12-24T10:56:19Z
+dirty = 0（代码与发布准备提交树干净；收尾批证据件入仓前复算口径一致）
 
-verify-manifests 实跑终值：summary: manifests=24 rows=195 ok=195 bad=0 selfref=0 faults=0 backslash=0  rc=0
-w46-local-secret-gate：summary scanned=1311 legacy_exempt=796 unregistered=0 rc=0（tracked/untracked/ignored 三路均 0 泄漏）
-w46-ledger-symbol-check：OK all backticked test symbols (with test context) resolvable in *.kt（test-class refs=65 test-method refs=126 kt-files=479）
+verify-manifests 收尾实跑终值：summary: manifests=24 rows=196 ok=196 bad=0 selfref=0 faults=0 backslash=0  rc=0（w174 含 release_v1.0.14.txt 共 9 行）
+w46-local-secret-gate 收尾实跑：summary scanned=1312 legacy_exempt=796 unregistered=0 rc=0（tracked/untracked/ignored 三路均 0 泄漏）
+w46-ledger-symbol-check：OK all backticked test symbols (with test context) resolvable in *.kt（test-class refs=65 test-method refs=126）
 scripts 单测（python3 -m unittest discover -s scripts/tests -p 'test_*.py'）：Ran 203 tests / OK / rc=0
-w55-probe-form-sync：OK 14 条锚点现场渲染样本命中 / 22 条全库认领写点命中 / 11 条反向哨兵全拦下 / A2 脱敏 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
-lintDebug：:app:lintDebug BUILD SUCCESSFUL（59 warnings 2 hints，与主批前本地构建告警数一致，无新增；G14 baseline 1 条不变）
-arch-guard（含本交接 handoff-20261224-wave174.md 与台账 W174 段 G20 全扫）：result=PASS ok=28 vacuous=1 violation=0 fault=0（G20 挂账不丢失 OK、G21 VACUOUS=1 不变）
-G10 全仓：48654/49999（余 1345；core-overlay 模块 889/900、文件 LiquidDrawerShell 393/400；feature-settings 3494/3500；feature-chat 3513/3520；core-design-liquid 4467/4500；core-chat-state 1466/1500；ChatViewModel 498/500）
+w55-probe-form-sync：OK 14 条锚点现场渲染样本命中 / 22 条全库认领写点命中 / 11 条反向哨兵全拦下 / A2 两类脱敏齐备
+lintDebug：:app:lintDebug BUILD SUCCESSFUL（59 warnings 2 hints，无新增；G14 baseline 1 条不变）
+arch-guard（含交接 handoff-20261224-wave174.md 与台账 W174 段 G20 全扫）：result=PASS ok=28 vacuous=1 violation=0 fault=0（G20 OK、G21 VACUOUS=1）
+G10 全仓：48654/49999（余 1345；core-overlay 889/900、LiquidDrawerShell.kt 393/400；feature-settings 3494/3500；feature-chat 3513/3520；core-design-liquid 4467/4500；core-chat-state 1466/1500；ChatViewModel.kt 498/500）
 G12 AgentRunner：185/200
+CI 终值：main 推送 ed582e6 Build 51568146435 / Secret 51568146408 双 success；tag v1.0.14 Release run 51568807136 success（正式版 v3 签名、资产 sha256 见 release_v1.0.14.txt）。

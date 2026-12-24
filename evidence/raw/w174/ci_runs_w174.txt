@@ -1,12 +1,20 @@
-W174 CI run 登记（公开 API 实查四字段；收尾批补齐本波推送 run）
+W174 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ================================================================================
 wave = w174
-head = 3e8fb69dba0ae2cb8dc3629e6e38d0fab0f3245a5fa01bafedb8bef37f111ceb
-at = 2026-12-24T10:38:38Z
-dirty = 0（干净树取证；debug 包由代码提交构建并装机回读 sha256 一致）
+head = ed582e6c0eda165566f8b6e279fb7c8fc489ba598d56eb78e8f359d7a11946ec
+at = 2026-12-24T10:55:52Z
 
-契约㉒ 补登（W173 收尾批 e75cd70 tip，主批 d02d84a 已先行登记进 w173 文件）：
-  Build      51529701540  completed  success  push  2026-12-24T06:47:04Z  head_sha=e75cd7050d121417bf789024070996b783a7ec8f18750424361b74579de7f42c
-  Secret     51529701495  completed  success  push  2026-12-24T06:47:04Z  head_sha=e75cd7050d121417bf789024070996b783a7ec8f18750424361b74579de7f42c
+契约㉒ 补登（W173 收尾批 e75cd70 tip run，已在本波主批 d02d84a 登记进 evidence/raw/w173/ci_runs_w173.txt）：
+  Build      51529701540  completed  success  push  2026-12-24T06:47:04Z
+  Secret     51529701495  completed  success  push  2026-12-24T06:47:04Z
 
-本波 main / 证据 / 发布准备推送触发的 Build、Secret scan 与 tag v1.0.14 Release run：待推送后由收尾批实查公开 API 四字段并回填本件（本证据批时刻未推送，不写成通过）。
+本波 main 首推（一次推主批 d02d84a + 精简批 3e8fb69 + 证据批 050020e + 发布准备批 ed582e6，head_sha=ed582e6c0eda165566f8b6e279fb7c8fc489ba598d56eb78e8f359d7a11946ec）：
+  Build      51568146435  completed  success  push  2026-12-24T10:43:17Z
+  Secret     51568146408  completed  success  push  2026-12-24T10:43:17Z
+  门禁覆盖：EXPECTED_TESTS=1474 与严格 @Test 对账通过、verify-manifests 全绿、arch-guard 与 selftest 全绿、单测全绿、lint 基线闸、Secret scan（gitleaks + trufflehog + w46 三路 + 台账符号自检 + w55）全绿。首推即绿，无红 run。
+
+tag v1.0.14（指向 ed582e6）Release 签名发布 run：
+  Release    51568807136  completed  success  push  created=2026-12-24T10:47:20Z  published=2026-12-24T10:53:56Z
+  正式签名包 v3 Verifies、包名与 versionCode 15 / 1.0.14 回读核验见 release_v1.0.14.txt。
+
+契约㉒ 约定：本波收尾批推送自身 tip 触发的 Build/Secret run 由下一波首笔按契约㉒ 补登记（本文件不硬写未来未产生的 run id）。

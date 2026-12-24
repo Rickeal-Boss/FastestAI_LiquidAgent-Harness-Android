@@ -1,0 +1,24 @@
+W174 release — 正式版 v1.0.14 发布记录（CI 唯一构建签名源，本地不构建正式包）
+================================================================================
+wave = w174
+head = ed582e6c0eda165566f8b6e279fb7c8fc489ba598d56eb78e8f359d7a11946ec（发布准备批，tag 锚点；代码终态 3e8fb69dba0ae2cb8dc3629e6e38d0fab0f3245a5fa01bafedb8bef37f111ceb）
+at = 2026-12-24T10:55:52Z
+dirty = 0（证据纸在收尾批落盘；发布 tag 提交树干净）
+
+tag = v1.0.14 → ed582e6c0eda165566f8b6e279fb7c8fc489ba598d56eb78e8f359d7a11946ec
+Release run = 51568807136  completed  success  event=push  created=2026-12-24T10:47:20Z  updated=2026-12-24T10:54:01Z
+published_at = 2026-12-24T10:53:56Z
+release_id = 495983762  name = LiquidAgent v1.0.14  draft=false  prerelease=false
+url = https://github.com/Rickeal-Boss/FastestAI_LiquidAgent-Harness-Android/releases/tag/v1.0.14
+
+CI 关键步骤结论（公开 API /jobs 实查）：Gate tag release on signing secrets=success、Verify release APK signature=success、Verify release APK applicationId=success、Verify release AAB signature=success、Publish GitHub Release=success
+
+资产（API 实查 size；APK 与 AAB 均下载回读并逐字节实算 sha256，size 全部与 API 相等）
+  app-release.apk  3,913,618 B  sha256 26ff8a156698928e31adeb3b00b82a0bd2d7364db82015b1ee43c5f395f79c82（下载回读实算）
+  app-release.aab  5,328,369 B  sha256 7a774e2f8c9d5810ed71f4899ce873846ff9071aa4d87cab0c65948c8ec6371c（下载回读实算）
+  mapping.txt      47,493,490 B（仅 API 实查 size，47MB 未全量下载，未虚标 sha256）
+
+下载回读本地核验（仅验证 CI 产物，非本地构建、未装机）：
+  apksigner verify --verbose：Verifies；v3 scheme=true（v1/v2/v3.1/v4=false，minSdk 31 AGP 9 选型属正常）；signer=1；非 CN=Android Debug。证书持有人个人信息不入证据。
+  aapt / aapt2 badging：包名 com.rickeal.liquidharness（正式包名无 .debug）/ versionCode=15 / versionName=1.0.14 / minSdk 31 / targetSdk 36。
+  正式版用户新裁决（2026-12-24 本轮）：恢复 CI 正式签名发布，覆盖 W168–W173 停发期裁决。
