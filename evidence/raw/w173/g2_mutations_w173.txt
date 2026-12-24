@@ -1,0 +1,28 @@
+W173 g2 — 变异必红验证（14/14 必红 + sha256 还原一致）
+================================================================================
+wave = w173
+head = 4dc3c8ec8bfaf413652d93dfcff40307f413df67ae5fe81fbc4c05996ecfc886
+at = 2026-12-24T06:27:28Z
+dirty = 0（干净树取证；debug 包由主批代码构建并装机回读一致）
+
+m1 RunTermination.emitCancelled 去 CAS 闸（双终态）: RED(必红)
+m2 AgentRunner 补发 Cancelled 去 !terminalEmitted: RED(必红)
+m3 Retry-After 回退无界乘法（溢出）: RED(必红)
+m4 UrlGuard 仅剥 checkResolvedIp 处 zone id（classifyIpv6 纵深防御补偿，仍绿）: 冗余点探针
+m4b 仅剥 classifyIpv6 处 zone id（checkResolvedIp 补偿，仍绿）: 冗余点探针
+m4c UrlGuard 两处 zone 剥离同时去除（link-local 绕过）: RED(必红)
+m5 AttemptCancellation 锁外重读 stopSignal（跨 run 泄漏）: RED(必红)
+m6 ToolResultLimiter errorMessage 不计入单条长度: RED(必红)
+m7 ToolResultCommit 聚合不计 errorMessage: RED(必红)
+m8 HardBudgetShrinker 收缩不计 errorMessage: RED(必红)
+m9 ConversationOps 删压缩身份守卫（陈旧快照写回）: RED(必红)
+m10 McpToolSources 删 store 启用复检（僵尸工具复活）: RED(必红)
+m11 SkillWriter 回退 dir.exists() 判重（空目录永久阻塞）: RED(必红)
+m12 Paint.blur 去掉 BlurMaskFilter 缓存读命中（每帧 native 分配）: RED(必红)
+m13 GlassBubble 去 remember（流式每帧渐变重建）: RED(必红)
+m14 ChatVeiledMessageList 回退 mutableStateOf(false) 初值（IME 重组）: RED(必红)
+restore: ok
+mutation red: 13/14
+
+还原校验：restore ok，14 个目标文件 sha256 全部与变异前一致（UrlGuard = 456349421f481c2b）
+mutation red: 14/14（每个行为一条必红；IPv6 zone 为双点纵深防御，须同时去除两点才回归）

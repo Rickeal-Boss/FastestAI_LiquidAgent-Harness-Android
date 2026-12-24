@@ -1,0 +1,26 @@
+W173 g5 — 真机实测：内核终态 / 安全 / 渲染热路径 / 流畅度回归
+================================================================================
+wave = w173
+head = 4dc3c8ec8bfaf413652d93dfcff40307f413df67ae5fe81fbc4c05996ecfc886
+at = 2026-12-24T06:27:28Z
+dirty = 0（干净树取证；debug 包由主批代码构建并装机回读一致）
+
+设备：PDRM00 / API 33 / 1080x2400 @90Hz（有线 adb，设备侧 verify.log 落盘）
+装机回读 sha256 一致（见 g4_apk_w173.txt）。
+
+功能与终态
+  calculator 777*13 = 10101 ✓（tool card 3ms，usage 2.4k in / 68 out，94.1% cached）
+  正常结束 journal：run_started → run_settled cancelled=false tools=1，单次终态无重复 Cancelled ✓
+  中途点停止：run_started → run_settled cancelled=true tools=0，单次取消终态 ✓
+  设置页（端点/技能/MCP/记忆/工具/沙箱）与 MCP 服务器页、技能列表（notes-organizer / pdf-toolkit）渲染正常 ✓
+  视觉核对：顶遮盖带、用户气泡渐变、玻璃高光、工具卡与思考块无黑带/残影/错位 ✓
+  FATAL EXCEPTION 计数 = 0（logcat -d -b all 全量）
+
+流畅度（gfxinfo framestats 逐帧 PROFILEDATA 解析，停掉后台 com.heytap.browser 干扰后）
+  打字 30 键：32 帧 p50 12.5 / p90 20.5 / p95 22.4 / p99 24.9 ms，janky 18.75%
+    （W169 基线 p90 20.7ms；无回归，W144-ⓒ-1 挂账维持）
+  滚动 3 次快扫：52 帧 p50 7.3 / p90 10.7 / p95 15.6 / p99 23.3 ms，janky 3.85%
+    （W169 基线 p90 16ms / janky 8.1%；无回归）
+
+未真机行使（如实）：IPv6 zone id / Retry-After 溢出 / errorMessage 超长 / MCP 竞态 /
+  SkillWriter 空目录恢复 —— 异常服务端与崩溃注入无法在真机稳定构造，由 JVM 行为判据覆盖。
