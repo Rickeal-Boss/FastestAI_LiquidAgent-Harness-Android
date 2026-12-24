@@ -10,9 +10,12 @@ description = "已知误报：标定值变量名（上下文工程的 chars/toke
 # `measuredCharsPerToken` 被 generic-api-key 的熵检测误判为 api key。
 # 只放行该标识符本身，**不**放行整个目录（避免掩盖真实泄漏）。
 regexes = ['''measuredCharsPerToken''']
-# 下方两个文件是 SecretRedactor / EndpointPlaintextScan 的**测试夹具**，其中 sk-/ghp-/AKIA 等
+# 下方三个文件是 SecretRedactor / EndpointPlaintextScan / EventReducer 的**测试夹具**，其中 sk-/ghp-/AKIA 等
 # 均为一眼可辨的公开样例或占位（非真凭据）。按文件精确放行，不削弱全局规则。
+# W175：EventReducerTest 的 `val secret = "sk-proj-…"` 为参数上屏脱敏夹具（合成占位，非真密钥），
+# gitleaks generic-api-key 因变量名 + 熵命中；只放行该测试文件，不放行目录。
 paths = [
   '''core-model/src/test/.*/SecretRedactorTest\.kt''',
   '''core-data/src/test/.*/EndpointPlaintextScanTest\.kt''',
+  '''core-chat/src/test/.*/EventReducerTest\.kt''',
 ]
