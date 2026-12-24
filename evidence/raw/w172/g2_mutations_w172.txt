@@ -1,0 +1,17 @@
+W172 g2 — 变异必红验证（2/2 必红 + sha256 还原一致）
+================================================================================
+wave = w172
+head = 75256118c1c1b331ff1e22bd08125ae85ed5600fc3dca51d1ac4e66c9a0e3df7
+at = 2026-12-24T04:38Z
+dirty = 0（主批 7525611 之后，终态源码逐字节还原；还原 sha256 7841f854e369f7bf…）
+
+目标：core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/effects/ProgressiveVeil.kt
+判据：core-design-liquid/src/test/java/com/rickeal/liquidharness/core/design/liquid/effects/ProgressiveVeilNoRecomposeTest.kt
+命令：bash scripts/localbuild.sh :core-design-liquid:testDebugUnitTest --tests
+      com.rickeal.liquidharness.core.design.liquid.effects.ProgressiveVeilNoRecomposeTest --console=plain
+
+m1 coordinates 回退 mutableStateOf（位置变化重组）：rc=RED(必红)
+m2 删除 invalidateDraw()（位置变化不重绘）：rc=RED(必红)
+
+还原校验：restore ok sha256=7841f854e369f7bf（与原文件一致）
+mutation red: 2/2
