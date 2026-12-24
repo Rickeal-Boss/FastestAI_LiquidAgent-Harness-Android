@@ -1,0 +1,40 @@
+W174 g1 — 架构守卫与 G10/G11/G12 闸门（代码提交 3e8fb69 干净树）
+================================================================================
+wave = w174
+head = 3e8fb69dba0ae2cb8dc3629e6e38d0fab0f3245a5fa01bafedb8bef37f111ceb
+at = 2026-12-24T10:28Z 附近（以 fulltest 同批时间线为准）
+dirty = 0（干净树取证；debug 包由代码提交构建并装机回读 sha256 一致）
+
+命令：bash scripts/arch-guard.sh（仓库根执行）
+rc=0
+
+      [G10] core-model       文件数=20  总行=2441   (上限 300/2600)
+      [G10] core-net         文件数=4   总行=944    (上限 400/1200)
+      [G10] core-engine      文件数=9   总行=1889   (上限 500/2600)
+      [G10] core-kernel      文件数=1   总行=242    (上限 400/450)
+      [G10] core-log         文件数=1   总行=207    (上限 400/600)
+      [G10] core-context     文件数=6   总行=1573   (上限 400/1650)
+      [G10] core-agent       文件数=35  总行=4174   (上限 400/6500)
+      [G10] core-agent-loop  文件数=19  总行=3064   (上限 400/3100)
+      [G10] core-skills      文件数=5   总行=578    (上限 300/1000)
+      [G10] core-mcp         文件数=5   总行=828    (上限 400/1400)
+      [G10] core-data        文件数=31  总行=4004   (上限 400/4500)
+      [G10] core-chat-state  文件数=7   总行=1466   (上限 500/1500)
+      [G10] core-chat-history 文件数=3   总行=413    (上限 400/600)
+      [G10] core-design-liquid 文件数=37  总行=4467   (上限 600/4500)
+      [G10] core-design      文件数=49  总行=10418  (上限 600/12600)
+      [G10] core-overlay     文件数=3   总行=889    (上限 400/900)
+      [G10] core-chat        文件数=3   总行=557    (上限 500/680)
+      [G10] feature-chat     文件数=14  总行=3513   (上限 500/3520)
+      [G10] feature-settings 文件数=13  总行=3494   (上限 500/3500)
+      [G10] feature-tools    文件数=6   总行=1433   (上限 600/2600)
+      [G10] feature-skills   文件数=3   总行=465    (上限 500/600)
+      [G10] app              文件数=11  总行=1595   (上限 350/1600)
+      [G10] 全仓合计 48654/49999（各模块行数见上）
+      [G10] 冻结值对账扫描面：scripts/arch-guard.sh + docs/notes/w101-line-budget-ruling.md + docs/01-architecture.md（终态句式仅此三文件；新文档引入终态句式须评审入面，射程外形态不判）
+[G10] 行数闸门           OK  (22 个模块 / 全仓合计 48654/49999（各模块行数见上）)
+[G11] 方法体积           OK  (已登记例外 6 条，见 EXCEPTIONS 表)
+[G12] AgentRunner 门面     OK  (185 行 ≤ 200)
+[G20] 挂账不丢失        OK  (3 个 handoff ID 全在台账内，CLOSED 行证据均非空)
+OK=28  VACUOUS=1  VIOLATION=0  SELF_FAULT=0
+[arch-guard] result=PASS ok=28 vacuous=1 violation=0 fault=0

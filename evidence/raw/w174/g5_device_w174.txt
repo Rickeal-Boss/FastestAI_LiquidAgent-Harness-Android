@@ -1,0 +1,52 @@
+W174 g5 — 真机实测：功能 / 竞态 / 渲染热路径 / 流畅度（纯 adb+uiautomator+gfxinfo+journal+日志，不回灌截图）
+================================================================================
+wave = w174
+head = 3e8fb69dba0ae2cb8dc3629e6e38d0fab0f3245a5fa01bafedb8bef37f111ceb
+at = 2026-12-24T10:38:38Z
+dirty = 0（干净树取证；debug 包由代码提交构建并装机回读 sha256 一致）
+
+注：主体测量在等价前序构建 29eb7aa9…（d02d84a）完成；最终代码提交 3e8fb69 构建的 e0ce0f3f… 装机回读一致后已复测抽屉双控与 crash FATAL=0 通过。
+
+设备说明：有线 adb，Android 13（SDK 33），分辨率 1080x2400，Override density 540；机型串与序列号属隐私边界，不复述。
+环境纪律：抽取/采集前 keyevent 224 保屏；uiautomator 仅用 content-desc 与仓内 strings.xml 静态文案白名单读取，未输出会话正文；原始 logcat/journal 先经 pre_send_gate.sh（脱敏→复扫，rc=0 PASS）再统计，原始临时件已删除。
+
+1. 抽屉 fling 停顿衰减（F-2）
+   - 起拖点 x=120, y=450（64dp 起拖带内 + 顶部 200dp 系统手势排除区内，避开系统返回手势；首测误用 x=40 触发系统返回退回桌面已复盘改正）。
+   - 快扫后停顿 160ms 松手（DOWN 120→MOVE 175→MOVE 255→sleep 0.16→UP 255）：抽屉保持关闭（静态文案「本地工作区」未出现）✅
+   - 无停顿快扫正控（DOWN 120→MOVE 200→MOVE 310→立即 UP）：抽屉正常投掷打开（「本地工作区」出现）✅ —— 证明 fling 速度投影链路被行使，非空判据。
+   - 打开态按返回键正常收回关闭 ✅
+
+2. 溢出弹窗 LiquidPopup 延迟读与触发钮高光（开合 + IME）
+   - 溢出菜单 10 轮「打开→点外关闭」全通过（10/10 菜单项「对话参数」出现与消失均验证）。
+   - 10 轮开合窗口 gfxinfo（reset 后）：1229 帧 p50=6ms / p90=11ms / p95=15ms / p99=31ms / legacy janky 3.01%。
+   - 键盘 IME 弹起态（mInputShown=true）打开「更多操作」：触发锚点 bounds=[513,140][675,302]，菜单项「对话参数」bounds=[108,543][810,710]，在屏且相对锚点下方对齐、无悬空；点外关闭后收键盘，主界面正常。
+
+3. 坞收起动画返回键（AppScaffold BackHandler）
+   - 坞展开后触发收起并立即按 BACK：topResumedActivity 仍为 com.rickeal.liquidharness.debug/.MainActivity，App 未被误退出 ✅
+
+4. 设置页 veilBudgetOk 与背景模糊开关（CyberJoystickSwitch 状态）
+   - 冷启→坞展开→「设置」→下滑定位「背景模糊」开关：初始 checked=true → 点按后 checked=false → 再点恢复 checked=true ✅（采用 90ms 真实按压抬起；零时长 input tap 在该玻璃控件偶发不触发属输入工具特性）。
+   - 同页 A/B 滚动帧率（blur ON→OFF→ON 三组各 4 次往返滚动）：
+     A1 blur ON：450 帧 p50=14 / p90=15 / p95=15 / p99=23ms，legacy janky 0.67%
+     B1 blur OFF：441 帧 p50=8 / p90=11 / p95=12 / p99=34ms，legacy janky 2.49%
+     A2 blur ON 复测：428 帧 p50=13 / p90=17 / p95=21 / p99=25ms，legacy janky 0.70%
+     开关切换即时生效，无黑带/崩溃。
+
+5. 内核工具 run、终态与「新对话立刻发送」竞态（IdentitySwitchGate）
+   - calculator 777×13：屏幕结果「10101」可见，journal run_started → run_settled(tools=1, cancelled=false, activeMs=8317) 成对单次终态 ✅。
+   - 新对话按钮点击后无 sleep 立即输入并发送 2 轮：两轮均 1×run_started + 1×run_settled、tools=1、cancelled=false 完成（耗时 15.4s / 16.3s，activeMs 8.9s / 10.1s）✅。注：adb input text 本身耗时数百毫秒，真机通常长于磁盘 save 窗口；慢盘挂起并发竞态由 IdentitySwitchGateTest 门闩行为测试覆盖。
+   - journal 全文件终值：run_started=75、run_settled=75 完全配平（零孤儿未结算 run、零双结算）✅。
+
+6. 流畅度（打字基线 / 流式期叠加用户滚动）
+   - 打字 30 键（逐键 keyevent 间隔 ~55ms）：63 帧 p50=15 / p90=20 / p95=20 / p99=32ms，legacy janky 3.17%（W173 基线 p90=20.5ms，无回归）✅。
+   - 流式长诗生成期叠加 3 次用户上滑：窗口 696 帧 p50=15 / p90=18 / p95=18 / p99=26ms，legacy janky 4.74%；该 run 正常 settled（cancelled=false, tools=0, activeMs=27575）✅。
+
+7. Lens 单次日志与稳定性
+   - 全会话跨 3 次进程生命周期（初始 + 2 次 force-stop 冷启）：LiquidGlass tag 日志共 3 条且全部为「active」，skip 日志 0 条（API 33 正路径），证明每进程一次性 CAS 门生效、无逐帧刷屏 ✅。
+   - 设置「MCP 服务器」页只读冒烟：页面正常渲染并返回聊天主页，未改任何服务器开关或 URL ✅。
+   - 全会话 8.1MB 脱敏日志：FATAL EXCEPTION=0、ANR in=0；crash buffer FATAL=0 ✅。
+
+未在真机行使（如实登记，不冒充通过）：
+- API 31/32 无 AGSL 降级日志路径：本机 API 33，该分支本机 ⛔ 不适用，由源码钉 + m25 变异覆盖。
+- MCP 远端 server 重启触发 HTTP 404 重握手端到端：需可控 https MCP 服务端，本机未搭；由 McpClientTest 可控 fake 传输行为测覆盖（含迟到旧会话 200 响应 ABA 负控）。
+- 跨会话多沙箱工具表残留清理端到端：多表共享同一进程 mcpTools 单例与 32 会话 LRU 语义由 JVM 双注册表行为测覆盖；真机仅做新会话/工具 run 主路径冒烟，未逐一断言其它缓存沙箱内存注册表。

@@ -1,0 +1,12 @@
+# MANIFEST W174 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+6df94594379f6c41a0b62e959c7ec6c80b3062f93fc3714b9514d8fecfb9c730  1749  evidence/raw/w174/aux_gates_w174.txt
+af749cec4154b25ff90603ceb6948d084a8ac558b535ee8bfe9dc64e49449e3b  988  evidence/raw/w174/ci_runs_w174.txt
+e334521b9109895cea3615da697aaa6c199ec9f7df9844b8755043933eb36c34  2848  evidence/raw/w174/g1_guard_w174.txt
+1a91b0e6a3b3d5452a7f49db217d90112ec585b9d2d0371ee47503d8bed57cc6  7088  evidence/raw/w174/g2_mutations_w174.txt
+3891ed2ffa84e3c133b1b67db3d1e7262564ffaf6970d0d5e9b5dd6e345b6fd3  2646  evidence/raw/w174/g3_fulltest_w174.txt
+2765c2deccf59bf4e829a6d994b5c929a26a0c1d73ea7364803bafb3fbdc90be  1325  evidence/raw/w174/g4_apk_w174.txt
+dd56312aac474c7b2d864c8e68df4f6c9eedba56cb1bfbf98aa9d73d09debb56  5567  evidence/raw/w174/g5_device_w174.txt
+7df8b24890c535e304dda37bf7fe8a3721ffe6cf856f974c02aa220c7d9ee73a  1487  evidence/raw/w174/index.md

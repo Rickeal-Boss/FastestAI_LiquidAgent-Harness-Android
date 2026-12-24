@@ -2818,6 +2818,19 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W174 段（2026-12-24）— MCP 权限与跨表残留 / 404 自愈重握手 / finish 后流尾与 Retry-After / 终态回滚 / 身份切换门 / 密钥脱敏幂等 + 渲染热路径与流畅度 + v1.0.14 正式签名发布（后期阶段第 33 波）
+
+> **波次定性**：实质修复与正式发布波（用户本轮新指令恢复 CI 正式签名发布，覆盖 W168–W173 停发裁决）。BASE = `e75cd70`（W173 收尾批），代码提交 = 主批 `d02d84a` + 精简批 `3e8fb69`（去等价死条件子句，净逻辑不变）。判据 1458→1474，严格 `@Test` 与 `EXPECTED_TESTS` 1474 双向对账一致，`CURRENT_WAVE` 升 174。
+> **审查与复审闭环**：方案 / 质量漏洞 / Compose 性能三席只读深审 + 主理人源码复核 + 独立 diff 复审（复审 3 阻断全部修复闭环：身份门只等身份落盘提交不等网络同步并串行最新意图、WeakHashMap 按注册表实例记账防击穿 32 会话 LRU、McpClient sessionEpoch 防旧请求迟到 200 响应覆盖新会话）。W174 审查报告 F1–F6 全落地（抽屉 fling 改 `dx != 0f` 块内刷时间戳与 `upAtMs` 真抬手哨兵修正版）。
+> **安全与权限**：McpToolSources 禁用入口即全表下线取消在途 load 不发网络请求，`unregister` 跨全部存活已同步注册表清除（`McpToolSourcesDisableAndRegistryTest` 双注册表行为判据）；AppContainer 生产注入 mcpServers store；SecretRedactor AUTH_FIELD 改负向后行断言修下划线环境变量前缀假绿并以排除 `*` 保打码幂等（原测试靠 sk-ant 前缀先命中空转，已补无前缀密钥与 notauthorization 负控）。
+> **内核与并发**：McpClient 携旧会话收 404 清会话句柄并递增 sessionEpoch、仅 2xx 同代次写 session 头（`McpClientTest` 含并发迟到旧会话 200 头 ABA 负控）；RemoteLlmEngine 收 finish_reason 后流尾 IOException 按 Completed 收尾（Job 取消检查前置）并透传 retryAfterMillis 至内核截断回滚重试 delay（上限 60s，null 回落本地 backoff，`GenerationRoundTruncationRetryTest` 覆盖）；RunTermination 非取消投递异常回滚 CAS（单 helper，CE 不回滚）；ToolRegistry registerContributed 改 putIfAbsent 原子占位。
+> **数据隔离与截断**：IdentitySwitchGate 共享 Mutex + 最新意图令牌串行 rotate/branch/restoreParent，泛型透传动作布尔结果；`IdentitySwitchGateTest` 真门闩行为判据覆盖在途慢保存顺序、过期跳过、done 早于后续慢同步释放；safeCutChars 与 thinkingPreview 及 MCP 输出截断全部防切断代理对。
+> **渲染热路径与流畅度**：LiquidPopup anchor 改延迟 lambda 且偏移、变换原点、scale 全在 offset/graphicsLayer 阶段读取（IME 位移与开合弹簧零组合期订阅）；抽屉 80ms fling 时间窗；SettingsScreen veilBudgetOk 布尔预算态含宽高大于 0 门；Lens 两处降级日志每进程一次门与圆角去 Pair 并订正 R8 删 Log 假注释；按压高光单位半径缓存 Brush 与 GlassTriggerFx drawWithCache Brush 缓存；流式 flush 遇用户 isScrollInProgress 不抢滚动；4 处对话框删除提前卸载让退场动画播完、压缩确认 acted 防连点、坞返回键 enabled 含 dockTarget。F-3 三处去组合态接线钉补齐（0 增 @Test）。
+> **真机（debug e0ce0f3f…，装机回读 sha256 一致）**：抽屉停 160ms 松手保持关闭、快扫正控正常投掷打开；溢出菜单 10/10 开合（窗口 p90 11ms / legacy janky 3.01%）与 IME 态菜单 bounds 贴合；坞收起窗返回不误退；背景模糊开关 ON/OFF/ON 翻转恢复全对；calculator 777×13=10101（tools=1 单次非取消结算）；新对话后立即发送 2/2 正常结算；打字 30 键 p90 20ms（W173 基线 20.5ms 无回归）、流式叠加上滑 p90 18ms；跨 3 进程 LiquidGlass 恰好 3 条 active 0 条 skip；journal 75 对起止全配平；全量日志 FATAL=0、ANR=0。未真机行使如实标边界：API 31/32 Lens 降级分支（本机 API 33 不适用）、可控 https MCP 服务端 404 重启端到端、慢盘阻塞身份窗口（后两项由 JVM 行为判据覆盖）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48654/49999（余 1345）**；`fulltest` **1474/0/0/0**（21 模块出 XML）；变异与 verify-manifests / w46 / scripts 203 / w55 非等价变异 **32/32 必红**，其余终值见 `evidence/raw/w174/g2_mutations_w174.txt` 与 `aux_gates_w174.txt`。
+> **挂账**：W144-ⓒ-1 打字基线本波实测 p90 20ms 达原 20ms 参考值，但单轮测量不代裁销账，维持原挂账状态由用户裁决；W136 / W137 承接待用户销账项与 ⓓ 待字面项全部维持不动；本波不新增 §一 台账 ID 行（防编号撞号，修复点均由测试判据与证据纸承载）。判据类 `McpToolSourcesDisableAndRegistryTest`、`IdentitySwitchGateTest`、`SafeCutCharsTest`、`DialogExitAnimationWiringTest` 均在位。
+> **契约㉒ 与 CI 实况**：主批已补登 W173 收尾批 `e75cd70` tip 双 run（Build `51529701540` / Secret `51529701495` 均 completed/success/push）并重算 w173 MANIFEST；本波正式版发布 run 与 main 推送双 run 在收尾批补登实查四字段（收尾批 tip run 由下一波首笔补登）。
+
 ### W173 段（2026-12-24）— 11 项深度审查修复（内核双终态 / 安全守卫 / 异步竞态 / 渲染热路径）（后期阶段第 32 波）
 
 > **波次定性**：实质修复波（三路只读深审 284 文件：UI 136 / 内核网络 95 / 状态持久化 53；P0=0/P1=4/P2=19，择 11 项落地）。BASE = `5f52292`（W172 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。判据 1443→1458，变异 14/14 必红。

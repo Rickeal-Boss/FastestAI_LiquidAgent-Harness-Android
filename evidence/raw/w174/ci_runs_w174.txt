@@ -1,0 +1,12 @@
+W174 CI run 登记（公开 API 实查四字段；收尾批补齐本波推送 run）
+================================================================================
+wave = w174
+head = 3e8fb69dba0ae2cb8dc3629e6e38d0fab0f3245a5fa01bafedb8bef37f111ceb
+at = 2026-12-24T10:38:38Z
+dirty = 0（干净树取证；debug 包由代码提交构建并装机回读 sha256 一致）
+
+契约㉒ 补登（W173 收尾批 e75cd70 tip，主批 d02d84a 已先行登记进 w173 文件）：
+  Build      51529701540  completed  success  push  2026-12-24T06:47:04Z  head_sha=e75cd7050d121417bf789024070996b783a7ec8f18750424361b74579de7f42c
+  Secret     51529701495  completed  success  push  2026-12-24T06:47:04Z  head_sha=e75cd7050d121417bf789024070996b783a7ec8f18750424361b74579de7f42c
+
+本波 main / 证据 / 发布准备推送触发的 Build、Secret scan 与 tag v1.0.14 Release run：待推送后由收尾批实查公开 API 四字段并回填本件（本证据批时刻未推送，不写成通过）。

@@ -1,0 +1,15 @@
+W174 g4 — debug APK 构建与装机回读一致性（仅 debug 包本地构建与装机）
+================================================================================
+wave = w174
+head = 3e8fb69dba0ae2cb8dc3629e6e38d0fab0f3245a5fa01bafedb8bef37f111ceb
+at = 2026-12-24T10:38:38Z
+dirty = 0（干净树取证；debug 包由代码提交构建并装机回读 sha256 一致）
+
+构建命令：bash scripts/localbuild.sh :app:assembleDebug :app:lintDebug --console=plain（rc=0，BUILD SUCCESSFUL，Lint 59 warnings 2 hints 与上版一致无新增）
+取证树：代码提交 3e8fb69（含主批 d02d84a + 精简批 3e8fb69）干净树，构建后 git status --short 为空。
+产物路径：app/build/outputs/apk/debug/app-debug.apk
+字节数：70533444
+sha256 = e0ce0f3fa319721235f6ae917a86f8703cc18916e4286387ecbdafde68a5c8d8
+装机方式：唤醒 + wm dismiss-keyguard 后 push 至 /data/local/tmp 并 pm install -r（返回 Success）
+安装后 pm path 回读 APK 字节 sha256 = e0ce0f3fa319721235f6ae917a86f8703cc18916e4286387ecbdafde68a5c8d8（70533444 B，与本地构建逐字节一致），并在该 APK 上复测抽屉停顿/快扫双控通过、crash buffer FATAL=0。
+正式包口径：正式包只由 CI release.yml 构建签名，不本地构建不装机（发布准备批才升 versionCode 15 / 1.0.14）。

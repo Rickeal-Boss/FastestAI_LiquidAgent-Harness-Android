@@ -1,0 +1,48 @@
+W174 g2 — 变异必红验证（非等价变异 32/32 必红 + sha256 还原一致；含 1 条等价死条件探针如实留痕）
+================================================================================
+wave = w174
+head = 3e8fb69dba0ae2cb8dc3629e6e38d0fab0f3245a5fa01bafedb8bef37f111ceb
+at = 2026-12-24T10:38:38Z
+dirty = 0（干净树取证；debug 包由代码提交构建并装机回读 sha256 一致）
+
+口径说明：每次只注入 1 处变异，运行目标测试类（:module:testDebugUnitTest --tests <FQN>），判据为进程 rc!=0 且新写 TEST-*.xml 失败/错误数 >0，并逐字节比对 sha256 还原、git status --short 为空。
+- m1–m16、m18–m32 在主批代码提交 d02d84a 上执行（下 31 行 RED 明细）；m17 首次探针结果如 m17eq 行所示 NOT_RED，证明「upAtMs<=0」被「upAtMs<lastMoveAtMs」与前置「lastMoveAtMs<=0」完全覆盖（等价死条件）。
+- 据此在精简批 3e8fb69 删去冗余 upAtMs<=0 子句（纯等价精简，行数不变），再对真正承担非抬手归零的比较注入 m17b（去掉 upAtMs < lastMoveAtMs）在 3e8fb69 实跑 ⇒ RED。生产最终代码上的非等价行为覆盖由 m16（停顿时间窗，同一真值表）+ m17b（非抬手比较，同一真值表）完整承担。
+m17eq 首探记录（等价死条件，如实保留）：m17 抽屉 fling 非抬手 upAtMs<=0 仍投掷: NOT_RED(rc=0, fails=0, restore_ok=True) [51s] 失败用例: 
+
+主批 d02d84a 非等价 RED 明细（m17 除外，共 31 条）：
+m1 MCP 禁用入口下线分支删除: RED(必红) [60s] 失败用例: McpToolSourcesDisableAndRegistryTest.disabledRefreshUnregistersAcrossRegistriesWithoutNetworkLoad; McpToolSourcesDisableAndRegistryTest.productionStoreWiredAndMcpOutputCutAvoidsOrphanHighSurrogate
+m2 MCP byRegistry 强引用表（破坏 LRU）: RED(必红) [60s] 失败用例: McpToolSourcesDisableAndRegistryTest.productionStoreWiredAndMcpOutputCutAvoidsOrphanHighSurrogate
+m3 MCP unregister 只清传入单表（其它会话残留）: RED(必红) [61s] 失败用例: McpToolSourcesDisableAndRegistryTest.disabledRefreshUnregistersAcrossRegistriesWithoutNetworkLoad
+m4 MCP 输出截断去代理对回退: RED(必红) [60s] 失败用例: McpToolSourcesDisableAndRegistryTest.productionStoreWiredAndMcpOutputCutAvoidsOrphanHighSurrogate
+m5 AppContainer 回退单参 McpToolSources（不注入 store）: RED(必红) [58s] 失败用例: McpToolSourcesDisableAndRegistryTest.productionStoreWiredAndMcpOutputCutAvoidsOrphanHighSurrogate
+m6 McpClient 404 会话复位失效: RED(必红) [58s] 失败用例: McpClientTest.sessionExpiredHttp404ClearsSessionAndRehandshakesOnNextCall
+m7 McpClient 迟到旧响应 session 写入去掉 epoch 检查（ABA 覆盖）: RED(必红) [59s] 失败用例: McpClientTest.sessionExpiredHttp404ClearsSessionAndRehandshakesOnNextCall
+m8 引擎 finish_reason 后 IOException 不再按 Completed: RED(必红) [61s] 失败用例: RemoteLlmEngineStreamFailureTest.dirtyCloseAfterFinishReasonStaysCompletedWithoutDuplicateOrFailed
+m9 引擎交回内核 Retryable 不透传 retryAfterMillis: RED(必红) [61s] 失败用例: RemoteLlmEngineStreamFailureTest.dirtyCloseAfterFinishReasonStaysCompletedWithoutDuplicateOrFailed
+m10 内核截断重试忽略 retryAfterMillis（回退本地 backoff）: RED(必红) [59s] 失败用例: GenerationRoundTruncationRetryTest.retryAfterMillisBypassesLocalBackoffWhileNullUsesBackoff
+m11 RunTermination 非 CE 投递异常不回滚 CAS: RED(必红) [59s] 失败用例: RunTerminationSingleTerminalTest.nonCancellationEmitFailureRollsBackClaimForFallbackFailed
+m12 ToolRegistry 回退 check-then-put 非原子占位: RED(必红) [52s] 失败用例: ToolRegistryTest.registerContributedRejectsDuplicateName
+m13 SecretRedactor AUTH_FIELD 回退 \b（下划线前缀假绿）: RED(必红) [50s] 失败用例: SecretRedactorTest.anthropicKeyIsRedacted
+m14 safeCutChars 去代理对回退: RED(必红) [34s] 失败用例: SafeCutCharsTest.safeCutCharsDropsOnlyOrphanHighSurrogate
+m15 thinkingPreview 去尾部高代理清理: RED(必红) [50s] 失败用例: ThinkingPreviewTest.thinkingPreviewDropsTrailingHighSurrogateAtCut
+m16 抽屉 fling 去停顿时间窗: RED(必红) [29s] 失败用例: LiquidDrawerShellTest.effectiveFlingVelocityDecaysAfterPauseOrNonRelease
+m18 抽屉 lastMoveTime 移回 dx!=0 块外（停顿刷时间戳）: RED(必红) [47s] 失败用例: LiquidDrawerShellTest.flingTimestampUpdatesOnlyInsideNonZeroDxBlock
+m19 ProgressiveVeil 删 VeilCoordinatesElement 挂载（n5）: RED(必红) [26s] 失败用例: ProgressiveVeilNoRecomposeTest.veilCoordinatesNodeInvalidatesDraw
+m20 InteractiveHighlight modifier 回裸 Modifier（n6b）: RED(必红) [48s] 失败用例: InteractiveHighlightNoRecomposeTest.highlightDrawNodeIsWired
+m21 HighlightDrawNode onAttach 改空实现（n7）: RED(必红) [25s] 失败用例: InteractiveHighlightNoRecomposeTest.highlightDrawNodeIsWired
+m22 LiquidPopup .offset 内 anchor 用常量 Offset.Zero 代替 lambda: RED(必红) [51s] 失败用例: LiquidPopupTest.liquidPopupAnchorAndScaleAreReadOutsideComposition
+m23 IdentitySwitchGate 去掉最新意图令牌检查（过期意图照跑）: RED(必红) [32s] 失败用例: IdentitySwitchGateTest.serializesInFlightRotationsAndSkipsSupersededIntents
+m24 IdentitySwitchGate currentDone 恒返回已完成 Deferred: RED(必红) [49s] 失败用例: IdentitySwitchJoinTest.runOnceAwaitsIdentitySwitchBeforeSnapshottingIdentity
+m25 Lens API<33 降级日志一次性闸去掉: RED(必红) [28s] 失败用例: LensCanvasGuardTest.lensConsumesPlanBeforeShaderConstruction
+m26 按压高光去缓存 Brush 每次新建: RED(必红) [52s] 失败用例: InteractiveHighlightNoRecomposeTest.highlightDrawNodeIsWired
+m27 GlassTriggerFx drawRect 丢 alpha 套印: RED(必红) [53s] 失败用例: GlassTriggerFxTest.liquidTriggerFxBindsGraphicsLayerHaloAndReduceMotion
+m28 Settings veilOn 去宽高 >0 零尺寸门: RED(必红) [51s] 失败用例: BackdropBlurWiringTest.backdropBlurWiredFromDataStoreToOverride
+m29 流式 flush 忽略用户滚动在途仍强拉贴底: RED(必红) [30s] 失败用例: ChatStreamingFollowTest.streamingFollowUsesComputedIndexNotLayoutSnapshot
+m30 删除确认恢复提前 pendingDelete = null 卸载（丢出场动画）: RED(必红) [39s] 失败用例: DialogExitAnimationWiringTest.confirmAndDeleteButtonsDoNotUnmountBeforeDismissAnimation
+m31 坞返回键回退 active 不看 dockTarget（吞返回）: RED(必红) [32s] 失败用例: DockAutoExpandTest.autoExpandEffectUsesSelectionCollapseSourceGate
+m32 压缩确认回退无 acted 防连点: RED(必红) [38s] 失败用例: DialogExitAnimationWiringTest.confirmAndDeleteButtonsDoNotUnmountBeforeDismissAnimation
+
+m17b（精简批 3e8fb69）去 upAtMs < lastMoveAtMs 非抬手比较: RED(必红) [51s] rc=1，失败用例: LiquidDrawerShellTest.effectiveFlingVelocityDecaysAfterPauseOrNonRelease，sha256 还原一致且 git 干净。
+
+有效非等价变异必红：32/32；全部目标文件 sha256 还原校验通过，最终 git status --short 为空（dirty=0）。
