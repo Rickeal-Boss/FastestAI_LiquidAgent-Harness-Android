@@ -2,10 +2,10 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-ea5b75791478181478222a8f49cfe11e4816a90d26828a549ac8e587004eb530  1176  evidence/raw/w173/aux_gates_w173.txt
-bb007a6e94f44b9decd06e352b22db9702f2ba3ec63af94f2b4e2c5f26a2068e  5004  evidence/raw/w173/g1_guard_w173.txt
-ceb0885653e2fcbbeedb5cbcaa0624ced015e848825425e45ead5c01264d8511  1851  evidence/raw/w173/g2_mutations_w173.txt
-04fb1e4044e0b9a12d5f3e3c747927148f595c8a31d750c54d85b67180707a59  44010  evidence/raw/w173/g3_fulltest_w173.txt
-7d9696661a651d6e00780d3193abac122dfeefabe303fc39c585e0dd039ff172  745  evidence/raw/w173/g4_apk_w173.txt
-9184cbb51fb6db070b6c4c279ebcd1d09072d2f7e0eb33620d3d710564890213  1776  evidence/raw/w173/g5_device_w173.txt
-b39bbd74f5a186bb62a10a8df9e7fd6cd0bdfd627e182a2a8e434ba33f7ee4c7  1162  evidence/raw/w173/index.md
+8ecf7231b952ccaf10dfdc427d880f7c228bfeab221d257b0d6561ab61a0fd5d  1174  evidence/raw/w173/aux_gates_w173.txt
+020f6dbb7525a2edfc4000cd8f0196704c01d503ef5ef4c2f7af43a4fd816e6f  4929  evidence/raw/w173/g1_guard_w173.txt
+20a78e43af77f717c84fd16cbcb6e75b1c44acdb0047232fa96d14b8e98897f8  1851  evidence/raw/w173/g2_mutations_w173.txt
+a1b251e23b3ff4ba3f110a63f1ef9b2a8bc52f928020a28e7dea54313da88509  36636  evidence/raw/w173/g3_fulltest_w173.txt
+7afca62c1ad2f54788196deb8b17a4c92128f10bc326cbe8a96ec008628520ce  745  evidence/raw/w173/g4_apk_w173.txt
+ec31bd17c14a77bb5febcfa5742da23b3df702f50409feaf8704015c825720fb  1776  evidence/raw/w173/g5_device_w173.txt
+08a0b73fcfa75957805bdf8e024f0bb8739b9e1074d6f2f3560867aacb8d77e1  1161  evidence/raw/w173/index.md
