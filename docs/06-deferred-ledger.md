@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W170 段（2026-12-24）— 流式贴底首帧缺陷修复 + 压缩区过滤记忆化 + 流式 GPU A/B 归因（深度审查内核与 UI 主链，后期阶段第 29 波）
+
+> **波次定性**：实质改动波（拒绝空转）：~70 文件 13000+ 行深度审查后修复 1 个真机可感知首帧缺陷 + 1 个流式 flush 重复计算；BASE = `dc89f37`（W169 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。判据 1437→1439，变异 2/2 必红。
+> **审查**：core-model / core-engine / core-context / core-chat / core-kernel / core-log / core-agent（tools + journal）/ core-agent-loop / feature-chat / core-design（GlassSurface / LiquidGlassModifier / GlassIndicators）/ app（TabDockHost）全量审读，内核与 UI 主链**零功能级缺陷**；实操中发现 ChatMessageList 首帧贴底缺陷（见下）。
+> **F1 流式跟随首帧不贴底**：`LaunchedEffect(isStreaming, streamingLength)` 读 `layoutInfo.totalItemsCount - 1`，首帧 streaming item 刚进组合、布局尚未跑 ⇒ 读到旧尾项 index，滚到旧位置，需等 120ms 首次 flush 才自愈（用户感知：点发送后屏幕先不贴底、再跳一下）。修复 = 计算 index `dividerItems + visible.size`（streaming item 恒在 LazyColumn 末位，组合期即可算）；`feature-chat` 两判据 + 变异 2/2 必红。
+> **F2 压缩区过滤记忆化**：`visible` 的 `filterIndexed` 在组合体内裸算，有压缩区时每 120ms flush 重组都重跑 O(气泡数)；改 `remember(bubbles, droppedRange, compressedExpanded)`。
+> **流式 GPU A/B 归因（真机 framestats）**：开闸（背景模糊 ON）p90 22 / p95 32 / p99 42ms / Janky 30.59%（legacy 55.88%），gpuDone p90 15.5ms 而 CPU layout 0.1ms；关闸（blur OFF）p90 18 / p95 18 / p99 18ms / legacy Janky 5.97% ⇒ **GPU 玻璃 backdrop 重采样为流式开销主因**（玻璃设计固有成本，不动视觉；开关已复原 true）。
+> **真机（debug 8d40e35a…）**：流式首帧「•••」指示立即贴底可见、完成态 1→25 贴底无跳变；calculator 777*13=10101（21ms）✓；抽屉 100ms 快扫顺势开（W168-F1 保持）✓；背景模糊开关复原 checked=true ✓；FATAL=0。
+> **CI 实况**：（收尾批回填：证据批/收尾批双 run 四字段）
+> **契约㉒**：W169 收尾批 dc89f37 tip 补登记：Build `51411032468` / Secret `51411032011` 均 success（实查 head_sha=dc89f37）。本波收尾批 tip run 由下一波（W171）首笔按契约㉒补登记。
+
 ### W169 段（2026-12-24）— 审查覆盖波：core-data / core-mcp / core-chat-state / feature-skills 全文件审读 + 真机性能基线复测（后期阶段第 28 波）
 
 > **波次定性**：零代码改动波（W164 先例）：W165–W168 未审查面全量收口 + W144-ⓒ-1 打字挂账基线复测。BASE = `303af92`（W168 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。**本波无判据变更 ⇒ 无变异行使（如实登记，无 g2 纸）。**
@@ -2825,7 +2836,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机（debug b1d58bcc…，与 W168 同包）**：打字（24 键逐键注入/framestats 逐帧）p50 15.2 / p90 20.7 / p99 29.3ms / Janky 4.5%——**W144-ⓒ-1 挂账基线 28–30ms ⇒ 20ms 改善确认，维持挂账不销**（TextField 固有链路，ChatInputBar 已集齐 W144-F2/W145-F1/W154-F1/W161，无低垂果实）；滚动 p90 16ms / Janky 8.1%；抽屉 100ms 快扫顺势开（W168-F1 保持）；背景模糊开关 checked true→false→true（W168-F2 保持）；calculator 777*13=10101 ✓；FATAL=0。
 > **CI 实况**：证据批 `3f985c7` Build `51409312438` / Secret `51409312170` 双绿
 > （首推即绿，created 2026-12-23T18:40:02Z）；本波无版本批无 Release。
-> **契约㉒**：W168 收尾批 303af92 tip 补登记：Build `51398670532` / Secret `51398670404` 均 success（实查 head_sha=303af92）。本波收尾批 tip run 由下一波（W170）首笔按契约㉒补登记。
+> **契约㉒**：W168 收尾批 303af92 tip 补登记：Build `51398670532` / Secret `51398670404` 均 success（实查 head_sha=303af92）。W169 收尾批 tip 补登记：Build `51411032468` / Secret `51411032011` 均 success（实查 head_sha=dc89f37）。本波收尾批 tip run 由下一波（W171）首笔按契约㉒补登记。
 
 ### W168 段（2026-12-24）— 抽屉 fling 速度投掷 + 开关 checked 无障碍语义（深度审查四模块，停发正式版首波）（后期阶段第 27 波）
 

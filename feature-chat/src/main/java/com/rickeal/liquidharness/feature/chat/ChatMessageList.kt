@@ -92,9 +92,14 @@ fun ChatMessageList(
     }
     // 分隔卡占一个 item，所有「第几个 item」的换算都要带上它。
     val dividerItems = if (cutIndex >= 0) 1 else 0
-    val visible = if (droppedRange != null && !compressedExpanded) {
-        bubbles.filterIndexed { index, _ -> index !in droppedRange }
-    } else bubbles
+    // W170：压缩区过滤 remember —— 每次流式 flush 重组不再重跑 filterIndexed。
+    val visible = remember(bubbles, droppedRange, compressedExpanded) {
+        if (droppedRange != null && !compressedExpanded) {
+            bubbles.filterIndexed { index, _ -> index !in droppedRange }
+        } else {
+            bubbles
+        }
+    }
     val streamingLength = streaming.text.length + streaming.reasoning.length
 
     LaunchedEffect(bubbles.size) {
@@ -106,14 +111,13 @@ fun ChatMessageList(
         }
     }
 
-    // 流式跟随用 scrollToItem（瞬时）：flush 120ms 一次，动画会互相取消堆成一串。
+    // 流式跟随用瞬时 scrollToItem（flush 120ms 下动画会互相取消）。W170：目标 index 用计算值，
+    // 不读布局快照 —— 流式首帧布局未跑，旧值会滚到旧尾项，要等首次 flush 才自愈。
     LaunchedEffect(isStreaming, streamingLength) {
         if (!isStreaming) return@LaunchedEffect
         if (!atBottom) return@LaunchedEffect
-        val lastIndex = listState.layoutInfo.totalItemsCount - 1
-        if (lastIndex >= 0) {
-            listState.scrollToItem(lastIndex, scrollOffset = SCROLL_TO_TAIL_SLACK)
-        }
+        val targetIndex = dividerItems + visible.size
+        listState.scrollToItem(targetIndex, scrollOffset = SCROLL_TO_TAIL_SLACK)
     }
 
     LazyColumn(
