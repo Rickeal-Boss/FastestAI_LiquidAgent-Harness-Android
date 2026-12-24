@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.core.agent.tool.tools
 
 import com.rickeal.liquidharness.core.agent.memory.MemoryStore
 import com.rickeal.liquidharness.core.agent.tool.Tool
+import com.rickeal.liquidharness.core.agent.tool.safeCutChars
 import com.rickeal.liquidharness.core.model.ToolEffect
 import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolParamType
@@ -54,7 +55,7 @@ class MemoryWriteTool(private val store: MemoryStore) : Tool {
         val content = stringArg(argumentsJson, "content").trim()
         if (content.isEmpty()) return failure("content is required")
         val capped = if (content.length > MemoryStore.MAX_CONTENT_CHARS) {
-            content.substring(0, MemoryStore.MAX_CONTENT_CHARS) + TRUNCATED_MARKER
+            safeCutChars(content, MemoryStore.MAX_CONTENT_CHARS) + TRUNCATED_MARKER
         } else {
             content
         }

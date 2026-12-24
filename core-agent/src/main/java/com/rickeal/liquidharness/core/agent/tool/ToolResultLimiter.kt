@@ -93,3 +93,9 @@ class ToolResultLimiter {
         const val MARKER_RESERVE_CHARS = 48
     }
 }
+
+/** 按 UTF-16 码元上限截断且不切断代理对（与 [ToolResultLimiter] 的 safeCut 同一纪律）。 */
+internal fun safeCutChars(text: String, maxChars: Int): String {
+    val cut = text.substring(0, maxChars.coerceIn(0, text.length))
+    return if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
+}

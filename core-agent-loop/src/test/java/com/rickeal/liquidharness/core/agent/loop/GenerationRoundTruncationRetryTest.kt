@@ -67,6 +67,32 @@ class GenerationRoundTruncationRetryTest {
         )
     }
 
+    @Test
+    fun retryAfterMillisBypassesLocalBackoffWhileNullUsesBackoff() {
+        val backoffCalls = mutableListOf<Int>()
+        val loopWithHint = TurnLoop(generation = GenerationRound(backoff = { backoffCalls += it }))
+        val engine1 = FakeEngine(
+            scripts = listOf(
+                listOf(GenerationEvent.TextDelta("AB"), truncated().copy(retryAfterMillis = 0L)),
+                FakeEngine.textOnly("CD"),
+            ),
+        )
+        val events1 = mutableListOf<AgentEvent>()
+        val ctx1 = context(engine1, events1)
+        val outcome1 = runBlocking { loopWithHint.run(ctx1) }
+        assertEquals(Step.Done, outcome1)
+        assertEquals(2, engine1.generateCount)
+        assertEquals("CD", ctx1.state.partialText())
+        assertEquals(emptyList<Int>(), backoffCalls, "Retry-After:0（含 SSE retry:0）非 null 时必须按服务端间隔 delay，不走本地 backoff")
+
+        val backoffFallback = mutableListOf<Int>()
+        val loopNull = TurnLoop(generation = GenerationRound(backoff = { backoffFallback += it }))
+        val engine2 = FakeEngine(scripts = listOf(listOf(GenerationEvent.TextDelta("XY"), truncated()), FakeEngine.textOnly("Z")))
+        val outcome2 = runBlocking { loopNull.run(context(engine2, mutableListOf())) }
+        assertEquals(Step.Done, outcome2)
+        assertEquals(1, backoffFallback.size, "retryAfterMillis 为 null 时必须回落本地 backoff")
+    }
+
     // ------------------------------------------------------------------ A1
 
     @Test

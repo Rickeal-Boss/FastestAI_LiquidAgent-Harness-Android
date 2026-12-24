@@ -15,4 +15,5 @@ internal fun thinkingPreview(thinking: String): String = buildString {
         if (length >= THINKING_PREVIEW_MAX_CHARS) break
         append(if (ch == '\n') ' ' else ch)
     }
+    if (lastOrNull()?.isHighSurrogate() == true) setLength(length - 1)
 }

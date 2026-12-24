@@ -62,5 +62,10 @@ class ProgressiveVeilNoRecomposeTest {
                 source.contains("invalidateDraw()"),
             "位置变化必须显式 invalidateDraw（否则不重绘 ⇒ 遮盖带留在旧坐标）",
         )
+        assertTrue(
+            source.contains(".then(remember { VeilCoordinatesElement(coordinates) })") &&
+                source.indexOf(".drawWithCache {", source.indexOf(".then(remember { VeilCoordinatesElement(coordinates) })")) > source.indexOf(".then(remember { VeilCoordinatesElement(coordinates) })"),
+            "VeilCoordinatesElement 必须实际挂载到 Spacer modifier 且位于 drawWithCache 之前（防 n5 删挂载）",
+        )
     }
 }

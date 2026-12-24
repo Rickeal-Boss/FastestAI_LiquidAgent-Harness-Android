@@ -114,8 +114,9 @@ class BranchReturnOpsTest {
             onIdentitySaveFailed = { f.saveFailures++ },
         )
         sut.branch()
-        kotlinx.coroutines.yield()
-        kotlinx.coroutines.yield()
+        kotlinx.coroutines.withTimeout(3_000) {
+            while (f.state.value.bubbles.size != 2) kotlinx.coroutines.yield()
+        }
 
         assertEquals("落盘失败必须恢复父气泡", 2, f.state.value.bubbles.size)
         assertEquals("父对话", f.state.value.bubbles[0].text)

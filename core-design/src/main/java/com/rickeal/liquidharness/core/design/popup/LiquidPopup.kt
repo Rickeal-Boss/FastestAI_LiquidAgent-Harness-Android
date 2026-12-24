@@ -167,7 +167,7 @@ object LiquidPopupProgress {
  * - 独立窗口 backdrop：Popup 跑在独立窗口，玻璃恒退化为 tint+rim
  *   （`LocalBackdrop provides EmptyBackdrop`）。
  *
- * @param anchor 触发点在窗口坐标系的 px 位置。
+ * @param anchor 触发点在窗口坐标系 px 位置的延迟读取 lambda（只在 offset/graphicsLayer 阶段现读，零重组）。
  * @param focusable 是否抢占焦点（溢出菜单传 true，非模态面板默认 false）。
  * @param placeAtAnchor 右缘对齐 anchor.x、顶边 = anchor.y + anchorGap。
  * @param placeAboveAnchor 左缘对齐 anchor.x、底边 = anchor.y − anchorGap（向上展开；附件菜单）。
@@ -176,7 +176,7 @@ object LiquidPopupProgress {
 @Composable
 fun LiquidPopup(
     visible: Boolean,
-    anchor: Offset,
+    anchor: () -> Offset,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     alignment: Alignment = Alignment.BottomStart,
@@ -263,7 +263,7 @@ fun LiquidPopup(
 /** [LiquidPopup] 的弹出层内容（外提守 G11）：EmptyBackdrop + 全屏根实测 + blob 面板。 */
 @Composable
 private fun LiquidPopupContent(
-    anchor: Offset,
+    anchor: () -> Offset,
     onDismiss: () -> Unit,
     modifier: Modifier,
     alignment: Alignment,
@@ -287,19 +287,7 @@ private fun LiquidPopupContent(
         // 面板左上角的窗口坐标与尺寸（用于把 anchor 换算成面板内的 TransformOrigin）。
         var panelOrigin by remember { mutableStateOf(Offset.Zero) }
         var panelSize by remember { mutableStateOf(Offset.Zero) }
-        // 锚点相对定位（placeAtAnchor 右下 / placeAboveAnchor 向上 W140 D）；首帧未实测时回退 popupOffset
-        // —— 此时 scale 在 SCALE_FLOOR、面板 alpha 为 0，一帧跳变不可见。
-        val resolvedOffset: IntOffset = resolveAnchoredOffset(
-            anchor = anchor,
-            rootOrigin = rootOrigin,
-            rootSize = rootSize,
-            panelSize = panelSize,
-            placeAtAnchor = placeAtAnchor,
-            placeAboveAnchor = placeAboveAnchor,
-            anchorGapPx = with(LocalDensity.current) { anchorGap.toPx() },
-            marginPx = with(LocalDensity.current) { LiquidPopupProgress.SCREEN_MARGIN.toPx() },
-            fallback = popupOffset,
-        )
+        // 锚点偏移与变换原点均在 offset/graphicsLayer 阶段现读（首帧未实测回退 popupOffset，alpha=0 不可见）。
         val resolvedAlignment = when {
             placeAtAnchor -> Alignment.TopEnd
             placeAboveAnchor -> Alignment.TopStart
@@ -318,23 +306,34 @@ private fun LiquidPopupContent(
                 }
                 .clickable(interactionSource = null, indication = null, onClick = onDismiss),
         ) {
-            val origin = LiquidPopupProgress.pivotFractionOf(
-                anchor = anchor,
-                rootOrigin = rootOrigin,
-                panelOrigin = panelOrigin,
-                panelSize = panelSize,
-            )
-            val scale = minOf(scaleXAnim.value, scaleYAnim.value)
             Box(
                 modifier = panelModifier
                     .align(resolvedAlignment)
-                    .offset { resolvedOffset }
+                    .offset {
+                        resolveAnchoredOffset(
+                            anchor = anchor(),
+                            rootOrigin = rootOrigin,
+                            rootSize = rootSize,
+                            panelSize = panelSize,
+                            placeAtAnchor = placeAtAnchor,
+                            placeAboveAnchor = placeAboveAnchor,
+                            anchorGapPx = anchorGap.toPx(),
+                            marginPx = LiquidPopupProgress.SCREEN_MARGIN.toPx(),
+                            fallback = popupOffset,
+                        )
+                    }
                     .onGloballyPositioned { coords ->
                         panelOrigin = coords.positionInWindow()
                         panelSize = Offset(coords.size.width.toFloat(), coords.size.height.toFloat())
                     }
                     .graphicsLayer {
-                        transformOrigin = origin
+                        val scale = minOf(scaleXAnim.value, scaleYAnim.value)
+                        transformOrigin = LiquidPopupProgress.pivotFractionOf(
+                            anchor = anchor(),
+                            rootOrigin = rootOrigin,
+                            panelOrigin = panelOrigin,
+                            panelSize = panelSize,
+                        )
                         scaleX = scaleXAnim.value
                         scaleY = scaleYAnim.value
                         // W134/C2：入场位移轴（与 scale 同源弹簧）——自触发钮方向落下 8dp → 0。
@@ -360,7 +359,7 @@ private fun LiquidPopupContent(
                 ) {
                     Box(
                         modifier = Modifier.graphicsLayer {
-                            alpha = LiquidPopupProgress.contentAlpha(scale)
+                            alpha = LiquidPopupProgress.contentAlpha(minOf(scaleXAnim.value, scaleYAnim.value))
                         },
                     ) {
                         content()

@@ -171,7 +171,7 @@ class RemoteLlmEngine(
                 }
                 is AttemptOutcome.Retryable -> {
                     if (!retryPolicy.shouldRetry(attempt, outcome.failure.kind, emittedContent)) {
-                        emit(outcome.failure)
+                        emit(outcome.failure.copy(retryAfterMillis = outcome.retryAfterMillis))
                         return@flow
                     }
                     val waitMillis = retryPolicy.backoffMillis(attempt, outcome.retryAfterMillis)
@@ -365,16 +365,15 @@ class RemoteLlmEngine(
             // 协程取消必须原样上抛，否则 Job 会从 cancelled 变 completed（AGENTS.md §五.4）。
             throw c
         } catch (io: IOException) {
-            if (stopRequested) {
-                // 用户主动停止：不能当成错误上报，否则「用户停止」会显示成「出错了」。
+            // collect 取消（不是 stop）也会让阻塞 execute 抛 IOException；先判 Job 状态，避免把取消翻成 Completed。
+            if (currentCoroutineContext()[Job]?.isActive == false) {
+                throw CancellationException("collect cancelled")
+            }
+            if (stopRequested || state.finishReason != null) {
+                // 用户停止或已收 finish_reason：不能当成截断错误上报，否则完整回答会被回滚重发。
                 emitFlushed(state)
                 if (state.finishReason == null) emit(GenerationEvent.Finished(FinishReason.CANCELLED))
                 return AttemptOutcome.Completed(state)
-            }
-            // collect 取消（不是 stop）也会让阻塞 execute 抛 IOException；
-            // 若不先判 Job 状态，它会被下面当成网络失败并进入重试。
-            if (currentCoroutineContext()[Job]?.isActive == false) {
-                throw CancellationException("collect cancelled")
             }
             // 先补出待决帧再判「有没有产出」：两击确认会把第二帧暂存，
             // 只收一帧就被掐断时 `hasEmittedAny` 仍为 true（首帧已 emit），但

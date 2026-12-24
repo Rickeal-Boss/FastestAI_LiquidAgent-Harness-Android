@@ -72,6 +72,7 @@ class ChatViewModel(
     /** 待刷新的流式文本（只在主线程访问）；[StreamFlushBuffer] 自身不加锁。 */
     private val flushBuffer = StreamFlushBuffer()
     private var flushJob: Job? = null
+    private val switchGate = IdentitySwitchGate()
 
     /** run 代次与审批归属：换上下文 / stop 后旧 run 的迟到事件与迟到审批回调全部失效。 */
     private val runGate = ApprovalGenerationGate()
@@ -100,7 +101,7 @@ class ChatViewModel(
     private val branchOps = BranchReturnOps(
         _state, session, ops, viewModelScope, runGate,
         resetForNewContext = ::resetForNewContext,
-        onIdentitySaveFailed = ::onIdentitySaveFailed,
+        onIdentitySaveFailed = ::onIdentitySaveFailed, switchGate = switchGate,
     )
 
     /** 非空 = 存在可回退的父对话（UI 溢出菜单「回到父对话」的渲染开关）。 */
@@ -162,16 +163,14 @@ class ChatViewModel(
 
     /**
      * 开一段新对话（在途 run 先取消，迟到事件与审批回调由 [runGate] 挡掉）。
-     * 必须连节流缓冲一起清：节流循环不经代次门，120ms 内点「新对话」会被 `flushJob` 把旧残段追加进新会话
-     * （有残段、无 run、`canSend` 恒 false）；cancel/置空/清缓冲三件 + [flushNow] 代次守卫兜底。
-     * 跨代次行为无自动化测试（本模块无 `kotlinx-coroutines-test`）；缓冲语义由 `StreamFlushBufferTest` 覆盖。
+     * 连节流缓冲一起清（防 120ms 内 `flushJob` 把旧残段写进新会话），缓冲语义由 `StreamFlushBufferTest` 覆盖。
      */
     fun newConversation() {
         resetForNewContext()
-        // 新对话 = 新身份落盘（分支走 [branchConversation]）；TOCTOU：落盘成功才切内存态，父链接
-        // 同样「成功才断」——rotate 失败仍停在分支对话，提前 clear 会失去唯一回退机会（W124 外审）。
+        // 落盘成功才切身份；发送侧只等本次身份提交（不等后续 MCP 网络同步）。
+        val token = switchGate.begin()
         viewModelScope.launch {
-            if (session.rotate(::onIdentitySaveFailed)) {
+            if (switchGate.run(token) { session.rotate(::onIdentitySaveFailed) } == true) {
                 branchOps.clearParentLink()
                 syncMcpTools(session.identity.sandboxId)
             }
@@ -225,9 +224,7 @@ class ChatViewModel(
     /**
      * 发送。
      *
-     * 「检查 canSend + 置位 isStreaming」必须一次原子迁移：分两步时连点两次会跑起两条 run，
-     * 第二条被 runner 互斥锁拒成 `GateRejected`。[MutableStateFlow.compareAndSet] 合成一次
-     * CAS：抢输的那次直接 return，连错误都不产生。
+     * 「检查 canSend + 置位 isStreaming」用 [MutableStateFlow.compareAndSet] 一次 CAS 原子迁移，防连点双跑。
      *
      * @return true = 已接受（成气泡、input 清空并启动 run）；false = 被拒（不可发送 / CAS 抢输；W152 输入栏只在 true 时清本地草稿）
      */
@@ -311,6 +308,7 @@ class ChatViewModel(
             // 等首启引导（否则首帧用构造期随机 sid）。await 在 try 内 —— 等待中被 stop / 换新
             // 对话作废时下一行失效退出仍走 finally 清 streaming（stop 不改代次 ⇒ isCurrent 仍通过）。
             session.awaitReady()
+            switchGate.currentDone().await()
             if (!runGate.isActive(generation)) return
             // 首次挂起前捕获缓存实例：换上下文会换新实例，本 run 只能写自己那张表。
             val runCache = approvalCache

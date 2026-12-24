@@ -76,6 +76,9 @@ class McpClient(
     @Volatile
     private var connected: Boolean = false
 
+    /** 会话代次（仅 synchronized(this) 内读写）：防旧请求迟到响应覆盖重握手后的新 sessionId。 */
+    private var sessionEpoch: Long = 0L
+
     /** 原子自增：并行工具批共享同一个 client，`++` 会给出重复 id ⇒ 响应按 id 配错。 */
     private val requestId = AtomicLong(0L)
 
@@ -86,6 +89,7 @@ class McpClient(
 
     suspend fun connect(): ConnectResult = connectMutex.withLock {
         if (connected) return@withLock ConnectResult.Ok(era)
+        synchronized(this) { sessionEpoch++ }
         val result = if (config.protocolEra == McpProtocol.ERA_LEGACY) initialize() else discover()
         if (result is ConnectResult.Ok) connected = true
         result
@@ -254,6 +258,7 @@ class McpClient(
      */
     private suspend fun invoke(method: String, paramsJson: String?): Call {
         val id = requestId.incrementAndGet()
+        val (sentSession, sentEpoch) = synchronized(this) { sessionId to sessionEpoch }
         // 传输端口可能被替换成任意实现（测试替身 / 未来别的 HTTP 栈），
         // 因此这里必须兜住「实现不守约、直接抛异常」的形态。
         val response = try {
@@ -261,7 +266,7 @@ class McpClient(
                 config.url,
                 config.headers,
                 requestFrame(id, method, paramsJson),
-                sessionId,
+                sentSession,
                 allowPrivateNetwork = config.allowPrivateNetwork,
             )
         } catch (c: CancellationException) {
@@ -270,7 +275,9 @@ class McpClient(
             return Call.Bad("transport_error")
         }
         val nextSession = response.sessionId
-        if (!nextSession.isNullOrBlank()) sessionId = nextSession
+        if (response.status in 200..299 && !nextSession.isNullOrBlank()) {
+            synchronized(this) { if (sessionEpoch == sentEpoch) sessionId = nextSession }
+        }
 
         if (response.status == 0) {
             return Call.Bad(
@@ -281,7 +288,20 @@ class McpClient(
                 },
             )
         }
-        if (response.status !in 200..299) return Call.Http(response.status)
+        if (response.status !in 200..299) {
+            // Streamable HTTP 404 且带旧 session = 会话已失效（server 重启/超时）：清掉会话标记，
+            // 下次 connect() 重新握手；仅当当前 session 仍是被拒的那个时才清，防并发新会话被旧响应误抹。
+            if (response.status == 404 && sentSession != null) {
+                synchronized(this) {
+                    if (sessionEpoch == sentEpoch && sessionId == sentSession) {
+                        sessionEpoch++
+                        connected = false
+                        sessionId = null
+                    }
+                }
+            }
+            return Call.Http(response.status)
+        }
 
         val payloads = extractPayloads(response.body, response.contentType)
         if (payloads.isEmpty()) return Call.Bad("empty_body")

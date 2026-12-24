@@ -3,6 +3,8 @@ package com.rickeal.liquidharness.core.mcp
 import com.rickeal.liquidharness.core.model.ToolEffect
 import com.rickeal.liquidharness.core.model.ToolParamType
 import com.rickeal.liquidharness.core.model.ToolSourceKind
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -414,6 +416,72 @@ class McpClientTest {
         val source = candidates.map { File(it) }.firstOrNull { it.isFile }?.readText()
         assertNotNull(source, "McpClient.kt 源码不可达（已试 $candidates）—— 本钉子不得静默跳过")
         return source!!
+    }
+
+    @Test
+    fun sessionExpiredHttp404ClearsSessionAndRehandshakesOnNextCall() {
+        runBlocking {
+            var discoverCount = 0
+            var s1CallCount = 0
+            val bEntered = CompletableDeferred<Unit>()
+            val releaseB = CompletableDeferred<Unit>()
+            val discoverSessions = mutableListOf<String?>()
+            val transport = object : McpTransport {
+                override suspend fun post(
+                    url: String,
+                    headers: Map<String, String>,
+                    body: String,
+                    sessionId: String?,
+                    allowPrivateNetwork: Boolean,
+                ): TransportResponse {
+                    return when (methodOf(body)) {
+                        "server/discover" -> {
+                            discoverCount++
+                            discoverSessions += sessionId
+                            result(body, "{\"protocolVersion\":\"2026-07-28\"}", session = "s$discoverCount")
+                        }
+                        "tools/call" -> {
+                            if (sessionId == "s1") {
+                                s1CallCount++
+                                if (s1CallCount == 1) {
+                                    // 并发旧请求 B 先带 s1 发出并挂起，稍后携旧 session 头迟到 200 返回。
+                                    bEntered.complete(Unit)
+                                    releaseB.await()
+                                    result(body, "{\"content\":[{\"type\":\"text\",\"text\":\"late\"}]}", session = "s1")
+                                } else {
+                                    // 随后请求 A 带同一 s1 收到 404，触发会话复位。
+                                    TransportResponse(404, "", "application/json", null)
+                                }
+                            } else {
+                                result(body, "{\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}", session = sessionId)
+                            }
+                        }
+                        else -> TransportResponse(202, "", "", null)
+                    }
+                }
+            }
+            val client = McpClient(config(), transport)
+            assertTrue(client.connect() is ConnectResult.Ok)
+            assertEquals("s1", client.sessionId)
+
+            val jobB = async { client.call("echo", "{}") }
+            bEntered.await()
+            val first = client.call("echo", "{}")
+            assertFalse(first.ok)
+            assertEquals("http_404", first.errorMessage)
+            assertNull(client.sessionId, "404 后旧会话句柄必须清空")
+
+            val second = client.call("echo", "{}")
+            assertTrue(second.ok, "第二次调用应内部重握手并携带新会话成功：$second")
+            assertEquals(2, discoverCount, "404 后必须真的重握手一次（不无限递归重试）")
+            assertEquals(listOf<String?>(null, null), discoverSessions, "重握手 discover 请求不得携带旧 s1")
+            assertEquals("s2", client.sessionId)
+
+            // B 的迟到 200（旧 epoch + 旧 session 头 s1）到达后不得把 s2 覆盖回 s1。
+            releaseB.complete(Unit)
+            assertTrue(jobB.await().ok)
+            assertEquals("s2", client.sessionId, "ABA 防护：迟到旧会话响应不得覆盖新 sessionId")
+        }
     }
 
     // ------------------------------------------------------------ 测试替身

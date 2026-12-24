@@ -99,16 +99,17 @@ internal fun edgeSwipeUsablePx(edgeSwipePx: Float, systemGesturePx: Float): Floa
 
 /** 速度投掷系数：settle 目标 = 当前偏移 + velocity × 该系数（M3 同量级的手感）。 */
 private const val VELOCITY_PROJECTION = 0.15f
+private const val FLING_STALE_MS = 80L
 
-/**
- * 松手 settle 目标锚点（W168 判据源）：位置 + 投掷速度×[VELOCITY_PROJECTION] 投影后过半判开。
- * W168 前 [LiquidDrawerShell] 的 onSettle 恒传 0 速度——本判定里的速度投影是死代码，
- * 快速轻扫（位移小、速度大）只按松手位置弹回。现在手势循环以最近一次 move 的瞬时速度传入。
- */
+/** 松手 settle 目标：位置 + 投掷速度×[VELOCITY_PROJECTION] 投影后过半判开（W168）。 */
 internal fun drawerSettleTarget(base: Float, velocityPxPerS: Float, widthPx: Float): Float {
     val projected = base + velocityPxPerS * VELOCITY_PROJECTION
     return if (projected > -widthPx / 2f) 0f else -widthPx
 }
+
+/** 非抬手退出（upAtMs<=0）或距最后有效位移超 [FLING_STALE_MS] 时不投掷旧速度。 */
+internal fun effectiveFlingVelocity(v: Float, lastMoveAtMs: Long, upAtMs: Long): Float =
+    if (lastMoveAtMs <= 0L || upAtMs <= 0L || upAtMs < lastMoveAtMs || upAtMs - lastMoveAtMs > FLING_STALE_MS) 0f else v
 
 /**
  * 自绘抽屉的状态（W126 批C / ③）：偏移、开合、壳层模糊进度。
@@ -178,11 +179,7 @@ class LiquidDrawerState {
     /** 关闭（返回键 / 点 scrim / 选中会话行）。 */
     suspend fun close() = animateTo(-widthPx)
 
-    /**
-     * 220ms ease 动画，逐帧回写 offset（壳层模糊进度 / scrim 跟随）。
-     * 用 `withFrameNanos` 手动循环：offset 必须每帧可读而当前 Compose 的 animateTo
-     * 不带逐帧回调；[animGen] 让新动画启动时旧循环立即退出（快速连点不叠加）。
-     */
+    /** 220ms ease 动画逐帧回写 offset（`withFrameNanos` 手动循环）；[animGen] 让旧动画立即退出。 */
     private suspend fun animateTo(target: Float) {
         val gen = animGen.incrementAndGet()
         val base = if (offset.isNaN()) -widthPx else offset
@@ -298,10 +295,8 @@ fun LiquidDrawerShell(
 private fun LiquidDrawerState.offsetX(): Float = if (offset.isNaN()) -widthPx else offset
 
 /**
- * 左缘抽屉拖拽手势（W163 自 [LiquidDrawerShell] 抽出，守 G11）：按下点判边缘 +
- * 方向锁 + 跟手 dragBy + 松手 settle（W168 起带 fling 速度——最近一次 move 的
- * 瞬时速度，投影进 [drawerSettleTarget]，快速轻扫可顺势开/关）。
- * 判据与真机沿革见 [drawerDragStartsAt] / [drawerDragDirectionLocked] 与 LiquidDrawerShellTest。
+ * 左缘抽屉拖拽手势（守 G11）：按下点判边缘 + 方向锁 + dragBy + 带瞬时速度的 settle。
+ * 判据见 [drawerDragStartsAt] / [drawerDragDirectionLocked] 与 LiquidDrawerShellTest。
  */
 private fun Modifier.drawerEdgeDragGestures(
     state: LiquidDrawerState,
@@ -313,31 +308,32 @@ private fun Modifier.drawerEdgeDragGestures(
     val touchSlop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        // W133 真机修复：边缘判据必须读**按下点**（detectHorizontalDragGestures 的 start
-        // 已越过 touchSlop）+ 系统返回手势区截走 → 读 down.x 才留得住可用起拖带。
+        // 按下点判边缘：start 已过 slop，读 down.x 才留得住起拖带。
         if (!drawerDragStartsAt(down.position.x, edgeSwipePx, state.isOpen)) {
             return@awaitEachGesture
         }
         var slopAccum = 0f
         var slopAccumY = 0f
         var dragging = false
-        // W168 fling 速度估计：最近一次 move 的瞬时速度（px/s）。settle 投影用——
-        // 轻量估计足够（VelocityTracker 的最小二乘精度对「过半/不过半」判定是过剩的）。
+        // W168 瞬时速度（px/s）+ W174 停顿时间窗衰减；精度对过半判定足够，无需 VelocityTracker。
         var lastMoveTime = 0L
         var lastMoveX = 0f
         var flingVelocityX = 0f
+        var upAtMs = 0L
         while (true) {
             val event = awaitPointerEvent()
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            if (!change.pressed) break
+            if (!change.pressed) { upAtMs = change.uptimeMillis; break }
             val delta = change.positionChange()
             val dx = delta.x
-            if (lastMoveTime > 0L) {
-                val dtMs = (change.uptimeMillis - lastMoveTime).coerceAtLeast(1L)
-                flingVelocityX = (change.position.x - lastMoveX) / dtMs * 1000f
+            if (dx != 0f) {
+                if (lastMoveTime > 0L) {
+                    val dtMs = (change.uptimeMillis - lastMoveTime).coerceAtLeast(1L)
+                    flingVelocityX = (change.position.x - lastMoveX) / dtMs * 1000f
+                }
+                lastMoveTime = change.uptimeMillis
+                lastMoveX = change.position.x
             }
-            lastMoveTime = change.uptimeMillis
-            lastMoveX = change.position.x
             if (!dragging) {
                 slopAccum += dx
                 slopAccumY += delta.y
@@ -356,7 +352,7 @@ private fun Modifier.drawerEdgeDragGestures(
                 state.dragBy(dx)
             }
         }
-        if (dragging) onSettle(flingVelocityX)
+        if (dragging) onSettle(effectiveFlingVelocity(flingVelocityX, lastMoveTime, upAtMs))
     }
 }
 

@@ -66,5 +66,18 @@ class InteractiveHighlightNoRecomposeTest {
             source.contains("override fun ContentDrawScope.draw() { highlight.drawPressOverlay(this) }"),
             "绘制必须委托 drawPressOverlay（与旧 drawWithContent 视觉语义一致）",
         )
+        assertTrue(
+            source.contains("val modifier: Modifier = HighlightDrawElement(this)"),
+            "modifier 必须实际挂载 HighlightDrawElement（防裸 Modifier 使 drawNode 从未创建）",
+        )
+        assertTrue(
+            source.contains("override fun onAttach() { highlight.attachDrawNode(this) }") &&
+                source.contains("override fun onDetach() { highlight.detachDrawNode(this) }"),
+            "onAttach/onDetach 必须非空调用 attach/detachDrawNode（防 n7 空 onAttach）",
+        )
+        assertTrue(
+            source.contains("haloBrush ?:") && source.contains("alpha = 0.15f * progress"),
+            "按压高光必须复用缓存 Brush 并以 drawCircle alpha 套印（防回退每帧新建 Brush）",
+        )
     }
 }

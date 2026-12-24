@@ -4,6 +4,7 @@ import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.FinishReason
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,5 +64,58 @@ class RunTerminationSingleTerminalTest {
         assertTrue(state.tryMarkTerminalEmitted())
         assertTrue(state.terminalEmitted)
         assertFalse(state.tryMarkTerminalEmitted())
+    }
+
+    @Test
+    fun nonCancellationEmitFailureRollsBackClaimForFallbackFailed() {
+        val events = mutableListOf<AgentEvent>()
+        var failFirst = true
+        val req = testRequest()
+        val state = RunState.forRequest(req)
+        val ctx = TurnContext(
+            request = req,
+            policy = AgentPolicy(),
+            engine = FakeEngine(scripts = emptyList()),
+            tools = ToolRegistry(),
+            state = state,
+            emit = { e ->
+                if (failFirst && e is AgentEvent.Finished) {
+                    failFirst = false
+                    throw IllegalStateException("injected channel send failure")
+                }
+                events += e
+            },
+        )
+        val termination = RunTermination()
+
+        var threw = false
+        runBlocking {
+            try {
+                termination.emitFinished(ctx, FinishReason.STOP)
+            } catch (expected: IllegalStateException) {
+                threw = true
+            }
+        }
+        assertTrue(threw)
+        assertFalse(state.terminalEmitted, "非取消异常投递失败后 CAS 资格必须回滚（该事件未入队）")
+        assertTrue(events.isEmpty())
+
+        runBlocking { termination.emitFailed(ctx, "fallback after emit failure") }
+        assertEquals(1, events.size, "兜底 emitFailed 不得被已抢位的 CAS 吞掉")
+        assertTrue(events.single() is AgentEvent.Failed)
+        assertTrue(state.terminalEmitted)
+
+        val ceState = RunState.forRequest(testRequest())
+        val ceCtx = TurnContext(request = req, policy = AgentPolicy(), engine = FakeEngine(scripts = emptyList()), tools = ToolRegistry(), state = ceState, emit = { throw CancellationException("cancelled send") })
+        var ceCaught = false
+        runBlocking {
+            try {
+                termination.emitFinished(ceCtx, FinishReason.STOP)
+            } catch (expected: CancellationException) {
+                ceCaught = true
+            }
+        }
+        assertTrue(ceCaught)
+        assertTrue(ceState.terminalEmitted, "CancellationException 不得回滚 CAS（防外层重复补发终态）")
     }
 }

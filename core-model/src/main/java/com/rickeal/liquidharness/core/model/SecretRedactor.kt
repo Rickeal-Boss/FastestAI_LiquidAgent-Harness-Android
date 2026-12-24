@@ -47,7 +47,7 @@ object SecretRedactor {
 
     // ---- 9. `Authorization: xxx` / `X-Api-Key: xxx` / `api_key=xxx` ----
     private val AUTH_FIELD = Regex(
-        """(?i)\b(Authorization|X-Api-Key|X-Goog-Api-Key|api[-_]?key)(\s*[:=]\s*)["']?[^\s"',;]{8,}"""
+        """(?i)(?<![A-Za-z0-9])(Authorization|X-Api-Key|X-Goog-Api-Key|api[-_]?key)(\s*[:=]\s*)["']?[^\s"',;*]{8,}"""
     )
 
     // ---- 10. URL 查询参数（只替换值，保留参数名 —— AGENTS.md §六） ----

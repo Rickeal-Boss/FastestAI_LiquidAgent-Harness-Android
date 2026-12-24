@@ -4,6 +4,7 @@ import com.rickeal.liquidharness.core.data.SettingsRepository
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -100,5 +101,11 @@ class BackdropBlurWiringTest {
             main.contains("GlassBackdropBlurOverride.setBlurEnabled(container.settings.enableBackdropBlur.first())"),
             "MainActivity 启动必须读 DataStore 回灌 override（与 glassPreset 同款）",
         )
-    }
+    
+        val screen = settingsSource("src/main/java/com/rickeal/liquidharness/feature/settings/SettingsScreen.kt")
+        assertTrue(screen.contains("var veilBudgetOk by remember { mutableStateOf(false) }"))
+        assertTrue(screen.contains("val veilOn = LocalGlassConfig.current.enableBackdropBlur && veilBudgetOk"))
+        assertTrue(screen.contains("it.width > 0 && it.height > 0"))
+        assertFalse(screen.contains("mutableStateOf(IntSize.Zero)"))
+}
 }

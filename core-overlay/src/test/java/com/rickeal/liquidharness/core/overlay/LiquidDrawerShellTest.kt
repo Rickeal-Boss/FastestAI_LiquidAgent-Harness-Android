@@ -241,6 +241,29 @@ class LiquidDrawerShellTest {
      * 回退常量 0（W168 前形态）⇒ 本条红。
      */
     @Test
+    fun effectiveFlingVelocityDecaysAfterPauseOrNonRelease() {
+        assertEquals(2000f, effectiveFlingVelocity(2000f, 1000L, 1040L), 1e-4f)
+        assertEquals(2000f, effectiveFlingVelocity(2000f, 1000L, 1080L), 1e-4f)
+        assertEquals(0f, effectiveFlingVelocity(2000f, 1000L, 1081L), 1e-4f)
+        assertEquals(0f, effectiveFlingVelocity(2000f, 1000L, 0L), 1e-4f)
+        assertEquals(0f, effectiveFlingVelocity(2000f, 0L, 1040L), 1e-4f)
+        assertEquals(2000f, effectiveFlingVelocity(2000f, 1000L, 1000L), 1e-4f)
+    }
+
+    @Test
+    fun flingTimestampUpdatesOnlyInsideNonZeroDxBlock() {
+        val rel = "src/main/java/com/rickeal/liquidharness/core/overlay/LiquidDrawerShell.kt"
+        val text = listOf(File(rel), File("core-overlay/$rel")).firstOrNull { it.isFile }?.readText()
+        assertNotNull(text)
+        val start = text!!.indexOf("if (dx != 0f) {")
+        assertTrue("必须有 dx != 0f 过滤块（停顿零位移事件不得刷新时间戳）", start >= 0)
+        val block = text.substring(start, text.indexOf("\n            }", start))
+        assertTrue("lastMoveTime 更新必须包在 dx != 0f 内", block.contains("lastMoveTime = change.uptimeMillis"))
+        assertTrue("lastMoveX 更新必须包在 dx != 0f 内", block.contains("lastMoveX = change.position.x"))
+        assertTrue(text.contains("if (!change.pressed) { upAtMs = change.uptimeMillis; break }"))
+    }
+
+    @Test
     fun drawerSettleReceivesTrackedVelocity() {
         val source = listOf(
             File("src/main/java/com/rickeal/liquidharness/core/overlay/LiquidDrawerShell.kt"),
@@ -256,7 +279,7 @@ class LiquidDrawerShellTest {
         )
         assertTrue(
             "松手必须把实测速度传给 onSettle（不得回退常量 0）",
-            normalized.contains("if (dragging) onSettle(flingVelocityX)"),
+            normalized.contains("if (dragging) onSettle(effectiveFlingVelocity(flingVelocityX, lastMoveTime, upAtMs))"),
         )
         assertFalse("onSettle 不得回退无参形态", text.contains("if (dragging) onSettle()"))
         // settle 调用点必须消费速度参数（不得写死 0f）。

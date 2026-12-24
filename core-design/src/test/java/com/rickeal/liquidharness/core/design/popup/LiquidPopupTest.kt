@@ -5,8 +5,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import java.io.File
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -298,6 +301,23 @@ class LiquidPopupTest {
         assertEquals(IntOffset(999, 999), resolve(IntSize(1080, 2400), Offset.Zero))
         assertEquals(IntOffset(999, 999), resolve(IntSize(1080, 2400), Offset(720f, 0f)))
         assertEquals(IntOffset(999, 999), resolve(IntSize(1080, 2400), Offset(0f, 300f)))
+    }
+
+    @Test
+    fun liquidPopupAnchorAndScaleAreReadOutsideComposition() {
+        val rel = "src/main/java/com/rickeal/liquidharness/core/design/popup/LiquidPopup.kt"
+        val source = listOf(File(rel), File("core-design/$rel")).firstOrNull { it.isFile }?.readText()
+        assertNotNull("LiquidPopup.kt 不可达——不得静默跳过", source)
+        val text = source!!
+        assertTrue("anchor 参数必须为延迟 lambda", text.contains("anchor: () -> Offset"))
+        val contentBody = text.substringAfter("private fun LiquidPopupContent(").substringBefore("internal fun resolveAnchoredOffset(")
+        assertFalse("resolveAnchoredOffset 不得在组合期求值", contentBody.contains("val resolvedOffset:"))
+        assertTrue(contentBody.contains(".offset {\n") && contentBody.substringAfter(".offset {").substringBefore(".onGloballyPositioned {").contains("anchor = anchor(),\n"))
+        val firstLayer = contentBody.indexOf(".graphicsLayer {")
+        val scaleVal = contentBody.indexOf("val scale = minOf(")
+        assertTrue("scale 只能在 graphicsLayer 阶段读取，组合期不得 val scale 订阅 Animatable", firstLayer >= 0 && scaleVal > firstLayer)
+        assertTrue(contentBody.contains("transformOrigin = LiquidPopupProgress.pivotFractionOf("))
+        assertFalse("内层 contentAlpha 不得读组合期 scale", contentBody.contains("contentAlpha(scale)"))
     }
 
     /** placeAtAnchor 与 placeAboveAnchor 互斥：同时 true 直接 require 失败（W141 P3：不再静默取前者）。 */

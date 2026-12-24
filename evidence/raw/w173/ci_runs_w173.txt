@@ -19,4 +19,8 @@ at = 2026-12-24T06:42Z
   Build      51512702652  success
   Secret     51512702556  success
 
-本波无版本批、无 tag、无 Release（2026-12-24 用户裁决停发正式版）。
+契约㉒补登记（W173 收尾批 e75cd70 tip run，W174 首笔按公开 API 实查四字段补登）：
+  Build      51529701540  completed  success  push  2026-12-24T06:47:04Z  head_sha=e75cd7050d121417bf789024070996b783a7ec8f18750424361b74579de7f42c
+  Secret     51529701495  completed  success  push  2026-12-24T06:47:04Z  head_sha=e75cd7050d121417bf789024070996b783a7ec8f18750424361b74579de7f42c
+
+注：2026-12-24 用户停发裁决适用于 W168–W173；W174 用户新指令恢复发 CI 正式签名版 v1.0.14（versionCode 15）。

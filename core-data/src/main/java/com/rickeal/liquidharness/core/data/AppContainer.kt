@@ -140,7 +140,7 @@ class AppContainer(context: Context) {
     val mcpServers: McpServerStore = McpServerStore(jsonFiles)
 
     /** MCP 工具装配器（传输层复用 `:core-net` 的连接池与代理配置）。 */
-    val mcpTools: McpToolSources by lazy { McpToolSources(NetMcpTransport(transport)) }
+    val mcpTools: McpToolSources by lazy { McpToolSources(NetMcpTransport(transport), mcpServers) }
 
     /**
      * 按端点造引擎。W1 只有 OpenAI 兼容族 —— 另外两族的 adapter 是 W2，

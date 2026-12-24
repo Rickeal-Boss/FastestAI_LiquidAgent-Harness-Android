@@ -57,6 +57,7 @@ class ChatStreamingFollowTest {
             block.contains("scrollToItem(targetIndex, scrollOffset = SCROLL_TO_TAIL_SLACK)"),
             "流式跟随必须用瞬时 scrollToItem + SCROLL_TO_TAIL_SLACK",
         )
+        assertTrue(block.contains("if (!atBottom || listState.isScrollInProgress) return@LaunchedEffect"), "用户拖拽/fling 在途时流式 flush 不得抢 scroll MutateMutex")
     }
 
     @Test

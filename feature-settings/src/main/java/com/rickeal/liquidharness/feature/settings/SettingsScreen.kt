@@ -24,7 +24,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.CyberJoystickSwitch
 import com.rickeal.liquidharness.core.design.GlassCard
@@ -92,13 +91,13 @@ fun SettingsScreen(
     val scrollState = rememberScrollState()
     val collapsePx = with(LocalDensity.current) { 72.dp.toPx() }
     val collapse = { (scrollState.value / collapsePx).coerceIn(0f, 1f) }
-    var viewport by remember { mutableStateOf(IntSize.Zero) }
-    val veilOn = LocalGlassConfig.current.enableBackdropBlur && viewport.width.toLong() * viewport.height <= 4_000_000L
+    var veilBudgetOk by remember { mutableStateOf(false) }
+    val veilOn = LocalGlassConfig.current.enableBackdropBlur && veilBudgetOk
     val contentBackdrop = rememberLayerBackdrop()
     val headerHeight = tokens.topBarHeight + 12.dp
 
     GlassScaffold(modifier = modifier) { _ ->
-        Box(modifier = Modifier.fillMaxSize().onSizeChanged { viewport = it }) {
+        Box(modifier = Modifier.fillMaxSize().onSizeChanged { veilBudgetOk = it.width > 0 && it.height > 0 && it.width.toLong() * it.height.toLong() <= 4_000_000L }) {
             Box(
                 modifier = Modifier.fillMaxSize()
                     .then(if (veilOn) Modifier.layerBackdrop(contentBackdrop) else Modifier),

@@ -105,8 +105,10 @@ class GlassTriggerFxTest {
             "位移轴必须绑定 progress",
         )
         assertTrue(
-            modifierBody.contains("drawWithContent"),
-            "高光扫过必须经 drawWithContent（渐变语义必须在绘制阶段）",
+            modifierBody.contains("onDrawWithContent") &&
+                modifierBody.indexOf("Brush.verticalGradient") < modifierBody.indexOf("onDrawWithContent") &&
+                modifierBody.contains("drawRect(brush = halo, alpha = alpha)"),
+            "高光 Brush 必须在 drawWithCache 预建、onDrawWithContent 中以 alpha 套印（删缓存或挪进 draw 块 ⇒ 必红）",
         )
         assertTrue(
             modifierBody.contains("snap()"),

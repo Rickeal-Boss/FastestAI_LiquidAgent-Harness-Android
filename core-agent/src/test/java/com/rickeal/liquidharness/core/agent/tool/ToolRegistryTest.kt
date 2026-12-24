@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.agent.tool
 import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.ToolSourceKind
 import com.rickeal.liquidharness.core.model.ToolSpec
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,6 +44,10 @@ class ToolRegistryTest {
         // 关键：内置实现**没被顶掉**（旧仓会覆盖，那正是抢注面）。
         assertTrue(registry.get("file_read") === builtin)
         assertEquals(1, registry.size())
+        val rel = "src/main/java/com/rickeal/liquidharness/core/agent/tool/ToolRegistry.kt"
+        val src = listOf(File(rel), File("core-agent/$rel")).firstOrNull { it.isFile }?.readText()
+        assertTrue(src!!.contains("tools.putIfAbsent(name, wrapper)"), "同名检查与写入必须原子 putIfAbsent")
+        assertFalse(src.contains("val existing = tools[name]"), "不得回退非原子 check-then-put")
     }
 
     @Test

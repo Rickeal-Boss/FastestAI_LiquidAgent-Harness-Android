@@ -51,4 +51,14 @@ class ThinkingPreviewTest {
         )
         assertTrue(source.contains("text = thinking,"), "展开分支必须仍渲染完整 thinking（不得被截断）")
     }
+
+    @Test
+    fun thinkingPreviewDropsTrailingHighSurrogateAtCut() {
+        val cutAtHigh = thinkingPreview("a".repeat(159) + "😀rest")
+        assertEquals(159, cutAtHigh.length, "第 160 码元是高代理时必须丢掉，不留孤立代理")
+        assertEquals("a".repeat(159), cutAtHigh)
+        val intactPair = thinkingPreview("a".repeat(158) + "😀rest")
+        assertEquals(160, intactPair.length, "第 159-160 码元恰成完整代理对时必须完整保留")
+        assertTrue(intactPair.endsWith("😀"))
+    }
 }

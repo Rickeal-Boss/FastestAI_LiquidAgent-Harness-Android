@@ -134,7 +134,6 @@ fun SandboxFilesScreen(
                     text = stringResource(R.string.sandbox_action_delete),
                     tint = GlassTint.Danger,
                     onClick = {
-                        pendingDelete = null
                         dismiss()
                         onDelete(target)
                     },

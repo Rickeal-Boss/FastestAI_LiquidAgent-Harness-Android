@@ -5,6 +5,7 @@ import com.rickeal.liquidharness.core.model.BottleneckReport
 import com.rickeal.liquidharness.core.model.FinishReason
 import com.rickeal.liquidharness.core.model.TerminationReason
 import com.rickeal.liquidharness.core.model.AgentEvent
+import kotlinx.coroutines.CancellationException
 
 /**
  * 一次 run 的**唯一收尾出口**。所有终态事件（`Finished` / `Failed` / `Cancelled`）都从这里发，
@@ -40,7 +41,7 @@ class RunTermination {
         } else {
             null
         }
-        ctx.emit(
+        emitTerminalEvent(ctx,
             AgentEvent.Finished(
                 text = text,
                 rounds = state.round,
@@ -62,7 +63,7 @@ class RunTermination {
         val state = ctx.state
         val detail = "max rounds reached: rounds=" + state.round + " limit=" + ctx.policy.maxRounds
         AgentLogStore.warn(detail)
-        ctx.emit(
+        emitTerminalEvent(ctx,
             AgentEvent.Finished(
                 text = state.partialText(),
                 rounds = state.round,
@@ -87,7 +88,7 @@ class RunTermination {
      */
     suspend fun emitBreaker(ctx: TurnContext, detail: String) {
         if (!ctx.state.tryMarkTerminalEmitted()) return
-        ctx.emit(
+        emitTerminalEvent(ctx,
             AgentEvent.Failed(
                 message = detail,
                 report = BottleneckReport(
@@ -127,7 +128,7 @@ class RunTermination {
         if (!ctx.state.tryMarkTerminalEmitted()) return
         val tag = evidenceTag.ifEmpty { ctx.state.evidenceTag }
         AgentLogStore.error("run failed: " + (digest ?: message) + if (tag.isEmpty()) "" else " [$tag]")
-        ctx.emit(
+        emitTerminalEvent(ctx,
             AgentEvent.Failed(
                 message = message,
                 cause = cause,
@@ -150,7 +151,18 @@ class RunTermination {
         if (!ctx.state.tryMarkTerminalEmitted()) return
         val text = ctx.state.partialText()
         AgentLogStore.info("run cancelled: chars=" + text.length + " rounds=" + ctx.state.round)
-        ctx.emit(AgentEvent.Cancelled(partialText = text))
+        emitTerminalEvent(ctx, AgentEvent.Cancelled(partialText = text))
+    }
+
+    /** 投递失败回滚 CAS（仅非取消异常）：`send` 入队原子，抛非 CE 即本条终态未发出，可由 catch 兜底补发 Failed。 */
+    private suspend fun emitTerminalEvent(ctx: TurnContext, event: AgentEvent) {
+        try {
+            ctx.emit(event)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            ctx.state.rollbackTerminalEmission()
+            throw t
+        }
     }
 
     private companion object {

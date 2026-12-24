@@ -107,7 +107,7 @@ class GenerationRound(
                 }
 
                 is Attempt.Retryable ->
-                    return if (prepareRetry(ctx, attempt, textBefore, reasoningBefore, result.message, result.truncatedStream)) null
+                    return if (prepareRetry(ctx, attempt, textBefore, reasoningBefore, result.message, result.truncatedStream, result.retryAfterMillis)) null
                     else RoundOutcome.Terminated
 
                 is Attempt.Fatal -> {
@@ -308,7 +308,7 @@ class GenerationRound(
         }
 
         failure?.let { failed ->
-            return if (failed.retryable) Attempt.Retryable(failed.message, failed.truncatedStream)
+            return if (failed.retryable) Attempt.Retryable(failed.message, failed.truncatedStream, failed.retryAfterMillis)
             else Attempt.Fatal(failed.message, null, failed.evidenceTag,
                 if (failed.evidenceTag.startsWith("frame:")) "provider error" else if (failed.evidenceTag == "engine:config" || failed.evidenceTag == "engine:no-events") "engine failure" else null,
                 failed.kind == EngineErrorKind.CONTEXT_OVERFLOW)
@@ -333,7 +333,7 @@ class GenerationRound(
         textBefore: Int,
         reasoningBefore: Int,
         reason: String,
-        truncatedStream: Boolean = false,
+        truncatedStream: Boolean = false, retryAfterMillis: Long? = null,
     ): Boolean {
         // ① 预算判断在前：放弃路径**绝不回滚** —— 次数用尽时用户至少要看到已收到的半截回答。
         if (attempt >= maxRetries) {
@@ -361,7 +361,7 @@ class GenerationRound(
             ctx.emit(AgentEvent.StreamReset(reason))
         }
         ctx.emit(AgentEvent.Retrying(reason))
-        backoff(attempt + 1)
+        if (retryAfterMillis != null) delay(retryAfterMillis.coerceIn(0L, 60_000L)) else backoff(attempt + 1)
         return true
     }
 
@@ -370,7 +370,7 @@ class GenerationRound(
         data class Completed(val finishReason: FinishReason?, val calls: List<ToolCall>) : Attempt
 
         /** 可重试失败（由 adapter 判定 retryable）。[truncatedStream] = 首字节后被掐断。 */
-        data class Retryable(val message: String, val truncatedStream: Boolean = false) : Attempt
+        data class Retryable(val message: String, val truncatedStream: Boolean = false, val retryAfterMillis: Long? = null) : Attempt
 
         /**
          * 不可重试失败 / 本地异常。[evidenceTag]（W49）：不经 `GenerationEvent.Failed` 的路径

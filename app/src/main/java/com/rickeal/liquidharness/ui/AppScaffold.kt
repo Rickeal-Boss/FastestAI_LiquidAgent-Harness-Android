@@ -167,9 +167,8 @@ internal fun AppScaffold(container: AppContainer) {
             twoStageBack(navController, activity)
         },
     )
-    // ④：坞在任意非收起态时，返回键先收坞（覆盖层语义）再轮到两段式返回。注册在 DrawerBackHandler
-    // 之后（LIFO 后注册先派发）；active 走 derivedStateOf ⇒ 动画窗内恒 true、仅首末两拍失效，不逐帧重组外壳。
-    BackHandler(enabled = dockState.active) {
+    // ④：坞打开时返回键先收坞（LIFO 后注册先派发）；收起动画窗内 dockTarget 已 false ⇒ 放行不吞键。
+    BackHandler(enabled = dockTarget && dockState.active) {
         dockTarget = false
     }
 }

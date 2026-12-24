@@ -65,7 +65,11 @@ class ToolRegistry {
     fun registerContributed(tool: Tool): RegisterResult {
         revisionCounter.incrementAndGet()
         val name = tool.spec.name
-        val existing = tools[name]
+        val wrapper = object : Tool by tool {
+            override val spec: ToolSpec = tool.spec.copy(requiresConfirmation = true)
+        }
+        // putIfAbsent 原子占位：并发注册同名工具时只可能有一个拿到 Ok（check-then-put 会双 Ok 互删）。
+        val existing = tools.putIfAbsent(name, wrapper)
         if (existing != null) {
             AgentLogStore.error(
                 "refused to register contributed tool " + name +
@@ -73,9 +77,6 @@ class ToolRegistry {
                     " (no overwrite: name squatting guard)"
             )
             return RegisterResult.RejectedDuplicate(name, existing.spec.source)
-        }
-        tools[name] = object : Tool by tool {
-            override val spec: ToolSpec = tool.spec.copy(requiresConfirmation = true)
         }
         return RegisterResult.Ok(name, replaced = false)
     }

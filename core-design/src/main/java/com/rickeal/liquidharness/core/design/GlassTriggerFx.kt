@@ -7,8 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -78,21 +77,16 @@ fun Modifier.liquidTriggerFx(active: Boolean): Modifier {
         scaleX = 1f + TriggerFxSpec.SCALE_DELTA * progress
         scaleY = 1f + TriggerFxSpec.SCALE_DELTA * progress
         translationY = TriggerFxSpec.DRIFT_DP.toPx() * progress
-    }.drawWithContent {
-        drawContent()
-        val alpha = triggerHaloAlpha(progress)
-        if (alpha > 0f) {
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = alpha),
-                        Color.Transparent,
-                    ),
-                    start = Offset(0f, size.height),
-                    end = Offset(0f, 0f),
-                ),
-            )
+    }.drawWithCache {
+        val halo = Brush.verticalGradient(
+            colors = listOf(Color.Transparent, Color.White, Color.Transparent),
+            startY = size.height,
+            endY = 0f,
+        )
+        onDrawWithContent {
+            drawContent()
+            val alpha = triggerHaloAlpha(progress)
+            if (alpha > 0f) drawRect(brush = halo, alpha = alpha)
         }
     }
 }

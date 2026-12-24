@@ -83,6 +83,7 @@ sealed interface GenerationEvent {
         val contextLimitHint: Int? = null,
         val truncatedStream: Boolean = false,
         val evidenceTag: String = "",
+        val retryAfterMillis: Long? = null,
     ) : GenerationEvent
 }
 

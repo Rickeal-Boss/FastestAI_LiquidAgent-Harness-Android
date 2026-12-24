@@ -8,6 +8,7 @@ import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.ToolSpec
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -47,10 +48,10 @@ class McpToolSources(
     private val transport: McpTransport,
 ) {
 
-    /** 上一次成功注册的工具名（按 sourceId 分组），供刷新时精确下线。 */
-    private val registered = LinkedHashMap<String, MutableSet<String>>()
+    /** 各 ToolRegistry 实例上次注册的工具名（按注册表隔离记账；禁用/删除下线全部已跟踪表），仅 [stateLock] 内读写。 */
+    private val byRegistry = WeakHashMap<ToolRegistry, MutableMap<String, MutableSet<String>>>()
 
-    /** `registered` 与代次复检的共享监视器：与 [unregister] 的清理构成线性化提交。 */
+    /** `byRegistry` 与代次复检的共享监视器：与 [unregister] 的清理构成线性化提交。 */
     private val stateLock = Any()
 
     /** 按 config.id 串行 refresh：并发刷新同一 server 不交叉提交。 */
@@ -59,10 +60,7 @@ class McpToolSources(
     /** 按 config.id 的取消代次：任何 unregister 都递增，即使当时 registered 为空。 */
     private val unregisterEpochs = ConcurrentHashMap<String, AtomicLong>()
 
-    /**
-     * 配置真值源，仅由测试用 [McpToolSources(transport, serverStore)] 注入；
-     * 生产装配保持既有单参构造签名，由 [unregister] 代次守卫覆盖同一竞态。
-     */
+    /** 配置真值源：生产由 AppContainer 注入；仅旧单参测试构造未注入（由代次守卫兜底）。 */
     private var serverStore: McpServerStore? = null
 
     internal constructor(transport: McpTransport, serverStore: McpServerStore) : this(transport) {
@@ -72,7 +70,7 @@ class McpToolSources(
     private fun epochOf(configId: String): AtomicLong =
         unregisterEpochs.computeIfAbsent(configId) { AtomicLong(0L) }
 
-    /** 提交前重读 store：仅当配置仍在且 enabled 时允许注册。未注入 store 时放行（由代次守卫把关）。 */
+    /** 提交前重读 store：仅当配置仍在且 enabled 时允许注册。未注入 store 时放行（由入口 enabled 闸与代次守卫把关）。 */
     private suspend fun stillEnabled(configId: String): Boolean {
         val store = serverStore ?: return true
         return store.get(configId)?.enabled == true
@@ -84,12 +82,18 @@ class McpToolSources(
      * @return 本次注册成功的工具数；失败或提交前被取消时 0 且 [lastMessage] 有原因码。
      */
     suspend fun refresh(config: com.rickeal.liquidharness.core.mcp.McpServerConfig, registry: ToolRegistry): Int {
+        // 禁用分支放在 refreshLock 外：立即递增 epoch 取消在途 load 并全表下线，不排在慢网络请求后。
+        if (!config.enabled) {
+            unregister(config.id, registry)
+            lastMessage = null
+            return 0
+        }
         val lock = refreshLocks.computeIfAbsent(config.id) { Mutex() }
         return lock.withLock {
             val startEpoch = epochOf(config.id).get()
-            // 先下线旧工具：即使这次拉取失败，也不该让模型看到过期清单。
+            // 先下线本表旧工具：即使这次拉取失败，也不该让模型看到过期清单。
             synchronized(stateLock) {
-                registered.remove(config.id)?.forEach { registry.unregister(it) }
+                byRegistry[registry]?.remove(config.id)?.forEach { registry.unregister(it) }
             }
             val client = McpClient(config, transport)
             val snapshot = client.load()
@@ -116,10 +120,13 @@ class McpToolSources(
                             is ToolRegistry.RegisterResult.RejectedDuplicate -> Unit
                         }
                     }
-                    registered[config.id] = names
+                    val map = byRegistry.getOrPut(registry) { LinkedHashMap() }
+                    map[config.id] = names
                     // 双检：unregister 若落在提交窗口内，清掉本轮残留（unregister 幂等）。
                     if (epochOf(config.id).get() != startEpoch) {
-                        registered.remove(config.id)?.forEach { registry.unregister(it) }
+                        map.remove(config.id)
+                        if (map.isEmpty()) byRegistry.remove(registry)
+                        names.forEach { registry.unregister(it) }
                         aborted = true
                     } else {
                         lastMessage = null
@@ -143,17 +150,25 @@ class McpToolSources(
     /**
      * 下线一个 server 的全部工具（删除 / 禁用时调用）。
      *
-     * 即使 `registered` 当前为空（[refresh] 已先清、load 仍在途），也必须递增代次 ——
+     * 即使记账当前为空（[refresh] 已先清、load 仍在途），也必须递增代次 ——
      * 否则在途 refresh 恢复后会复活僵尸工具。
      */
+    @Suppress("UNUSED_PARAMETER")
     fun unregister(configId: String, registry: ToolRegistry) {
+        // 禁用/删除是全局语义：只清 currentRegistry 会让其它已缓存会话残留可调用工具。
         synchronized(stateLock) {
             epochOf(configId).incrementAndGet()
-            registered.remove(configId)?.forEach { registry.unregister(it) }
+            val iterator = byRegistry.entries.iterator()
+            while (iterator.hasNext()) {
+                val entry = iterator.next()
+                entry.value.remove(configId).orEmpty().forEach { entry.key.unregister(it) }
+                if (entry.value.isEmpty()) iterator.remove()
+            }
         }
     }
 
     /** 最近一次失败原因（UI 用）。null = 上次成功。 */
+    @Volatile
     var lastMessage: String? = null
         private set
 
@@ -164,7 +179,7 @@ class McpToolSources(
         override suspend fun invoke(argumentsJson: String): ToolResult {
             val outcome = source.call(spec.name, argumentsJson)
             val output = if (outcome.output.length > MAX_OUTPUT_CHARS) {
-                outcome.output.substring(0, MAX_OUTPUT_CHARS) + "\n[truncated]"
+                cutSafeOutput(outcome.output) + "\n[truncated]"
             } else {
                 outcome.output
             }
@@ -180,5 +195,10 @@ class McpToolSources(
     private companion object {
         /** 单次远端调用输出上限。与 `AgentPolicy.maxReadToolOutputChars` 同量级。 */
         const val MAX_OUTPUT_CHARS = 16_000
+
+        fun cutSafeOutput(text: String): String {
+            val cut = text.substring(0, MAX_OUTPUT_CHARS)
+            return if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
+        }
     }
 }

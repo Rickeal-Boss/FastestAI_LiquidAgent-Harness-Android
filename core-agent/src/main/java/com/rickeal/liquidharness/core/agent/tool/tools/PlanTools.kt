@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.core.agent.tool.tools
 
 import com.rickeal.liquidharness.core.agent.tool.Tool
+import com.rickeal.liquidharness.core.agent.tool.safeCutChars
 import com.rickeal.liquidharness.core.model.PlanStep
 import com.rickeal.liquidharness.core.model.PlanStepStatus
 import com.rickeal.liquidharness.core.model.ToolEffect
@@ -161,7 +162,7 @@ class PlanSetTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTool 
         t = t.removePrefix("- ").removePrefix("* ").trim()
         t = t.replace(LEADING_NUMBER, "").trim()
         t = oneLineTitle(t)
-        return if (t.length > MAX_TITLE_CHARS) t.substring(0, MAX_TITLE_CHARS) else t
+        return if (t.length > MAX_TITLE_CHARS) safeCutChars(t, MAX_TITLE_CHARS) else t
     }
 
     private companion object {
@@ -206,7 +207,7 @@ class PlanUpdateTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTo
                 ok = false,
                 errorMessage = "unknown status '" + statusRaw + "': use one of " + STATUS_WIRE.joinToString(","),
             )
-        val title = stringArg(argumentsJson, "title").let(::oneLineTitle).take(MAX_TITLE_CHARS).ifEmpty { null }
+        val title = safeCutChars(oneLineTitle(stringArg(argumentsJson, "title")), MAX_TITLE_CHARS).ifEmpty { null }
         if (!holder.update(index, status, title)) {
             return ToolResult(
                 name = spec.name,

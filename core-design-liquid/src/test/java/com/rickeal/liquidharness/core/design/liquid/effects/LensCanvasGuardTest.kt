@@ -89,5 +89,12 @@ class LensCanvasGuardTest {
         assertTrue(plan >= 0, "Lens.kt 必须消费 lensApplyPlan；删消费行 ⇒ 本条必红")
         assertTrue(shader >= 0, "锚点自检：shader 构造点必须存在，否则本用例失去判别力")
         assertTrue(plan < shader, "单点决策必须在 shader 构造之前，否则 NaN 已进 AGSL")
+        val apiSkip = source.indexOf("refractionSkippedLogged.compareAndSet(false, true)")
+        val apiLog = source.indexOf("lens: refraction skipped - device API")
+        assertTrue(apiSkip >= 0 && apiSkip > source.indexOf("if (!isRuntimeShaderSupported())") && apiSkip < apiLog, "API<33 降级日志必须在一次性 compareAndSet 门内（防逐帧刷屏）")
+        val shapeSkip = source.indexOf("shapeSkipLogged.compareAndSet(false, true)")
+        val shapeLog = source.indexOf("lens: refraction skipped - shape=")
+        assertTrue(shapeSkip > 0 && shapeSkip < shapeLog, "非圆角 shape 降级日志必须同样有一次性门")
+        assertFalse(source.contains("topStart to topEnd"), "圆角映射不得再分配 Pair（用普通 val）")
     }
 }

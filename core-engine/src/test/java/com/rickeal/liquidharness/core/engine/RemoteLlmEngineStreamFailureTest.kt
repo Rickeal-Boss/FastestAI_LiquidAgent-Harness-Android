@@ -11,6 +11,7 @@ import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.net.HttpTransport
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import java.io.File
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.toList
@@ -471,6 +472,30 @@ class RemoteLlmEngineStreamFailureTest {
             val finished = events.filterIsInstance<GenerationEvent.Finished>().single()
             assertEquals(FinishReason.STOP, finished.reason)
         }
+    }
+
+    @Test
+    fun dirtyCloseAfterFinishReasonStaysCompletedWithoutDuplicateOrFailed() {
+        val body = deltaFrame + """data: {"choices":[{"delta":{},"finish_reason":"stop"}]}""" + "\n\n"
+        withSseServer(
+            chunks = listOf(body),
+            contentType = "text/event-stream",
+            declaredLength = 9_999L,
+        ) { port, hits ->
+            val events = runEngine(port)
+            assertEquals(1, hits.get(), "已收 finish_reason 后流尾 IOException 不得触发重发")
+            assertTrue(
+                events.none { it is GenerationEvent.Failed },
+                "finish_reason 已宣告完成后不许再报截断 Failed（否则完整回答被回滚重写）：$events",
+            )
+            val finished = events.filterIsInstance<GenerationEvent.Finished>()
+            assertEquals(1, finished.size, "Finished 必须恰好一次：$events")
+            assertEquals(FinishReason.STOP, finished.single().reason)
+        }
+        val rel = "src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt"
+        val src = listOf(File(rel), File("core-engine/$rel")).firstOrNull { it.isFile }?.readText()
+        assertTrue(src!!.contains("emit(outcome.failure.copy(retryAfterMillis = outcome.retryAfterMillis))"),
+            "引擎交回内核的 Retryable Failed 必须透传 Retry-After/SSE retry 毫秒值")
     }
 
     // ------------------------------------------------------------------ E8

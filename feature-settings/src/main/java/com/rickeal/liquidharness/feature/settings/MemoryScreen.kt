@@ -152,7 +152,6 @@ fun MemoryScreen(
                     text = stringResource(R.string.settings_action_delete),
                     tint = GlassTint.Danger,
                     onClick = {
-                        pendingDelete = null
                         dismiss()
                         onDelete(target.title)
                     },

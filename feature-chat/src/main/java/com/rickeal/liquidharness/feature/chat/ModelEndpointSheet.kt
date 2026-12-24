@@ -244,7 +244,7 @@ private fun EndpointConfirmDialog(
             GlassButton(
                 text = stringResource(R.string.endpoint_sheet_confirm_switch),
                 tint = GlassTint.Accent,
-                onClick = { onConfirm(); dismiss() },
+                onClick = { dismiss(); onConfirm() },
             )
         },
     ) {}

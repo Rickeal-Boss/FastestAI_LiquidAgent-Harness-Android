@@ -167,7 +167,10 @@ class DockAutoExpandTest {
             "效应壳必须同时响应 selected 与 dockTarget（key 缺 dockTarget 会漏刷新）",
             source.contains("LaunchedEffect(selected, dockTarget)"),
         )
-    }
+    
+        val scaffold = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt")
+        assertTrue("坞收起动画窗内返回键必须放行（enabled 含 dockTarget）", scaffold.contains("BackHandler(enabled = dockTarget && dockState.active)"))
+}
 
     /** 同 AppNavigationTest 的防 flaky 约定：Gradle 工作目录 = 模块目录，IDE 可能是仓库根。 */
     private fun readAppSource(relative: String): String {

@@ -35,6 +35,16 @@ class SecretRedactorTest {
         val redacted = SecretRedactor.redact("ANTHROPIC_API_KEY=$anthropicKey")
         assertFalse(redacted.contains(anthropicKey))
         assertTrue(redacted.contains("sk-ant-***"))
+        // 无前缀随机密钥（不触发 sk-ant/sk 规则）：_ 与字母间无 \b，必须靠负向后行断言命中字段名。
+        val plain = SecretRedactor.redact("ANTHROPIC_API_KEY=unprefixedSecretValue123")
+        assertFalse(plain.contains("unprefixedSecretValue123"))
+        assertTrue(plain.contains("***"))
+        assertEquals(plain, SecretRedactor.redact(plain), "脱敏幂等")
+        assertFalse(SecretRedactor.redact("MY_API_KEY=plainSecretValue98765").contains("plainSecretValue98765"))
+        assertTrue(
+            SecretRedactor.redact("notauthorization=unprefixedSecretValue123").contains("unprefixedSecretValue123"),
+            "粘连在更长词尾（如 notauthorization）不得误伤",
+        )
     }
 
     /** 类 3：`Authorization: Bearer xxx`。 */

@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.core.agent.tool.tools
 
 import com.rickeal.liquidharness.core.agent.skill.SkillCatalog
 import com.rickeal.liquidharness.core.agent.tool.Tool
+import com.rickeal.liquidharness.core.agent.tool.safeCutChars
 import com.rickeal.liquidharness.core.model.ToolEffect
 import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolParamType
@@ -89,7 +90,7 @@ class SkillLoadTool(private val catalog: SkillCatalog) : Tool {
             val body = catalog.load(name)
                 ?: return ToolResult(name = spec.name, ok = false, errorMessage = "skill not found: " + name)
             val text = if (body.body.length > MAX_INLINE_CHARS) {
-                body.body.substring(0, MAX_INLINE_CHARS) + TRUNCATED_MARKER
+                safeCutChars(body.body, MAX_INLINE_CHARS) + TRUNCATED_MARKER
             } else {
                 body.body
             }

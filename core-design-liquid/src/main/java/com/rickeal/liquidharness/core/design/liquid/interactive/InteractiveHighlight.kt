@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Brush
 import kotlin.math.abs
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -86,6 +87,7 @@ class InteractiveHighlight(
     /** 触摸落点：draw 阶段专用，变化时由 [HighlightDrawNode] 显式 invalidateDraw，不进快照。 */
     private var touchOffset = Offset.Zero
     private var drawNode: HighlightDrawNode? = null
+    private var haloBrush: Brush? = null
 
     /** 按压进度 0~1。 */
     val pressProgress: Float get() = pressAnimatable.value
@@ -115,22 +117,24 @@ class InteractiveHighlight(
             val center = position?.invoke(size, touchOffset) ?: touchOffset
             val radius = minOf(size.width, size.height) * 1.5f
             // 径向衰减复刻上游 AGSL smoothstep(radius, radius*0.5, dist) 的 colorStops 近似。
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0f to Color.White.copy(alpha = 0.15f * progress),
-                        0.333f to Color.White.copy(alpha = 0.15f * progress),
-                        0.5f to Color.White.copy(alpha = 0.075f * progress),
-                        0.875f to Color.White.copy(alpha = 0.023f * progress),
-                        1f to Color.Transparent,
-                    ),
-                    center = center,
-                    radius = radius,
+            // 单位半径缓存 Brush + withTransform 平移缩放 + drawCircle alpha 套印：按压帧不再重建 shader。
+            val brush = haloBrush ?: Brush.radialGradient(
+                colorStops = arrayOf(
+                    0f to Color.White,
+                    0.333f to Color.White,
+                    0.5f to Color.White.copy(alpha = 0.5f),
+                    0.875f to Color.White.copy(alpha = 0.023f / 0.15f),
+                    1f to Color.Transparent,
                 ),
-                radius = radius,
-                center = center,
-                blendMode = BlendMode.Plus,
-            )
+                center = Offset.Zero,
+                radius = 1f,
+            ).also { haloBrush = it }
+            withTransform({
+                translate(left = center.x, top = center.y)
+                scale(radius, radius, pivot = Offset.Zero)
+            }) {
+                drawCircle(brush = brush, radius = 1f, center = Offset.Zero, alpha = 0.15f * progress, blendMode = BlendMode.Plus)
+            }
         }
         drawContent()
     }

@@ -115,7 +115,7 @@ fun ChatMessageList(
     // 不读布局快照 —— 流式首帧布局未跑，旧值会滚到旧尾项，要等首次 flush 才自愈。
     LaunchedEffect(isStreaming, streamingLength) {
         if (!isStreaming) return@LaunchedEffect
-        if (!atBottom) return@LaunchedEffect
+        if (!atBottom || listState.isScrollInProgress) return@LaunchedEffect
         val targetIndex = dividerItems + visible.size
         listState.scrollToItem(targetIndex, scrollOffset = SCROLL_TO_TAIL_SLACK)
     }

@@ -188,6 +188,9 @@ class RunState(
     /** 原子抢「发终态」资格：CAS false→true，仅首次返回 true。 */
     fun tryMarkTerminalEmitted(): Boolean = terminalEmittedFlag.compareAndSet(false, true)
 
+    /** 仅终态事件投递抛非取消异常时回滚资格（事件未入队），让兜底失败终态仍能发出。 */
+    internal fun rollbackTerminalEmission() { terminalEmittedFlag.set(false) }
+
     /** 进入下一轮并返回轮次号（1 基）。W42：不再重置 usage 观测标志（见字段 KDoc）。 */
     fun beginRound(): Int {
         round += 1

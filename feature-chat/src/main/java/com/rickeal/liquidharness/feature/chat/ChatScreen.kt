@@ -257,11 +257,11 @@ private fun CompressConfirmDialogHost(
     onDismiss: () -> Unit,
 ) {
     if (!visible || onCompressContext == null) return
+    var acted by remember { mutableStateOf(false) }
     CompressConfirmDialog(
         onDismiss = onDismiss,
         onConfirm = { focus ->
-            onDismiss()
-            onCompressContext(focus)
+            if (!acted) { acted = true; onCompressContext(focus) }
         },
     )
 }

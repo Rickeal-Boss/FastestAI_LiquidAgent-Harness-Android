@@ -291,7 +291,7 @@ private fun AttachMenu(
         )
         LiquidPopup(
             visible = expanded && items.isNotEmpty(),
-            anchor = anchor,
+            anchor = { anchor },
             onDismiss = onDismiss,
             focusable = true,
             placeAboveAnchor = true,

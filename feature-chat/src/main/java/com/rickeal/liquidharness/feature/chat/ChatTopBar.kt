@@ -151,7 +151,7 @@ private fun ChatOverflowMenu(
         )
         LiquidPopup(
             visible = expanded,
-            anchor = anchor,
+            anchor = { anchor },
             onDismiss = { expanded = false },
             focusable = true,
             placeAtAnchor = true,

@@ -80,6 +80,7 @@ internal class BranchReturnOps(
     private val runGate: ApprovalGenerationGate,
     private val resetForNewContext: () -> Unit,
     private val onIdentitySaveFailed: () -> Unit,
+    private val switchGate: IdentitySwitchGate = IdentitySwitchGate(),
 ) {
 
     private val parentContext = ParentContext()
@@ -128,10 +129,11 @@ internal class BranchReturnOps(
         // （切换在途 ⇒ 仍为 false，这正是 P3-3 要的：菜单项不出现，点击不会静默早退）。
         syncCanReturn()
         val generation = runGate.currentGeneration()
+        val token = switchGate.begin()
         scope.launch {
             try {
-                if (session.branch(onIdentitySaveFailed)) {
-                    ops.syncMcpTools(session.identity.sandboxId)
+                if (switchGate.run(token) { session.branch(onIdentitySaveFailed) } == true) {
+                    if (runGate.isCurrent(generation)) ops.syncMcpTools(session.identity.sandboxId)
                     // 共享沙箱 ⇒ 共享计划：分支后立刻把工具侧真值刷进镜像（否则 UI 像「计划丢了」）。
                     // W111：isCurrent 代次门（isActive 含 accepting，分支态恒假会误杀刷新）防连点串台。
                     ops.syncPlanMirror(session.identity.sandboxId) { runGate.isCurrent(generation) }
@@ -193,12 +195,13 @@ internal class BranchReturnOps(
         }
         resetForNewContext()
         val generation = runGate.currentGeneration()
+        val token = switchGate.begin()
         scope.launch {
             try {
                 // P1-1 前门：挡不可逆副作用。restoreParent 一旦进去，落盘 / 身份回拨 /
                 // 沙箱指针就已经发生，事后任何丢弃都只是「UI 没跟着变」。
                 if (!runGate.isCurrent(generation)) return@launch
-                if (session.restoreParent(stashed.identity, onIdentitySaveFailed)) {
+                if (switchGate.run(token) { session.restoreParent(stashed.identity, onIdentitySaveFailed) } == true) {
                     // P2-1 后门：挡 UI 写回与清链接（副作用已发生，这里只管界面与链接）。
                     if (!runGate.isCurrent(generation)) return@launch
                     // 顺序有意：先恢复 UI（缩短空白窗），再清链接 —— 「快照销毁」与「UI 恢复」

@@ -62,12 +62,14 @@ fun BackdropEffectScope.lens(
         // （Android 12/12L）无 AGSL，模糊正常、折射静默降级，此前连一行日志都没有。
         // 降级本身正确（低版本没得选），但必须留痕：后人真机排查"卡片怎么没折射"
         // 时，第一件事就该看这条日志，而不是从参数开始猜。
-        android.util.Log.d(
-            TAG,
-            "lens: refraction skipped - device API ${android.os.Build.VERSION.SDK_INT} has no AGSL " +
-                "RuntimeShader (needs API 33+ / Android 13), degraded to blur-only. " +
-                "Not a parameter problem: refraction band / tint / intensity cannot bring it back."
-        )
+        if (refractionSkippedLogged.compareAndSet(false, true)) {
+            android.util.Log.d(
+                TAG,
+                "lens: refraction skipped - device API ${android.os.Build.VERSION.SDK_INT} has no AGSL " +
+                    "RuntimeShader (needs API 33+ / Android 13), degraded to blur-only. " +
+                    "Not a parameter problem: refraction band / tint / intensity cannot bring it back."
+            )
+        }
         return
     }
     // W41（W24-01）：展开首帧 / 零尺寸画布不得进 AGSL normalize。
@@ -153,8 +155,10 @@ private val BackdropEffectScope.cornerRadii: FloatArray?
             val topEnd = shape.topEnd.toPx(size, this)
             val bottomEnd = shape.bottomEnd.toPx(size, this)
             val bottomStart = shape.bottomStart.toPx(size, this)
-            val (topLeft, topRight) = if (isLtr) topStart to topEnd else topEnd to topStart
-            val (bottomLeft, bottomRight) = if (isLtr) bottomStart to bottomEnd else bottomEnd to bottomStart
+            val topLeft = if (isLtr) topStart else topEnd
+            val topRight = if (isLtr) topEnd else topStart
+            val bottomLeft = if (isLtr) bottomStart else bottomEnd
+            val bottomRight = if (isLtr) bottomEnd else bottomStart
             floatArrayOf(
                 topLeft.coerceAtMost(maxRadius),
                 topRight.coerceAtMost(maxRadius),
@@ -164,19 +168,15 @@ private val BackdropEffectScope.cornerRadii: FloatArray?
         }
 
         else -> {
-            // 静默失败是本项目已经付出过代价的 bug 类型（返回键 popUpTo 静默失败就是一例）：
-            // 这里如果什么都不说，后人只会看到"玻璃没有折射"，然后花几小时从参数开始排查。
-            // 把实际 shape 的类名打出来，一眼就能看出传了什么。
-            //
-            // 级别用 Log.d 而不是 w：传别的 Shape 本身是合法的，只是拿不到折射优化。
-            // 而且 proguard-rules.pro 的 -assumenosideeffects 会在 release 包里把这行调用
-            // 整个删掉 —— 诊断只在 debug 存在，零发布开销。
-            android.util.Log.d(
-                TAG,
-                "lens: refraction skipped - shape=${shape::class.java.simpleName} is neither " +
-                    "CornerBasedShape nor Capsule, so no corner radii; degraded to blur-only. " +
-                    "To enable refraction for a custom Shape, add a branch in Lens.kt cornerRadii."
-            )
+            // 非圆角 shape 拿不到半径属合法降级；每进程只打一次 Log.d 留痕（proguard 无 Log.d 剥离规则，勿逐效果刷屏）。
+            if (shapeSkipLogged.compareAndSet(false, true)) {
+                android.util.Log.d(
+                    TAG,
+                    "lens: refraction skipped - shape=${shape::class.java.simpleName} is neither " +
+                        "CornerBasedShape nor Capsule, so no corner radii; degraded to blur-only. " +
+                        "To enable refraction for a custom Shape, add a branch in Lens.kt cornerRadii."
+                )
+            }
             null
         }
     }
@@ -187,6 +187,8 @@ private val BackdropEffectScope.cornerRadii: FloatArray?
  * shader 应用后打**一次**（AtomicBoolean 防逐帧刷屏），空命中 ⇒ RED。
  */
 private val refractionActiveLogged = AtomicBoolean(false)
+private val refractionSkippedLogged = AtomicBoolean(false)
+private val shapeSkipLogged = AtomicBoolean(false)
 
-/** 液态玻璃的诊断日志 tag。release 包里 Log.d 会被 R8 整条删掉（见 proguard-rules.pro）。 */
+/** 液态玻璃的诊断日志 tag。Log.d 在 release 不被 R8 剥离，降级日志一律靠上面的一次性闸防刷屏。 */
 private const val TAG = "LiquidGlass"

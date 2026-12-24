@@ -182,9 +182,7 @@ fun McpServerListScreen(
                 GlassButton(
                     text = stringResource(R.string.settings_action_delete),
                     onClick = {
-                        // 先关窗再回调：删除会让本行从列表消失，弹窗若还挂在旧行上，
-                        // 出场动画期间会读到已被移除的数据。
-                        pendingDelete = null
+                        // dismiss 播完出场动画后回调 onDismissRequest 清状态；target 已局部快照。
                         dismiss()
                         onDelete(target.id)
                     },
