@@ -1,0 +1,11 @@
+# MANIFEST W170 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+be56575233040da2500324b668b46d1c03020bb1d5e4f5a4e3f2d0fd1517225f  901  evidence/raw/w170/aux_gates_w170.txt
+2ebdce70cbf287d5f1a84d944a62f390d0f1158f2592d2be27381c000fcd63f4  4663  evidence/raw/w170/g1_guard_w170.txt
+d8e48fb1a4ecfc1a44572f13fb6559ba0e783e16ad4a0d369db460937d4c2825  1152  evidence/raw/w170/g2_mutations_w170.txt
+8437c5ff3cd7c622c89448b03534b968e7a769a4f58d30c94a89bc515b2db296  33287  evidence/raw/w170/g3_fulltest_w170.txt
+be71371df932e5fb04a9aee4b675a562f284c3e2de5f2c8ebe693e41797b8e43  742  evidence/raw/w170/g4_apk_w170.txt
+f2d2d355e70a837f170881c71fdd0911b30530ea8b38828dd90e72d20cda1cf9  1893  evidence/raw/w170/g5_device_w170.txt
+2ce8f7aad2fce7824fcff74b0bc2192b915ffc1ce7841c1d410cd52ebf3868d2  1263  evidence/raw/w170/index.md

@@ -1,0 +1,31 @@
+W170 g5 — 真机实测：F1 流式首帧贴底 + 流式 GPU A/B 归因 + 回归
+================================================================================
+wave = w170
+head = 9119ef8323c79c92001b70c5f7ad5f585ea511a79972de24da0a9dcd943458b9
+at = 2026-12-24T03:38Z
+dirty = 0（debug 包 8d40e35a…，装机回读一致，见 g4_apk_w170.txt）
+设备：PDRM00 / API 33 / 1080x2400 @90Hz
+
+F1 流式首帧贴底（修复点：计算 index dividerItems + visible.size）
+  发送 "from 1 count up to 25 one per line" 后 ~0.3s 截帧：
+  用户气泡位于顶部，流式「•••」指示紧随其后立即贴底可见（无先不贴底再跳一下）。
+  完成态截帧：1→25 内容贴底，尾项 20–25 可见、无跳变、无滚错位置。
+  根因对照：旧实现读 layoutInfo.totalItemsCount - 1，首帧布局未跑 ⇒ 读到旧尾项 index，
+  需等 120ms 首次 flush 才自愈；变异 m1 回退该读法即判据必红（见 g2）。
+
+流式 GPU A/B 归因（gfxinfo / framestats，同会话同包，背景模糊开关两态）
+  背景模糊 ON（默认）：
+    Total frames=340  Janky=104 (30.59%)  Janky(legacy)=190 (55.88%)
+    p90=22ms  p95=32ms  p99=42ms
+    framestats 阶段分解：gpuDone p90=15.5ms，CPU layout≈0.1ms ⇒ GPU 瓶颈
+  背景模糊 OFF（设置页开关）：
+    Total frames=67  Janky=60 (89.55%)  Janky(legacy)=4 (5.97%)
+    p90=18ms  p95=18ms  p99=18ms
+  结论：GPU 玻璃 backdrop 重采样是流式开销主因（玻璃设计固有成本，不动视觉）；
+  设置页「背景模糊」开关已复原 checked=true（uiautomator 实读）。
+
+功能回归
+  calculator 777*13 = 10101 ✓（工具耗时 21ms）
+  抽屉 100ms 快扫顺势开（W168-F1 保持）✓（uiautomator 读到抽屉行）
+  背景模糊开关 checked=true 复原 ✓（A/B 关态后恢复）
+  FATAL EXCEPTION 计数 = 0（logcat -d 全量）

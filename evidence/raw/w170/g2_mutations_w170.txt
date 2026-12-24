@@ -1,0 +1,19 @@
+W170 g2 — 变异必红验证（2/2 必红 + sha256 还原一致）
+================================================================================
+wave = w170
+head = 9119ef8323c79c92001b70c5f7ad5f585ea511a79972de24da0a9dcd943458b9
+at = 2026-12-24T03:42Z
+dirty = 0（主批 9119ef8 之后，终态源码逐字节还原；还原 sha256 431b3831ac685ef1…）
+
+目标：feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatMessageList.kt
+判据：feature-chat/src/test/java/com/rickeal/liquidharness/feature/chat/ChatStreamingFollowTest.kt
+命令：bash scripts/localbuild.sh :feature-chat:testDebugUnitTest --tests
+      com.rickeal.liquidharness.feature.chat.ChatStreamingFollowTest --console=plain
+
+m1 首帧贴底 index 回退 layoutInfo 读法：rc=RED(必红)
+  （把 val targetIndex = dividerItems + visible.size 换回 listState.layoutInfo.totalItemsCount - 1）
+m2 visible 过滤去 remember（裸组合体计算）：rc=RED(必红)
+  （去 remember(bubbles, droppedRange, compressedExpanded)，回到组合体裸 filterIndexed）
+
+还原校验：restore ok sha256=431b3831ac685ef1（与原文件一致）
+mutation red: 2/2

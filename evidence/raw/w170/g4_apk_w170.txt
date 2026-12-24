@@ -1,0 +1,13 @@
+W170 g4 — debug APK 构建 + 装机身份回读
+================================================================================
+wave = w170
+head = 9119ef8323c79c92001b70c5f7ad5f585ea511a79972de24da0a9dcd943458b9
+at = 2026-12-24T03:46Z
+dirty = 0（主批 9119ef8 代码构建；仅 debug 包，正式包只 CI 触发，不本地不装机）
+
+产物：app/build/outputs/apk/debug/app-debug.apk
+大小：70532272 B
+sha256(构建产物) = 8d40e35a231103cef16c9fdf7abb3833611346603b85ec285226f64212850d9d
+sha256(装机回读) = 8d40e35a231103cef16c9fdf7abb3833611346603b85ec285226f64212850d9d
+装机包名：com.rickeal.liquidharness.debug
+装机身份：pm path → /data/app/.../com.rickeal.liquidharness.debug-.../base.apk → sha256 一致
