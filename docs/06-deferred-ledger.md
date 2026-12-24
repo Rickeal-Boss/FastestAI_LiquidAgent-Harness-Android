@@ -2824,7 +2824,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **审查**：逐处核对 ProgressiveVeil / GlassTriggerFx / LiquidPopup / ChatTopBar / ChatInputBar / DrawBackdropModifier / LayerBackdropModifier 的坐标与状态语义；其余为布局/弹窗锚点真值或已有 draw 阶段纪律，无功能级缺陷。
 > **F1 遮盖带坐标去组合态**：`ProgressiveVeil` 的 `coordinates` 原 `mutableStateOf<LayoutCoordinates?>` 在 onGloballyPositioned 写快照组合态、仅 drawWithCache.onDrawBehind 读 ⇒ IME 起落 / 页签坞展开 / insets 位置变化触发整组件重组与 9 采样 stops、3 套 Brush、BlurEffect 重建（3 处生产调用：对话页顶遮盖、设置页顶遮盖、AppScaffold 底部遮盖）。修复 = `AtomicReference<LayoutCoordinates?>` + `VeilCoordinatesElement`/`VeilCoordinatesNode`（DrawModifierNode + GlobalPositionAwareModifierNode）显式 `invalidateDraw()`（W163/W171 同款纪律）。G10 core-design-liquid 4450/4500（余 50）。
 > **真机（debug 84705e34…）**：对话页顶遮盖空闲态与 IME 弹起态均正常（无黑带/残影/闪烁）；设置页顶遮盖 + 底部遮盖正常；calculator 777*13=10101 ✓；背景模糊开关 checked=true（W170 复原保持）✓；抽屉 100ms 快扫 ✓；FATAL=0。
-> **CI 实况**：（收尾批回填：证据批/收尾批双 run 四字段）
+> **CI 实况**：首推 7525611 + 97152ab Build `51512084707` / Secret `51512084685` 双绿
+> （created 2026-12-24T04:47:47Z）；本波无版本批无 Release。
 > **契约㉒**：W171 收尾批 ca88691 tip 补登记：Build `51509121724` / Secret `51509121685` 均 success（实查 head_sha=ca88691）。本波收尾批 tip run 由下一波（W173）首笔按契约㉒补登记。
 
 ### W171 段（2026-12-24）— 玻璃交互高光去组合态（消除全控件逐帧重组）+ 设置/交互链路审查（后期阶段第 30 波）
