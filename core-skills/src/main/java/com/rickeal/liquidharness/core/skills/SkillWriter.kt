@@ -17,6 +17,10 @@ import java.io.File
  *
  * 边界：不覆盖同名技能（不可逆的数据损失，本批无确认 UI）；只在 `userDir` 下写；
  * 正文上限与 [SkillCatalog.MAX_BODY_CHARS] 同源。
+ *
+ * W173：落盘走「临时目录 + 整目录 rename」提交，判重只看 `SKILL.md` 是否存在。
+ * 进程若在 mkdirs 与 writeText 之间被杀，留下的空目录只是残骸而非技能，不应永久
+ * 阻塞同名重建；失败 / 取消时清理临时目录与半成品。
  */
 class SkillWriter(
     private val userDir: File,
@@ -56,23 +60,59 @@ class SkillWriter(
         }
 
         val dir = File(userDir, cleanName)
-        if (dir.exists()) return Result.Rejected(REASON_ALREADY_EXISTS)
+        // W173：判重只看 SKILL.md 真值（与 FileSkillSource.readAll 一致）。
+        // 残留空目录不是技能，不得让 create 恒报 already_exists。
+        if (File(dir, SKILL_FILE_NAME).isFile) return Result.Rejected(REASON_ALREADY_EXISTS)
 
         return withContext(Dispatchers.IO) {
-            try {
-                if (!dir.mkdirs()) return@withContext Result.Rejected(REASON_WRITE_FAILED)
-                File(dir, SKILL_FILE_NAME).writeText(content, Charsets.UTF_8)
-            } catch (cancelled: CancellationException) {
-                // 挂起点取消必须透传（AGENTS §五.4）；半成品目录顺手清掉，避免「同名已存在」误伤。
-                dir.deleteRecursively()
-                throw cancelled
-            } catch (_: Exception) {
-                dir.deleteRecursively()
+            if (!userDir.exists() && !userDir.mkdirs()) {
                 return@withContext Result.Rejected(REASON_WRITE_FAILED)
             }
+            val tmpDir = File(userDir, cleanName + ".tmp." + System.nanoTime())
+            try {
+                if (!tmpDir.mkdirs()) return@withContext Result.Rejected(REASON_WRITE_FAILED)
+                File(tmpDir, SKILL_FILE_NAME).writeText(content, Charsets.UTF_8)
+            } catch (cancelled: CancellationException) {
+                // 挂起点取消必须透传（AGENTS §五.4）；半成品一并清掉，避免「同名已存在」误伤。
+                tmpDir.deleteRecursively()
+                throw cancelled
+            } catch (_: Exception) {
+                tmpDir.deleteRecursively()
+                return@withContext Result.Rejected(REASON_WRITE_FAILED)
+            }
+            val rejected = commitAtomically(dir, tmpDir, content)
+            if (rejected != null) return@withContext Result.Rejected(rejected)
             // 清目录缓存：不清的话新技能在进程内永远不出现（SkillCatalogImpl 首次扫盘后缓存）。
             refresh()
             Result.Ok(cleanName)
+        }
+    }
+
+    /**
+     * 原子提交：整目录 rename 使 `SKILL.md` 一次可见（不会留下「目录已建但文件未写」窗口）。
+     *
+     * Windows 上目标目录已存在时 [File.renameTo] 必失败，故先摘掉无 `SKILL.md` 的空目录残
+     * 骸；rename 仍不可用（或并发建了同名目录）则回退直写并清临时目录，失败时清理半成品。
+     *
+     * @return null = 提交成功；否则 [REASON_ALREADY_EXISTS] / [REASON_WRITE_FAILED]。
+     */
+    private fun commitAtomically(dir: File, tmpDir: File, content: String): String? {
+        if (dir.isDirectory && dir.listFiles().isNullOrEmpty()) dir.delete()
+        if (tmpDir.renameTo(dir)) return null
+        tmpDir.deleteRecursively()
+        val skillFile = File(dir, SKILL_FILE_NAME)
+        if (skillFile.isFile) return REASON_ALREADY_EXISTS
+        val existedBefore = dir.exists()
+        return try {
+            if (!dir.exists() && !dir.mkdirs()) return REASON_WRITE_FAILED
+            skillFile.writeText(content, Charsets.UTF_8)
+            null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            skillFile.delete()
+            if (!existedBefore && dir.listFiles().isNullOrEmpty()) dir.delete()
+            REASON_WRITE_FAILED
         }
     }
 

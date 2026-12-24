@@ -153,25 +153,9 @@ class RunState(
     var usageEstimated: Boolean = false
 
     /**
-     * W42（订正 W41 时序缺陷）：本 run **至今**是否收到过 provider 真实 usage。
-     *
-     * 与累计的 [promptTokens] / [completionTokens] 刻意分开：估算兜底
-     * ([recordEstimatedPrompt]) 也会累加 token，若拿累计值反推「观测过」就会把
-     * 「没测」写成「没命中」（`Generation.kt` 对 `usageObserved` 的口径）。
-     *
-     * ## 为什么不在 [beginRound] 重置（W41 教训，写在字段上防复发）
-     *
-     * W41 版本叫 `usageObservedThisRound` 并在 `beginRound()` 里重置 —— 但
-     * `cachedLabel` 的唯一生产调用点在 `ContextBudget.prepare`（发送前），而
-     * `TurnLoop` 每轮先 `beginRound()` 再 `generation.run()` ⇒ 每轮读到的都是刚清零
-     * 的 `false`，生产路径恒输出 `n/a-usage`，`HIT`/`MISS`/`n/a-fields` 在这条
-     * 日志上不可达（W41 的必红用例恰好跳过了 `beginRound`，测的是生产不存在的顺序）。
-     * 持久标志恢复「此前是否收到过真值」的语义：首个请求前是 `n/a-usage`（正确——
-     * 此前没有任何请求回报过 usage），之后每轮发送前读到的都是**本 run 至今是否曾
-     * 收到真值**（run 级累计口径，非「上一条请求」的快照）。W43 订正：W42 此处的
-     * 「上一条请求」措辞与实现矛盾——标志从不在 `beginRound` 重置，语义就是 run 级
-     * 持久；`cachedLabel` 的命中量同理带 `(cumulative)` 后缀明示累计口径。
-     * 若要判「本轮」观测，那要在 usage **到达之后**的日志点读，不是发送前。
+     * W42：本 run **至今**是否收到过 provider 真实 usage（run 级持久，不在 [beginRound] 重置）。
+     * 与 [promptTokens] / [completionTokens] 分开：估算兜底也累加 token，拿累计值反推
+     * 「观测过」会把「没测」写成「没命中」；W41 曾在 beginRound 重置导致生产恒 `n/a-usage`。
      */
     var usageEverObserved: Boolean = false
         private set
@@ -188,12 +172,20 @@ class RunState(
      */
     private var reasoningChars: Int = 0
 
+    /** 终态是否已发出。`RunTermination` 的 5 个 emit 入口共用此 CAS 闸保证唯一终态。 */
+    private val terminalEmittedFlag = AtomicBoolean(false)
+
     val cancelled: Boolean get() = cancelledFlag.get()
+
+    val terminalEmitted: Boolean get() = terminalEmittedFlag.get()
 
     /** 置取消标记。幂等。 */
     fun markCancelled() {
         cancelledFlag.set(true)
     }
+
+    /** 原子抢「发终态」资格：CAS false→true，仅首次返回 true。 */
+    fun tryMarkTerminalEmitted(): Boolean = terminalEmittedFlag.compareAndSet(false, true)
 
     /** 进入下一轮并返回轮次号（1 基）。W42：不再重置 usage 观测标志（见字段 KDoc）。 */
     fun beginRound(): Int {

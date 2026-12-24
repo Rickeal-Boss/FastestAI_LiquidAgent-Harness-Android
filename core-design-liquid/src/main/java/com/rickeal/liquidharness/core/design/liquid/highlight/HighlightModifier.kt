@@ -84,8 +84,6 @@ internal class HighlightNode(
 
     private val runtimeShaderCache = RuntimeShaderCacheImpl()
 
-    private var prevStyle: HighlightStyle? = null
-
     override fun ContentDrawScope.draw() {
         val highlight = highlight()
         if (highlight == null || highlight.width.value <= 0f) {
@@ -151,7 +149,6 @@ internal class HighlightNode(
         }
         clipPath = null
         runtimeShaderCache.clear()
-        prevStyle = null
     }
 
     private fun DrawScope.configurePaint(highlight: Highlight) {
@@ -167,6 +164,5 @@ internal class HighlightNode(
             }
             paint.setRuntimeShader(shader)
         }
-        prevStyle = highlight.style
     }
 }

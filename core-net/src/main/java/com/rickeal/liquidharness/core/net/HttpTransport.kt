@@ -76,11 +76,12 @@ class SseStream internal constructor(
         runCatching { call.cancel() }
     }
 
-    private fun parseRetryAfter(raw: String?): Long? {
+    internal fun parseRetryAfter(raw: String?): Long? {
         if (raw.isNullOrBlank()) return null
         val trimmed = raw.trim()
         trimmed.toLongOrNull()?.let { seconds ->
-            return (seconds * 1000L).coerceIn(0L, MAX_RETRY_AFTER_MILLIS)
+            // 先夹持秒数再乘：无界乘法会让超大秒数 Long 溢出成小正数/负数，绕过 60s 上限。
+            return seconds.coerceIn(0L, MAX_RETRY_AFTER_MILLIS / 1000L) * 1000L
         }
         return runCatching {
             val target = ZonedDateTime.parse(trimmed, DateTimeFormatter.RFC_1123_DATE_TIME)

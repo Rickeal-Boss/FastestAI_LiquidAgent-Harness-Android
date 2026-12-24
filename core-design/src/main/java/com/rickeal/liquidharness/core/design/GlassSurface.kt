@@ -268,6 +268,15 @@ fun GlassBubble(
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
     val maxBubbleWidth = 340.dp
+    // 流式每 120ms flush 重组；渐变 Brush 含 native shader，按强调色记忆化避免重建。
+    val userBubbleBrush = remember(colors.accent) {
+        Brush.verticalGradient(
+            listOf(
+                colors.accent.copy(alpha = 0.22f),
+                colors.accent.copy(alpha = 0.08f),
+            ),
+        )
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -297,19 +306,10 @@ fun GlassBubble(
             if (isUser) {
                 Box(
                     modifier = Modifier
-                        // matchParentSize（BoxScope 专用）而非 fillMaxSize：
-                        // fillMaxSize 会把 wrap-content 的父 Box 撑到 widthIn(max) 上限，
-                        // 用户发「好」也是 340dp 满宽气泡（三线审查 UI#1，测量语义已独立复核）；
-                        // matchParentSize 不参与父 Box 的子测量 pass，父 Box 依内容定尺寸后铺满。
+                        // matchParentSize 不参与父测量，避免 fillMaxSize 把 wrap-content 撑满 340dp（UI#1）；
+                        // 父 Box 依内容定尺寸后铺满。
                         .matchParentSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    colors.accent.copy(alpha = 0.22f),
-                                    colors.accent.copy(alpha = 0.08f),
-                                ),
-                            ),
-                        ),
+                        .background(userBubbleBrush),
                 )
             }
             BubbleContent(

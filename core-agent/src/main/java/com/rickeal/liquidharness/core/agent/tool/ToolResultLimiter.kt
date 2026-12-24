@@ -48,11 +48,16 @@ class ToolResultLimiter {
         } else {
             minOf(effectLimit, policy.maxToolResultChars)
         }
-        if (result.output.length <= limit) return result
+        // 消费端 `output.ifBlank { errorMessage }` 会把失败结果的长 errorMessage 发给 provider，
+        // 故单条量纲取 output 与 errorMessage 的有效长度（两者取长）。
+        val effective = maxOf(result.output.length, result.errorMessage.orEmpty().length)
+        if (effective <= limit) return result
         AgentLogStore.info(
-            "tool output truncated: " + call.name + " " + result.output.length + " -> " + limit + " chars"
+            "tool output truncated: " + call.name + " " + effective + " -> " + limit + " chars"
         )
-        return result.copy(output = cutWithMark(result.output, limit), truncated = true)
+        val output = if (result.output.length <= limit) result.output else cutWithMark(result.output, limit)
+        val error = result.errorMessage?.let { if (it.length <= limit) it else cutWithMark(it, limit) }
+        return result.copy(output = output, errorMessage = error, truncated = true)
     }
 
     /** 本次调用的效果：参数级声明优先，静态字段兜底（`EffectAwareTool` 的 KDoc）。 */

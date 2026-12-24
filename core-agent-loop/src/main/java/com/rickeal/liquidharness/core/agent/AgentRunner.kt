@@ -129,7 +129,7 @@ class AgentRunner(
             job.start()
             job.join()
             // 子 job 已结束且**生产者协程仍活跃**（收集方没走），此处发 Cancelled 合法。
-            if (state.cancelled) termination.emitCancelled(ctx)
+            if (state.cancelled && !state.terminalEmitted) termination.emitCancelled(ctx)
         } finally {
             // 顺序与 W62 相同（已是清理先于 unlock）；W63 只补内层 finally 使 CE 也必达清理：
             // 反序会让另一协程在两步之间拿锁并登记新 activeRun，随后被本 run 的清尾抹成 null

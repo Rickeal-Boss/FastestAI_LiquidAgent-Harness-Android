@@ -182,10 +182,10 @@ private fun ChatVeiledMessageList(
     renderMarkdown: Boolean,
 ) {
     val contentBackdrop = rememberLayerBackdrop()
-    var contentSize by remember { mutableStateOf(IntSize.Zero) }
+    var veilBudgetOk by remember { mutableStateOf(false) } // 布尔相等写不触发 IME 动画期重组
     // 沿用现役降级路径（设置页「背景模糊」开关），不新造 IME 专用开关；再与面积守卫同门。
-    val veilOn = LocalGlassConfig.current.enableBackdropBlur && veilBudgetAllows(contentSize)
-    Box(modifier = Modifier.fillMaxSize().onSizeChanged { contentSize = it }) {
+    val veilOn = LocalGlassConfig.current.enableBackdropBlur && veilBudgetOk
+    Box(modifier = Modifier.fillMaxSize().onSizeChanged { veilBudgetOk = veilBudgetAllows(it) }) {
         ChatMessageList(
             bubbles = state.bubbles,
             streaming = state.streaming,

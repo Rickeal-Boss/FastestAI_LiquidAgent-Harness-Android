@@ -179,7 +179,8 @@ object UrlGuard {
         allowPrivateNetwork: Boolean,
         allowLoopback: Boolean = true,
     ): UrlVerdict {
-        val normalized = ip.trim().lowercase()
+        // Android Inet6Address.hostAddress 带 scope 时返回 `fe80::1%wlan0`：先剥 zone id。
+        val normalized = ip.trim().lowercase().substringBefore('%')
         if (normalized.isEmpty()) {
             return UrlVerdict.Rejected(UrlRejectReason.MALFORMED, "empty ip")
         }
@@ -210,7 +211,8 @@ object UrlGuard {
         val normalized = host.trim().lowercase()
         if (normalized == "localhost") return true
         if (parseLooseIpv4(normalized) != null) return true
-        return normalized.contains(':') && IPV6_LITERAL_CHARS.matches(normalized)
+        val bare = normalized.substringBefore('%')
+        return bare.contains(':') && IPV6_LITERAL_CHARS.matches(bare)
     }
 
     /** 解析失败时的兜底分类：能识别出非 http(s) scheme 就报 [UrlRejectReason.NOT_HTTP_SCHEME]。 */
@@ -302,11 +304,13 @@ object UrlGuard {
     }
 
     private fun classifyIpv6(host: String): HostKind? {
-        if (host == METADATA_IPV6) return HostKind.METADATA
+        // 剥除 zone id（`fe80::1%wlan0`）后再判，否则 link-local 会退化成 PRIVATE 被放行。
+        val bare = host.substringBefore('%')
+        if (bare == METADATA_IPV6) return HostKind.METADATA
         // 只允许纯字面量字符集：否则 getByName 会退化成真 DNS 查询（这里不能出网）。
-        if (!IPV6_LITERAL_CHARS.matches(host)) return null
+        if (!IPV6_LITERAL_CHARS.matches(bare)) return null
         val address = try {
-            InetAddress.getByName(host)
+            InetAddress.getByName(bare)
         } catch (t: Throwable) {
             return null
         }

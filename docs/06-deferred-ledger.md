@@ -2818,6 +2818,24 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W173 段（2026-12-24）— 11 项深度审查修复（内核双终态 / 安全守卫 / 异步竞态 / 渲染热路径）（后期阶段第 32 波）
+
+> **波次定性**：实质修复波（三路只读深审 284 文件：UI 136 / 内核网络 95 / 状态持久化 53；P0=0/P1=4/P2=19，择 11 项落地）。BASE = `5f52292`（W172 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。判据 1443→1458，变异 14/14 必红。
+> **审查**：逐条核对现役代码确认触发路径；其余低风险项如实移交（见 `docs/handoff-20261224-wave173.md` §5），不宣称「零缺陷」。
+> **F1〔P1〕内核双终态收口**：`RunState.terminalEmittedFlag` CAS 闸 + `RunTermination` 五个 emit 入口共用 + `AgentRunner.kt:132` 补发 Cancelled 前检查 `!state.terminalEmitted`；迟到 stop 不再在 `Finished` 后补发第二条终态。
+> **F2〔P2 安全〕Retry-After 溢出**：`HttpTransport.parseRetryAfter` 先夹持秒数再乘 1000L。
+> **F3〔P2 安全〕IPv6 zone id 绕过**：`UrlGuard` 三处入口统一 `substringBefore('%')`，`fe80::1%wlan0` 恒拒 `METADATA_ADDRESS`。
+> **F4〔P2〕停止信号跨 run 泄漏**：`AttemptCancellation.cancel()` 锁内捕获 `stopSignal`、锁外仅 complete 捕获引用。
+> **F5〔P2〕`ToolResult.errorMessage` 限长口径统一**：`ToolResultLimiter` / `ToolResultCommit.boundAggregate` / `HardBudgetShrinker` 统一 `maxOf(output.length, errorMessage.orEmpty().length)` 记账、截断与占位。
+> **F6〔P1 流畅度〕BlurMaskFilter 缓存**：`internal/Paint.kt` 0.25px 量化 + 64 项有界共享缓存；清 `HighlightModifier.prevStyle` 死字段。
+> **F7〔P1 流畅度〕用户气泡 Brush 记忆化**：`GlassSurface.GlassBubble` 顶层 `remember(colors.accent)` 缓存渐变，流式 flush 不再重建 native shader。
+> **F8〔P1 流畅度〕IME 动画期零重组**：`ChatVeiledMessageList` 用布尔 `veilBudgetOk` 替代 `IntSize` 组合态。
+> **F9〔P2〕压缩指针陈旧快照写回守卫**：`ConversationOps` 两路径全部 `state.update` 加 `it.bubbles !== snapshot.bubbles` 身份守卫。
+> **F10〔P2〕MCP refresh × unregister 竞态**：按 config.id 串行 Mutex + unregister 代次双检 + 提交前重读 `McpServerStore`。
+> **F11〔P2〕SkillWriter 原子创建**：判重改 `SKILL.md.isFile` + 临时目录原子 rename，空目录残片不再永久阻塞。
+> **真机 / 门禁 / CI**：待证据批与收尾批回填。
+> **契约㉒**：W172 收尾批 5f52292 tip 补登记：Build `51512702652` / Secret `51512702556` 均 success（实查 head_sha=5f52292）。本波收尾批 tip run 由下一波（W174）首笔按契约㉒补登记。
+
 ### W172 段（2026-12-24）— ProgressiveVeil 坐标去组合态（三处遮盖带消除位置变化重组）+ 剩余 UI 热路径审查（后期阶段第 31 波）
 
 > **波次定性**：实质性能修复波（W171 同源纪律收口）：全仓 `onGloballyPositioned` + 组合态扫描 10 处，修复 ProgressiveVeil 位置变化重组。BASE = `ca88691`（W171 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。判据 1441→1443，变异 2/2 必红。

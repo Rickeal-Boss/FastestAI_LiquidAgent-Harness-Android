@@ -102,22 +102,27 @@ class ToolResultCommit {
      */
     private fun boundAggregate(results: List<ToolResult>, limit: Int): List<ToolResult> {
         var total = 0
-        for (result in results) total += result.output.length
+        for (result in results) total += effectiveChars(result)
         if (total <= limit) return results
         val before = total
         val bounded = ArrayList(results)
         for (index in 0 until bounded.size - 1) {
             if (total <= limit) break
             val old = bounded[index]
-            val placeholder = placeholderOf(old.output.length)
-            total += placeholder.length - old.output.length
-            bounded[index] = old.copy(output = placeholder, truncated = true)
+            val chars = effectiveChars(old)
+            val placeholder = placeholderOf(chars)
+            total += placeholder.length - chars
+            bounded[index] = old.copy(output = placeholder, errorMessage = null, truncated = true)
         }
         AgentLogStore.warn(
             "aggregated tool message capped: " + before + " -> " + total + " chars, limit " + limit
         )
         return bounded
     }
+
+    /** 线上有效长度：output 为空时发 errorMessage，两者取长以覆盖失败结果超长文本。 */
+    private fun effectiveChars(result: ToolResult): Int =
+        maxOf(result.output.length, result.errorMessage.orEmpty().length)
 
     /** 占位文本（ASCII，守卫 G16）：说明「被省略」与「省了多少」，绝不用错误类措辞。 */
     private fun placeholderOf(chars: Int): String = "[omitted: aggregated limit, " + chars + " chars]"

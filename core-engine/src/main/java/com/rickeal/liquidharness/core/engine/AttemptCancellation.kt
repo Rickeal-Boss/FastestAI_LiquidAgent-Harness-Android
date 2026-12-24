@@ -41,8 +41,8 @@ internal class AttemptCancellation {
      * 「停止」在 429 场景下等满一个退避周期。与 [stopped] 同生命周期：只在 run 起点重建。
      *
      * W82（外审 A-16 复核）：引用本身 `@Volatile`（保证重建后的引用对等待方可见），
-     * [CompletableDeferred] 自身线程安全 ⇒ [awaitStopDuringBackoff] 在锁外 `await()` 合法，
-     * 不需要把信号读取挪进 `lock`（挪进去只会把等待期间锁住，反而阻塞 [register]）。
+     * [CompletableDeferred] 自身线程安全 ⇒ [awaitStopDuringBackoff] 在锁外 `await()` 合法。
+     * W173 F4：[cancel] 必须在锁内捕获本引用、锁外 complete，避免旧 cancel 跨复位完成新 run 的信号。
      */
     @Volatile
     private var stopSignal = CompletableDeferred<Unit>()
@@ -69,12 +69,14 @@ internal class AttemptCancellation {
     }
 
     fun cancel() {
-        val action = synchronized(lock) {
+        val (action, signal) = synchronized(lock) {
             stopped = true
-            cancelAction.also { cancelAction = null }
+            val signal = stopSignal
+            cancelAction.also { cancelAction = null } to signal
         }
-        // 先完成信号再 invoke：两者都不阻塞；信号让退避等待中的协程立刻收尾。
-        stopSignal.complete(Unit)
+        // 信号在锁内捕获、锁外完成：即便 resetForNewRun 在释放锁后立刻换引用，
+        // 本 cancel 也只能完成旧 run 的信号，绝不把停止态泄漏到下一 run。
+        signal.complete(Unit)
         action?.invoke()
     }
 

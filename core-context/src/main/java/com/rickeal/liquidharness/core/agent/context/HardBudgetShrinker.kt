@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.agent.context
 
+import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.AttachmentKind
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.Role
@@ -69,14 +70,15 @@ object HardBudgetShrinker {
             val slot = slots[index]
             val message = out[slot.message]
             val result = message.toolResults[slot.result]
-            val placeholder = placeholderOf(result.output.length)
+            val chars = effectiveChars(result)
+            val placeholder = placeholderOf(chars)
             // 已经比占位还短（含「上一轮已被占位过」）⇒ 跳过，绝不把占位再包一层。
-            if (placeholder.length >= result.output.length) continue
+            if (placeholder.length >= chars) continue
             // 已经是占位（`[omitted: aggregated limit, ...]` 之类）⇒ **不许再包一层**。
             // 再包一次会把「省了 15000 字符」这个信息抹成「省了 40 字符」，
             // 模型据此无法判断该不该重新读一遍文件 —— 静默降级比不收缩更糟。
             if (result.output.startsWith(OMITTED_PREFIX)) continue
-            total += placeholder.length - result.output.length
+            total += placeholder.length - chars
             out = replaceResult(out, slot, placeholder)
             shrunk += 1
         }
@@ -129,11 +131,7 @@ object HardBudgetShrinker {
                 total += call.name.length + call.argumentsJson.length
             }
             for (result in message.toolResults) {
-                total += if (result.output.isNotEmpty()) {
-                    result.output.length
-                } else {
-                    result.errorMessage.orEmpty().length
-                }
+                total += effectiveChars(result)
             }
         }
         return total
@@ -167,11 +165,15 @@ object HardBudgetShrinker {
         return slots
     }
 
+    /** 线上有效长度：output 与 errorMessage 取长（失败结果的长 errorMessage 同样占预算）。 */
+    private fun effectiveChars(result: ToolResult): Int =
+        maxOf(result.output.length, result.errorMessage.orEmpty().length)
+
     private fun replaceResult(messages: List<ChatMessage>, slot: Slot, placeholder: String): List<ChatMessage> {
         val out = ArrayList(messages)
         val message = out[slot.message]
         val results = ArrayList(message.toolResults)
-        results[slot.result] = results[slot.result].copy(output = placeholder, truncated = true)
+        results[slot.result] = results[slot.result].copy(output = placeholder, errorMessage = null, truncated = true)
         out[slot.message] = message.copy(toolResults = results)
         return out
     }

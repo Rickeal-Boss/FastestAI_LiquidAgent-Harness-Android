@@ -6,6 +6,12 @@ import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Paint
 import com.rickeal.liquidharness.core.design.liquid.platform.RuntimeShader
 import com.rickeal.liquidharness.core.design.liquid.platform.asAndroidRuntimeShader
+import kotlin.math.roundToInt
+
+private const val BLUR_FILTER_CACHE_MAX = 64
+
+/** 0.25px 量化半径 → 不可变 [BlurMaskFilter]；跨 Paint 共享，省掉每帧 Skia native 分配。 */
+private val blurFilterCache = HashMap<Int, BlurMaskFilter>()
 
 /**
  * `Paint.blur` —— 在 Compose Paint 上应用 Skia 模糊 mask filter。
@@ -16,7 +22,16 @@ import com.rickeal.liquidharness.core.design.liquid.platform.asAndroidRuntimeSha
 internal fun Paint.blur(radius: Float) {
     this.asFrameworkPaint().maskFilter =
         if (radius > 0f) {
-            BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
+            val key = (radius * 4f).roundToInt().coerceAtLeast(1)
+            val cached = blurFilterCache[key]
+            if (cached != null) {
+                cached
+            } else {
+                if (blurFilterCache.size >= BLUR_FILTER_CACHE_MAX) blurFilterCache.clear()
+                BlurMaskFilter(key / 4f, BlurMaskFilter.Blur.NORMAL).also {
+                    blurFilterCache[key] = it
+                }
+            }
         } else {
             null
         }

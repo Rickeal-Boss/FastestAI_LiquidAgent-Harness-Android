@@ -25,6 +25,7 @@ class RunTermination {
      * 「答到一半突然结束」而没有任何提示。
      */
     suspend fun emitFinished(ctx: TurnContext, finishReason: FinishReason?) {
+        if (!ctx.state.tryMarkTerminalEmitted()) return
         val state = ctx.state
         val text = state.partialText()
         val report = if (finishReason == FinishReason.LENGTH) {
@@ -57,6 +58,7 @@ class RunTermination {
      * 熔断说明 harness 主动判定继续下去没有意义。两者给用户的文案完全不同。
      */
     suspend fun emitMaxRounds(ctx: TurnContext) {
+        if (!ctx.state.tryMarkTerminalEmitted()) return
         val state = ctx.state
         val detail = "max rounds reached: rounds=" + state.round + " limit=" + ctx.policy.maxRounds
         AgentLogStore.warn(detail)
@@ -84,6 +86,7 @@ class RunTermination {
      * 「响应中断，已保留已收到的内容」）。
      */
     suspend fun emitBreaker(ctx: TurnContext, detail: String) {
+        if (!ctx.state.tryMarkTerminalEmitted()) return
         ctx.emit(
             AgentEvent.Failed(
                 message = detail,
@@ -121,6 +124,7 @@ class RunTermination {
         evidenceTag: String = "",
         digest: String? = null,
     ) {
+        if (!ctx.state.tryMarkTerminalEmitted()) return
         val tag = evidenceTag.ifEmpty { ctx.state.evidenceTag }
         AgentLogStore.error("run failed: " + (digest ?: message) + if (tag.isEmpty()) "" else " [$tag]")
         ctx.emit(
@@ -143,6 +147,7 @@ class RunTermination {
      * [com.rickeal.liquidharness.core.agent.AgentRunner] 保证。
      */
     suspend fun emitCancelled(ctx: TurnContext) {
+        if (!ctx.state.tryMarkTerminalEmitted()) return
         val text = ctx.state.partialText()
         AgentLogStore.info("run cancelled: chars=" + text.length + " rounds=" + ctx.state.round)
         ctx.emit(AgentEvent.Cancelled(partialText = text))
