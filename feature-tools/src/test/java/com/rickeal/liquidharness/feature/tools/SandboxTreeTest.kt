@@ -1,7 +1,10 @@
 package com.rickeal.liquidharness.feature.tools
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -173,6 +176,24 @@ class SandboxTreeTest {
         assertFalse(needsLoad(cached, listOf("a")))
         assertTrue(needsLoad(cached, listOf("a", "b")))
         assertTrue(needsLoad(cached, listOf("z")))
+    }
+
+    /**
+     * W175：LazyColumn 的节点 key 与哨兵 key 必须命名空间隔离 —— 同名文件（`__error__` /
+     * `__capped__`）撞 key 会让 LazyColumn 直接抛重复 key 异常。
+     */
+    @Test
+    fun sandboxKeysDoNotCollideWithSentinelItems() {
+        assertNotEquals(SANDBOX_ERROR_ITEM_KEY, sandboxNodeKey(listOf("__error__")))
+        assertNotEquals(SANDBOX_CAPPED_ITEM_KEY, sandboxNodeKey(listOf("__capped__")))
+        assertEquals("node:a/b", sandboxNodeKey(listOf("a", "b")))
+
+        val rel = "src/main/java/com/rickeal/liquidharness/feature/tools/SandboxFilesScreen.kt"
+        val source = listOf(File(rel), File("feature-tools/$rel")).firstOrNull { it.isFile }?.readText()
+        assertNotNull("SandboxFilesScreen.kt 源码不可达——不得静默跳过", source)
+        assertFalse(source!!.contains("item(key = \"__error__\")"))
+        assertFalse(source.contains("item(key = \"__capped__\")"))
+        assertTrue(source.contains("key = { sandboxNodeKey(it.path) }"))
     }
 
     private fun dir(name: String): SandboxEntry =

@@ -60,6 +60,30 @@ class SandboxFilesTest {
     }
 
     @Test
+    fun readPreviewHeadDoesNotSplitSurrogatePair() {
+        val dir = File(System.getProperty("java.io.tmpdir"), "sandbox-test-" + System.nanoTime())
+        assertTrue(dir.mkdirs())
+        try {
+            // 边界切点落在 😀 高代理（第 PREVIEW_LIMIT_CHARS 个码元）⇒ 必须回退一格。
+            val file = File(dir, "emoji.txt")
+            file.writeText("a".repeat(PREVIEW_LIMIT_CHARS - 1) + "😀tail")
+            val head = readPreviewHead(file)
+            assertTrue("超出上限必须标记截断", head.second)
+            assertFalse("预览截断不得留孤立高代理", head.first.last().isHighSurrogate())
+            assertEquals("a".repeat(PREVIEW_LIMIT_CHARS - 1), head.first)
+
+            // 纯 ASCII 且小于上限：原样返回、不标截断。
+            val small = File(dir, "small.txt")
+            small.writeText("plain ascii body")
+            val short = readPreviewHead(small)
+            assertEquals("plain ascii body", short.first)
+            assertFalse(short.second)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun previewableCoversTextExtensionsOnly() {
         assertTrue(isPreviewable(entry("notes.md")))
         assertTrue(isPreviewable(entry("run.log")))

@@ -19,6 +19,7 @@ import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.ConversationIdentity
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.model.SecretRedactor
 import com.rickeal.liquidharness.core.chat.ChatBubble
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.EventReducer
@@ -35,11 +36,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
-/**
- * 端点未配置时的错误码（上屏文案由 `strings.xml` 按 key 映射，G16）。
- * W95：随状态层迁入本模块 ⇒ 由 internal 提升为模块公开（跨模块 internal 不可见）。
- */
+/** 端点未配置时的错误码（上屏文案由 `strings.xml` 按 key 映射，G16）；W95 迁入本模块后为模块公开。 */
 const val NO_ENDPOINT = "no endpoint configured"
 
 /** 前置装配失败（F-06）。固定 ASCII 码，避免把异常正文（可能含本机路径）上屏。 */
@@ -91,10 +90,7 @@ class ChatViewModel(
     /** 会话级审批授权（`ToolApprovalFlow` 每 run 一实例 ⇒ 缓存必须挂这里）；换上下文时换新。 */
     private var approvalCache = ToolApprovalCache()
 
-    /**
-     * 会话级动作（压缩 / 导入 / 端点重读 / 输入与附件 / 分支身份）的实现。单独成类只为守 G10
-     * 单文件 500 行（理由见 [ConversationOps] 类头）；不碰本类的时序三件套。
-     */
+    /** 会话级动作（压缩 / 导入 / 端点重读 / 输入与附件 / 分支身份）实现；单列成类只为守 G10 500 行（见 [ConversationOps] 类头），不碰时序三件套。 */
     private val ops = ConversationOps(container, _state, viewModelScope)
 
     /** 分支 / 回到父对话（W123）；实现见 [BranchReturnOps]（G10 顶格外提）。 */
@@ -170,9 +166,13 @@ class ChatViewModel(
         // 落盘成功才切身份；发送侧只等本次身份提交（不等后续 MCP 网络同步）。
         val token = switchGate.begin()
         viewModelScope.launch {
-            if (switchGate.run(token) { session.rotate(::onIdentitySaveFailed) } == true) {
-                branchOps.clearParentLink()
-                syncMcpTools(session.identity.sandboxId)
+            when (switchGate.run(token) { session.rotate(::onIdentitySaveFailed) }) {
+                true -> {
+                    branchOps.clearParentLink()
+                    syncMcpTools(session.identity.sandboxId)
+                }
+                false -> _state.update { it.copy(errorMessage = RUN_SETUP_FAILED) }
+                null -> Unit
             }
         }
     }
@@ -308,7 +308,7 @@ class ChatViewModel(
             // 等首启引导（否则首帧用构造期随机 sid）。await 在 try 内 —— 等待中被 stop / 换新
             // 对话作废时下一行失效退出仍走 finally 清 streaming（stop 不改代次 ⇒ isCurrent 仍通过）。
             session.awaitReady()
-            switchGate.currentDone().await()
+            if (withTimeoutOrNull(IDENTITY_SWITCH_WAIT_MS) { switchGate.currentDone().await() } == null) return
             if (!runGate.isActive(generation)) return
             // 首次挂起前捕获缓存实例：换上下文会换新实例，本 run 只能写自己那张表。
             val runCache = approvalCache
@@ -413,7 +413,7 @@ class ChatViewModel(
                     pendingApproval = PendingApproval(
                         callId = call.id,
                         toolName = call.name,
-                        arguments = call.argumentsJson,
+                        arguments = SecretRedactor.redact(call.argumentsJson),
                         generation = generation,
                     ),
                 )

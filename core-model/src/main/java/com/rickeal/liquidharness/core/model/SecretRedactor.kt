@@ -11,6 +11,9 @@ package com.rickeal.liquidharness.core.model
  * 而这类误伤会让开发者关掉脱敏。所以宁可漏掉「无前缀的裸密钥」，
  * 也不能误伤「合法长 base64」。
  *
+ * 截断威胁面（工具输出 / 日志限长）会把完整 PEM 切掉 `END` 行，故有
+ * [PRIVATE_KEY_UNTERMINATED] 未闭合兜底（吃到文末，宁可多删也不留半把私钥）。
+ *
  * 空命中语义：不含任何匹配 ⇒ `redact` 原样返回**同一个 String 实例**（不新建对象），
  * 便于调用方用引用比较做「有没有命中」的快速判断。
  */
@@ -24,6 +27,9 @@ object SecretRedactor {
         """-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"""
     )
 
+    // ---- 1b. 未闭合 PEM（截断威胁面：工具输出/日志限长切掉了 END 行） ----
+    private val PRIVATE_KEY_UNTERMINATED = Regex("""-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*""")
+
     // ---- 2. Anthropic ----
     private val ANTHROPIC_KEY = Regex("""\bsk-ant-[A-Za-z0-9_\-]{8,}""")
 
@@ -32,6 +38,10 @@ object SecretRedactor {
 
     // ---- 4. HTTP 头里的 Bearer ----
     private val BEARER = Regex("""(?i)\bBearer\s+[A-Za-z0-9._\-]{8,}""")
+
+    // ---- 4b. HTTP 头里的 Basic（绑定 Authorization 上下文，避免误伤英文散文） ----
+    private val AUTHORIZATION_BASIC =
+        Regex("""(?i)(\bAuthorization\s*[:=]\s*["']?)Basic\s+[A-Za-z0-9+/=]{8,}""")
 
     // ---- 5. AWS Access Key ID ----
     private val AWS_ACCESS_KEY = Regex("""\b(?:AKIA|ASIA)[0-9A-Z]{16}\b""")
@@ -46,8 +56,9 @@ object SecretRedactor {
     private val JWT = Regex("""\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}""")
 
     // ---- 9. `Authorization: xxx` / `X-Api-Key: xxx` / `api_key=xxx` ----
+    // 值允许单个 `*`（密钥可能含 `*`），但拒绝 `***`（已打码标记不得二次吞掉 sk-ant-*** 之类的形态）。
     private val AUTH_FIELD = Regex(
-        """(?i)(?<![A-Za-z0-9])(Authorization|X-Api-Key|X-Goog-Api-Key|api[-_]?key)(\s*[:=]\s*)["']?[^\s"',;*]{8,}"""
+        """(?i)(?<![A-Za-z0-9])(Authorization|X-Api-Key|X-Goog-Api-Key|api[-_]?key)(\s*[:=]\s*)["']?(?:(?!\*\*\*)[^\s"',;]){8,}"""
     )
 
     // ---- 10. URL 查询参数（只替换值，保留参数名 —— AGENTS.md §六） ----
@@ -71,9 +82,11 @@ object SecretRedactor {
         if (text.isEmpty()) return text
         var out = text
         out = PRIVATE_KEY_BLOCK.replace(out, "[REDACTED PRIVATE KEY]")
+        out = PRIVATE_KEY_UNTERMINATED.replace(out, "[REDACTED PRIVATE KEY]")
         out = ANTHROPIC_KEY.replace(out, "sk-ant-$MASK")
         out = OPENAI_KEY.replace(out, "sk-$MASK")
         out = BEARER.replace(out, "Bearer $MASK")
+        out = AUTHORIZATION_BASIC.replace(out) { m -> m.groupValues[1] + "Basic $MASK" }
         out = AWS_ACCESS_KEY.replace(out, "AKIA$MASK")
         out = GOOGLE_API_KEY.replace(out, "AIza$MASK")
         out = GITHUB_TOKEN.replace(out, "gh_$MASK")

@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.skills
 import com.rickeal.liquidharness.core.agent.skill.SkillBody
 import com.rickeal.liquidharness.core.agent.skill.SkillCatalog
 import com.rickeal.liquidharness.core.agent.skill.SkillMeta
+import com.rickeal.liquidharness.core.model.safeCutChars
 
 /**
  * SKILL.md 解析结果。
@@ -96,7 +97,7 @@ object SkillParser {
 
         val rawBody = lines.subList(close + 1, lines.size).joinToString("\n").trim('\n')
         val body = if (rawBody.length > SkillCatalog.MAX_BODY_CHARS) {
-            rawBody.take(SkillCatalog.MAX_BODY_CHARS) + TRUNCATION_MARK
+            safeCutChars(rawBody, SkillCatalog.MAX_BODY_CHARS) + TRUNCATION_MARK
         } else {
             rawBody
         }

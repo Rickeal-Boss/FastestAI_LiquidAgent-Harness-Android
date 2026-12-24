@@ -107,6 +107,32 @@ class LiquidDrawerShellTest {
         assertTrue(drawerDragStartsAt(900f, 120f, isOpen = true))
     }
 
+    /**
+     * W175：用户手势（dragBy）必须递增 animGen 让进行中动画自退；animateTo 每帧取到帧时间后、
+     * 写 offset 前必须复检代次（否则一帧迟到回写会把拖拽位置拽回去）。
+     */
+    @Test
+    fun dragByCancelsInFlightAnimation() {
+        val source = listOf(
+            File("src/main/java/com/rickeal/liquidharness/core/overlay/LiquidDrawerShell.kt"),
+            File("core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/LiquidDrawerShell.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+        assertNotNull("LiquidDrawerShell.kt 源码不可达——本钉子不得静默跳过", source)
+        val text = source!!
+        val dragBody = text.substringAfter("internal fun dragBy(dx: Float)").substringBefore("\n    }")
+        assertTrue("dragBy 必须递增 animGen 让旧动画自退", dragBody.contains("animGen.incrementAndGet()"))
+        val animBody = text
+            .substringAfter("private suspend fun animateTo(target: Float)")
+            .substringBefore("\n    }")
+        val frameLine = "val frameNs = withFrameNanos { it }"
+        val frameIdx = animBody.indexOf(frameLine)
+        assertTrue("animateTo 必须先取帧时间再复检代次", frameIdx >= 0)
+        val afterFrame = animBody.substring(frameIdx + frameLine.length)
+        val recheckIdx = afterFrame.indexOf("if (gen != animGen.get()) return")
+        val playedIdx = afterFrame.indexOf("val played = frameNs - startNs")
+        assertTrue("取帧后必须立刻复检代次（删该行必红）", recheckIdx in 0 until playedIdx)
+    }
+
     @Test
     fun drawerEdgeGestureUsesDownPositionAndExcludesSystemBackZone() {
         val source = listOf(

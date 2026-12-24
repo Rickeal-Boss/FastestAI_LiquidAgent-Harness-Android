@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.agent.tool
 
+import com.rickeal.liquidharness.core.model.safeCutChars
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

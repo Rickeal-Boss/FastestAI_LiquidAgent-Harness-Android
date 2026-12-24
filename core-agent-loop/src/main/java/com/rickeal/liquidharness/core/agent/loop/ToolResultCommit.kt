@@ -7,6 +7,7 @@ import com.rickeal.liquidharness.core.agent.tool.ToolResultLimiter
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.model.SecretRedactor
 import com.rickeal.liquidharness.core.model.ToolCall
 import com.rickeal.liquidharness.core.model.ToolResult
 
@@ -55,9 +56,16 @@ class ToolResultCommit {
      *
      * 判据全部在 [ToolResultLimiter]（含豁免名单与截断标记），这里只是出口别名 ——
      * 调用点（`ToolCallExecutor`）读起来是「落库前先截断」，与聚合降级是两件事。
+     *
+     * 出口统一填 `displayOutput`（`SecretRedactor.redact(shown)`）：`output` 原文不动 ⇒
+     * 回灌模型 / 执行仍用原文；空命中保持 null 不新建对象。
      */
-    fun truncate(call: ToolCall, result: ToolResult, tool: Tool, policy: AgentPolicy): ToolResult =
-        limiter.clamp(call, result, tool, policy)
+    fun truncate(call: ToolCall, result: ToolResult, tool: Tool, policy: AgentPolicy): ToolResult {
+        val clamped = limiter.clamp(call, result, tool, policy)
+        if (clamped.displayOutput != null) return clamped
+        val redacted = SecretRedactor.redact(clamped.shown)
+        return if (redacted == clamped.shown) clamped else clamped.copy(displayOutput = redacted)
+    }
 
     /**
      * 把本轮的工具往返写进工作副本：**先 MODEL(toolCalls)，后 TOOL(toolResults)**。
@@ -112,7 +120,12 @@ class ToolResultCommit {
             val chars = effectiveChars(old)
             val placeholder = placeholderOf(chars)
             total += placeholder.length - chars
-            bounded[index] = old.copy(output = placeholder, errorMessage = null, truncated = true)
+            bounded[index] = old.copy(
+                output = placeholder,
+                errorMessage = null,
+                truncated = true,
+                displayOutput = null,
+            )
         }
         AgentLogStore.warn(
             "aggregated tool message capped: " + before + " -> " + total + " chars, limit " + limit

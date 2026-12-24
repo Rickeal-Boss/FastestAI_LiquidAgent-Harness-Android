@@ -4,6 +4,7 @@ import com.rickeal.liquidharness.core.agent.loop.TRUNCATED_KIND
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.PromptCacheStatus
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.model.SecretRedactor
 import com.rickeal.liquidharness.core.model.TerminationReason
 import com.rickeal.liquidharness.core.model.TokenUsage
 import com.rickeal.liquidharness.core.model.ToolCall
@@ -142,12 +143,13 @@ object EventReducer {
      * id 取 `ToolCall.id`：它就是内核侧 `ToolResult.callId` 的回传键。
      * 为空时补一个 `newId()`（坏 JSON 场景下模型可能给出空 id，补 id 好过让轨迹
      * 永远停在 RUNNING —— 那样它既更新不到也折叠不了）。
+     * 参数上屏前过 [SecretRedactor]（`api_key` 等形态不得原样上屏）。
      */
     private fun startTrace(state: ChatUiState, call: ToolCall): ChatUiState {
         val trace = ToolTrace(
             id = call.id.ifBlank { newId() },
             name = call.name,
-            arguments = call.argumentsJson,
+            arguments = SecretRedactor.redact(call.argumentsJson),
         )
         return state.copy(
             toolTraces = state.toolTraces + trace,

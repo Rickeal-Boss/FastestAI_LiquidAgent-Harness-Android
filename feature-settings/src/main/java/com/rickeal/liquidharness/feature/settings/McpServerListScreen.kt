@@ -174,6 +174,7 @@ fun McpServerListScreen(
             title = stringResource(R.string.settings_mcp_delete_title),
             subtitle = stringResource(R.string.settings_mcp_delete_message, target.alias),
             actions = { dismiss ->
+                var acted by remember(target) { mutableStateOf(false) }
                 GlassButton(
                     text = stringResource(R.string.settings_action_cancel),
                     onClick = dismiss,
@@ -183,8 +184,7 @@ fun McpServerListScreen(
                     text = stringResource(R.string.settings_action_delete),
                     onClick = {
                         // dismiss 播完出场动画后回调 onDismissRequest 清状态；target 已局部快照。
-                        dismiss()
-                        onDelete(target.id)
+                        if (!acted) { acted = true; dismiss(); onDelete(target.id) }
                     },
                 )
             },

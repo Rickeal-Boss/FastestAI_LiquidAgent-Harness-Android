@@ -373,7 +373,7 @@ private class DrawBackdropNode(
             if (sync != SCOPE_SYNC_NONE) updateEffects(markDirtyOnChange = sync != SCOPE_SYNC_SIZE)
         } else if (!budgetDegraded) {
             budgetDegraded = true
-            // 诊断只留 debug 包（release 被 R8 删），给真机取证一个锚点。
+            // 每节点仅首次超预算报一条（`budgetDegraded` 门控），生产会输出。
             android.util.Log.d(
                 "LiquidGlass",
                 "glass: layer budget exceeded (${size.width.toInt()}x${size.height.toInt()}) - " +

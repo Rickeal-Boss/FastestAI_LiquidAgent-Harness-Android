@@ -22,7 +22,8 @@ sealed interface GenerationEvent {
      *
      * 契约是「增量」：`argumentsFragment` 是新增的一段，不是累积值。
      * [id] 通常只在首片出现，[name] 可能分片到达；装配由
-     * `StreamAccumulator` 的 `ToolCallFragmentTracker` 负责。
+     * `ToolCallFragmentTracker` 负责（`GenerationRound` 直接构造；`StreamAccumulator`
+     * 为参考装配 / 仅单测）。
      */
     data class ToolCallDelta(
         val index: Int,

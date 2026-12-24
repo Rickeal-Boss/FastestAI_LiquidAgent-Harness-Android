@@ -161,8 +161,9 @@ class LiquidDrawerState {
         }
     }
 
-    /** 跟手拖拽：直接写偏移（不动画）。 */
+    /** 跟手拖拽：直接写偏移（不动画）；用户手势优先，递增代次让进行中动画下一帧自退。 */
     internal fun dragBy(dx: Float) {
+        animGen.incrementAndGet()
         val base = if (offset.isNaN()) -widthPx else offset
         offset = (base + dx).coerceIn(-widthPx, 0f)
     }
@@ -187,7 +188,9 @@ class LiquidDrawerState {
         val startNs = withFrameNanos { it }
         while (true) {
             if (gen != animGen.get()) return
-            val played = withFrameNanos { it } - startNs
+            val frameNs = withFrameNanos { it }
+            if (gen != animGen.get()) return
+            val played = frameNs - startNs
             val t = (played.toFloat() / durationNs).coerceIn(0f, 1f)
             offset = base + (target - base) * FastOutSlowInEasing.transform(t)
             if (t >= 1f) return

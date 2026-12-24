@@ -98,7 +98,7 @@ enum class PromptCacheStatus {
  *
  * @param usageObserved 是否有真实 provider usage 可供判定（不是本地估算兜底）。
  *   本地估算必须传 `false`，否则会把「没测」写成「没命中」。
- *   W43 口径订正：调用方既可传「本次生成」的观测态（`StreamAccumulator`，per-request），
+ *   W43 口径订正：调用方既可传「本次生成」的观测态（`AdapterStreamState` / `EventReducer`，per-request），
  *   也可传 run 级累计标志（`ContextBudget.cachedLabel` 经 `RunState.usageEverObserved`，
  *   发送前日志点用）；两种都是「是否见过真值」，只是观察窗口不同。本函数只认布尔，不
  *   区分窗口——累计口径下命中量由调用方带 `(cumulative)` 后缀明示。
@@ -114,7 +114,7 @@ fun promptCacheStatus(cachedPromptTokens: Int?, usageObserved: Boolean): PromptC
  * 四态的**观察窗口边界**（W44 补写，不改语义）。
  *
  * [promptCacheStatus] 只认布尔，两种窗口都可传入；但窗口不同 ⇒ 四态的含义随之不同：
- * - **per-request 窗口**（`StreamAccumulator` / `EventReducer` 路径）：四态描述**本条请求**，
+ * - **per-request 窗口**（`AdapterStreamState` / `EventReducer` 路径）：四态描述**本条请求**，
  *   `CACHE_FIELDS_NOT_REPORTED` 表示「本轮报了 usage 但缺缓存字段」——这正是
  *   `CACHE_FIELDS_NOT_REPORTED` KDoc 的本意（查端点是否支持上报）。
  * - **run 级累计窗口**（`ContextBudget.cachedLabel` 经 `RunState.usageEverObserved` /
@@ -122,7 +122,7 @@ fun promptCacheStatus(cachedPromptTokens: Int?, usageObserved: Boolean): PromptC
  *   累加、从不清零 ⇒ 只要整个 run 曾报过一次缓存字段，`n/a-fields` 在这条日志上就
  *   **结构不可达**；此窗口下 `CACHE_FIELDS_NOT_REPORTED` 只表示「整个 run 从未收到
  *   缓存字段」，无法表达「本轮缺字段」。「本轮缺字段」的 per-request 事实由
- *   `StreamAccumulator` / `EventReducer` 路径独立表达（UI 四态），两条路径各表各的、
+ *   `AdapterStreamState` / `EventReducer` 路径独立表达（UI 四态），两条路径各表各的、
  *   不得互相冒充（W43 累计口径裁决 + 累计用例钉住）。
  */
 

@@ -4,6 +4,7 @@ import com.rickeal.liquidharness.core.agent.context.HardBudgetShrinker
 import com.rickeal.liquidharness.core.agent.context.renderHistoryHead
 import com.rickeal.liquidharness.core.agent.context.sanitizeForProvider
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.model.TokenEstimator
 import com.rickeal.liquidharness.core.chat.ChatBubble
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.SessionCompression
@@ -235,6 +236,31 @@ class ManualCompressTest {
         val outcome = runBlocking { compressBubbles(emptyList(), budgetTokens = 10) }
         assertNull(outcome.compression)
         assertTrue(outcome.keptMessages.isEmpty())
+    }
+
+    /**
+     * W175：focus 注记必须单行 + 限长（≤ [MAX_FOCUS_CHARS]，代理对安全），且整条摘要仍落在
+     * 预留预算内（不会因为用户写长 focus 把摘要撑出 `SUMMARY_TOKENS_RESERVE`）。
+     */
+    @Test
+    fun focusIsSingleLineCappedAndBudgeted() {
+        val bubbles = twentyBubbles()
+        val focus = "a".repeat(500) + "\r\nb"
+
+        val outcome = runBlocking { compressBubbles(bubbles, budgetTokens = 200, focus = focus) }
+
+        assertTrue(outcome.applied)
+        val summary = outcome.compression?.summaryText
+        assertNotNull("压缩产物必须带摘要文本", summary)
+        assertFalse("focus 不得引入换行（伪多行注入）", summary!!.contains('\n'))
+        assertFalse(summary.contains('\r'))
+        val focusPart = summary.substringAfter("Focus: ")
+        assertEquals("focus 必须限长到 MAX_FOCUS_CHARS", MAX_FOCUS_CHARS, focusPart.length)
+        assertEquals("a".repeat(MAX_FOCUS_CHARS), focusPart)
+        assertTrue(
+            "整条摘要估算 token 必须落在预留内: " + TokenEstimator.estimate(summary),
+            TokenEstimator.estimate(summary) <= SUMMARY_TOKENS_RESERVE,
+        )
     }
 
     /**

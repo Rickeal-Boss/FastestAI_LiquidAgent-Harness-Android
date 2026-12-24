@@ -4,6 +4,7 @@ import com.rickeal.liquidharness.core.agent.skill.SkillBody
 import com.rickeal.liquidharness.core.agent.skill.SkillCatalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** [SkillParser] 的纯 JVM 单测：不碰文件系统，也不依赖 Android。 */
@@ -79,6 +80,19 @@ class SkillParserTest {
         val body = ok(SkillParser.parse(raw))
         assertEquals(SkillCatalog.MAX_BODY_CHARS + SkillParser.TRUNCATION_MARK.length, body.body.length)
         assertTrue(body.body.endsWith(SkillParser.TRUNCATION_MARK))
+    }
+
+    @Test
+    fun bodyTruncationDoesNotSplitSurrogatePair() {
+        // 正文在 MAX_BODY_CHARS 边界处的码元是 😀 的高代理：旧 take() 会留下孤立高代理。
+        val longBody = "a".repeat(SkillCatalog.MAX_BODY_CHARS - 1) + "😀tail"
+        val raw = "---\nname: a6\ndescription: d\n---\n" + longBody
+
+        val body = ok(SkillParser.parse(raw))
+        assertTrue(body.body.endsWith(SkillParser.TRUNCATION_MARK))
+        val cut = body.body.dropLast(SkillParser.TRUNCATION_MARK.length)
+        assertFalse(cut.last().isHighSurrogate(), "截断处不得留下孤立高代理")
+        assertEquals(SkillCatalog.MAX_BODY_CHARS - 1, cut.length)
     }
 
     @Test

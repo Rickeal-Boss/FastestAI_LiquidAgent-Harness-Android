@@ -61,6 +61,20 @@ class RunTerminationTest {
         assertEquals(null, finished.report)
     }
 
+    /** W175：`RunState.contextLimitHint`（400 学到的真实窗口）必须透传进单向 `Failed` 事件。 */
+    @Test
+    fun failedEventCarriesContextLimitHint() {
+        val events = mutableListOf<AgentEvent>()
+        val ctx = context(events)
+        ctx.state.recordContextLimitHint(1_000_000)
+
+        runBlocking { RunTermination().emitFailed(ctx, "boom") }
+
+        val failed = events.filterIsInstance<AgentEvent.Failed>().single()
+        assertEquals("boom", failed.message)
+        assertEquals(1_000_000, failed.contextLimitHint)
+    }
+
     @Test
     fun breakerEmitsFailedWithDiagnosticReport() {
         val events = mutableListOf<AgentEvent>()

@@ -5,6 +5,7 @@ import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.model.ToolCall
 import com.rickeal.liquidharness.core.model.ToolEffect
 import com.rickeal.liquidharness.core.model.ToolResult
+import com.rickeal.liquidharness.core.model.safeCutChars
 
 /**
  * 工具结果的**出口限长**：结果进回灌消息之前的最后一道体积闸。
@@ -92,10 +93,4 @@ class ToolResultLimiter {
         /** 标记的最坏宽度：`\n[truncated: 99999 chars omitted]` = 33，留到 48 只为整数好看。 */
         const val MARKER_RESERVE_CHARS = 48
     }
-}
-
-/** 按 UTF-16 码元上限截断且不切断代理对（与 [ToolResultLimiter] 的 safeCut 同一纪律）。 */
-internal fun safeCutChars(text: String, maxChars: Int): String {
-    val cut = text.substring(0, maxChars.coerceIn(0, text.length))
-    return if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
 }

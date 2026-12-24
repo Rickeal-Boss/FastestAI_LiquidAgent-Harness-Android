@@ -18,3 +18,7 @@ tag v1.0.14（指向 ed582e6）Release 签名发布 run：
   正式签名包 v3 Verifies、包名与 versionCode 15 / 1.0.14 回读核验见 release_v1.0.14.txt。
 
 契约㉒ 约定：本波收尾批推送自身 tip 触发的 Build/Secret run 由下一波首笔按契约㉒ 补登记（本文件不硬写未来未产生的 run id）。
+
+契约㉒ 补登（W175 首笔）：W174 收尾批 tip af3cfefb96ce824696049b5ca985909f505f8419a048afc7e3ef1e3f77430a74 双 run：
+  Build      51570987281  completed  success  push  2026-12-24T11:01:02Z
+  Secret     51570987142  completed  success  push  2026-12-24T11:01:01Z

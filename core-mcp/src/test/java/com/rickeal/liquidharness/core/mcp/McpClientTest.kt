@@ -471,15 +471,16 @@ class McpClientTest {
             assertEquals("http_404", first.errorMessage)
             assertNull(client.sessionId, "404 后旧会话句柄必须清空")
 
+            // W175：迟到的旧会话 200 在**重握手前**到达。404 分支必须递增 sessionEpoch，
+            // 否则这里 sentEpoch == sessionEpoch ⇒ 会把已清空的 sessionId 写回 s1（复活旧会话）。
+            releaseB.complete(Unit)
+            assertTrue(jobB.await().ok)
+            assertNull(client.sessionId, "404 清会话后，迟到旧响应不得把 s1 写回来")
+
             val second = client.call("echo", "{}")
             assertTrue(second.ok, "第二次调用应内部重握手并携带新会话成功：$second")
             assertEquals(2, discoverCount, "404 后必须真的重握手一次（不无限递归重试）")
             assertEquals(listOf<String?>(null, null), discoverSessions, "重握手 discover 请求不得携带旧 s1")
-            assertEquals("s2", client.sessionId)
-
-            // B 的迟到 200（旧 epoch + 旧 session 头 s1）到达后不得把 s2 覆盖回 s1。
-            releaseB.complete(Unit)
-            assertTrue(jobB.await().ok)
             assertEquals("s2", client.sessionId, "ABA 防护：迟到旧会话响应不得覆盖新 sessionId")
         }
     }

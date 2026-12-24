@@ -7,12 +7,12 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.rickeal.liquidharness.core.agent.tool.Tool
 import com.rickeal.liquidharness.core.agent.tool.ToolContext
-import com.rickeal.liquidharness.core.agent.tool.safeCutChars
 import com.rickeal.liquidharness.core.model.ToolEffect
 import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolParamType
 import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.ToolSpec
+import com.rickeal.liquidharness.core.model.safeCutChars
 import kotlinx.coroutines.CancellationException
 import java.util.Locale
 import java.util.UUID

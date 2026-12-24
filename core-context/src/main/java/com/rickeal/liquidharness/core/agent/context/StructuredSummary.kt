@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.core.agent.context
 
 import com.rickeal.liquidharness.core.model.TokenEstimator
+import com.rickeal.liquidharness.core.model.safeCutChars
 
 /**
  * 结构化摘要。**不是散文**：五个固定段、固定顺序、固定 ASCII 边界声明。
@@ -286,7 +287,7 @@ private fun fitToBudget(
 
     var goal = current.goal
     while (goal.isNotEmpty() && TokenEstimator.estimate(current.copy(goal = goal).render()) > limit) {
-        goal = goal.substring(0, goal.length / 2)
+        goal = safeCutChars(goal, goal.length / 2)
     }
     return current.copy(goal = goal) to true
 }

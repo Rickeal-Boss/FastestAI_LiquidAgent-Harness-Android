@@ -204,6 +204,38 @@ class EventReducerTest {
         assertEquals(7L, state.toolTraces[0].elapsedMillis)
     }
 
+    /**
+     * W175：轨迹参数上屏前过 SecretRedactor；结果展示优先用 `displayOutput`（`shown`），
+     * 不得把 `output` 里的原文密钥带上屏。
+     */
+    @Test
+    fun traceArgumentsAreRedactedAndResultUsesDisplayOutput() {
+        val secret = "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+        val call = ToolCall(
+            id = "call-9",
+            name = "file_read",
+            argumentsJson = """{"api_key":"$secret"}""",
+        )
+        var state = EventReducer.reduce(initial, AgentEvent.ToolCallStarted(call = call, spec = readSpec()))
+
+        assertFalse("参数不得原样上屏", state.toolTraces.last().arguments.contains(secret))
+        assertTrue(state.toolTraces.last().arguments.contains("sk-***"))
+
+        state = EventReducer.reduce(
+            state,
+            AgentEvent.ToolResultReceived(
+                ToolResult(
+                    callId = "call-9",
+                    ok = true,
+                    output = "raw ANTHROPIC_API_KEY=sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz",
+                    displayOutput = "ANTHROPIC_API_KEY=sk-ant-***",
+                ),
+            ),
+        )
+        assertEquals("结果事件只更新不新建", 1, state.toolTraces.size)
+        assertEquals("ANTHROPIC_API_KEY=sk-ant-***", state.toolTraces.last().result)
+    }
+
     @Test
     fun toolSkippedWithoutStartedTraceIsIgnored() {
         val next = EventReducer.reduce(

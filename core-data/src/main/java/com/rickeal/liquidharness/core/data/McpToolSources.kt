@@ -6,6 +6,7 @@ import com.rickeal.liquidharness.core.mcp.McpClient
 import com.rickeal.liquidharness.core.mcp.McpTransport
 import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.ToolSpec
+import com.rickeal.liquidharness.core.model.safeCutChars
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.WeakHashMap
@@ -196,9 +197,7 @@ class McpToolSources(
         /** 单次远端调用输出上限。与 `AgentPolicy.maxReadToolOutputChars` 同量级。 */
         const val MAX_OUTPUT_CHARS = 16_000
 
-        fun cutSafeOutput(text: String): String {
-            val cut = text.substring(0, MAX_OUTPUT_CHARS)
-            return if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
-        }
+        /** 截断委托共享 [safeCutChars]（不切断代理对；禁止本模块再写一份）。 */
+        fun cutSafeOutput(text: String): String = safeCutChars(text, MAX_OUTPUT_CHARS)
     }
 }

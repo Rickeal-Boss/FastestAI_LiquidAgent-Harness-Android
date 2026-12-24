@@ -107,6 +107,37 @@ class SecretRedactorTest {
         assertTrue(redacted.contains("[REDACTED PRIVATE KEY]"))
     }
 
+    /** 类 8b：`Authorization: Basic xxx`（绑定 Authorization 上下文，不误伤英文散文）。 */
+    @Test
+    fun basicAuthorizationIsRedacted() {
+        val redacted = SecretRedactor.redact("Authorization: Basic dXNlcjpwYXNz")
+        assertFalse(redacted.contains("dXNlcjpwYXNz"))
+        assertTrue(redacted.contains("Basic ***"))
+        assertEquals(redacted, SecretRedactor.redact(redacted), "脱敏幂等")
+        // 负控：无 Authorization 上下文的英文散文不得被吞。
+        assertTrue(SecretRedactor.redact("Basic authentication guide").contains("authentication"))
+    }
+
+    /** 类 8c：密钥值里带 `*` 也必须整条打码（旧字符类把 `*` 排除 ⇒ 整条漏网或残留尾巴）。 */
+    @Test
+    fun asteriskInsideKeyIsFullyRedacted() {
+        assertEquals("X-Api-Key: ***", SecretRedactor.redact("X-Api-Key: abcd*efghijkl"))
+        assertFalse(SecretRedactor.redact("api_key=abcdefgh*ijklmnop").contains("ijklmnop"))
+        val once = SecretRedactor.redact("X-Api-Key: abcd*efghijkl")
+        assertEquals(once, SecretRedactor.redact(once), "脱敏幂等")
+    }
+
+    /** 类 9b：被限长切掉 END 的未闭合 PEM 也整段吃掉（截断威胁面）。 */
+    @Test
+    fun unterminatedPemPrivateKeyIsRedacted() {
+        val head = "-----BEGIN RSA PRIVATE KEY-----\nMIIEow\nAAAA"
+        val redacted = SecretRedactor.redact("k:\n$head\nTRAILER")
+        assertFalse(redacted.contains("MIIEow"))
+        assertFalse(redacted.contains("TRAILER"))
+        assertTrue(redacted.contains("[REDACTED PRIVATE KEY]"))
+        assertEquals(redacted, SecretRedactor.redact(redacted), "脱敏幂等")
+    }
+
     /** 类 10：URL 查询参数，只替换值保留参数名。 */
     @Test
     fun urlQuerySecretKeepsParameterName() {

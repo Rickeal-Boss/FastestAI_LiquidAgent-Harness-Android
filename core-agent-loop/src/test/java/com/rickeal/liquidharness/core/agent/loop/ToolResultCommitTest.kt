@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -107,6 +108,30 @@ class ToolResultCommitTest {
         assertTrue(clamped.output.length <= policy.maxWriteToolOutputChars)
         assertTrue(clamped.output.endsWith("chars omitted]"))
         assertTrue(clamped.truncated)
+    }
+
+    /**
+     * W175：上屏脱敏在出口统一填 `displayOutput`，`output` 原文不动（回灌模型仍用原文）；
+     * 无密钥命中时保持 `displayOutput == null` 且返回原对象（不白 copy）。
+     */
+    @Test
+    fun truncateRedactsDisplayOutputButKeepsRawOutput() {
+        val tool = FakeTool(fakeSpec(name = "read", effect = ToolEffect.READ))
+        val key = "sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz"
+        val result = ToolResult(name = "read", ok = true, output = "ANTHROPIC_API_KEY=$key")
+
+        val clamped = commit.truncate(call(), result, tool, policy)
+
+        assertFalse(clamped.shown.contains(key), "上屏文本不得含原文密钥")
+        assertEquals("ANTHROPIC_API_KEY=sk-ant-***", clamped.shown)
+        assertTrue(clamped.output.contains(key), "output 原文必须保留（回灌模型仍用原文）")
+        assertEquals("ANTHROPIC_API_KEY=$key", clamped.output)
+
+        val plain = ToolResult(name = "read", ok = true, output = "no secrets here")
+        val kept = commit.truncate(call(), plain, tool, policy)
+        assertNull(kept.displayOutput, "空命中保持 null（不新建对象）")
+        assertTrue(kept === plain, "无截断无命中必须返回原对象")
+        assertEquals(plain.output, kept.shown)
     }
 
     // ------------------------------------------------------------ 聚合上限（T6）

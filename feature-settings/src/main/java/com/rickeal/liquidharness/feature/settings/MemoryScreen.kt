@@ -143,6 +143,7 @@ fun MemoryScreen(
             title = stringResource(R.string.settings_memory_delete_title),
             subtitle = stringResource(R.string.settings_memory_delete_message, target.title),
             actions = { dismiss ->
+                var acted by remember(target) { mutableStateOf(false) }
                 GlassButton(
                     text = stringResource(R.string.settings_action_cancel),
                     onClick = dismiss,
@@ -152,8 +153,7 @@ fun MemoryScreen(
                     text = stringResource(R.string.settings_action_delete),
                     tint = GlassTint.Danger,
                     onClick = {
-                        dismiss()
-                        onDelete(target.title)
+                        if (!acted) { acted = true; dismiss(); onDelete(target.title) }
                     },
                 )
             },

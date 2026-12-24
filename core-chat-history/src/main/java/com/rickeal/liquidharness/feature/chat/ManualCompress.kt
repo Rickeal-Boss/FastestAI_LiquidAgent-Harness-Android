@@ -8,6 +8,7 @@ import com.rickeal.liquidharness.core.agent.policy.DEFAULT_COMPRESS_TARGET_RATIO
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.TokenEstimator
+import com.rickeal.liquidharness.core.model.safeCutChars
 import com.rickeal.liquidharness.core.chat.ChatBubble
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.SessionCompression
@@ -50,6 +51,9 @@ const val HEAD_ANCHOR_BUBBLES: Int = 4
 
 /** 摘要消息本身的估算 token 预留（保守值：ASCII 模板 + 截断片段）。 */
 internal const val SUMMARY_TOKENS_RESERVE: Int = 64
+
+/** 手动压缩 `focus` 注记上限：单行 + 限长，避免用户输入把摘要撑出预算。 */
+internal const val MAX_FOCUS_CHARS: Int = 100
 
 data class ManualCompressOutcome(
     /**
@@ -193,9 +197,10 @@ private fun summaryOf(dropped: List<Pair<ChatBubble, List<ChatMessage>>>, focus:
     val base = "[context summary] $bubbleCount earlier bubbles compressed " +
         "($userCount user / $modelCount assistant)." +
         " Conversation continues below."
-    // focus 是**用户自己**在压缩确认框里写的重点（不是被压段的原文），单行截断避免伪多行注入；
-    // 它只追加在尾部摘要里，不改头锚、不改压缩算法。
-    val trimmed = focus.trim().replace('\n', ' ')
+    // focus 是**用户自己**在压缩确认框里写的重点（不是被压段的原文），单行 + 限长
+    // （≤ MAX_FOCUS_CHARS，代理对安全）避免伪多行注入与预算击穿；它只追加在尾部摘要里，
+    // 不改头锚、不改压缩算法。
+    val trimmed = safeCutChars(focus.replace('\n', ' ').replace('\r', ' ').trim(), MAX_FOCUS_CHARS)
     return if (trimmed.isEmpty()) base else base + " Focus: " + trimmed
 }
 

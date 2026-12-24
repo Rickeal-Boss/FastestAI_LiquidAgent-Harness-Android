@@ -178,6 +178,30 @@ class StructuredSummaryTest {
     }
 
     @Test
+    fun fitToBudgetGoalHalvingDoesNotSplitSurrogatePair() {
+        // 8 个 'a' + 😀(2 码元) + 8 个 ASCII = 18 码元；折半点 length/2 = 9 ⇒ 前 9 码元末位
+        // （index 8）恰为 😀 的高代理（旧实现会产出孤立高代理 ⇒ JSON 非法转义）。
+        val goal = "a".repeat(8) + "😀abcdefgh"
+        assertEquals(18, goal.length)
+        assertTrue(goal[8].isHighSurrogate(), "正控：折半点必须落在高代理上")
+        val expectedGoal = "a".repeat(8)
+        val limit = TokenEstimator.estimate(StructuredSummary(goal = expectedGoal).render())
+        val full = StructuredSummary(goal = goal)
+
+        val parsed = parseStructuredSummary(full.render(), maxTokens = limit)
+
+        assertTrue(parsed.isTruncated, "超限必须标记 truncated")
+        val fitted = parsed.summaryOrNull
+        assertTrue(fitted != null, "截断后仍须可解析")
+        assertFalse(fitted!!.goal.last().isHighSurrogate(), "goal 末位不得是孤立高代理")
+        assertEquals(expectedGoal, fitted.goal)
+        assertTrue(fitted.goal.length < goal.length, "goal 必须真的变短")
+        // 重复调用稳定：同输入再解析一次结果不变。
+        val reparsed = parseStructuredSummary(fitted.render(), maxTokens = limit).summaryOrNull
+        assertEquals(fitted.goal, reparsed?.goal)
+    }
+
+    @Test
     fun parsesCrlfAndSurroundingBlankLines() {
         val text = "\n\n" + fullText().replace("\n", "\r\n") + "\n\n"
 

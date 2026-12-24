@@ -21,16 +21,22 @@ class DialogExitAnimationWiringTest {
         val mcpBefore = mcp.substringBefore("onDelete(target.id)").substringAfterLast("onClick = {")
         assertTrue(mcpBefore.contains("dismiss()"))
         assertFalse(mcpBefore.contains("pendingDelete = null"))
+        assertTrue("W175：删除按钮必须加 acted 守卫防退场动画期间二次触发", mcpBefore.contains("if (!acted)"))
+        assertTrue(mcp.contains("var acted by remember(target) { mutableStateOf(false) }"))
 
         val memory = readModule("feature-settings", "MemoryScreen.kt")
         val memoryBefore = memory.substringBefore("onDelete(target.title)").substringAfterLast("onClick = {")
         assertTrue(memoryBefore.contains("dismiss()"))
         assertFalse(memoryBefore.contains("pendingDelete = null"))
+        assertTrue("W175：删除按钮必须加 acted 守卫防退场动画期间二次触发", memoryBefore.contains("if (!acted)"))
+        assertTrue(memory.contains("var acted by remember(target) { mutableStateOf(false) }"))
 
         val sandbox = readModule("feature-tools", "SandboxFilesScreen.kt")
         val sandboxBefore = sandbox.substringBefore("onDelete(target)").substringAfterLast("onClick = {")
         assertTrue(sandboxBefore.contains("dismiss()"))
         assertFalse(sandboxBefore.contains("pendingDelete = null"))
+        assertTrue("W175：删除按钮必须加 acted 守卫防退场动画期间二次触发", sandboxBefore.contains("if (!acted)"))
+        assertTrue(sandbox.contains("var acted by remember(target) { mutableStateOf(false) }"))
 
         val endpoint = readModule("feature-chat", "ModelEndpointSheet.kt")
         assertTrue(endpoint.contains("onClick = { dismiss(); onConfirm() },"))

@@ -6,6 +6,7 @@ import com.rickeal.liquidharness.core.model.ToolParamType
 import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolSourceKind
 import com.rickeal.liquidharness.core.model.ToolSpec
+import com.rickeal.liquidharness.core.model.safeCutChars
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -24,7 +25,7 @@ private val json = Json { ignoreUnknownKeys = true }
 
 /** 命名空间前缀：`mcp__<alias>__`。调用侧剥离远端名时用同一个函数，避免两套规则。 */
 internal fun namePrefix(alias: String): String =
-    "mcp__" + sanitizeName(alias).take(McpProtocol.MAX_NAMESPACE) + "__"
+    "mcp__" + safeCutChars(sanitizeName(alias), McpProtocol.MAX_NAMESPACE) + "__"
 
 /**
  * 非 `[a-zA-Z0-9_-]` 一律替换为 `_`。
@@ -46,8 +47,8 @@ internal fun sanitizeName(raw: String): String {
 internal fun namespacedToolName(alias: String, remoteName: String): String {
     val prefix = namePrefix(alias)
     val budget = (McpProtocol.MAX_TOOL_NAME - prefix.length).coerceAtLeast(1)
-    val tool = sanitizeName(remoteName).take(budget)
-    return (prefix + tool).take(McpProtocol.MAX_TOOL_NAME)
+    val tool = safeCutChars(sanitizeName(remoteName), budget)
+    return safeCutChars(prefix + tool, McpProtocol.MAX_TOOL_NAME)
 }
 
 /**
@@ -66,7 +67,7 @@ internal fun cleanText(raw: String, limit: Int): String {
             else -> out.append(ch)
         }
     }
-    return out.toString().trim().take(limit)
+    return safeCutChars(out.toString().trim(), limit)
 }
 
 internal fun parseToolList(resultJson: String): List<McpToolDescriptor> {
@@ -149,7 +150,7 @@ internal fun parseCallResult(resultJson: String): ToolCallOutcome {
         ToolCallOutcome(
             ok = false,
             output = text,
-            errorMessage = text.take(McpProtocol.MAX_DESCRIPTION).ifBlank { "tool_error" },
+            errorMessage = safeCutChars(text, McpProtocol.MAX_DESCRIPTION).ifBlank { "tool_error" },
         )
     } else {
         ToolCallOutcome(ok = true, output = text)

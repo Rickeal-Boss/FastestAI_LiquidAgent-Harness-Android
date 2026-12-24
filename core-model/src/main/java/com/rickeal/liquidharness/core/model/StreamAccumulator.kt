@@ -17,13 +17,13 @@ package com.rickeal.liquidharness.core.model
  *
  * 为什么不在第二帧就锁：增量流里第二帧恰好以第一帧开头并不罕见（`哈` + `哈哈`、
  * `the` + `theatre`）。旧实现只看两帧，会把这类增量流误判成累积式 ⇒ 第二帧只放行
- * 后缀、丢掉重叠前缀，第三帧才自愈，净效果是**正文丢一段**。W2U 把本类接进所有流
- * 的生产路径后，这个启发式从死代码变成了活体风险。
+ * 后缀、丢掉重叠前缀，第三帧才自愈，净效果是**正文丢一段**。现役生产消费方是
+ * `ProviderAdapter.AdapterStreamState`（随流 per-request），故该启发式是活体风险；
+ * [StreamAccumulator] 本身现役未装配（参考装配 / 仅单测）。
  *
  * 代价是歧义帧晚一帧到达；流结束时调用方**必须**调 [flush]（否则末帧永久丢失）。
  *
- * 空命中语义：空帧返回空串不改变状态（心跳不污染判定）。消费者：[StreamAccumulator]、
- * `core-agent` 的流式信号处理。
+ * 空命中语义：空帧返回空串不改变状态（心跳不污染判定）。消费者同上（仅此一个生产消费方）。
  */
 class DeltaTracker {
     private val buffer = StringBuilder()
@@ -194,7 +194,7 @@ class ToolCallFragmentTracker {
     }
 }
 
-/** 一次流的最终装配结果。消费者：`core-agent` 的 `GenerationRound`。 */
+/** 一次流最终装配结果（参考装配 / 仅单测）：现役生产未装配 [StreamAccumulator]，per-request 观测走 `ProviderAdapter.AdapterStreamState` + `RunState`（`GenerationRound` 直接建 `ToolCallFragmentTracker`）。 */
 data class AccumulatedGeneration(
     val text: String = "",
     val reasoning: String = "",

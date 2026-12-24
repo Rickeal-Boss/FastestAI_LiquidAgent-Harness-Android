@@ -192,11 +192,11 @@ internal fun ChatInputBar(
         }
         GlassBottomBar(modifier = Modifier.fillMaxWidth().dockLeadingInset()) {
             AttachMenuEntry(attachMenuExpanded, imageInputLocked, onPickImage, onPickText)
-                Box(
-                    modifier = Modifier
-                        .onSizeChanged { inputHeightPx = it.height }
-                        .weight(1f)
-                        .heightIn(min = 40.dp, max = InputFieldMaxHeight)
+            Box(
+                modifier = Modifier
+                    .onSizeChanged { inputHeightPx = it.height }
+                    .weight(1f)
+                    .heightIn(min = 40.dp, max = InputFieldMaxHeight)
                     .padding(horizontal = 6.dp)
                     .liquidGlass(
                         material = GlassMaterial.ULTRA_THIN,

@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.feature.tools
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.rickeal.liquidharness.core.model.safeCutChars
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -402,8 +403,8 @@ internal fun isPreviewable(entry: SandboxEntry): Boolean =
  * 读前 [PREVIEW_LIMIT_CHARS] 个字符（多读 1 个用来判「是否被截断」）。
  *
  * 用 `reader.read(CharArray)` 而不是 `readText()`：后者会把整个文件读进内存 ——
- * 沙箱里一个 50MB 的日志就能把预览变成 OOM。非法 UTF-8 会让 reader 抛异常，
- * 此时按「不是文本」处理，比崩掉诚实。
+ * 沙箱里一个 50MB 的日志就能把预览变成 OOM。非法 UTF-8 由 reader 替换为 U+FFFD
+ * （`InputStreamReader` 默认行为），不抛异常；真抛（IO 错）时按「不是文本」处理，比崩掉诚实。
  */
 private fun readPreview(file: File, entry: SandboxEntry): SandboxPreview {
     val meta = SandboxPreview(
@@ -433,7 +434,7 @@ internal fun readPreviewHead(file: File): Pair<String, Boolean> = file.reader().
         total += read
     }
     if (total > PREVIEW_LIMIT_CHARS) {
-        buffer.concatToString(0, PREVIEW_LIMIT_CHARS) to true
+        safeCutChars(buffer.concatToString(0, PREVIEW_LIMIT_CHARS), PREVIEW_LIMIT_CHARS) to true
     } else {
         buffer.concatToString(0, total) to false
     }

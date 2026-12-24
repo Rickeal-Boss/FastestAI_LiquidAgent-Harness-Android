@@ -46,6 +46,15 @@ import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 
+/** 错误横幅的 LazyColumn key：与节点路径命名空间隔离（`node:` 前缀），防撞 key 崩溃。 */
+internal const val SANDBOX_ERROR_ITEM_KEY = "__sentinel:error__"
+
+/** 触顶提示的 LazyColumn key（同上，命名空间隔离）。 */
+internal const val SANDBOX_CAPPED_ITEM_KEY = "__sentinel:capped__"
+
+/** 节点行 key：路径唯一且不与哨兵项相撞（同名文件在不同目录也不撞）。 */
+internal fun sandboxNodeKey(path: List<String>): String = "node:" + path.joinToString("/")
+
 /**
  * 沙箱文件子页（W91 起是**树状懒加载**，取代逐层下钻）。
  *
@@ -125,6 +134,7 @@ fun SandboxFilesScreen(
                 target.path.joinToString("/"),
             ),
             actions = { dismiss ->
+                var acted by remember(target) { mutableStateOf(false) }
                 GlassButton(
                     text = stringResource(R.string.sandbox_action_cancel),
                     onClick = dismiss,
@@ -134,8 +144,11 @@ fun SandboxFilesScreen(
                     text = stringResource(R.string.sandbox_action_delete),
                     tint = GlassTint.Danger,
                     onClick = {
-                        dismiss()
-                        onDelete(target)
+                        if (!acted) {
+                            acted = true
+                            dismiss()
+                            onDelete(target)
+                        }
                     },
                 )
             },
@@ -184,7 +197,7 @@ private fun SandboxFilesBody(
         // W91 审查 P2-3：错误改为**列表顶部 inline 横幅**，树照常渲染 ——
         // 删非空目录失败时旧实现会把整棵树换成空态（展开态与滚动位置全丢）。
         if (error != null) {
-            item(key = "__error__") {
+            item(key = SANDBOX_ERROR_ITEM_KEY) {
                 GlassEmptyState(
                     title = stringResource(errorTitle(error)),
                     subtitle = stringResource(errorHint(error)),
@@ -214,7 +227,7 @@ private fun SandboxFilesBody(
                 }
             }
         } else {
-            items(state.nodes, key = { it.path.joinToString("/") }) { node ->
+            items(state.nodes, key = { sandboxNodeKey(it.path) }) { node ->
                 SandboxTreeRow(
                     node = node,
                     onToggle = onToggle,
@@ -224,7 +237,7 @@ private fun SandboxFilesBody(
                 )
             }
             if (state.capped) {
-                item(key = "__capped__") {
+                item(key = SANDBOX_CAPPED_ITEM_KEY) {
                     Text(
                         text = stringResource(R.string.sandbox_node_cap, MAX_VISIBLE_NODES),
                         style = MaterialTheme.typography.labelSmall,

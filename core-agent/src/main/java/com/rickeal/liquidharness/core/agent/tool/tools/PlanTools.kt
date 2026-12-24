@@ -1,7 +1,6 @@
 package com.rickeal.liquidharness.core.agent.tool.tools
 
 import com.rickeal.liquidharness.core.agent.tool.Tool
-import com.rickeal.liquidharness.core.agent.tool.safeCutChars
 import com.rickeal.liquidharness.core.model.PlanStep
 import com.rickeal.liquidharness.core.model.PlanStepStatus
 import com.rickeal.liquidharness.core.model.ToolEffect
@@ -9,6 +8,7 @@ import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolParamType
 import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.ToolSpec
+import com.rickeal.liquidharness.core.model.safeCutChars
 
 /**
  * 会话级计划状态（批 E 的生产者）。
