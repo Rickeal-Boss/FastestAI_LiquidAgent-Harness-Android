@@ -2826,7 +2826,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **F2 压缩区过滤记忆化**：`visible` 的 `filterIndexed` 在组合体内裸算，有压缩区时每 120ms flush 重组都重跑 O(气泡数)；改 `remember(bubbles, droppedRange, compressedExpanded)`。
 > **流式 GPU A/B 归因（真机 framestats）**：开闸（背景模糊 ON）p90 22 / p95 32 / p99 42ms / Janky 30.59%（legacy 55.88%），gpuDone p90 15.5ms 而 CPU layout 0.1ms；关闸（blur OFF）p90 18 / p95 18 / p99 18ms / legacy Janky 5.97% ⇒ **GPU 玻璃 backdrop 重采样为流式开销主因**（玻璃设计固有成本，不动视觉；开关已复原 true）。
 > **真机（debug 8d40e35a…）**：流式首帧「•••」指示立即贴底可见、完成态 1→25 贴底无跳变；calculator 777*13=10101（21ms）✓；抽屉 100ms 快扫顺势开（W168-F1 保持）✓；背景模糊开关复原 checked=true ✓；FATAL=0。
-> **CI 实况**：（收尾批回填：证据批/收尾批双 run 四字段）
+> **CI 实况**：首推 9119ef8 + d3a1c23 Build `51504060051` / Secret `51504060210` 双绿
+> （created 2026-12-24T03:51:55Z）；本波无版本批无 Release。
 > **契约㉒**：W169 收尾批 dc89f37 tip 补登记：Build `51411032468` / Secret `51411032011` 均 success（实查 head_sha=dc89f37）。本波收尾批 tip run 由下一波（W171）首笔按契约㉒补登记。
 
 ### W169 段（2026-12-24）— 审查覆盖波：core-data / core-mcp / core-chat-state / feature-skills 全文件审读 + 真机性能基线复测（后期阶段第 28 波）

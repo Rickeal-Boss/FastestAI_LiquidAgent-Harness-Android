@@ -2,6 +2,9 @@ W170 aux 门禁终值（干净树 9119ef8 实跑；MANIFEST 重生成后见收�
 ================================================================================
 
 verify-manifests（证据批终值）：manifests=20 rows=162 ok=162 bad=0 selfref=0 faults=0 backslash=0 rc=0
+verify-manifests 收尾终值（ci_runs 入册后重算，终值实跑回填）：manifests=20 rows=163 ok=163 bad=0
+selfref=0 faults=0 backslash=0 rc=0
+w46 收尾复核：summary scanned=1249 legacy_exempt=796 unregistered=0 rc=0
 w46-local-secret-gate: summary scanned=1245 legacy_exempt=796 unregistered=0 rc=0
   （route1(tracked)=0 / route2(untracked)=0 / route3(ignored)=0）
 scripts 单测：Ran 203 tests / OK
