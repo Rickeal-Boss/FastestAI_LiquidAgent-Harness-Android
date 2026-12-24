@@ -2818,6 +2818,15 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W171 段（2026-12-24）— 玻璃交互高光去组合态（消除全控件逐帧重组）+ 设置/交互链路审查（后期阶段第 30 波）
+
+> **波次定性**：实质性能修复波：core-skills / feature-settings / core-design-liquid 热路径 / app 深度审查后修复全玻璃交互控件的逐帧重组热路径。BASE = `d7333cf`（W170 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。判据 1439→1441，变异 2/2 必红。
+> **审查**：core-skills 5 文件 538 行（SkillImportValidator 路径逃逸形态表 / SkillParser 单行 frontmatter / SkillWriter CE 透传 + 半成品清理 / SkillSources 一层扫描）、feature-settings 13 文件 3498 行（SettingsViewModel / ExtrasViewModel / 路由 / 端点与 MCP 编辑）、core-design-liquid 热路径（DrawBackdropModifier / ProgressiveVeil / BackdropEffectScope / GlassLayerBudget / RuntimeShaderCache / InteractiveHighlight）、app 11 文件 1596 行；除下述重组热路径外零功能级缺陷。
+> **F1 触摸落点去组合态**：`InteractiveHighlight.touchOffset` 原为 `mutableStateOf`，在 down + 每次 pointer move 写快照组合态，但只在 draw 阶段读取 ⇒ 所有挂载本高光的玻璃按钮 / 图标钮 / Chip / FAB / 设置行在拖拽期间逐帧重组（连带 liquidGlass effects 链重算）。修复 = 普通字段 + `HighlightDrawElement`/`HighlightDrawNode` 显式 `invalidateDraw()`（W163 抽屉同款纪律）；`pressAnimatable.value` 仍由 draw 阶段快照观察自动触发重绘。G10：core-design-liquid 4499/4500 顶格 ⇒ 压缩本文件冗长注释腾行，终态 4418/4500（余 82，W130/E 先例）。
+> **真机（debug 397baff0…）**：静止按压菜单玻璃图标钮截帧对比空闲态 `mean_diff=16.52 / changed_px=22906/25600`（高光与形变保真）✓；页签坞点击展开 ✓；背景模糊开关 checked=true（W170 复原保持）✓；calculator 777*13=10101 ✓；抽屉 100ms 快扫 ✓；FATAL=0。设置页滚动 gfx p90 29ms / Janky 42.09%（背景模糊 ON，玻璃设计固有成本，非本波回归）。
+> **CI 实况**：（收尾批回填：证据批/收尾批双 run 四字段）
+> **契约㉒**：W170 收尾批 d7333cf tip 补登记：Build `51504696640` / Secret `51504696638` 均 success（实查 head_sha=d7333cf）。本波收尾批 tip run 由下一波（W172）首笔按契约㉒补登记。
+
 ### W170 段（2026-12-24）— 流式贴底首帧缺陷修复 + 压缩区过滤记忆化 + 流式 GPU A/B 归因（深度审查内核与 UI 主链，后期阶段第 29 波）
 
 > **波次定性**：实质改动波（拒绝空转）：~70 文件 13000+ 行深度审查后修复 1 个真机可感知首帧缺陷 + 1 个流式 flush 重复计算；BASE = `dc89f37`（W169 收尾批）。本波无版本批、无 Release（2026-12-24 裁决）。判据 1437→1439，变异 2/2 必红。
@@ -2828,7 +2837,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机（debug 8d40e35a…）**：流式首帧「•••」指示立即贴底可见、完成态 1→25 贴底无跳变；calculator 777*13=10101（21ms）✓；抽屉 100ms 快扫顺势开（W168-F1 保持）✓；背景模糊开关复原 checked=true ✓；FATAL=0。
 > **CI 实况**：首推 9119ef8 + d3a1c23 Build `51504060051` / Secret `51504060210` 双绿
 > （created 2026-12-24T03:51:55Z）；本波无版本批无 Release。
-> **契约㉒**：W169 收尾批 dc89f37 tip 补登记：Build `51411032468` / Secret `51411032011` 均 success（实查 head_sha=dc89f37）。本波收尾批 tip run 由下一波（W171）首笔按契约㉒补登记。
+> **契约㉒**：W169 收尾批 dc89f37 tip 补登记：Build `51411032468` / Secret `51411032011` 均 success（实查 head_sha=dc89f37）。W170 收尾批 tip 补登记：Build `51504696640` / Secret `51504696638` 均 success（实查 head_sha=d7333cf）。本波收尾批 tip run 由下一波（W172）首笔按契约㉒补登记。
 
 ### W169 段（2026-12-24）— 审查覆盖波：core-data / core-mcp / core-chat-state / feature-skills 全文件审读 + 真机性能基线复测（后期阶段第 28 波）
 

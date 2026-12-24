@@ -5,18 +5,19 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import kotlin.math.abs
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -37,34 +38,34 @@ import kotlinx.coroutines.launch
    limitations under the License.
  */
 
-/**
- * 按压进度弹簧（W128：0.5/300 → 0.65/480，收敛加快、仍欠阻尼）。上游规格 `spring(0.5f, 300f)`。
- */
+/** 按压进度弹簧（W128：0.5/300 → 0.65/480，收敛加快、仍欠阻尼）。 */
 private val PressSpring = spring<Float>(
     dampingRatio = 0.65f,
     stiffness = 480f,
     visibilityThreshold = 0.001f,
 )
 
-/**
- * 跟手偏移的**归位**弹簧（W128：0.5/300 → 0.72/540，缩短松手后拉伸态滞留尾巴；仍带轻微回弹）。
- */
+/** 跟手偏移的归位弹簧（W128：0.5/300 → 0.72/540，缩短松手后拉伸态滞留尾巴）。 */
 private val OffsetSettleSpring = spring<Float>(
     dampingRatio = 0.72f,
     stiffness = 540f,
     visibilityThreshold = 0.001f,
 )
 
-/** 纵向意图阈值：tan(30°) = 0.577（对齐 foundation 分轴：`|dy| > |dx| * tan30°`；勿简化为 45°）。 */
+/** 纵向意图阈值：tan(30°) = 0.577（对齐 foundation 分轴：|dy| > |dx| * tan30°）。 */
 private const val VERTICAL_INTENT_TAN30 = 0.577f
 
 /**
  * 交互高光：`pressProgress`（按下 0→1，玻璃按实）与 `offset`（拖拽偏移，tanh 阻尼位移 +
- * 各向异性拉伸）供 layerBlock 读。`.clickable(...)` 必须在前、`.then(gestureModifier)` 在后。
+ * 各向异性拉伸）供 layerBlock 读。`.clickable(...)` 在前、`.then(gestureModifier)` 在后。
  *
  * 纵向意图两条路径：`continuousOnVertical = false`（滑块/开关/页签，break 让位滚动）；
- * `true`（纯视觉控件：按钮/Chip/FAB/图标钮/设置行，不消费不 break，继续跟手，父级滚动照常）。
- * `reduceMotion` 去掉按压/归位弹簧；默认值只作编译兜底，调用点必须显式传配置值。
+ * `true`（纯视觉控件：按钮/Chip/FAB/图标钮/设置行，不消费不 break，父级滚动照常）。
+ * `reduceMotion` 去掉按压/归位弹簧。
+ *
+ * W171：触摸落点 [touchOffset] 只在 draw 阶段读取，改为普通字段 + [HighlightDrawNode.invalidateDraw]
+ * （W163 抽屉同款纪律）—— 旧版 `mutableStateOf` 在每次 pointer move 写组合态，导致所有挂载
+ * InteractiveHighlight 的玻璃按钮/图标钮/设置行逐帧重组；现仅重绘，零重组。
  */
 @Stable
 class InteractiveHighlight(
@@ -82,7 +83,9 @@ class InteractiveHighlight(
     private var rawOffsetX = 0f
     private var rawOffsetY = 0f
 
-    private var touchOffset by mutableStateOf(Offset.Zero)
+    /** 触摸落点：draw 阶段专用，变化时由 [HighlightDrawNode] 显式 invalidateDraw，不进快照。 */
+    private var touchOffset = Offset.Zero
+    private var drawNode: HighlightDrawNode? = null
 
     /** 按压进度 0~1。 */
     val pressProgress: Float get() = pressAnimatable.value
@@ -90,75 +93,59 @@ class InteractiveHighlight(
     /** 阻尼后的拖拽偏移（px）。 */
     val offset: Offset get() = Offset(offsetXAnimatable.value, offsetYAnimatable.value)
 
-    /**
-     * 视觉层：在触摸点/指定中心画一圈柔和的镜面高光。
-     *
-     * 必须放在 `drawBackdrop(...)` **之后**（Kyant0 原序），这样它是玻璃节点的子节点，
-     * 高光会被胶囊形状裁剪，不会溢出到玻璃外面。
-     *
-     * ⚠️ 尺寸来源（2026-09-26 回归上游口径）：**直接用 DrawScope 自带的 `size`**（绘制时
-     * 实时取），**不做** `onSizeChanged` 缓存。上游本来就没有 onSizeChanged —— 缓存版是
-     * 本仓自创，曾引发「同一实例挂到多个节点、nodeSize 双写者抖动」（Wave 10 为此删掉了
-     * 回显行的挂载），删缓存后同一实例可安全挂在任意多个节点上，回显行的高光得以回归。
-     */
-    val modifier: Modifier = Modifier
-        .drawWithContent {
-            val progress = pressAnimatable.value
-            if (progress > 0.001f) {
-                // 上游口径（2026-09-26 对齐）：先整片轻微提亮（0.08p，Plus 叠加），
-                // 再在触摸点叠一圈柔和径向光（0.15p，半径 minDimension × 1.5）。
-                // 本仓旧实现只有后半段、且用普通 SourceOver 混合 + 0.9 倍半径 ——
-                // 按压时"光"起不来，果冻形变少了光泽那半边。
-                drawRect(
-                    color = Color.White.copy(alpha = 0.08f * progress),
-                    blendMode = BlendMode.Plus,
-                )
-                val center = position?.invoke(size, touchOffset) ?: touchOffset
-                val radius = minOf(size.width, size.height) * 1.5f
-                // 径向衰减复刻上游 AGSL 的 `smoothstep(radius, radius * 0.5, dist)`：
-                // 圆心 → 0.5R 是「满亮平台」，0.5R → R 按 S 曲线衰减到 0。旧实现从圆心
-                // 就线性衰减（无平台区），等效光通量约只有上游一半 —— 真机观感"光晕
-                // 发不起来/发虚"。用 colorStops 近似 smoothstep（R_brush = 1.5·minDim，
-                // 0.5R = 0.333·R_brush；smoothstep 中点 t=0.5 → 0.5、t=0.75 → 0.156）。
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0f to Color.White.copy(alpha = 0.15f * progress),
-                            0.333f to Color.White.copy(alpha = 0.15f * progress),
-                            0.5f to Color.White.copy(alpha = 0.075f * progress),
-                            0.875f to Color.White.copy(alpha = 0.023f * progress),
-                            1f to Color.Transparent,
-                        ),
-                        center = center,
-                        radius = radius
-                    ),
-                    radius = radius,
-                    center = center,
-                    blendMode = BlendMode.Plus,
-                )
-            }
-            drawContent()
-        }
+    /** 更新触摸点并请求重绘（不写 snapshot 状态 ⇒ 不触发重组）。 */
+    private fun updateTouchOffset(value: Offset) {
+        touchOffset = value
+        drawNode?.invalidateDraw()
+    }
 
-    /**
-     * 手势层：按下 → 记录按压与落点；拖动 → 累加偏移；抬手 → 归位。
-     */
+    internal fun attachDrawNode(node: HighlightDrawNode) { drawNode = node }
+    internal fun detachDrawNode(node: HighlightDrawNode) {
+        if (drawNode === node) drawNode = null
+    }
+
+    /** 视觉层：在触摸点/指定中心画一圈柔和镜面高光，必须放在 `drawBackdrop(...)` 之后。 */
+    val modifier: Modifier = HighlightDrawElement(this)
+
+    /** 绘制按压高光（先整片轻微提亮，再触摸点径向光晕，均叠加 Plus）。 */
+    fun drawPressOverlay(scope: ContentDrawScope) = with(scope) {
+        val progress = pressAnimatable.value
+        if (progress > 0.001f) {
+            drawRect(color = Color.White.copy(alpha = 0.08f * progress), blendMode = BlendMode.Plus)
+            val center = position?.invoke(size, touchOffset) ?: touchOffset
+            val radius = minOf(size.width, size.height) * 1.5f
+            // 径向衰减复刻上游 AGSL smoothstep(radius, radius*0.5, dist) 的 colorStops 近似。
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0f to Color.White.copy(alpha = 0.15f * progress),
+                        0.333f to Color.White.copy(alpha = 0.15f * progress),
+                        0.5f to Color.White.copy(alpha = 0.075f * progress),
+                        0.875f to Color.White.copy(alpha = 0.023f * progress),
+                        1f to Color.Transparent,
+                    ),
+                    center = center,
+                    radius = radius,
+                ),
+                radius = radius,
+                center = center,
+                blendMode = BlendMode.Plus,
+            )
+        }
+        drawContent()
+    }
+
+    /** 手势层：按下 → 记录按压与落点；拖动 → 累加偏移；抬手 → 归位。 */
     val gestureModifier: Modifier = Modifier.pointerInput(this) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             var previous = down.position
-            // 累积位移：是否 consume 按**累积量**判定，不按单帧 delta。
-            // 两轴分开记 —— 纵向累积更大时判定为"用户想滚列表"，本手势让位。
             var accumulatedX = 0f
             var accumulatedY = 0f
-            // 一旦判定为纵向让位，本次手势的剩余部分不再消费（见 continuousOnVertical）：
-            // 否则用户先竖后横时按钮会把页面滚动抢回来，页面滚到一半卡住。
             var yielding = false
-            // ⚠️ slop 必须在**循环外**取一次快照（pin）。
-            // viewConfiguration 来自 CompositionLocal，手势跑到后面时 composition
-            // 可能已经 dispose，此时再取值会抛 IllegalStateException（CompositionLocal 越界）。
+            // slop 在循环外取一次快照：手势跑到后面时 composition 可能已 dispose。
             val slop = viewConfiguration.touchSlop
-            touchOffset = down.position
+            updateTouchOffset(down.position)
             setPressed(true)
             try {
                 while (true) {
@@ -168,93 +155,28 @@ class InteractiveHighlight(
                     val current = change.position
                     val dragAmount = current - previous
                     previous = current
-                    touchOffset = current
+                    updateTouchOffset(current)
                     if (dragAmount != Offset.Zero) {
-                        // ⚠️ 只有**累积**位移越过 touch slop 才 consume，抖 1px 就消费会毁掉点击。
-                        //
-                        // 本项目所有玻璃控件都是 `clickable` 在外、本手势在内（Kyant0 原序），
-                        // 而 Compose 的 ClickableNode 只要看到事件被消费就会取消按压：
-                        //   Clickable.kt:940-948  Main  pass —— `it.isConsumed` → Canceled
-                        //   Clickable.kt:950-957  Final pass —— 复查一次 → Canceled
-                        // 真机点击不可能绝对静止，抖 1px 就消费 → 按压被取消 → onClick 不来
-                        // → **所有玻璃按钮 / 分段项 / 页签点了都没反应**。
-                        //
-                        // 越过 slop 才消费，两条路径就干净分开了：
-                        // 点击（含抖动）不消费 → clickable 正常触发；真拖动消费 → 父级滚动抢不走。
-                        // ⚠️ 累加**有符号**的 dx/dy（净位移），不要累加 abs / getDistance()。
-                        // getDistance() 恒非负 → 累加的是"路径长度"，来回抖动会单调累加
-                        // 顶过 slop → 误判为拖动 → 误消费 → 外层 clickable 被取消。
-                        // Compose 自己累加的也是 dragAccumulator += dragAmount（有符号 Offset）。
+                        // 累加有符号净位移（非 abs/路径长度），越过 slop 才 consume：
+                        // 否则 clickable 因 isConsumed 取消按压 → 所有玻璃控件点击失效。
                         accumulatedX += dragAmount.x
                         accumulatedY += dragAmount.y
-
-                        // 轴向锁定：判定为纵向意图 → 让位给父级滚动。
-                        //
-                        // ⚠️ 阈值 **必须跟 Compose 对齐**，不能用直觉的「|dy| > |dx|」。
-                        // foundation 1.10.3 DragGestureNode.processAwaitTouchSlop：
-                        //   atan2(x = |dx|, y = |dy|) 换算角度
-                        //   Horizontal: angle <= 30 ; Vertical: 30 < angle <= 90
-                        // 命名参数 x=|dx|、y=|dy|，即 atan(|dy|/|dx|)，**从 X 轴量角**
-                        // （0°=纯横、90°=纯纵）。故 Vertical ⟺ |dy| > |dx| * tan30° = 0.577。
-                        // 若写成 |dy| > |dx|（等于 45°），则 30°~45° 这段斜滑会出现
-                        // "Compose 认为父级该滚、我们却判横向并消费"的残余死区。
-                        //
-                        // ⚠️ 必须 **break**，不能只"跳过 consume"（源码依据）：
-                        // verticalScroll / LazyColumn 的 startDragImmediately = false，
-                        // 父级只在 **Main pass** 消费，而 Main 自下而上 —— 子级永远
-                        // 先拿到未消费事件。只跳 consume 的话，父级开滚后子级仍会继续
-                        // 走 onDrag / 跟手位移，表现为"一边滚页面一边改数值"。
-                        // break 后 awaitEachGesture 等抬手才重启，一次解决。
-                        // 代价：用户要多滑几 px 才起滚，且按压态提前归位（与系统一致）。
-                        //
-                        // 用**累计** dx/dy 判定（Compose 自己也是用 dragAccumulator），
-                        // 单帧 delta 在起手那一两帧方向噪声很大。
-                        // ⚠️ 方向判定**必须先过幅度门限**，不能在第一帧就判。
-                        // 起手那一两帧 accumulatedX/Y 还是亚像素噪声，
-                        // 直接套 0.577 会让纯横向拖动被误判成纵向 → 整个手势作废
-                        // → 按钮/页签"有时拖不出跟手效果"（随机，极难查）。
-                        // Compose 也是在越过 slop 那一刻才算 gestureAngle，不是第一帧。
                         val reach = Offset(abs(accumulatedX), abs(accumulatedY)).getDistance()
                         if (reach >= slop) {
                             if (abs(accumulatedY) > abs(accumulatedX) * VERTICAL_INTENT_TAN30) {
                                 if (continuousOnVertical) {
-                                    // 纯视觉控件（按钮/Chip/FAB/图标钮/设置行）：纵向意图
-                                    // ⇒ **不消费、不 break**，继续跟手直到抬手。
-                                    // 与上游 inspectDragGestures 的语义一致：父级滚动容器
-                                    // 在 Main pass 消费事件（子级先拿到未消费事件，仍能读
-                                    // position），所以"页面在滚 + 按钮继续形变"可以并存。
-                                    // 点击不会误触发：父级消费后 clickable 的 Final pass
-                                    // 复查 `isConsumed` 会取消按压（旧 break 路径同一条机制）。
+                                    // 纯视觉控件：不消费、不 break，父级滚动与跟手形变并存。
                                     yielding = true
                                 } else {
-                                    // 数值型控件（滑块/开关/页签）：保持旧语义 —— 让位后
-                                    // 立刻结束本次手势，避免"一边滚页面一边改数值"。
+                                    // 数值型控件：让位即 break，避免一边滚页面一边改数值。
                                     break
                                 }
                             }
                         }
-
-                        // ⚠️ 用公开的 `touchSlop`。foundation 内部那个
-                        // `viewConfiguration.pointerSlop(pointerType)` 是 internal 扩展，
-                        // 外部调不到（CI 实测 Unresolved reference）。
-                        // 📌 与 DampedDragAnimation 的 `abs(accumulatedX) > consumeSlopPx`
-                        // 形似但**不是一回事**，不要照抄成 `> 0f`：
-                        //   这里没有 consumeSlopPx 参数，阈值固定是 touchSlop（8dp）；
-                        //   若改成 `> 0f` 就变成"一有横向位移就消费"，
-                        //   会把 P0 那次修复（越 slop 才消费、点击不被取消）改回去。
-                        // `>=` 与 `>` 在 8dp 下的差别只是正好等于阈值的那一帧，
-                        // 不影响行为，保持现状。
-                        if (!yielding && abs(accumulatedX) >= slop) {
-                            change.consume()
-                        }
-                        // 跟手位移与是否消费无关，照常累加 —— 手感不受影响。
+                        if (!yielding && abs(accumulatedX) >= slop) change.consume()
                         rawOffsetX += dragAmount.x
                         rawOffsetY += dragAmount.y
-                        // ⚠️ 拖动中**瞬时**跟手（上游 `snapTo`），不是弹簧跟随。
-                        // 果冻来自**松手**的欠阻尼归零（见 [OffsetSettleSpring]），
-                        // 拖动中走弹簧只会变成"位移迟钝"（本仓旧实现就是这条错路：
-                        // NoBouncy + StiffnessLow，又软又没弹动）。
-                        // UNDISPATCHED：与 snapValue 同一口径，当帧生效、不慢半拍。
+                        // 拖动中瞬时跟手（UNDISPATCHED 当帧生效）；果冻来自松手欠阻尼归位。
                         animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
                             offsetXAnimatable.snapTo(rawOffsetX)
                             offsetYAnimatable.snapTo(rawOffsetY)
@@ -262,25 +184,17 @@ class InteractiveHighlight(
                     }
                 }
             } finally {
-                // ⚠️ 归位必须放在 finally 里，不能留在循环体之后。
-                // 父级滚动容器抢走手势、或 pointerInput 协程被取消时，
-                // awaitPointerEvent() 会抛 CancellationException，
-                // 循环体后面的语句根本执行不到 —— pressProgress 会永远卡在 1，
-                // 那一行一直显示"按下"高亮，松手也回不来。
+                // 归位必须在 finally：父级抢走手势或 pointerInput 取消时 awaitPointerEvent 抛 CE，
+                // 循环后语句执行不到 ⇒ pressProgress 永远卡在 1（一直显示按下高亮）。
                 setPressed(false)
                 rawOffsetX = 0f
                 rawOffsetY = 0f
                 if (reduceMotion) {
-                    // reduceMotion：归位也是「去掉动画」—— 直接归零，不留任何回弹尾巴。
-                    // 用 snapTo 而不是把弹簧调硬：调硬仍是一条动画时间线（且要维护第二套数值）。
                     animationScope.launch {
                         offsetXAnimatable.snapTo(0f)
                         offsetYAnimatable.snapTo(0f)
                     }
                 } else {
-                    // 松手归零走**欠阻尼**弹簧（上游 `animateTo(startPosition, spring(0.5,300))`）：
-                    // 元素从手指位置弹回原位、带一次轻微过冲 —— 果冻手感的第二个来源。
-                    // 本仓旧实现用默认 spec（临界阻尼）= 单调归零，没有弹动。
                     animationScope.launch {
                         offsetXAnimatable.animateTo(0f, OffsetSettleSpring)
                         offsetYAnimatable.animateTo(0f, OffsetSettleSpring)
@@ -291,33 +205,39 @@ class InteractiveHighlight(
     }
 
     /**
-     * 驱动按压进度（2026-09-26 由 private 公开）：供"手势源被静态宿主独占命中"的
-     * 调用点从**门禁通过路径**驱动按压进度 —— 典型是 LiquidBottomTabs：compose-ui
-     * 1.10.3 `InnerNodeCoordinator.hitTestChild` 的兄弟命中独占语义下，胶囊上的
-     * [gestureModifier] 收不到指针事件，按压高光改由 DampedDragAnimation 的
-     * onDragStarted / onDragStopped 回调驱动（见 LiquidBottomTabs 的
-     * `highlightPressDriver`）。
-     *
-     * 与 [gestureModifier] 的驱动**幂等**：两边都是对同一个 pressAnimatable
-     * `animateTo` 同一目标值（按压 1f / 归位 0f），谁先谁后、单路还是双路都收敛到
-     * 同一状态，不会打架。其余 7 个消费点不受影响（纯增量公开，函数体未动）。
+     * 供手势源被静态宿主独占命中的调用点驱动按压进度（典型 LiquidBottomTabs 由
+     * DampedDragAnimation 的 onDragStarted/onDragStopped 回调驱动）。与 gestureModifier 幂等。
      */
     fun setPressed(pressed: Boolean) {
         val target = if (pressed) 1f else 0f
         animationScope.launch {
             if (reduceMotion) {
-                // reduceMotion = 去掉动画（语义见 LiquidMotion.Instant 的 KDoc）：
-                // 按压/松手的形变瞬时到位，不再有果冻过冲。
-                // ⚠️ 只影响按压进度；拖动中的瞬时跟手（上面 gestureModifier 的
-                // `snapTo(rawOffset)`）本来就无动画，保持不变 —— 拖拽不是动画。
                 pressAnimatable.snapTo(target)
             } else {
-                pressAnimatable.animateTo(
-                    targetValue = target,
-                    // 欠阻尼（上游 0.5/300）：按下/松手都带过冲收敛 —— 果冻手感来源之一。
-                    animationSpec = PressSpring
-                )
+                pressAnimatable.animateTo(targetValue = target, animationSpec = PressSpring)
             }
         }
     }
+}
+
+/** W171：draw 节点 —— 触摸落点变化时只 invalidateDraw，不写 snapshot 状态。 */
+internal class HighlightDrawElement(
+    private val highlight: InteractiveHighlight,
+) : ModifierNodeElement<HighlightDrawNode>() {
+
+    override fun create(): HighlightDrawNode = HighlightDrawNode(highlight)
+    override fun update(node: HighlightDrawNode) { node.highlight = highlight }
+    override fun InspectorInfo.inspectableProperties() { name = "interactiveHighlight" }
+    override fun equals(other: Any?): Boolean =
+        other is HighlightDrawElement && highlight === other.highlight
+    override fun hashCode(): Int = System.identityHashCode(highlight)
+}
+
+internal class HighlightDrawNode(
+    var highlight: InteractiveHighlight,
+) : DrawModifierNode, Modifier.Node() {
+
+    override fun onAttach() { highlight.attachDrawNode(this) }
+    override fun onDetach() { highlight.detachDrawNode(this) }
+    override fun ContentDrawScope.draw() { highlight.drawPressOverlay(this) }
 }
