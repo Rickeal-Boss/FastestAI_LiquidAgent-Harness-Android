@@ -2824,7 +2824,8 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **审查**：core-skills 5 文件 538 行（SkillImportValidator 路径逃逸形态表 / SkillParser 单行 frontmatter / SkillWriter CE 透传 + 半成品清理 / SkillSources 一层扫描）、feature-settings 13 文件 3498 行（SettingsViewModel / ExtrasViewModel / 路由 / 端点与 MCP 编辑）、core-design-liquid 热路径（DrawBackdropModifier / ProgressiveVeil / BackdropEffectScope / GlassLayerBudget / RuntimeShaderCache / InteractiveHighlight）、app 11 文件 1596 行；除下述重组热路径外零功能级缺陷。
 > **F1 触摸落点去组合态**：`InteractiveHighlight.touchOffset` 原为 `mutableStateOf`，在 down + 每次 pointer move 写快照组合态，但只在 draw 阶段读取 ⇒ 所有挂载本高光的玻璃按钮 / 图标钮 / Chip / FAB / 设置行在拖拽期间逐帧重组（连带 liquidGlass effects 链重算）。修复 = 普通字段 + `HighlightDrawElement`/`HighlightDrawNode` 显式 `invalidateDraw()`（W163 抽屉同款纪律）；`pressAnimatable.value` 仍由 draw 阶段快照观察自动触发重绘。G10：core-design-liquid 4499/4500 顶格 ⇒ 压缩本文件冗长注释腾行，终态 4418/4500（余 82，W130/E 先例）。
 > **真机（debug 397baff0…）**：静止按压菜单玻璃图标钮截帧对比空闲态 `mean_diff=16.52 / changed_px=22906/25600`（高光与形变保真）✓；页签坞点击展开 ✓；背景模糊开关 checked=true（W170 复原保持）✓；calculator 777*13=10101 ✓；抽屉 100ms 快扫 ✓；FATAL=0。设置页滚动 gfx p90 29ms / Janky 42.09%（背景模糊 ON，玻璃设计固有成本，非本波回归）。
-> **CI 实况**：（收尾批回填：证据批/收尾批双 run 四字段）
+> **CI 实况**：首推 2536e2c + a6ac6a2 Build `51508461403` / Secret `51508461333` 双绿
+> （created 2026-12-24T04:22:25Z）；本波无版本批无 Release。
 > **契约㉒**：W170 收尾批 d7333cf tip 补登记：Build `51504696640` / Secret `51504696638` 均 success（实查 head_sha=d7333cf）。本波收尾批 tip run 由下一波（W172）首笔按契约㉒补登记。
 
 ### W170 段（2026-12-24）— 流式贴底首帧缺陷修复 + 压缩区过滤记忆化 + 流式 GPU A/B 归因（深度审查内核与 UI 主链，后期阶段第 29 波）

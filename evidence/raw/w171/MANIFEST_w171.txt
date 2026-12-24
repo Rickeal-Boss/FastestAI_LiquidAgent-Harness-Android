@@ -2,10 +2,11 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-1510f84949849ad0fa4064c050db5c44b8d90c71327867bade2c0e410ee15561  923  evidence/raw/w171/aux_gates_w171.txt
+91c64d9c169c88a138bfe46029797acf211d653fe6f6539ae62a74c81538c578  1133  evidence/raw/w171/aux_gates_w171.txt
+c0a8d65846187022050329849c2baa044f3ef735ee120496ca7985a898fc69d8  688  evidence/raw/w171/ci_runs_w171.txt
 17f9fdaeed8429eb83a9280878323f6089477043983a060f0772b581ef87e9c8  4663  evidence/raw/w171/g1_guard_w171.txt
 da2b0db9a8a3f6242a0d2cc0341a590edaf2a9a2f3e5fa6011440a1658625556  1066  evidence/raw/w171/g2_mutations_w171.txt
 ee44d1a5bf4339e056604f915118d906d369414ceb18bd5b3127086b7be54c28  33243  evidence/raw/w171/g3_fulltest_w171.txt
 3cc035f067eeea478b6dabf0dee2b9de4ea60a6087e936e115563a198d6ab934  742  evidence/raw/w171/g4_apk_w171.txt
 287c3fde74fdbb424936d661a3078464934ac36d9d57e60da40d5a77d1fbccdd  1373  evidence/raw/w171/g5_device_w171.txt
-95b5a521239e5cd132b6c16f478a2841c1a14c664380a189a8bb88e3e1de24ba  1277  evidence/raw/w171/index.md
+f5b83cdd5fd9e376c7b55881b3d9b9cf19a34f80a1752b2ec4eb9c346e10e6f2  1273  evidence/raw/w171/index.md

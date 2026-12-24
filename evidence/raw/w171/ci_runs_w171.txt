@@ -1,0 +1,15 @@
+W171 CI run 登记（GitHub Actions 实查）
+================================================================================
+wave = w171
+at = 2026-12-24T04:26Z
+
+首推（主批 2536e2c + 证据批 a6ac6a2 一次推送，head_sha=a6ac6a2）：
+  Build      51508461403  completed  success  2026-12-24T04:22:25Z
+  Secret     51508461333  completed  success  2026-12-24T04:22:25Z
+  EXPECTED_TESTS=1441 / CURRENT_WAVE=171 对账通过
+
+契约㉒补登记（W170 收尾批 d7333cf，本波主批首笔登记进台账 W170 段）：
+  Build      51504696640  success
+  Secret     51504696638  success
+
+本波无版本批、无 tag、无 Release（2026-12-24 用户裁决停发正式版）。
