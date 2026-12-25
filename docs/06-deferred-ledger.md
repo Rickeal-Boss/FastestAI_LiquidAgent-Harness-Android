@@ -2831,7 +2831,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48785/49999（余 1214）**；`fulltest` **1500/0/0/0**；变异 **4/4 必红**；w46 scanned=1345；台账符号自检 refs=75/126 rc=0；scripts 单测 203 OK；w55 OK；lint 59 warnings 2 hints 无新增；verify-manifests 终值见 `evidence/raw/w177/aux_gates_w177.txt`。
 > **挂账**：本波不新增 §一 台账 ID 行；`ContextBudget.prepare` 每轮全量历史遍历仍在 runner 协程（Main.immediate）跑，移线程需先解决 runner 上下文快照语义，本轮不动（风险 > 收益）；`SandboxFilesViewModel.fileFor` 点击线程 canonical 解析维持 W118 已知；W144-ⓒ-1 维持。
 > **契约㉒**：主批已补登 W176 追加批 `739f8a5` tip 双 run（Build `51713395945` / Secret `51713395883`，公开 API 实核 success）至 `ci_runs_w176.txt` 并重算 w176 MANIFEST（8 行 rc=0）。
-> **CI 实况**：见 `ci_runs_w177.txt`。主批双绿；证据批/修正批一 Secret scan 两红（3b-ext 设备标识明文 → 台账符号拼写错，均为证据文书缺陷非代码缺陷，红 run 留历史不销不掩）；修正批二双绿终态。本波无 tag 无 Release；收尾批 tip run 由下一波首笔补登。
+> **CI 实况**：见 `ci_runs_w177.txt`。主批双绿；证据批/修正批一/收尾批 Secret scan 三红（3b-ext 设备标识明文 → 台账符号拼写错 → 注记复述敏感字面，均为证据文书缺陷非代码缺陷，红 run 留历史不销不掩）；修正批三双绿终态（Secret 首跑 Install trufflehog 基础设施抖动，rerun 后 success，扫描内容无命中）。本波无 tag 无 Release；tip `9535860` 双 run 由下一波首笔补登。
 
 ### W176 段（2026-12-25）— rotate/branch/returnToParent 落盘失败恢复进 action + 独立错误码 + RunTermination 五入口回滚判据 + awaitCurrent 行为判据 + SecretRedactor `***` 中段修复 + 失败路径 displayOutput（后期阶段第 35 波）
 
