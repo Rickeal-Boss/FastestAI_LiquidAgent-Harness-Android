@@ -24,6 +24,14 @@ G10 腾行批（head = 14cffa852ef82559c8adaab86d49eafdfc5ccae092843b49204589fc9
   Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan 全 success。
   交付判据锚定本提交双 run。
 
-证据批与收尾批 run 由本文件后续更新行登记；本波 tip run 由 W185 首笔补登（契约㉒）。
+证据批（head = 4377426…，evidence/raw/w184 九件（g1–g5 + aux + index + ci_runs + MANIFEST）
++ handoff + 台账 W184 段）：
+  Build       51826298372  completed  success  push  2026-12-25T18:04:15Z
+  Secret      51826298354  completed  success  push  2026-12-25T18:04:15Z
+  终态：双绿（五 job 全 success）；本波首笔/G10 批/证据批推送中，绿 run 全部首推即绿，
+  唯一红 run 为主批 G10 行数闸门违规（已由 G10 腾行批修复并留史）。
+
+收尾批（ci_runs 补登证据批双 run + handoff CI 实况 + aux 终值 + MANIFEST 重算）推送触发的 tip 双 run
+由 W185 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
