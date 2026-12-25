@@ -25,6 +25,5 @@ lint（:app:lintDebug）：
   0 errors, 59 warnings, 2 hints —— 与 W178–W182 基线（59w2h）一致，无新增。
   arch-guard G14 lint baseline 只缩（1 ≤ 1）同绿。
 
-verify-manifests（证据批终值：w183 MANIFEST 入链后复核）：
-  summary: manifests=33 rows=268 ok=268 bad=0 selfref=0 faults=0 backslash=0 rc=0
-  （收尾批 ci_runs/aux/handoff 更新后再复核的终值在收尾批更新行登记。）
+verify-manifests（收尾批终值：w183 MANIFEST 入链 + ci_runs/aux 更新后复核）：
+  summary: manifests=33 rows=268 ok=268 bad=0 selfref=0 faults=0 backslash=0 rc=0（收尾批终值）。

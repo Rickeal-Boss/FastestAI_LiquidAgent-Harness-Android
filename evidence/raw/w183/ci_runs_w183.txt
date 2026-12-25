@@ -24,6 +24,14 @@ evidence/raw/w182/ci_runs_w182.txt + MANIFEST_w182.txt 重算）：
   Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan 全 success。
   交付判据锚定本提交双 run。
 
-证据批与收尾批 run 由本文件后续更新行登记；本波 tip run 由 W184 首笔补登（契约㉒）。
+证据批（head = cbe86a5…，evidence/raw/w183 九件（g1–g5 + aux + index + ci_runs + MANIFEST）
++ handoff + 台账 W183 段）：
+  Build       51818106384  completed  success  push  2026-12-25T16:57:12Z
+  Secret      51818106393  completed  success  push  2026-12-25T16:57:12Z
+  终态：双绿（五 job 全 success）；本波首笔/订正批/证据批推送中，绿 run 全部首推即绿，
+  唯一红 run 为主批测试编译缺陷（已由订正批修复并留史）。
+
+收尾批（ci_runs 补登证据批双 run + handoff CI 实况 + aux 终值 + MANIFEST 重算）推送触发的 tip 双 run
+由 W184 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
