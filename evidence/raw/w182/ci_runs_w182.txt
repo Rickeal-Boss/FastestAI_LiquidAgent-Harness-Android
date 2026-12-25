@@ -24,7 +24,11 @@ evidence/raw/w182 九件（g1–g5 + aux + index + ci_runs + MANIFEST）+ handof
   Secret      51804289658  completed  success  push  2026-12-25T15:05:32Z
   终态：双绿（五 job 全 success）；本波首笔/主批/证据批推送全部首推即绿，无红 run。
 
-收尾批（ci_runs 补登 + handoff CI 实况 + aux 终值 + MANIFEST 重算）推送触发的 tip 双 run
-由 W183 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+收尾批（head = ac5c8112463b6ffe4eb7d03340cf5563aaf702d6f38df43202e06dd28aef2d99，
+ci_runs 补登证据批双 run + handoff CI 实况 + aux 终值 + MANIFEST 重算）推送触发的 tip 双 run
+已由 W183 首笔按契约㉒ 实查补登（GitHub 公开 API，四字段）：
+  Build       51804587431  completed  success  push  2026-12-25T15:07:54Z
+  Secret      51804587450  completed  success  push  2026-12-25T15:07:54Z
+  覆盖：w182 收尾批 tip ac5c811 双 run 补登 + w182 MANIFEST 重算，首推即绿，无红 run。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
