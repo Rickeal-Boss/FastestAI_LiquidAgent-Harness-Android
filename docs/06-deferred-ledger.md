@@ -2818,6 +2818,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W181 段（2026-12-25）— 端点删除失败兜底 + 二次确认 + Extras 写失败 error 契约 + 沙箱预览 resolve 入 IO（后期阶段第 40 波）
+
+> **波次定性**：自主深度审查与修复波（W180 收尾后的设置页/Extras/沙箱链路审查 + 真机实测）。BASE = `3f3f3d0`（W181 首笔，W180 补登）；W180 收尾批 = `e23d268`。代码提交 = 主批 `918081a`（最后代码提交）。判据 1506→1513（+7 @Test；`EXPECTED_TESTS` 1513 双向对账），`CURRENT_WAVE` 升 181。本波不发版本、无 Release。
+> **审查面**：深读设置页路由/端点列表与编辑/删除、ExtrasViewModel 与 MCP/记忆写路径、沙箱浏览 ViewModel/UI、共享确认弹窗与设计系统约束测试、core-data 端点/记忆存储错误语义。命中 4 处缺陷：端点删除不捕获持久化异常（崩溃）+ 先 pop 后删（假删除）；端点删除无二次确认（MCP/记忆/沙箱均有）；Extras 四处写操作 `runIgnoringCancellation` 吞错违背头注「写失败 ⇒ error」；`onPreview` 的 resolve(canonicalFile) 在 Main 上做磁盘解析。如实未改面：MemoryScreen 编辑按钮沿用原内容 upsert 现状、EndpointOps.delete 仍 runners.remove(id)（端点已删无同槽双实例风险）。
+> **修复一（删除失败兜底 + 成功才退栈）**：`SettingsViewModel.delete` 捕获 `EndpointSaveException`/`IOException` 写 `deleteError`，成功才 `load()` + `onDone()`（编辑页经完成回调退栈）；状态新增 `deleteError`（与 saveError 分文案），列表/编辑两屏渲染 `settings_delete_error`，路由去掉先 pop 再删。
+> **修复二（删除二次确认）**：新增 `core-design/GlassConfirmDialog.kt`（LiquidDialog + Danger 确认键 + acted 守卫 + 先 dismiss 再 onConfirm，守 W174/W175 纪律）；端点列表 chip 与编辑页删除按钮只置 `pendingDelete`，确认后才真删；编辑页抽 `EndpointDeleteConfirm` 保持 `EndpointEditScreen()` ≤120 行（首版 133 触 G11）；`GlassTintCallSitesTest` 追加 GlassConfirmDialog Danger 计数钉。
+> **修复三（Extras 写失败 error 契约）**：`deleteMcp`/`toggleMcp`/`deleteMemory`/`updateMemory` 改 `suspendResultOf` 检查，失败写 `error`（delete_failed/save_failed）且不误下线工具；`MemoryScreen` 增 `error` 参数渲染并接线 `state.error`。
+> **修复四（沙箱预览 resolve 入 IO）**：`SandboxFilesViewModel.onPreview` 的 resolve 移入 `ioOrNull { ... }`（与 readPreview 同段）。
+> **判据**：+7（1506→1513；`SettingsDeleteGuardTest` 6 条：delete 捕获/onDone 顺序、编辑页退栈回调、列表+编辑确认、共享弹窗 dismiss 顺序与 acted、deleteError 三屏与资源、Extras 写失败契约 + MemoryScreen error；`SandboxPreviewIoDispatchTest.previewResolveRunsInsideIoBlock` 1 条）；全量 **1513/0/0/0**。变异 **9/9 必红**（m-w181-1..9，sha256 全部还原一致）。
+> **真机（debug 40c23db7…，装机回读 sha256 一致，71,773,536 B）**：冷启 COLD TotalTime 1326 / WaitTime 1330ms；列表删除 chip 与编辑页删除按钮均弹「删除端点？」确认弹窗（含端点名/不可恢复提示/取消/删除），取消后 OpenAI 仍在列表、未误删；`777*13=` → 「10101」（2.4k in / 112 out，94.2%，2352 cached）；新对话 → `88*3=` → 「264」（2.4k in / 570 out，94.4%，2352 cached）；journal 180 行、run_started=90 / run_settled=90 配平；FATAL=0 / ANR=0；打字 gfxinfo 2 样本 p90 34/30ms（18/36 帧短样本 + 非真实按键节奏，渲染/输入热路径零改动）。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本轮样本 34/30ms 未销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48837/49999（余 1162）**；`fulltest` **1513/0/0/0**；变异 **9/9 必红**；w46 scanned=1380 rc=0；台账符号自检 refs=75/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 31 份 252 行 ok=252 rc=0。
+> **契约㉒**：W181 首笔 `3f3f3d0` 已补登 W180 收尾批 tip `e23d268` 双 run（Build `51779946675` / Secret `51779946625`，公开 API 实核 success）至 `ci_runs_w180.txt` 并重算 w180 MANIFEST（8 行 rc=0）；本波 tip run 由 W182 首笔补登。
+> **CI 实况**：见 `ci_runs_w181.txt`。首笔 `3f3f3d0` Build `51783074980` / Secret `51783075207` 双绿；主批 `918081a` Build `51786956286` / Secret `51786956214` 双绿（首推即绿无红 run）；证据批 run 由收尾批补登。本波无 tag 无 Release。
+
 ### W180 段（2026-12-25）— 新对话落盘失败恢复代次门 + 切换窗口禁发 + 前门令牌收口 + 尾*** 脱敏收窄 + 判据收紧（后期阶段第 39 波）
 
 > **波次定性**：延续「全面漏洞修复、bug 修复、性能优化、流畅度优化 + 完全自主深度审查 + 真机实测」。收口前置只读审查（head `861ef39`）的 1 P2 + 4 P3，另在复审修复路径时新发现 1 条令牌收口泄漏。BASE = `861ef39`（W179 收尾批），代码提交 = 主批 `93089702`（最后代码提交）。判据 1501→1506（+5 @Test；`EXPECTED_TESTS` 1506 双向对账），`CURRENT_WAVE` 升 180。本波不发版本、无 Release。

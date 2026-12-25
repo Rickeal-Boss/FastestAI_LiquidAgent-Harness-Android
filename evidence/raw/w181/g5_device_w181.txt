@@ -1,0 +1,48 @@
+W181 g5 — 真机实测（debug 包，简化治理：不回灌截图）
+================================================================================
+wave = w181
+head = 918081a086d93370f695810ad4c6381fd65d18b27d36a8afce3601328698ed94（装机包 = 代码终态构建，sha256 40c23db7… 见 g4）
+at = 2026-12-25T12:48Z–12:53Z 附近
+dirty = 0（干净树取证）
+
+设备：<device-serial> / <device-model>（ColorOS / Android 13）
+装机：adb push → pm install -r → Success；pm path 回读 sha256 与构建产物一致（40c23db7…），大小 71,773,536 B 一致。
+
+冷启（am start -W，force-stop 后首启）：
+  Status: ok  LaunchState: COLD  TotalTime: 1326  WaitTime: 1330 ms
+  （W180 同口径 1375ms / W158 基线 ≈1.0s 冷启 + ColorOS OEM 等待 ≈2s；本次 1326ms 同形态区间。）
+
+本波修复面真机行使（端点删除二次确认，W181 新增）：
+  1) 设置 → 端点管理 → 非当前端点「OpenAI」卡片「删除」chip：
+     弹出确认弹窗（LiquidDialog）：标题「删除端点？」/ 正文「将删除「OpenAI」及其在本机保存的
+     API Key，且无法恢复。」/ 按钮「取消」「删除」（Danger 染色）。
+     点「取消」→ 弹窗关闭；列表仍显示 OpenAI 与 3 个删除 chip（未误删）。
+  2) 点「OpenAI」卡片进编辑页 → 滚动到底点「删除」：
+     同样弹出「删除端点？」确认弹窗（正文含端点名 OpenAI），点「取消」关闭；
+     删除按钮不再直删（必须先确认）。
+  说明：未点最终「删除」以避免破坏本机已配置端点；失败错误码上屏（deleteFailed）以单测/变异覆盖，
+  真机未制造写盘失败场景（如实申报未行使）。
+
+主链回归（真机端到端，与本波代码改动解耦的既有链路）：
+  1) 输入 777*13= → 发送 → 回复「10101」（思考过程 + 正文各一处）
+     用量行：2.4k in / 112 out (94.2%, 2352 cached)
+     上下文 2.5K / 27.9K（分母 = 生效硬预算，W4-07 口径）
+  2) 点顶栏「新对话」→ 界面清空回「开始一段对话」
+     输入 88*3= → 发送 → 回复「264」
+     用量行：2.4k in / 570 out (94.4%, 2352 cached)（新会话前缀缓存命中正常）
+
+journal 配平（run-as 读私有目录 files/harness/run-journal.jsonl）：
+  终态 180 行；run_started=90  run_settled=90 → 90/90 配平
+  （W180 终态 176 行 / 88 对；本波两次运行 +2 对，runId 成对 matched=true）。
+
+FATAL / ANR（logcat -b crash 全量 + 主缓冲 FATAL/ANR 扫描）：
+  FATAL EXCEPTION = 0；ANR in = 0（logcat -b crash 为空）
+
+流畅度（gfxinfo，输入框打字注入样本 2 次，简化治理：不回灌截图/原始 dump）：
+  样本 1：18 帧 / p50 15ms / p90 34ms / p95 34ms / p99 34ms；Janky 3 (16.67%)
+  样本 2：36 帧 / p50 15ms / p90 30ms / p95 34ms / p99 34ms；Janky 9 (25.00%)
+  说明：本波未改渲染/输入热路径（改动在设置页删除确认、ExtrasViewModel 写失败与沙箱预览 resolve）；
+  输入注入为非真实按键节奏、样本短（18/36 帧），p90 落在 W180/W178 实测带（23–34ms）内波动，无回归指向。
+  W144-ⓒ-1（打字 p90 预算 20ms）维持挂账不销账。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

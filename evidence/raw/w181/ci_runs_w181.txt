@@ -1,0 +1,27 @@
+W181 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w181
+head = 918081a086d93370f695810ad4c6381fd65d18b27d36a8afce3601328698ed94（主批 = 本波最后代码提交）
+at = 2026-12-25T12:53Z 附近（证据批时点）
+
+首笔（W180 补登批，契约㉒；head 3f3f3d0b5c74a7eac5b07da844731cd4e06b2e18a97353c51cb69ac9ab42ca0e，
+evidence/raw/w180/ci_runs_w180.txt + MANIFEST_w180.txt 重算）：
+  Build       51783074980  completed  success  push  2026-12-25T12:11:57Z
+  Secret      51783075207  completed  success  push  2026-12-25T12:11:57Z
+  覆盖：W180 收尾批 tip e23d268 双 run 补登 + w180 MANIFEST 重算，首推即绿。
+
+主批（head = 918081a086d93370f695810ad4c6381fd65d18b27d36a8afce3601328698ed94，14 文件 +377/−129；
+无版本批、无 tag、无 release.yml 运行）：
+  Build       51786956286  completed  success  push  2026-12-25T12:43:36Z
+  Secret      51786956214  completed  success  push  2026-12-25T12:43:36Z
+  覆盖：Unit tests（1513/0/0/0，EXPECTED_TESTS 对账通过）、Assemble Debug (JDK 21)、
+  Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan（gitleaks +
+  trufflehog + w46 三路 + 台账符号自检 + w55）全 success。首推即绿，无红 run。
+
+证据批（本批：evidence/raw/w181 九件（g1–g5 + aux + index + ci_runs + MANIFEST）+ handoff + 台账 W181 段）：
+  run 由收尾批补登（契约㉒：本文件不硬写未来未产生的 run id）。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
+契约㉒ 约定：本波证据批/收尾批推送自身触发的 Build/Secret run 由下一批/下一波补登
+（本文件不硬写未来未产生的 run id）。收尾批（本文件补登 + MANIFEST 重算）推送触发的 tip 双 run
+由 W182 首笔补登。

@@ -1,0 +1,96 @@
+W181 g2 — 变异验证（9 组单点注入，9/9 必红；sha256 全部还原一致）
+================================================================================
+wave = w181
+head = 918081a086d93370f695810ad4c6381fd65d18b27d36a8afce3601328698ed94（主批 = 本波代码提交）
+at = 2026-12-25T12:04Z–12:17Z 附近（代码终态工作树逐组注入→跑→还原；主批提交前完成）
+dirty = 0（每组注入后按原字节还原并 sha256 比对一致，restored=True ×9）
+
+命令：python _w181_mutations.py（注入 → bash scripts/localbuild.sh <task> --tests <filter> → 还原 → sha256 比对）
+覆盖判据面：feature-settings ×6、core-design ×2、feature-tools ×1。
+
+m-w181-1  onPreview 回退同步 resolve（canonicalFile 磁盘解析落回主线程）
+  文件：feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/SandboxFiles.kt
+  注入（old → new）：val file = ioOrNull { resolve(node.path.dropLast(1), node.entry.name) }  →  val file = resolve(node.path.dropLast(1), node.entry.name)
+  测试：:feature-tools:testDebugUnitTest --tests *SandboxPreviewIoDispatchTest*（期望红点 = previewResolveRunsInsideIoBlock）
+  结果：rc=1 RED  restored=True
+  红因：SandboxPreviewIoDispatchTest > previewResolveRunsInsideIoBlock FAILED
+  sha256 before=4bab2f35a5f5b362d538caf6372236afe6ace97bbce78f8a23da9975bf65f1b8
+  sha256 after =4bab2f35a5f5b362d538caf6372236afe6ace97bbce78f8a23da9975bf65f1b8（一致）
+
+m-w181-2  delete 回退无捕获写法（写盘失败异常直穿 viewModelScope）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsViewModel.kt
+  注入（old → new）：_state.update { it.copy(deleteError = null) }\n             try {\n                 container.deleteEndpoint(id)\n                 _state.update { it.copy(probeResult = null, probeTarget = null) }\n                 load()\n                 onDone()\n             } catch (e: EndpointSaveException) {\n                 _state.update { it.copy(deleteError = e.error) }\n             } catch (e: IOException) {\n                 _state.update { it.copy(deleteError = EndpointSaveError.SAVE_FAILED) }\n             }  →  container.deleteEndpoint(id)\n             _state.update { it.copy(probeResult = null, probeTarget = null) }\n             load()\n             onDone()
+  测试：:feature-settings:testDebugUnitTest --tests *SettingsDeleteGuardTest*（期望红点 = deleteCatchesFailuresAndRunsOnDoneOnlyAfterSuccess）
+  结果：rc=1 RED  restored=True
+  红因：SettingsDeleteGuardTest > deleteCatchesFailuresAndRunsOnDoneOnlyAfterSuccess FAILED
+  sha256 before=feb32c74b446a414cb65314263b084f7daeff325a6607b8ea56dff5bc8abcbad
+  sha256 after =feb32c74b446a414cb65314263b084f7daeff325a6607b8ea56dff5bc8abcbad（一致）
+
+m-w181-3  编辑页删除回退「先 delete 再无 条件 popBackStack」（失败也显示已删除）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt
+  注入（old → new）：onDelete = { id -> viewModel.delete(id) { navController.popBackStack() } },  →  onDelete = { id ->\n                 viewModel.delete(id)\n                 navController.popBackStack()\n             },
+  测试：:feature-settings:testDebugUnitTest --tests *SettingsDeleteGuardTest*（期望红点 = editRoutePopsOnlyThroughDeleteSuccessCallback）
+  结果：rc=1 RED  restored=True
+  红因：SettingsDeleteGuardTest > editRoutePopsOnlyThroughDeleteSuccessCallback FAILED
+  sha256 before=0d49b54141099459c5a8bf14769e6c1e5e8dc467799fc1d055c39d53a2dba0cc
+  sha256 after =0d49b54141099459c5a8bf14769e6c1e5e8dc467799fc1d055c39d53a2dba0cc（一致）
+
+m-w181-4  列表页删除 chip 绕过二次确认直删
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/EndpointListScreen.kt
+  注入（old → new）：onDelete = { pendingDelete = endpoint },  →  onDelete = { onDelete(endpoint.id) },
+  测试：:feature-settings:testDebugUnitTest --tests *SettingsDeleteGuardTest*（期望红点 = endpointListAndEditConfirmBeforeDelete）
+  结果：rc=1 RED  restored=True
+  红因：SettingsDeleteGuardTest > endpointListAndEditConfirmBeforeDelete FAILED
+  sha256 before=27de860ad9bec2193f8fd514b871e65e1f51823a19764d0ed3acf27fb53f2915
+  sha256 after =27de860ad9bec2193f8fd514b871e65e1f51823a19764d0ed3acf27fb53f2915（一致）
+
+m-w181-5  编辑页删除按钮绕过二次确认直删
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/EndpointEditScreen.kt
+  注入（old → new）：onDeleteClick = { pendingDelete = true },  →  onDeleteClick = { initial?.let { onDelete(it.id) } },
+  测试：:feature-settings:testDebugUnitTest --tests *SettingsDeleteGuardTest*（期望红点 = endpointListAndEditConfirmBeforeDelete）
+  结果：rc=1 RED  restored=True
+  红因：SettingsDeleteGuardTest > endpointListAndEditConfirmBeforeDelete FAILED
+  sha256 before=420f92a5f0afb1686dfa5ad08d9006420ab36e560caf40b66c27aaabf00be073
+  sha256 after =420f92a5f0afb1686dfa5ad08d9006420ab36e560caf40b66c27aaabf00be073（一致）
+
+m-w181-6  共享确认弹窗回退先 onConfirm 再 dismiss（卸载宿主丢退场动画）
+  文件：core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassConfirmDialog.kt
+  注入（old → new）：if (!acted) {\n                         acted = true\n                         dismiss()\n                         onConfirm()\n                     }  →  if (!acted) {\n                         acted = true\n                         onConfirm()\n                         dismiss()\n                     }
+  测试：:feature-settings:testDebugUnitTest --tests *SettingsDeleteGuardTest*（期望红点 = sharedConfirmDialogDismissesThenCallsBackWithActedGuard）
+  结果：rc=1 RED  restored=True
+  红因：SettingsDeleteGuardTest > sharedConfirmDialogDismissesThenCallsBackWithActedGuard FAILED
+  sha256 before=7beeb16ac9cbd7287edd606f5324d1be762021734aca8694058608499f4b5d33
+  sha256 after =7beeb16ac9cbd7287edd606f5324d1be762021734aca8694058608499f4b5d33（一致）
+
+m-w181-7  deleteMcp 回退 runIgnoringCancellation 吞错（写失败静默假删）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/ExtrasViewModel.kt
+  注入（old → new）：fun deleteMcp(id: String) = viewModelScope.launch {\n         val removed = suspendResultOf { container.mcpServers.remove(id) }.isSuccess\n         if (removed) container.mcpTools.unregister(id, currentRegistry())\n         loadMcp()\n         if (!removed) _state.update { it.copy(error = "delete_failed") }\n     }  →  fun deleteMcp(id: String) = viewModelScope.launch {\n         container.mcpTools.unregister(id, currentRegistry())\n         runIgnoringCancellation { container.mcpServers.remove(id) }\n         loadMcp()\n     }
+  测试：:feature-settings:testDebugUnitTest --tests *SettingsDeleteGuardTest*（期望红点 = extrasWriteFailuresSurfaceErrorContract）
+  结果：rc=1 RED  restored=True
+  红因：SettingsDeleteGuardTest > extrasWriteFailuresSurfaceErrorContract FAILED
+  sha256 before=08e16f3090eaf075d8b12b2d492cc5aef1c04977510f94781f68db885b282cc9
+  sha256 after =08e16f3090eaf075d8b12b2d492cc5aef1c04977510f94781f68db885b282cc9（一致）
+
+m-w181-8  MemoryScreen 去掉 error 渲染（写失败重新静默）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/MemoryScreen.kt
+  注入（old → new）：if (error != null) {\n                 item { NoticeCard(text = error, color = colors.danger) }\n             }  →  （删除该行）
+  测试：:feature-settings:testDebugUnitTest --tests *SettingsDeleteGuardTest*（期望红点 = extrasWriteFailuresSurfaceErrorContract）
+  结果：rc=1 RED  restored=True
+  红因：SettingsDeleteGuardTest > extrasWriteFailuresSurfaceErrorContract FAILED
+  sha256 before=9297fb61ec23828e71a0c9222b9d8dd85281bb586a2f8c93b7afdb9540f85962
+  sha256 after =9297fb61ec23828e71a0c9222b9d8dd85281bb586a2f8c93b7afdb9540f85962（一致）
+
+m-w181-9  GlassConfirmDialog 确认键去掉 Danger 染色（破坏性动作失语义）
+  文件：core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassConfirmDialog.kt
+  注入（old → new）：tint = GlassTint.Danger,  →  （删除该行）
+  测试：:core-design:testDebugUnitTest --tests *GlassTintCallSitesTest*（期望红点 = cautiousAndDestructiveCallSitesAreTintedWarningOrDanger）
+  结果：rc=1 RED  restored=True
+  红因：GlassTintCallSitesTest > cautiousAndDestructiveCallSitesAreTintedWarningOrDanger FAILED
+  sha256 before=7beeb16ac9cbd7287edd606f5324d1be762021734aca8694058608499f4b5d33
+  sha256 after =7beeb16ac9cbd7287edd606f5324d1be762021734aca8694058608499f4b5d33（一致）
+
+结论：9/9 必红；还原后 sha256 与注入前逐字节一致。
+各变异与红点一一对应（沙箱预览 resolve 入 IO / delete 捕获+成功才 onDone / 编辑页成功回调才退栈 /
+列表与编辑删除二次确认 / 共享确认弹窗 dismiss 顺序 + acted 守卫 / deleteMcp 吞错回收 /
+MemoryScreen error 渲染 / GlassConfirmDialog Danger 染色）。
+说明：本波无「仅正控」条目；每条修复面均有独立行为/源码判据承重。
