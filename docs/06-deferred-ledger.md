@@ -2818,6 +2818,18 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W178 段（2026-12-25）— 日志环形缓冲驱逐热路径性能修复 + 顺序保真判据 + 真机流畅度实测（后期阶段第 37 波）
+
+> **波次定性**：自主深度审查波（30 个核心文件全读，单点热路径修复）。BASE = `48ca409`（W177 收尾订正），代码提交 = 主批（本波首笔）。判据 1500→1501（+1 新 @Test；`EXPECTED_TESTS` 1501 双向对账），`CURRENT_WAVE` 升 178。本波不发版本、无 Release。
+> **审查**：读面 OpenAiCompatibleAdapter / RemoteLlmEngine / OpenAiErrorFrame / ToolApprovalFlow / AgentRunner / RunState / GenerationRound / TurnLoop / PreStepBudget / McpClient / McpToolSources / JsonRpc / SseEventParser / HttpTransport / GuardedDns / EventReducer / ChatViewModel / ConversationOps / BranchReturnOps / ChatScreen / ChatTopBar / ToolTraceGroup / FileRunJournalStore / RunRecoveryStore / AgentRunJournal / EndpointSecretStore / EndpointStore / JsonFileStore / SettingsRepository / SessionImportParser / WallpaperDecoder / EngineBackedSummarizer / TokenEstimator / ToolArgsValidator / FileMemoryStore / AgentLogStore。结论：核心链路经 W154–W177 修复后无新增性能/正确性缺陷，本轮一处真实性能缺陷。
+> **修复一（性能/P3）**：`AgentLogStore.dropOneFor` 满缓冲驱逐的 O(3n) 全量重建——victim 命中时 ArrayList(199) 分配 → 复制 → clear → addAll，每条日志 2 次全量分配 + ~600 次元素操作且全在 `synchronized(lock)` 内（锁持有 3 倍放大）。改 `buffer.removeAt(victim)`：单次 arraycopy 移动、零分配，语义逐位等价（删 victim 下标、其余保持原序）。热路径定位：写路径每轮 hard_budget 一行 + `cached=` 探针 + 压缩账 + 审批 bypass + summary cache 账。
+> **判据**：+1 = `AgentLogStoreTest.infoEvictionPreservesRelativeOrder`（满缓冲 INFO 驱逐后除被删的最旧 INFO 外其余条目相对顺序逐位不变——既有 6 条只断言存在性，本条补齐顺序维度）。变异 2/2 必红（m-w178-1 removeFirst 丢最旧条目 / m-w178-2 removeLast 丢最新 INFO），sha256 还原全部一致。
+> **真机（debug ec8b4a03…，装机回读 sha256 一致）**：冷启 WaitTime 3017；777*13→10101（94.2% cached）；流畅度实测滚动 p90=17ms / janky 6.23%（W159 基线 15ms 同量级无回归）、打字 p90=23ms（W169 挂账基线 20ms 同量级，TextField 固有）；journal 85/85 配平；FATAL=0/ANR=0。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48790/49999（余 1209）**；`fulltest` **1501/0/0/0**；变异 **2/2 必红**；w46 scanned=1346；台账符号自检 refs=75/126 rc=0；scripts 单测 203 OK；w55 OK；lint 终值见 `aux_gates_w178.txt`；verify-manifests 终值见同文件。
+> **挂账**：本波不新增 §一 台账 ID 行；`ContextBudget.prepare` 每轮全量遍历维持 W177 挂账；`McpToolSources` 多 server 串行 refresh 可并行化但 `lastMessage` @Volatile 单字段会被并发覆盖（语义变化需另设聚合，本轮不动）；`EventReducer.appendText` 字符串拼接 O(n)（改 StringBuilder 侵入 ChatUiState 契约，不修）；W144-ⓒ-1 维持。
+> **契约㉒**：主批已补登 W177 收尾订正 `48ca409` tip 双 run（Build `51725682809` / Secret `51725682813`，公开 API 实核 success）至 `ci_runs_w177.txt` 并重算 w177 MANIFEST（8 行 rc=0）。
+> **CI 实况**：见 `ci_runs_w178.txt`（本波无 tag 无 Release；收尾批 tip run 由下一波首笔补登）。
+
 ### W177 段（2026-12-25）— Failed message 上屏脱敏 + 附件超限可见错误 + 压缩计算移出主线程（后期阶段第 36 波）
 
 > **波次定性**：自主审查修复波（外审后深度审查，三处审查新发现 + 两处文档/格式收口）。BASE = `739f8a5`（W176 追加批），代码提交 = 主批（本波首笔）。判据 1495→1500（+5 新 @Test；`EXPECTED_TESTS` 1500 双向对账），`CURRENT_WAVE` 升 177。本波不发版本、无 Release。

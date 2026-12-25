@@ -124,6 +124,14 @@ object AgentLogStore {
      * ⚠️ 第 3 档是 W2.6 补的：原实现的 INFO 分支无条件 `removeFirst()`，把「优先丢 INFO」
      * 实现成了「INFO 优先挤掉别人」，与 KDoc 相反，且会顶掉熔断/压缩等关键证据。
      * 单测 `AgentLogStoreTest` 的 `infoDoesNotEvictWarnOrError` 钉住这一档。
+     *
+     * ## W178 性能：`removeAt` 取代全量重建
+     *
+     * 满缓冲后**每条**日志都走本函数（写路径热点：每轮 hard_budget 一行 + 探针 +
+     * 压缩账 + 审批 bypass + summary cache 账）。旧实现 victim 命中时
+     * 「ArrayList(199) 分配 → 复制 199 条 → clear → addAll 199 条」= 每条日志 2 次全量
+     * 分配 + ~600 次元素操作；`ArrayDeque.removeAt(victim)` 内部单次 arraycopy 移动、
+     * 零分配，语义逐位等价（删 victim 下标、其余保持原序）。victim 扫描不变。
      */
     private fun dropOneFor(incoming: Entry): Boolean {
         var victim = -1
@@ -138,10 +146,7 @@ object AgentLogStore {
             buffer.removeFirst()
             return true
         }
-        val kept = ArrayList<Entry>(buffer.size - 1)
-        for (i in buffer.indices) if (i != victim) kept.add(buffer[i])
-        buffer.clear()
-        buffer.addAll(kept)
+        buffer.removeAt(victim)
         return true
     }
 

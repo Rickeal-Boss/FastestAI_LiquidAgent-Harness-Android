@@ -90,6 +90,30 @@ class AgentLogStoreTest {
     }
 
     /**
+     * W178：满缓冲 INFO 驱逐必须**保序**——除被删的最旧 INFO 外，其余条目相对顺序逐位不变。
+     *
+     * 驱逐实现换成 `ArrayDeque.removeAt(victim)`（单次移动、零分配）时的等价性判据：
+     * 注入「clear + addAll 全量重建」或「removeFirst() 丢错条目」都会让顺序断言 RED。
+     * 既有用例只断言存在性（any/none），不断言完整序列——本条补齐顺序维度。
+     */
+    @Test
+    fun infoEvictionPreservesRelativeOrder() {
+        AgentLogStore.clear()
+        AgentLogStore.warn("w-keep-0")
+        fill(AgentLogStore.Level.INFO, AgentLogStore.DEFAULT_CAPACITY - 1, "i")
+        val before = AgentLogStore.recent().map { it.message }
+
+        AgentLogStore.info("newcomer")
+
+        val after = AgentLogStore.recent().map { it.message }
+        val expected = before.filter { it != "i-0" } + "newcomer"
+        assertEquals(
+            expected, after,
+            "驱逐必须只删最旧 INFO 并保持其余相对顺序（尾部追加新条目）",
+        )
+    }
+
+    /**
      * W44（W12-02 出口判据）：落盘镜像必须收到 `cached=` 四态探针行。
      *
      * 这一条钉的是「端口被调用」而不是「端口存在」：`cached=` 只在 INFO 级写入，
