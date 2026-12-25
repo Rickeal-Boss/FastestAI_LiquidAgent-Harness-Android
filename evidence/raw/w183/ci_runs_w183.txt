@@ -32,6 +32,8 @@ evidence/raw/w182/ci_runs_w182.txt + MANIFEST_w182.txt 重算）：
   唯一红 run 为主批测试编译缺陷（已由订正批修复并留史）。
 
 收尾批（ci_runs 补登证据批双 run + handoff CI 实况 + aux 终值 + MANIFEST 重算）推送触发的 tip 双 run
-由 W184 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+（由 W184 首笔补登，公开 API 实核）：
+  Build       51818668736  completed  success  push  2026-12-25T17:01:48Z
+  Secret      51818668882  completed  success  push  2026-12-25T17:01:48Z
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
