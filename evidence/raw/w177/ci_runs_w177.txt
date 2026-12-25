@@ -16,7 +16,7 @@ at = 2026-12-25T04:20:00Z（收尾批终值）
 证据批（head = 09910d3，evidence/raw/w177 九件 + handoff 终值 + 台账 W177 段）：
   Build       51720006353  completed  success  push  2026-12-25T03:51:25Z
   Secret      51720006313  completed  FAILURE  push  2026-12-25T03:51:25Z
-  红因（不销不掩）：3b-ext 命中 g4/g5 明文设备序列号与型号（13309cc8 / PDRM00）及安装路径随机段——取证时先写纸后跑闸，w46 未覆盖到新写内容。修正批一脱敏（<device-serial> / <device-model> / <占位>，与 W176 g4/g5 同口径）。
+  红因（不销不掩）：3b-ext 命中 g4/g5 明文设备序列号与型号及安装路径随机段（字面不在本文书复述）——取证时先写纸后跑闸，w46 未覆盖到新写内容。修正批一脱敏（<device-serial> / <device-model> / <占位>，与 W176 g4/g5 同口径）。
 
 修正批一（head = 0da4d68，g4/g5 脱敏 + MANIFEST 重算）：
   Build       51721148036  completed  success  push  2026-12-25T04:01:02Z
