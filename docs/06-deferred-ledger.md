@@ -2828,7 +2828,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48790/49999（余 1209）**；`fulltest` **1501/0/0/0**；变异 **2/2 必红**；w46 scanned=1346；台账符号自检 refs=75/126 rc=0；scripts 单测 203 OK；w55 OK；lint 终值见 `aux_gates_w178.txt`；verify-manifests 终值见同文件。
 > **挂账**：本波不新增 §一 台账 ID 行；`ContextBudget.prepare` 每轮全量遍历维持 W177 挂账；`McpToolSources` 多 server 串行 refresh 可并行化但 `lastMessage` @Volatile 单字段会被并发覆盖（语义变化需另设聚合，本轮不动）；`EventReducer.appendText` 字符串拼接 O(n)（改 StringBuilder 侵入 ChatUiState 契约，不修）；W144-ⓒ-1 维持。
 > **契约㉒**：主批已补登 W177 收尾订正 `48ca409` tip 双 run（Build `51725682809` / Secret `51725682813`，公开 API 实核 success）至 `ci_runs_w177.txt` 并重算 w177 MANIFEST（8 行 rc=0）。
-> **CI 实况**：见 `ci_runs_w178.txt`（本波无 tag 无 Release；收尾批 tip run 由下一波首笔补登）。
+> **CI 实况**：见 `ci_runs_w178.txt`。主批/证据批双绿；收尾批 Build 首跑 Install trufflehog 基础设施抖动（同批四个内容步骤首跑即 success），rerun 后双绿终态，红 run 留历史不销不掩。本波无 tag 无 Release；tip `10056f1` run 由下一波首笔补登。
 
 ### W177 段（2026-12-25）— Failed message 上屏脱敏 + 附件超限可见错误 + 压缩计算移出主线程（后期阶段第 36 波）
 

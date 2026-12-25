@@ -17,5 +17,10 @@ at = 2026-12-25T05:24:00Z（证据批时点）
   Build       51731591549  completed  success  push  2026-12-25T05:24:40Z
   Secret      51731591545  completed  success  push  2026-12-25T05:24:40Z
 
+收尾批（head = 10056f1，ci_runs 补登证据批双 run + aux 终值 + MANIFEST 重算）：
+  Build       51732348966  completed  success  push  2026-12-25T05:30:45Z（首跑 Install trufflehog 步骤基础设施抖动 FAILURE，rerun-failed-jobs 后 success；同批 Unit tests / Assemble Debug / Lint / Arch guard 四步首跑即 success，扫描内容无命中）
+  Secret      51732349013  completed  success  push  2026-12-25T05:30:45Z
+  终态：双绿（本波 tip）。一次红 run 为基础设施抖动（非代码/文书缺陷），留历史不删除不掩饰。
+
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
 契约㉒ 约定：本波收尾批推送自身 tip 触发的 Build/Secret run 由下一波首笔补登（本文件不硬写未来未产生的 run id）。
