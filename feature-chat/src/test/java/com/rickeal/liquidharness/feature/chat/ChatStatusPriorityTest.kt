@@ -1,0 +1,31 @@
+package com.rickeal.liquidharness.feature.chat
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * W183（外审 P3-3）：状态行必须「切换态优先」——在途窗口内归约器写入的迟到终态 status
+ * 不得盖住「正在切换会话…」，否则发送键已禁用而状态行还是旧文案（可见反馈自相矛盾）。
+ * 旧形态 `state.status ?: if (identitySwitching) …` 是 status 优先，回归即红。
+ * 判别力边界：文本形态抓不到等价重排（如抽成函数），视觉帧由真机验收兜底（简化治理不回灌截图）。
+ */
+class ChatStatusPriorityTest {
+
+    @Test
+    fun statusLinePutsSwitchingFirst() {
+        val rel = "src/main/java/com/rickeal/liquidharness/feature/chat/ChatScreen.kt"
+        val source = listOf(File(rel), File("feature-chat/$rel"))
+            .firstOrNull { it.isFile }?.readText()
+        assertNotNull(source, "ChatScreen.kt 不可达——本钉子不得静默跳过")
+        val line = source.lines()
+            .firstOrNull { it.contains("ChatStatus.SWITCHING_IDENTITY") && it.contains("identitySwitching") }
+        assertTrue(
+            "状态行必须是 if (state.identitySwitching) SWITCHING_IDENTITY else state.status（切换态优先），实际：$line",
+            line != null && line.trim().startsWith("val status = if (state.identitySwitching)"),
+        )
+        assertFalse("不得回退为 status 优先的旧形态", source.contains("state.status ?: if (state.identitySwitching)"))
+    }
+}

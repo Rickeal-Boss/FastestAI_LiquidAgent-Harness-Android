@@ -421,7 +421,9 @@ internal fun ChatBottomArea(
     imageInputLocked: Boolean,
     skillNames: List<String>,
 ) {
-    val status = state.status ?: if (state.identitySwitching) ChatStatus.SWITCHING_IDENTITY else null
+    // W183：切换态优先于归约器 status（在途窗口内迟到终态 status 不得盖住「正在切换会话…」，
+    // 否则发送键已禁用而状态行还是旧文案，可见反馈自相矛盾）。
+    val status = if (state.identitySwitching) ChatStatus.SWITCHING_IDENTITY else state.status
     if (status != null) {
         StatusLine(status)
     }

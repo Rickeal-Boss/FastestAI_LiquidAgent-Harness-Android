@@ -114,7 +114,8 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
         val existing = read.getOrNull()
         if (existing == null) {
             // W182：读配置失败也按失败契约上屏（旧形态 getOrNull 吞错 ⇒ 点了开关静默无反应）。
-            if (read.isFailure) _state.update { it.copy(error = "save_failed") }
+            // W183：读失败≠保存失败，改走 generic 文案（read_failed 经 else 分支落 extras_error_generic）。
+            if (read.isFailure) _state.update { it.copy(error = "read_failed") }
             return@launch
         }
         val ok = suspendResultOf { container.mcpServers.upsert(existing.copy(enabled = enabled)) }.isSuccess

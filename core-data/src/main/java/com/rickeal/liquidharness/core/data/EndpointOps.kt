@@ -125,22 +125,42 @@ internal class EndpointOps(
 
     /**
      * 删端点必须**同时删密钥**：否则 Keystore 里留下一份无主密钥（`01-architecture` §十一）。
-     * W182：先删密钥（失败即抛，清单原样保留 ⇒「删除失败、端点仍保留」文案为真）；再删清单；
+     * 先删密钥（失败即抛，清单原样保留 ⇒「端点与密钥均保留」文案为真）；再删清单；
      * 活跃端点回退降级为 best-effort（失败只留痕：端点已删，不得回写成「仍保留」）。
+     *
+     * ## W183（P2-1）：「密钥已删 + 清单写失败」的复合失败态
+     *
+     * 先删密钥的顺序在清单写失败时会留下一份「有配置无密钥」的端点（密钥文件已不可逆删除，
+     * 清单里 `hasSecret` 仍为 true）。因此删密钥**前**先备份密文：清单写失败时把密文回写
+     * 原路径——回写成功 ⇒ 端点与密钥都在，[EndpointSaveError.SAVE_FAILED] 文案为真；
+     * 回写也失败 ⇒ 抛 [EndpointSaveError.SECRET_RESTORE_FAILED]，UI 明示「密钥已丢、请重填」。
+     * 活跃端点读（`first()`）与写同属一个 best-effort try：读失败同样只留痕，不外泄成
+     * 「删除失败、端点仍保留」。
      */
     suspend fun delete(id: String): List<RemoteEndpoint> {
+        val backup = withContext(Dispatchers.IO) { secrets.readCiphertext(id) }
         val keyRemoved = withContext(Dispatchers.IO) { secrets.remove(id) }
         if (!keyRemoved) {
             throw EndpointSaveException(EndpointSaveError.SECRET_WRITE_FAILED, "failed to delete api key")
         }
-        val remaining = endpoints.remove(id)
-        runners.remove(id)
-        if (settings.activeEndpointId.first() == id) {
-            try {
-                settings.setActiveEndpointId(remaining.firstOrNull()?.id)
-            } catch (e: IOException) {
-                AgentLogStore.warn("endpoint_active_update_failed")
+        val remaining = try {
+            endpoints.remove(id)
+        } catch (e: EndpointSaveException) {
+            if (backup != null && !withContext(Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }) {
+                throw EndpointSaveException(
+                    EndpointSaveError.SECRET_RESTORE_FAILED,
+                    "endpoint list write failed and secret restore failed",
+                )
             }
+            throw e
+        }
+        runners.remove(id)
+        try {
+            if (settings.activeEndpointId.first() == id) {
+                settings.setActiveEndpointId(remaining.firstOrNull()?.id)
+            }
+        } catch (e: IOException) {
+            AgentLogStore.warn("endpoint_active_update_failed")
         }
         return remaining
     }

@@ -64,23 +64,14 @@ object MemoryRoute {
 }
 
 /**
- * 设置模块的路由图。
- *
- * 由 `:app` 的 NavHost 调用（外壳持有唯一的 NavHostController）。图定义放在 feature
- * 模块里而不是塞进 `:app`：新增设置子页时只动本文件，外壳的导航文件不需要知道
- * 「设置下面有几页」。
+ * 设置模块的路由图（由 `:app` 的 NavHost 调用）。图定义放 feature 模块：新增子页只动本文件。
  *
  * ## 「借来的」入口：[onOpenTools] / [onOpenSandbox] / [onOpenDiagnostics] / [onImportSession]
  *
- * 工具页与沙箱页在 W4 搬去了 `:feature-tools`（G10 行数闸门：本模块触顶 ⇒ 拆分）。
- * 那两个页面的路由常量归 `:feature-tools` 所有 —— feature ↛ feature 是 G6 的硬边，
- * 本模块**不能**引用它的符号。所以入口动作由外壳注入：`:app` 同时知道两边，
- * 把「跳到 tools / sandbox」这件事作为回调传进来，本模块只负责渲染入口行。
- * null = 本构建没有这两个页面（与其它入口同一条纪律：不摆假入口）。
- *
- * [onImportSession] 同理：会话导入的解析器在 `:core-data`（本模块可见），但落点是
- * **对话页**的 `ChatViewModel`（`:feature-chat`，本模块不可见）⇒ 由外壳把「解析好的
- * 消息交给谁」注入。null = 非 debuggable 安装包，不渲染该行。
+ * 工具/沙箱页 W4 搬去 `:feature-tools`（G10 触顶拆分），其路由常量归它所有——feature ↛ feature
+ * 是 G6 硬边，本模块不能引用其符号，入口动作由外壳注入回调（null = 本构建没有该页，不摆假入口）。
+ * [onImportSession] 同理：解析器在 `:core-data`（可见），落点 `ChatViewModel`（`:feature-chat`，
+ * 不可见）⇒ 由外壳注入「解析好的消息交给谁」；null = 非 debuggable 安装包，不渲染该行。
  */
 fun NavGraphBuilder.settingsGraph(
     navController: NavHostController,

@@ -284,4 +284,41 @@ class EndpointSecretStoreTest {
             dir.deleteRecursively()
         }
     }
+
+    /** W183（P2-1）：备份/回写往返 —— readCiphertext 读原始密文，restoreCiphertext 原样放回且可再解密。 */
+    @Test
+    fun ciphertextBackupRestoreRoundTrip() {
+        val dir = newDir()
+        try {
+            val store = EndpointSecretStore(dir, FakeCipher())
+            assertTrue(store.write("ep-bak", "sk-restore-me"))
+            val backup = store.readCiphertext("ep-bak")
+            assertTrue(backup != null && backup.isNotEmpty(), "有密钥文件时备份必须非空")
+            assertTrue(store.remove("ep-bak"))
+            assertNull(store.read("ep-bak"))
+            assertTrue(store.restoreCiphertext("ep-bak", backup!!), "回写必须成功")
+            assertEquals("sk-restore-me", store.read("ep-bak"), "回写后必须能解密回原明文")
+            // 无密钥 / 非法 id：备份 null、回写 false（不触碰文件系统）
+            assertNull(store.readCiphertext("ep-missing"))
+            assertFalse(store.restoreCiphertext("../../escape", byteArrayOf(1)))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /** W183：回写目标被同名目录占位 ⇒ 必须返回 false（供 EndpointOps 升级为 SECRET_RESTORE_FAILED）且清 tmp。 */
+    @Test
+    fun restoreFailureReturnsFalseAndCleansTemp() {
+        val dir = newDir()
+        try {
+            val store = EndpointSecretStore(dir, FakeCipher())
+            assertTrue(File(dir, "ep-blocked.bin").mkdirs())
+            File(File(dir, "ep-blocked.bin"), "keep").writeText("x")
+            assertFalse(store.restoreCiphertext("ep-blocked", byteArrayOf(1, 2, 3)), "目标不可写必须返回 false")
+            val leftovers = dir.listFiles { f -> f.name.startsWith("ep-blocked.bin.tmp.") }.orEmpty()
+            assertTrue(leftovers.isEmpty(), "回写失败必须清 tmp 残片：" + leftovers.joinToString { it.name })
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

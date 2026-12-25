@@ -17,7 +17,9 @@ import java.io.File
  * ## 路径安全
  *
  * endpointId 来自清单文件（可能被用户/同步工具改坏）。直接拼路径会有
- * `../../` 逃逸风险，因此先过 [ID_PATTERN]；非法 id 一律拒绝（读返回 null，写抛错）。
+ * `../../` 逃逸风险，因此先过 [ID_PATTERN]；非法 id 的口径按方法分：
+ * 读返回 null、写抛错、**删视为已清空**（非法 id 不可能对应可寻址文件，删＝无操作成功），
+ * W183 的 [readCiphertext] / [restoreCiphertext] 同样返回 null / false（不触碰文件系统）。
  */
 class EndpointSecretStore(
     private val dir: File,
@@ -112,6 +114,46 @@ class EndpointSecretStore(
             !file.exists() || file.delete()
         } catch (t: Throwable) {
             false
+        }
+    }
+
+    /**
+     * W183（P2-1）：删除前备份**密文字节**（不含明文）。
+     * 清单写失败时 [EndpointOps] 用它调 [restoreCiphertext] 把密钥原样放回——
+     * 否则「先删密钥、清单写失败」会把端点留成「有配置无密钥」且不可逆。
+     * 非法 id / 无文件 / 读失败返回 null（调用方按「原本就没有密钥」处理，无需回写）。
+     */
+    fun readCiphertext(endpointId: String): ByteArray? = synchronized(lock) {
+        if (!ID_PATTERN.matches(endpointId)) return@synchronized null
+        val file = fileFor(endpointId)
+        if (!file.exists()) return@synchronized null
+        try {
+            file.readBytes()
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    /**
+     * W183：把 [readCiphertext] 备份的密文**原子写回**原路径（复用 [commitSecretTemp] 的
+     * tmp→rename→退化链，半途被杀不留截断密文）。@return false = 回写失败（调用方必须
+     * 把失败升级为 [EndpointSaveError.SECRET_RESTORE_FAILED]，不得当无事发生）。
+     */
+    fun restoreCiphertext(endpointId: String, payload: ByteArray): Boolean = synchronized(lock) {
+        if (!ID_PATTERN.matches(endpointId)) return@synchronized false
+        var tmp: File? = null
+        try {
+            if (!dir.exists() && !dir.mkdirs()) return@synchronized false
+            val target = fileFor(endpointId)
+            val localTmp = File(dir, "$endpointId.bin.tmp." + System.nanoTime())
+            tmp = localTmp
+            localTmp.writeBytes(payload)
+            commitSecretTemp(localTmp, target, payload) { a, b -> a.renameTo(b) }
+            true
+        } catch (t: Throwable) {
+            false
+        } finally {
+            tmp?.let { runCatching { if (it.exists()) it.delete() } }
         }
     }
 

@@ -137,7 +137,8 @@ fun SandboxFilesScreen(
                 var acted by remember(target) { mutableStateOf(false) }
                 GlassButton(
                     text = stringResource(R.string.sandbox_action_cancel),
-                    onClick = dismiss,
+                    // W183：取消键同置 acted 守卫（退场动画期不得改点确认，与共享弹窗同款）。
+                    onClick = { if (!acted) { acted = true; dismiss() } },
                     material = GlassMaterial.THIN,
                 )
                 GlassButton(

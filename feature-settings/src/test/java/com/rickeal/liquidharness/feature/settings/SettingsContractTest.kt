@@ -224,7 +224,7 @@ class SettingsContractTest {
     @Test
     fun endpointSaveErrorCodesAreStable() {
         assertEquals(
-            listOf("UNSAFE_URL", "SECRET_WRITE_FAILED", "SAVE_FAILED", "ADVANCED_INVALID"),
+            listOf("UNSAFE_URL", "SECRET_WRITE_FAILED", "SAVE_FAILED", "SECRET_RESTORE_FAILED", "ADVANCED_INVALID"),
             EndpointSaveError.values().map { it.name },
         )
     }

@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.feature.settings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import com.rickeal.liquidharness.core.data.EndpointSaveError
 import org.junit.Test
 import java.io.File
 
@@ -19,6 +20,8 @@ import java.io.File
  * 4. 共享确认弹窗遵守 W174/W175：`acted` 守卫（确认与取消都置位）+ key 化 + 先 `dismiss()` 再 `onConfirm()`。
  * 5. `ExtrasViewModel` 写失败写有限错误码、赋值在 `loadXxx()` 之后；UI 经 [extrasErrorRes] 映射中文，不裸显英文码。
  * 6. 判据自身：`indexOf` 的 `Int` 结果用 `>= 0` 断言（`assertNotNull(-1)` 恒真，W182 收口）。
+ * 7. W183（外审 P2-1/n1/n2）：删除原子性（先备份密文、清单写失败回写、SECRET_RESTORE_FAILED）、
+ *    deleting 守卫先于置位 + finally 收口、内层刷新必须 catch 吞噬；删除失败文案按错误码分三句。
  */
 class SettingsDeleteGuardTest {
 
@@ -36,6 +39,12 @@ class SettingsDeleteGuardTest {
         assertTrue("onDone 必须恰好一次且在成功段（失败/刷新失败都不得退栈）", countOf(body, "onDone()") == 1)
         assertTrue("onDone 必须在删除失败 catch 之前", firstCatch > 0 && doneIdx < firstCatch)
         assertTrue("load() 必须在内层 try 里且与删除失败 catch 分离（刷新失败不得误报端点仍保留）", refreshIdx > successUpdate && refreshIdx < doneIdx)
+        // W183（外审 n2）：内层必须是 catch 吞噬形态（finally / 无 catch 都会把 IOException 外泄成误报）。
+        val innerCatch = body.indexOf("try { load() } catch (e: IOException)")
+        assertTrue(
+            "内层刷新必须是 try { load() } catch (e: IOException) 且在成功上屏与 onDone 之间 [$innerCatch,$successUpdate,$doneIdx]",
+            innerCatch > successUpdate && innerCatch < doneIdx,
+        )
         assertTrue("EndpointSaveException 必须把错误码写进 deleteError", body.contains("deleteError = e.error"))
         assertTrue("IOException 必须降级成 SAVE_FAILED 上屏", body.contains("EndpointSaveError.SAVE_FAILED"))
     }
@@ -46,9 +55,18 @@ class SettingsDeleteGuardTest {
         val body = bodyOf(vm, "fun delete(id: String, onDone: () -> Unit = {})")
         assertTrue("delete 开头必须清上次 deleteError 并置 deleting 在途", body.contains("deleteError = null, deleting = true"))
         assertTrue("delete 必须在途互斥早退（防连点双退栈）", body.contains("if (_state.value.deleting) return"))
-        assertTrue("成功与两条失败路径都必须清 deleting", countOf(body, "deleting = false") >= 3)
+        // W183（外审 n1）：守卫必须先于状态置位（挪后 = deleting 恒真，delete 永久早退）。
+        val guardIdx = body.indexOf("if (_state.value.deleting) return")
+        val updateIdx = body.indexOf("deleteError = null, deleting = true")
+        assertTrue("deleting 守卫必须先于状态置位 [$guardIdx,$updateIdx]", guardIdx in 0 until updateIdx)
+        // W183：deleting 必须由 finally 统一收口（成功 / 失败 / 非 IO 异常都不漏，全函数恰一处赋 false）。
+        assertTrue(
+            "deleting 必须由 finally 统一收口（全函数恰一处 deleting = false 且存在 finally 块）",
+            countOf(body, "deleting = false") == 1 && body.contains("} finally {"),
+        )
         val refresh = bodyOf(vm, "fun refresh()")
         assertTrue("refresh 必须清 deleteError（失败红字不得永久挂屏）", refresh.contains("deleteError = null"))
+        assertTrue("refresh 必须在删除在途早退（不得回写未落盘的旧清单）", refresh.contains("if (_state.value.deleting) return"))
         val save = bodyOf(vm, "fun save(endpoint: RemoteEndpoint, apiKey: String?)")
         assertTrue("保存成功同时清掉上次删除失败提示", save.contains("saveCompleted = true, deleteError = null"))
     }
@@ -113,16 +131,36 @@ class SettingsDeleteGuardTest {
     fun deleteFailureSurfacesOnListAndEditScreens() {
         val list = settingsFile("EndpointListScreen.kt")
         assertTrue("列表页必须渲染 deleteError", list.contains("if (state.deleteError != null)"))
-        assertTrue("列表页删除失败文案走资源", list.contains("R.string.settings_delete_error"))
+        // W183：按错误码映射三句文案，不得塌缩成一句 Boolean。
+        assertTrue("列表页删除失败文案必须按错误码映射", list.contains("deleteErrorRes(state.deleteError)"))
         val edit = settingsFile("EndpointEditScreen.kt")
         assertTrue("编辑页必须接收 deleteError 参数", edit.contains("deleteError: EndpointSaveError? = null"))
-        assertTrue("编辑页必须渲染删除失败文案", edit.contains("if (deleteFailed)"))
+        assertTrue("编辑页删除失败文案必须按错误码映射（不得塌缩 Boolean）", edit.contains("deleteErrorRes(deleteError)"))
         val route = settingsFile("SettingsRoute.kt")
         assertTrue("路由必须把 state.deleteError 传给编辑页", route.contains("deleteError = state.deleteError,"))
         val strings = read("src/main/res/values/strings.xml", "feature-settings/src/main/res/values/strings.xml")
-        assertTrue("删除失败文案必须登记", strings.contains("name=\"settings_delete_error\""))
+        assertTrue(
+            "三分删除文案必须登记",
+            listOf("settings_delete_error_secret", "settings_delete_error_save", "settings_delete_error_key_lost")
+                .all { strings.contains("name=\"$it\"") },
+        )
         assertTrue("删除确认标题必须登记", strings.contains("name=\"settings_endpoint_delete_title\""))
         assertTrue("删除确认说明必须登记", strings.contains("name=\"settings_endpoint_delete_message\""))
+    }
+
+    /** W183：删除失败错误码 → 分类别中文文案的纯函数行为测（SECRET / RESTORE / 其余三分）。 */
+    @Test
+    fun deleteErrorCodesMapToDifferentiatedMessages() {
+        assertEquals(R.string.settings_delete_error_secret, deleteErrorRes(EndpointSaveError.SECRET_WRITE_FAILED))
+        assertEquals(R.string.settings_delete_error_key_lost, deleteErrorRes(EndpointSaveError.SECRET_RESTORE_FAILED))
+        assertEquals(R.string.settings_delete_error_save, deleteErrorRes(EndpointSaveError.SAVE_FAILED))
+        assertEquals(R.string.settings_delete_error_save, deleteErrorRes(EndpointSaveError.UNSAFE_URL))
+        val strings = read("src/main/res/values/strings.xml", "feature-settings/src/main/res/values/strings.xml")
+        assertTrue(
+            "三分删除中文文案必须登记",
+            listOf("settings_delete_error_secret", "settings_delete_error_save", "settings_delete_error_key_lost")
+                .all { strings.contains("name=\"$it\"") },
+        )
     }
 
     @Test
@@ -136,7 +174,7 @@ class SettingsDeleteGuardTest {
         val toggle = bodyOf(vm, "fun toggleMcp(id: String, enabled: Boolean)")
         assertTrue("toggleMcp 必须检查 upsert 失败", toggle.contains("suspendResultOf { container.mcpServers.upsert(existing.copy(enabled = enabled)) }.isSuccess"))
         assertTrue("toggleMcp 失败必须写 error", toggle.contains("error = \"save_failed\""))
-        assertTrue("toggleMcp 读配置失败也必须写 error（不得静默早退）", toggle.contains("if (read.isFailure) _state.update { it.copy(error = \"save_failed\") }"))
+        assertTrue("toggleMcp 读配置失败也必须写 error（不得静默早退；读失败≠保存失败，走 generic 文案）", toggle.contains("if (read.isFailure) _state.update { it.copy(error = \"read_failed\") }"))
         assertTrue("toggleMcp 失败必须在 unregister 前早退", toggle.indexOf("if (!ok)") in 0 until toggle.indexOf("container.mcpTools.unregister"))
         val memDelete = bodyOf(vm, "fun deleteMemory(title: String)")
         assertTrue("deleteMemory 失败必须写 error", memDelete.contains("suspendResultOf { container.memory.delete(title) }.isSuccess") && memDelete.contains("error = \"delete_failed\""))
@@ -154,33 +192,63 @@ class SettingsDeleteGuardTest {
         assertTrue("路由必须把 state.error 传给 MemoryScreen", route.contains("error = state.error,"))
     }
 
+    /** W183（P3-4）：load 必须把悬空活跃 id 自愈到首项并 best-effort 落盘（否则请求路径拿 null ⇒ NO_ENDPOINT 隐形错位）。 */
+    @Test
+    fun loadSelfHealsDanglingActiveEndpoint() {
+        val vm = settingsFile("SettingsViewModel.kt")
+        val body = bodyOf(vm, "private suspend fun load()")
+        val heal = body.indexOf("if (active != null && list.none { it.id == active })")
+        val repair = body.indexOf("setActiveEndpointId(active)")
+        assertTrue(
+            "load 必须自愈悬空活跃 id 并 best-effort 落盘 [$heal,$repair]",
+            heal >= 0 && repair > heal,
+        )
+    }
+
     /** W182：错误码 → 中文文案资源的纯函数行为测（不裸显英文码）。 */
     @Test
     fun extrasErrorCodesMapToLocalizedResources() {
         assertEquals(R.string.extras_error_delete_failed, extrasErrorRes("delete_failed"))
         assertEquals(R.string.extras_error_save_failed, extrasErrorRes("save_failed"))
         assertEquals(R.string.extras_error_generic, extrasErrorRes("unknown_code"))
+        assertEquals(R.string.extras_error_generic, extrasErrorRes("read_failed"))
         val strings = read("src/main/res/values/strings.xml", "feature-settings/src/main/res/values/strings.xml")
         assertTrue("删除失败中文文案必须登记", strings.contains("name=\"extras_error_delete_failed\""))
         assertTrue("保存失败中文文案必须登记", strings.contains("name=\"extras_error_save_failed\""))
         assertTrue("兜底中文文案必须登记", strings.contains("name=\"extras_error_generic\""))
     }
 
-    /** W182：EndpointOps.delete 必须先删密钥且显式处理 remove=false，活跃端点更新降级 best-effort。 */
+    /** W183：EndpointOps.delete 必须先备份密文 → 删密钥（remove=false 必抛）→ 清单写失败在 catch 内回写 → 活跃端点读写同属一个 best-effort try。 */
     @Test
     fun endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure() {
         val ops = read("../core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointOps.kt", "core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointOps.kt")
         val body = bodyOf(ops, "suspend fun delete(id: String): List<RemoteEndpoint>")
+        val backupIdx = body.indexOf("val backup = withContext(Dispatchers.IO) { secrets.readCiphertext(id) }")
         val keyCall = body.indexOf("val keyRemoved = withContext(Dispatchers.IO) { secrets.remove(id) }")
         val keyCheck = body.indexOf("if (!keyRemoved) {")
         val throwIdx = body.indexOf("throw EndpointSaveException(")
-        val listCall = body.indexOf("val remaining = endpoints.remove(id)")
-        val activeTry = body.indexOf("try {")
+        val listCall = body.indexOf("endpoints.remove(id)")
         assertTrue(
-            "必须先删密钥 → remove=false 必抛 → 再删清单 [$keyCall, $keyCheck, $throwIdx, $listCall]",
-            keyCall >= 0 && keyCheck > keyCall && throwIdx > keyCheck && listCall > throwIdx,
+            "必须先备份密文 → 删密钥 → remove=false 必抛 → 再删清单 [$backupIdx,$keyCall,$keyCheck,$throwIdx,$listCall]",
+            backupIdx >= 0 && backupIdx < keyCall && keyCheck > keyCall && throwIdx > keyCheck && listCall > throwIdx,
         )
-        assertTrue("活跃端点更新失败不得回写成「删除失败、端点仍保留」", activeTry > listCall && body.contains("AgentLogStore.warn(\"endpoint_active_update_failed\")"))
+        // W183（P2-1）：清单写失败必须在 EndpointSaveException catch 内回写密文；回写失败升级 SECRET_RESTORE_FAILED。
+        val listCatch = body.indexOf("catch (e: EndpointSaveException)")
+        val restoreIdx = body.indexOf("secrets.restoreCiphertext(id, backup)")
+        assertTrue(
+            "清单写失败必须在 catch 内回写密文（否则端点留成「有配置无密钥」）[$listCatch,$restoreIdx]",
+            listCatch > listCall && restoreIdx > listCatch,
+        )
+        assertTrue("回写失败必须升级为 SECRET_RESTORE_FAILED（不得当无事发生）", body.contains("EndpointSaveError.SECRET_RESTORE_FAILED"))
+        // W183（外审报告二）：活跃端点 first() 读与写必须同属一个 best-effort try（读失败不得外泄成误报）。
+        val activeRead = body.indexOf("if (settings.activeEndpointId.first() == id) {")
+        val activeTry = body.lastIndexOf("try {", activeRead)
+        val activeCatch = body.indexOf("catch (e: IOException)", activeRead)
+        assertTrue(
+            "活跃端点读写必须同属一个 best-effort try [$activeTry,$activeRead,$activeCatch]",
+            activeRead >= 0 && activeTry in 0 until activeRead && activeCatch > activeRead,
+        )
+        assertTrue("活跃端点更新失败不得回写成「删除失败、端点仍保留」", body.contains("AgentLogStore.warn(\"endpoint_active_update_failed\")"))
     }
 
     private fun countOf(source: String, needle: String): Int =

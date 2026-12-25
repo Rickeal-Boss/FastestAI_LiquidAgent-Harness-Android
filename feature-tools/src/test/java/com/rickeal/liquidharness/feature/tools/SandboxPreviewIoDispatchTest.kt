@@ -19,7 +19,7 @@ class SandboxPreviewIoDispatchTest {
     fun previewResolveRunsInsideIoBlock() {
         val source = readSource()
         val start = source.indexOf("fun onPreview(node: SandboxTreeNode)")
-        assertNotNull("找不到 fun onPreview(node: SandboxTreeNode) —— 本钉子不得静默跳过", start)
+        assertTrue("找不到 fun onPreview(node: SandboxTreeNode) —— 本钉子不得静默跳过", start >= 0)
         val body = source.substring(start, source.indexOf("fun dismissPreview()", start))
         assertTrue(
             "onPreview 的 resolve(...) 必须包在 ioOrNull { ... } 内（主线程 canonicalFile 磁盘 IO；" +

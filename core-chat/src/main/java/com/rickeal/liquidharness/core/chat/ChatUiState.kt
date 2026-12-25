@@ -184,7 +184,7 @@ data class ChatUiState(
     val terminatedBy: TerminationReason? = null,
     /** 输入框待发送的附件（W3）。发送成功后清空；发送失败**不清空**（否则要重新选图）。 */
     val attachments: List<Attachment> = emptyList(),
-    /** 非空 = 输入区上方渲染一行状态提示（重试中 / 等待首字节 / 已停止）。 */
+    /** 非空 = 输入区上方渲染一行状态提示（重试中 / 等待首字节 / 已停止；切换中见 SWITCHING_IDENTITY，UI 侧优先派生）。 */
     val status: ChatStatus? = null,
     /**
      * 会话模式（W99），默认 [AgentMode.AGENT]。只存**本段对话当前模式**；下一段的默认值在

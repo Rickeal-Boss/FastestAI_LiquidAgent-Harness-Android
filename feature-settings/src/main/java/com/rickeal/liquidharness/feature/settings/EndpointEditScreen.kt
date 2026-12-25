@@ -162,7 +162,7 @@ fun EndpointEditScreen(
                 probing = probing,
                 probeResult = probeResult,
                 saveError = saveError,
-                deleteFailed = deleteError != null,
+                deleteError = deleteError,
                 canDelete = initial != null,
                 onSaveClick = { onSave(draft, apiKey.ifBlank { null }) },
                 onTestClick = { onTest(draft, apiKey.ifBlank { null }) },
@@ -268,7 +268,7 @@ private fun EndpointActions(
     probing: Boolean,
     probeResult: ProbeOutcome?,
     saveError: EndpointSaveError?,
-    deleteFailed: Boolean,
+    deleteError: EndpointSaveError?,
     canDelete: Boolean,
     onSaveClick: () -> Unit,
     onTestClick: () -> Unit,
@@ -293,6 +293,8 @@ private fun EndpointActions(
                         EndpointSaveError.SECRET_WRITE_FAILED ->
                             R.string.settings_save_error_secret_write_failed
                         EndpointSaveError.SAVE_FAILED -> R.string.settings_save_error_save_failed
+                        // 仅删除链会抛（W183）；保存侧到不了这里，按通用写失败兜底保持 when 穷尽。
+                        EndpointSaveError.SECRET_RESTORE_FAILED -> R.string.settings_save_error_save_failed
                         EndpointSaveError.ADVANCED_INVALID -> R.string.settings_save_error_advanced_invalid
                     },
                 ),
@@ -300,9 +302,9 @@ private fun EndpointActions(
                 color = colors.danger,
             )
         }
-        if (deleteFailed) {
+        if (deleteError != null) {
             Text(
-                text = stringResource(R.string.settings_delete_error),
+                text = stringResource(deleteErrorRes(deleteError)),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.danger,
             )

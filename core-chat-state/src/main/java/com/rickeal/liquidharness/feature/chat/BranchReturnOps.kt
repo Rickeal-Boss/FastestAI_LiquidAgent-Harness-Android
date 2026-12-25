@@ -86,6 +86,8 @@ internal class BranchReturnOps(
 
     /** 从当前对话分支（W110 批4 语义不变；W123 起分支前暂存父对话）。 */
     fun branch() {
+        // W183：全局身份切换在途拒绝抢入（与 newConversation 同纪律——防「B 的分支 + 回退到 A 空气泡」）。
+        if (switchGate.isSwitching()) return
         // P2-2：切换在途时重复调用会让第二次 stash 抓到 reset 后的空白快照 ⇒ 覆盖真父。
         if (!switching.compareAndSet(false, true)) return
         syncCanReturn()
@@ -168,6 +170,8 @@ internal class BranchReturnOps(
      * 本方法只保证「迟到完成不改身份 / 磁盘 / 沙箱指针」。
      */
     fun returnToParent() {
+        // W183：全局身份切换在途拒绝抢入（与 branch 同款前门；防跨会话身份串台）。
+        if (switchGate.isSwitching()) return
         if (!switching.compareAndSet(false, true)) return
         syncCanReturn()
         val stashed = parentContext.peek()

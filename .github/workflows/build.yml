@@ -442,7 +442,13 @@ env:
   #   + EventReducerTest 1（canSend 在身份切换在途禁发真值行）
   #   + EndpointSecretStoreTest 1（unlink 失败返回 false / 非法 id no-op 真值行）
   #   + SettingsDeleteGuardTest 1（EndpointOps.delete 先删密钥 + remove=false 必抛）
-  EXPECTED_TESTS: '1521'
+  # W183（新仓第三十二波）：新增 8 ⇒ 1521 + 8 = 1529 =
+  #   + EndpointSecretStoreTest 2（密文备份/回写往返 + 回写失败返回 false 且清 tmp）
+  #   + EndpointOpsDeleteAtomicityTest 2（新文件：清单写失败回写密文行为测 + unlink 失败必抛且清单原样）
+  #   + SettingsDeleteGuardTest 1（删除失败错误码三分类映射 deleteErrorRes）
+  #   + BranchReturnOpsTest 1（全局切换在途早退前门 + finally 清零守卫形态钉）
+  #   + ChatStatusPriorityTest 1（状态行切换态优先源码钉）+ SettingsDeleteGuardTest 1（load 悬空活跃 id 自愈钉）
+  EXPECTED_TESTS: '1529'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若
@@ -450,7 +456,7 @@ env:
   #  一起 bump，忘 bump ⇒ 新证据目录被判「未登记未来波」。
   #  （W152 起 CI 不再通过 env 引用它：--expect-wave / --selftest-paper-latest /
   #   number-reconcile 全链随开荒简化下线，旧注释的 --wave $CURRENT_WAVE 已不适用。）
-  CURRENT_WAVE: '182'
+  CURRENT_WAVE: '183'
   # 【已退役·W152 开荒简化】RECONCILE_CHECKS / RECONCILE_TARGETS / RECONCILE_SPEC_SHA
   #  原为 number-reconcile / verify_spec_truth 的覆盖锚；旧仓 40 位 SHA-1 交付链在新仓
   #  不适用，两脚本已不在 CI 调用（脚本内注明退役），CI 对它们的引用为零。

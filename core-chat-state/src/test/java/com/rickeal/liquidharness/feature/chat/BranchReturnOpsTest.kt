@@ -8,10 +8,12 @@ import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.model.ConversationIdentity
 import com.rickeal.liquidharness.core.model.PlanStep
 import com.rickeal.liquidharness.core.model.Role
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -392,5 +394,33 @@ class BranchReturnOpsTest {
             while (f.state.value.identitySwitching) kotlinx.coroutines.yield()
         }
         assertFalse("returnToParent 收口后必须清 identitySwitching", f.state.value.identitySwitching)
+    }
+
+    /**
+     * W183：两入口必须有全局切换在途早退（与 newConversation 同纪律，防跨会话身份串台），
+     * 且两处 finally 清零都必须带 isSwitching 守卫（外审 n4：被更新意图取代时旧协程不得
+     * 提前清新意图的在途态 —— 删守卫变异必须转红）。
+     */
+    @Test
+    fun branchAndReturnGateOnGlobalSwitchAndGuardFinallyClears() {
+        val rel = "src/main/java/com/rickeal/liquidharness/feature/chat/BranchReturnOps.kt"
+        val src = listOf(File(rel), File("core-chat-state/$rel")).firstOrNull { it.isFile }?.readText()
+        assertNotNull("BranchReturnOps.kt 不可达——不得静默跳过", src)
+        val branchIdx = src!!.indexOf("fun branch() {")
+        val retIdx = src.indexOf("fun returnToParent() {")
+        assertTrue("branch/returnToParent 必须存在", branchIdx >= 0 && retIdx > branchIdx)
+        val branchEarly = src.indexOf("if (switchGate.isSwitching()) return", branchIdx)
+        val branchCas = src.indexOf("compareAndSet(false, true)", branchIdx)
+        val retEarly = src.indexOf("if (switchGate.isSwitching()) return", retIdx)
+        val retCas = src.indexOf("compareAndSet(false, true)", retIdx)
+        assertTrue(
+            "branch/returnToParent 必须在各自 CAS 之前早退全局切换在途 [$branchEarly,$branchCas,$retEarly,$retCas]",
+            branchEarly in branchIdx until branchCas && retEarly in retIdx until retCas,
+        )
+        assertEquals(
+            "两处 identitySwitching 清零都必须是 if (!switchGate.isSwitching()) 守卫形态",
+            2,
+            src.split("if (!switchGate.isSwitching()) state.update { it.copy(identitySwitching = false) }").size - 1,
+        )
     }
 }

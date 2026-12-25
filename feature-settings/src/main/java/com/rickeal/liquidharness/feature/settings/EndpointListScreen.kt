@@ -87,7 +87,8 @@ fun EndpointListScreen(
             // W182：错误条固定在列表外（LazyColumn 按 key 锚定可视项时列表内首项会被顶出视口）。
             if (state.deleteError != null) {
                 Text(
-                    text = stringResource(R.string.settings_delete_error),
+                    // W183：按失败类别分三句（密钥删除失败 / 清单写失败 / 密钥已丢），不再塌缩成一句。
+                    text = stringResource(deleteErrorRes(state.deleteError)),
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalGlassColors.current.danger,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),

@@ -48,7 +48,7 @@ class AttemptCancellationSignalCaptureTest {
     private fun functionBody(header: String): String {
         val source = readSource()
         val start = source.indexOf(header)
-        assertNotNull("找不到「$header」—— 本钉子不得静默跳过", start)
+        assertTrue("找不到「$header」—— 本钉子不得静默跳过", start >= 0)
         return balancedBlock(source, source.indexOf('{', start))
     }
 

@@ -48,7 +48,7 @@ data class SettingsUiState(
     val saveError: EndpointSaveError? = null,
     /** 一次保存**成功**的完成信号。退栈必须由保存结果驱动，不能由点击驱动（先退栈再失败 = 错误没人看见）。 */
     val saveCompleted: Boolean = false,
-    /** W181：最近一次删除失败的错误码（与 [saveError] 分文案：删除失败时端点仍保留）。 */
+    /** W181：最近一次删除失败的错误码（**错误码不是文案**，UI 经 [deleteErrorRes] 按失败类别分三句）。 */
     val deleteError: EndpointSaveError? = null,
     /** W182：删除在途（防连点/重入导致双退栈；一次只删一个端点）。 */
     val deleting: Boolean = false,
@@ -73,6 +73,8 @@ class SettingsViewModel(
     }
 
     fun refresh() {
+        // W183：删除在途不刷新——load() 会把未落盘的旧清单读回来，盖掉删除结论（中间帧「删了却显示旧列表」）。
+        if (_state.value.deleting) return
         // W182：重入页面即清上一条删除失败提示（否则失败红字一直挂到下一次删除）。
         _state.update { it.copy(deleteError = null) }
         viewModelScope.launch { load() }
@@ -87,8 +89,7 @@ class SettingsViewModel(
                 _state.update { it.copy(saveError = EndpointSaveError.ADVANCED_INVALID) }
                 return@launch
             }
-            // W7 切换守卫：仅当保存会改变活跃端点（编辑当前端点 / 首存自动激活）时判容量；
-            // 编辑非当前端点不过守卫。CONFIRM 不走 pendingSwitch（明文 key 不进 state）：BLOCKED 硬拦、放行直存。
+            // W7 切换守卫：仅当保存会改变活跃端点时判容量；BLOCKED 硬拦、放行直存（明文 key 不进 state）。
             val activeIdNow = container.settings.activeEndpointId.first()
             if (endpoint.id == activeIdNow || activeIdNow == null) {
                 val committed = container.sessionFootprint.current()
@@ -122,10 +123,8 @@ class SettingsViewModel(
         _state.update { it.copy(saveCompleted = false) }
     }
 
-    /**
-     * 删除端点（同时删密钥）。W181：写盘失败上屏且**不退栈**；成功才 [onDone]。
-     * W182：deleting 在途互斥（防双退栈）；先用返回的 remaining 上屏，刷新失败的 IOException
-     * 由内层吞掉 —— 不得把已成功的删除改写成「删除失败、端点仍保留」。
+    /** 删除端点（同时删密钥）。失败上屏且**不退栈**；成功才 [onDone]。deleting 在途互斥（防双退栈），
+     *  remaining 先上屏、刷新失败内层吞掉（不得改写删除结论）；deleting 由 finally 统一收口（异常不卡死在途态）。
      */
     fun delete(id: String, onDone: () -> Unit = {}) {
         if (_state.value.deleting) return
@@ -134,14 +133,16 @@ class SettingsViewModel(
             try {
                 val remaining = container.deleteEndpoint(id)
                 _state.update {
-                    it.copy(endpoints = remaining, probeResult = null, probeTarget = null, deleting = false)
+                    it.copy(endpoints = remaining, probeResult = null, probeTarget = null)
                 }
                 try { load() } catch (e: IOException) { /* 端点已删；remaining 已上屏 */ }
                 onDone()
             } catch (e: EndpointSaveException) {
-                _state.update { it.copy(deleteError = e.error, deleting = false) }
+                _state.update { it.copy(deleteError = e.error) }
             } catch (e: IOException) {
-                _state.update { it.copy(deleteError = EndpointSaveError.SAVE_FAILED, deleting = false) }
+                _state.update { it.copy(deleteError = EndpointSaveError.SAVE_FAILED) }
+            } finally {
+                _state.update { it.copy(deleting = false) }
             }
         }
     }
@@ -187,10 +188,7 @@ class SettingsViewModel(
         _state.update { it.copy(switchNotice = null) }
     }
 
-    /**
-     * 测试连接。`apiKey = null` 用已存密钥（编辑页不必重填）。
-     * W157：取钥是阻塞 Keystore 解密（R11：冷启几百毫秒），必须包 `withContext(Dispatchers.IO)`。
-     */
+    /** 测试连接。`apiKey = null` 用已存密钥（编辑页不必重填）。W157：取钥是阻塞 Keystore 解密（R11），必须包 IO。 */
     fun test(endpoint: RemoteEndpoint, apiKey: String?) {
         viewModelScope.launch {
             _state.update { it.copy(probing = true, probeTarget = endpoint.id, probeResult = null) }
@@ -209,7 +207,12 @@ class SettingsViewModel(
 
     private suspend fun load() {
         val list = container.endpoints.list()
-        val active = container.settings.activeEndpointId.first()
+        var active = container.settings.activeEndpointId.first()
+        // W183（P3-4）：活跃 id 悬空（指向已删端点）时自愈到首项并 best-effort 落盘（避免「显示 A、请求拿 null」错位）。
+        if (active != null && list.none { it.id == active }) {
+            active = list.firstOrNull()?.id
+            try { container.settings.setActiveEndpointId(active) } catch (e: IOException) { /* 下次 load 再修 */ }
+        }
         val window = container.settings.maxContextTokens.first()
         val compress = container.settings.compressContext.first()
         _state.update {
@@ -276,12 +279,8 @@ class SettingsViewModel(
         }
     }
 
-    /**
-     * W99：诊断采集开关（落盘）。**不回写 state** —— 单一真值源是 DataStore，
-     * 设置页从 `container.settings.diagnosticsCapture` collect 回显（与 markdownRender 同款）。
-     *
-     * 生效点：`AgentLogFileStore.appendBlocking()` 首行守卫，由 `:app` 的
-     * `DiagnosticLogSink.install` 收集同一条 Flow 后下发。
+    /** W99：诊断采集开关（落盘）。不回写 state（真值源 DataStore，页面 collect 回显）；
+     *  生效点 = `AgentLogFileStore.appendBlocking()` 首行守卫（`:app` DiagnosticLogSink.install 下发）。
      */
     fun setDiagnosticsCapture(enabled: Boolean) {
         viewModelScope.launch {
@@ -289,11 +288,8 @@ class SettingsViewModel(
         }
     }
 
-    /**
-     * W7 三处写入点共用的判定 + 分流。`calibratedCharsPerToken = 0f` 是**刻意的**：
-     * 设置页没有在途 run，无会话级标定真值 ⇒ floor 1.8 保守档（reason 带
-     * `char_floor_unmeasured`），不许伪造真值。BLOCKED ⇒ 原因卡、不写盘；
-     * 其余（含 VACUOUS）⇒ 二次确认待办、不硬绿。
+    /** W7 三处写入点共用的判定 + 分流。calibratedCharsPerToken=0f 刻意保守（设置页无在途 run，
+     *  floor 1.8 不伪造真值）；BLOCKED ⇒ 原因卡不写盘，其余（含 VACUOUS）⇒ 二次确认待办。
      */
     private fun guardSwitch(
         kind: SwitchKind,
@@ -326,4 +322,11 @@ class SettingsViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             SettingsViewModel(container) as T
     }
+}
+
+/** W183：删除失败错误码 → 中文文案资源（**错误码不是文案**，UI 不裸显英文码、不再塌缩成一句 Boolean）。 */
+internal fun deleteErrorRes(error: EndpointSaveError): Int = when (error) {
+    EndpointSaveError.SECRET_WRITE_FAILED -> R.string.settings_delete_error_secret
+    EndpointSaveError.SECRET_RESTORE_FAILED -> R.string.settings_delete_error_key_lost
+    else -> R.string.settings_delete_error_save
 }

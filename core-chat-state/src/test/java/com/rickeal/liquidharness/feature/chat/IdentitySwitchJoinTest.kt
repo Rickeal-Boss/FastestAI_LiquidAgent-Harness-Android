@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.feature.chat
 
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -130,6 +131,12 @@ class IdentitySwitchJoinTest {
         val finallyIdx = nc.indexOf("finally {", runIdx)
         val finallyClear = nc.indexOf("identitySwitching = false", finallyIdx)
         assertTrue("身份提交收口后清 identitySwitching，finally 兜底亦清 [$clearFlag,$finallyIdx,$finallyClear]", clearFlag > runIdx && finallyIdx > clearFlag && finallyClear > finallyIdx)
+        // W183（外审 n3）：两处清零必须都带 isSwitching 守卫（被取代协程的 finally 不得提前清新意图的在途态）。
+        assertEquals(
+            "newConversation 两处 identitySwitching 清零都必须是 if (!switchGate.isSwitching()) 守卫形态",
+            2,
+            nc.split("if (!switchGate.isSwitching()) _state.update { it.copy(identitySwitching = false) }").size - 1,
+        )
     }
 
     /**
