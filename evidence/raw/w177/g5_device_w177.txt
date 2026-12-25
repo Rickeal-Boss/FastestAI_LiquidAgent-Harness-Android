@@ -1,0 +1,40 @@
+W177 g5 — 真机实测（debug 包，简化治理：不回灌截图）
+================================================================================
+wave = w177
+head = df232d0（装机包 = 代码终态构建，sha256 4f13059d… 见 g4）
+at = 2026-12-25T03:41:20Z ~ 03:46:10Z
+dirty = 0（干净树取证）
+
+设备：13309cc8 / PDRM00（ColorOS）
+
+① 冷启
+  am force-stop → am start -W
+  Status: ok  WaitTime: 3023（与 W176 基线 3029 同档）
+
+② 主链回归（计算器）
+  输入 777*13= → 发送 → 回复 10101
+  usage：2.4k in / 98 out（94.2%，2352 cached）—— 前缀缓存正常命中
+
+③ 失败轨迹卡回归（W176 行为不回退）
+  输入 file_read 读不存在文件（/data/local/tmp/__no_such_file_9x__.txt）
+  → 轨迹卡 file_read 23ms（FAILED 态）+ run 正常收敛（368 out）
+  → 模型收到失败原因后自行收尾，run 未中断
+
+④ 新对话/多轮
+  第二条消息独立成轮，气泡/思考块/操作行渲染正常
+
+⑤ journal 配平
+  run-journal.jsonl：run_started=84 / run_settled=84（本波新增 2 个 run 全配平）
+
+⑥ 稳定性
+  logcat -b all 全程捕获（4.6 MB）：
+  FATAL EXCEPTION = 0
+  ANR in = 0
+
+未行使（如实登记，由单测 + 变异承重）：
+- W177-1（Failed message 脱敏）：run 级 Failed 需断网/磁盘满等破坏性构造，真机不可安全触发；
+  行为判据 failedMessageIsRedactedBeforeReachingUi（JVM）+ m-w177-1 变异必红承重。
+- W177-2（附件超限）：第 5 张附件需 SAF 连续选图，adb 不可构造；
+  AttachmentLimitJoinTest 3 钉 + m-w177-2 变异必红承重。
+- W177-3（压缩线程迁移）：语义不变（fulltest 压缩用例全绿）+ 调度器源码钉 ×2 +
+  m-w177-3/4 变异必红承重；卡帧消除为线程迁移的必然结果，未做帧计时测量。

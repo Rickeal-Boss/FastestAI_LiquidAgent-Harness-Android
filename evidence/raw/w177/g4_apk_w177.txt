@@ -1,0 +1,20 @@
+W177 g4 — APK 构建与装机回读（debug 包，无 Release）
+================================================================================
+wave = w177
+head = df232d0
+at = 2026-12-25T03:40:04Z（assembleDebug 终态）
+dirty = 主批代码终态工作树构建（提交后树内容与构建时一致）
+
+命令：bash scripts/localbuild.sh :app:assembleDebug --console=plain
+RC=0（BUILD SUCCESSFUL）
+
+产物：app/build/outputs/apk/debug/app-debug.apk
+  size = 71,025,872 B
+  sha256 = 4f13059da875edc2520a872346165fafa493f00eddef19fd49f6414484127134
+
+装机：
+  adb install -r → Success（device 13309cc8 / PDRM00）
+  pm path → /data/app/~~urbAFxPN1W9k8PS1SJbSAg==/com.rickeal.liquidharness.debug-t1WxIoZdH_qODKZRNN0O3Q==/base.apk
+  装机回读 sha256 = 4f13059da875edc2520a872346165fafa493f00eddef19fd49f6414484127134（与构建产物一致）
+
+签名：debug 签名（本波无版本批：不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

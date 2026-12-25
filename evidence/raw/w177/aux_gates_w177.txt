@@ -1,0 +1,32 @@
+W177 g6 — 辅助门禁终值（verify-manifests / w46 / w55 / scripts 单测 / lint / G10）
+================================================================================
+wave = w177
+head = df232d0
+at = 2026-12-25T03:38:56Z（lint 终态）
+dirty = 主批代码终态工作树取证
+
+① verify-manifests（w177 证据批 MANIFEST 生成后复核）
+  summary: manifests=26 rows=212 ok=212 bad=0 selfref=0 faults=0 backslash=0  rc=0
+  （w177 MANIFEST 入链后行数增长，终值以收尾批复核为准）
+
+② w46 本地密钥闸（三路扫描）
+  w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+  summary: scanned=1338 legacy_exempt=796 unregistered=0 rc=0
+  OK no sensitive leak in tracked / untracked / ignored sweeps
+
+③ w55 探针形态同步
+  [w59-sync] PROBE_FORMS 区域提取 25 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+  [w59-sync] OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+
+④ scripts 单测（Python unittest）
+  Ran 203 tests in 30.548s
+  OK
+
+⑤ lint（:app:lintDebug）
+  Lint found 59 warnings, 2 hints
+  BUILD SUCCESSFUL in 1m 28s
+  与 W176 基线（59 warnings 2 hints）持平，无新增。
+
+⑥ G10 行数闸（arch-guard 内嵌）
+  [G10] 全仓合计 48785/49999（各模块行数见上）
+  core-chat-state 1498/1500（余 2）；ChatViewModel 500/500（顶格）；ConversationOps 496/500。

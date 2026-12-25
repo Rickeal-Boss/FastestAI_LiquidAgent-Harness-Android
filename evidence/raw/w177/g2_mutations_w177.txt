@@ -1,0 +1,36 @@
+W177 g2 — 变异注入（4 组单点注入，行为判据必红）
+================================================================================
+wave = w177
+head = df232d0
+at = 2026-12-25T03:27:10Z ~ 03:29:43Z
+dirty = 变异在主批代码终态工作树上执行；每组跑完立即还原并 sha256 复核（restored=True 全部一致）
+
+命令：python _scratch_w177_mutations.py（注入 → 指定测试 → 还原 → sha256 比对；
+gradle 经 bash scripts/localbuild.sh <task> --tests <filter> --console=plain）
+
+m-w177-1  EventReducer.fail 去 SecretRedactor（P2 上屏漏洞）
+  注入：errorMessage = SecretRedactor.redact(message),  →  errorMessage = message,
+  测试：:core-chat:testDebugUnitTest --tests *EventReducerTest*
+  结果：RED (rc=1)  restored=True
+  必红判据：failedMessageIsRedactedBeforeReachingUi（api key 形态必须打码）
+
+m-w177-2  附件超限回静默丢弃（附件超限）
+  注入：超限分支 it.copy(errorMessage = ATTACHMENT_LIMIT)  →  it
+  测试：:core-chat-state:testDebugUnitTest --tests *AttachmentLimitJoinTest*
+  结果：RED (rc=1)  restored=True
+  必红判据：overLimitAttachmentSetsVisibleErrorInsteadOfSilentDrop（源码钉 add 分支）
+
+m-w177-3  compressContext 压缩回 Main 线程（压缩线程）
+  注入：withContext(Dispatchers.Default) { compressBubbles(...) }  →  compressBubbles(...)（manual 路径）
+  测试：:core-chat-state:testDebugUnitTest --tests *McpSyncIoDispatchTest*
+  结果：RED (rc=1)  restored=True
+  必红判据：compressBubblesRunsOutsideMainThread（compressContext 源码钉）
+
+m-w177-4  autoCompactOnSettled 压缩回 Main 线程（压缩线程）
+  注入：withContext(Dispatchers.Default) { compressBubbles(...) }  →  compressBubbles(...)（auto 路径）
+  测试：:core-chat-state:testDebugUnitTest --tests *McpSyncIoDispatchTest*
+  结果：RED (rc=1)  restored=True
+  必红判据：compressBubblesRunsOutsideMainThread（autoCompactOnSettled 源码钉）
+
+汇总：red=4/4，还原 sha256 全部一致（变异未残留）。
+说明：本轮无等价变异探针；三条修复面各有独立判据承重，无「仅正控」条目。

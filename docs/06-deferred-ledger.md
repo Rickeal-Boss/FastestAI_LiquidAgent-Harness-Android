@@ -2818,6 +2818,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W177 段（2026-12-25）— Failed message 上屏脱敏 + 附件超限可见错误 + 压缩计算移出主线程（后期阶段第 36 波）
+
+> **波次定性**：自主审查修复波（外审后深度审查，三处审查新发现 + 两处文档/格式收口）。BASE = `739f8a5`（W176 追加批），代码提交 = 主批（本波首笔）。判据 1495→1500（+5 新 @Test；`EXPECTED_TESTS` 1500 双向对账），`CURRENT_WAVE` 升 177。本波不发版本、无 Release。
+> **审查**：读面 SandboxFiles / StreamAccumulator / ConversationOps / ChatViewModel / EventReducer / ChatMessageList / ChatBubble / ChatInputBar / ChatErrorPanel / GenerationRound / ContextBudget；结论：核心循环与渲染层经 W154–W172 优化后无新增性能缺陷，本轮三处均为真实缺陷。
+> **修复一（漏洞/P2）**：`EventReducer.fail` 的 errorMessage 未脱敏直接上屏 —— W175「上屏脱敏契约」的漏网面（W176 只收了工具轨迹卡与失败 displayOutput，错误条路径未查）。Failed 正文来自 provider（HTTP 错误体 / URL / 异常消息），改 `SecretRedactor.redact(message)`；固定 ASCII 错误码无敏感命中原样保留（redact 幂等）。
+> **修复二（UX bug/P3）**：附件超 4 张静默丢弃（`ConversationOps.add` 超限分支直接 `it`，「点了没反应」类缺陷，与 W125 P3-3 同型）。置可见错误码 `ATTACHMENT_LIMIT` + ChatErrorPanel when 分支 + strings 文案。
+> **修复三（性能/P3）**：`compressBubbles` 纯 CPU 字符遍历原在 Main.immediate 跑（点压缩 / 流式结束卡帧），`autoCompactOnSettled` / `compressContext` 两处包 `withContext(Dispatchers.Default)`；W173 `bubbles` 引用身份守卫本为挂起点设计，切线程安全；类头「不切线程」旧注释的竞态理由已被 W173 守卫解决，同步更新。
+> **修复四/五（格式/文档）**：`ChatViewModel.resolveApproval` KDoc 同行格式（W176 压注释引入）；`EventReducer` 不变量 4 KDoc 精确化（终态清 `pendingApproval` 是设计，与「ApprovalRequested 不碰」不矛盾：前者不打开、后者必须关掉）。
+> **判据**：+5 = `EventReducerTest` 1（Failed message 脱敏 + 固定码原样）/ `McSyncIoDispatchTest` 1（compressBubbles Default 调度源码钉 ×2）/ `AttachmentLimitJoinTest` 3（add 分支 / 常量稳定 / UI 与 strings 映射闭环）。变异 4/4 必红（m-w177-1 fail 去 redact / m-w177-2 超限回静默 / m-w177-3 compressContext 回 Main / m-w177-4 autoCompact 回 Main），sha256 还原全部一致。
+> **真机（debug 4f13059d…，装机回读 sha256 一致）**：冷启 WaitTime 3023；777*13→10101（94.2% cached）；失败轨迹卡回归（file_read 23ms FAILED 态 + run 正常收敛 368 out）；journal 84/84 配平；FATAL=0/ANR=0。未行使（如实）：修复一/二/三的破坏性构造（断网 / 磁盘满 / SAF 连选 5 图）真机不可安全触发，由单测 + 变异承重。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48785/49999（余 1214）**；`fulltest` **1500/0/0/0**；变异 **4/4 必红**；w46 scanned=1338；scripts 单测 203 OK；w55 OK；lint 59 warnings 2 hints 无新增；verify-manifests 终值见 `evidence/raw/w177/aux_gates_w177.txt`。
+> **挂账**：本波不新增 §一 台账 ID 行；`ContextBudget.prepare` 每轮全量历史遍历仍在 runner 协程（Main.immediate）跑，移线程需先解决 runner 上下文快照语义，本轮不动（风险 > 收益）；`SandboxFilesViewModel.fileFor` 点击线程 canonical 解析维持 W118 已知；W144-ⓒ-1 维持。
+> **契约㉒**：主批已补登 W176 追加批 `739f8a5` tip 双 run（Build `51713395945` / Secret `51713395883`，公开 API 实核 success）至 `ci_runs_w176.txt` 并重算 w176 MANIFEST（8 行 rc=0）。
+> **CI 实况**：见 `ci_runs_w177.txt`（本波无 tag 无 Release；收尾批 tip run 由下一波首笔补登）。
+
 ### W176 段（2026-12-25）— rotate/branch/returnToParent 落盘失败恢复进 action + 独立错误码 + RunTermination 五入口回滚判据 + awaitCurrent 行为判据 + SecretRedactor `***` 中段修复 + 失败路径 displayOutput（后期阶段第 35 波）
 
 > **波次定性**：实质修复波（外审四报告共识 9 条 P3 收口：身份切换失败 UX 与恢复时序、判据缺口、脱敏正则中段形态）。BASE = `c6c75dd`（W175 收尾批），代码提交 = 主批（本波首笔）。判据 1489→1495（+6 新 @Test；`EXPECTED_TESTS` 1495 双向对账），`CURRENT_WAVE` 升 176。本波不发版本、无 Release。
