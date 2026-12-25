@@ -1,0 +1,38 @@
+W178 g5 — 真机实测（debug 包，简化治理：不回灌截图）
+================================================================================
+wave = w178
+head = 218422292de9943f371edf29f15cb0d2c0247a6bb36b41ed0c6b082970952a2b（装机包 = 代码终态构建，sha256 ec8b4a03… 见 g4）
+at = 2026-12-25T05:15Z 附近
+dirty = 0（干净树取证）
+
+设备：<device-serial> / <device-model>（ColorOS）
+装机：adb install -r → Success；pm path 回读 sha256 与构建产物一致。
+
+冷启（am start -W，force-stop 后首启）：
+  Status: ok  WaitTime: 3017 ms（W158 基线 ≈1.0s 冷启 + ColorOS OEM 等待 ≈2s，同形态）
+  二次启动（解锁后）：WaitTime: 11 ms（热启）
+
+主链回归（真机端到端）：
+  输入 777*13= → 发送 → 回复「10101」
+  用量行：2.4k in / 170 out (94.2%, 2352 cached)（prompt cache 命中正常）
+  上下文 2.5K / 27.9K（分母 = 生效硬预算，W4-07 口径）
+
+流畅度实测（dumpsys gfxinfo，reset 后采样）：
+  滚动（8 次快速滑动，289 帧）：
+    Janky frames: 18 (6.23%)
+    p50=9ms  p90=17ms  p95=18ms  p99=40ms
+    对比 W159 基线（滚动冻结 p90 15ms）：同量级，无回归（本采样含流式复杂气泡渲染）。
+  打字（一次注入 36 字符，63 帧）：
+    Janky frames: 30 (47.62%)
+    p50=15ms  p90=23ms  p95=34ms  p99=42ms
+    对比 W169 打字基线（p90 20ms，TextField 固有，挂账 W144-ⓒ-1）：同量级无回归；
+    一次性注入与逐键输入的帧分布不可比，仅作存在性核对。
+
+journal 配平（run-as 读私有目录）：
+  wc -l = 170 行；run_started = 85；run_settled = 85（本波真机 1 个新 run，历史 84 个全配平）。
+
+稳定性（logcat -b all 全程捕获，拉回本地统计）：
+  FATAL EXCEPTION = 0
+  ANR in = 0
+
+落盘失败场景（磁盘满 / 身份切换失败）真机不可安全构造，由单测 + 变异承重（W176 已登记同口径）。

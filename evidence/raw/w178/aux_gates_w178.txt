@@ -1,0 +1,30 @@
+W178 aux — 轻量门禁终值（主批代码终态）
+================================================================================
+wave = w178
+head = 218422292de9943f371edf29f15cb0d2c0247a6bb36b41ed0c6b082970952a2b
+at = 2026-12-25T05:18Z
+dirty = 0
+
+① verify-manifests（w178 证据批 MANIFEST 生成后复核）
+  summary: manifests=27 rows=220 ok=220 bad=0 selfref=0 faults=0 backslash=0  rc=0
+  （w178 MANIFEST 入链后行数增长，终值以收尾批复核为准）
+
+② w46 本地密钥闸（三路扫描）
+  w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+  summary: scanned=1351 legacy_exempt=796 unregistered=0 rc=0
+  OK no sensitive leak in tracked / untracked / ignored sweeps
+
+③ w55 探针形态同步
+  [w59-sync] OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下，
+  A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+
+④ 台账符号自检（w46-ledger-symbol-check）
+  test-class refs=75  test-method refs=126  kt-files=482
+  OK all backticked test symbols (with test context) resolvable in *.kt
+
+⑤ scripts 单测
+  Ran 203 tests — OK
+
+⑥ lint（:app:lintDebug）
+  Lint found 59 warnings, 2 hints —— 与 W177 基线（59w 2h）逐项一致，无新增。
+  BUILD SUCCESSFUL in 1m 55s

@@ -1,0 +1,17 @@
+W178 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w178
+head = 218422292de9943f371edf29f15cb0d2c0247a6bb36b41ed0c6b082970952a2b（主批）
+at = 2026-12-25T05:24:00Z（证据批时点）
+
+契约㉒ 补登（W177 收尾订正 48ca4096eafab08fdea5d1b00d46cc324f1477af66932054b4dc2942a2a2987a tip 双 run，已在本波首笔登记进 evidence/raw/w177/ci_runs_w177.txt 并重算 w177 MANIFEST）：
+  Build       51725682809  completed  success  push  2026-12-25T04:37:08Z
+  Secret      51725682813  completed  success  push  2026-12-25T04:37:08Z
+
+本波首推（head = 218422292de9943f371edf29f15cb0d2c0247a6bb36b41ed0c6b082970952a2b，主批 5 文件 +122/−6；无版本批、无 tag、无 release.yml 运行）：
+  Build       51730936861  completed  success  push  2026-12-25T05:19:30Z
+  Secret      51730936963  completed  success  push  2026-12-25T05:19:30Z
+  覆盖：EXPECTED_TESTS=1501 与严格 @Test 对账通过、verify-manifests 全绿、arch-guard 与 selftest 全绿、单测全绿 1501/0/0/0、lint 基线闸（59 warnings 2 hints）、Secret scan（gitleaks + trufflehog + w46 三路 + 台账符号自检 + w55）全绿。首推即绿，无红 run。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
+契约㉒ 约定：本波收尾批推送自身 tip 触发的 Build/Secret run 由下一波首笔补登（本文件不硬写未来未产生的 run id）。

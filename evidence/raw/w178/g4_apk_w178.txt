@@ -1,0 +1,21 @@
+W178 g4 — debug APK 构建与装机回读
+================================================================================
+wave = w178
+head = 218422292de9943f371edf29f15cb0d2c0247a6bb36b41ed0c6b082970952a2b（装机包 = 代码终态构建，sha256 ec8b4a03… 见下）
+at = 2026-12-25T05:13:18Z
+dirty = 0（干净树取证）
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/localbuild.sh :app:assembleDebug --console=plain
+RC=0
+
+构建产物：
+  app/build/outputs/apk/debug/app-debug.apk
+  size = 71,025,872 bytes
+  sha256 = ec8b4a03385e3a8692dc56b7e5271bac04854d2bbd9f5458e3a86f39a3161179
+
+装机：
+  adb install -r → Success
+  pm path → <占位>
+  装机回读 sha256 = ec8b4a03385e3a8692dc56b7e5271bac04854d2bbd9f5458e3a86f39a3161179（与构建产物一致）
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

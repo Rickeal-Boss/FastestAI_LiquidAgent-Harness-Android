@@ -1,0 +1,23 @@
+W178 g2 — 变异验证（dropOneFor 驱逐逻辑单点注入，2/2 必红）
+================================================================================
+wave = w178
+head = 218422292de9943f371edf29f15cb0d2c0247a6bb36b41ed0c6b082970952a2b
+at = 2026-12-25T05:12:06Z
+dirty = 0（每次注入后 sha256 还原比对一致，见各条 restored）
+
+被变异文件：core-log/src/main/java/com/rickeal/liquidharness/core/agent/log/AgentLogStore.kt
+测试滤镜：--tests *AgentLogStoreTest*（:core-log:testDebugUnitTest）
+
+m-w178-1  dropOneFor 驱逐 removeAt(victim) → removeFirst()（丢最旧条目而非最旧 INFO）
+  rc=1  => RED  restored=True
+  红因：infoEvictsOldestInfoFirst 断言「crash-evidence（WARN）必须还在」——
+  removeFirst 丢的是头部 WARN，断言红。
+
+m-w178-2  dropOneFor 驱逐丢最新 INFO（removeLast）而非最旧
+  rc=1  => RED  restored=True
+  红因：infoEvictsOldestInfoFirst 断言「i-0（最旧 INFO）不得仍在」——
+  removeLast 丢的是尾部 INFO，i-0 仍在，断言红。
+
+结论：2/2 必红；还原后 sha256 与注入前一致（restored=True ×2）。
+判据面：AgentLogStoreTest.infoEvictionPreservesRelativeOrder（新增，第 7 条）
+钉「驱逐保序」维度；既有 6 条三档驱逐判据全绿（行为等价验证）。

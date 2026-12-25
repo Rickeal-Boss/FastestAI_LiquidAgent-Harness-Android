@@ -1,0 +1,12 @@
+# MANIFEST W178 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+728a553743ceb5db3f7d423dabdaff270b6e08811ff8717c86424b06b81df7b7  1360  evidence/raw/w178/aux_gates_w178.txt
+bc8ec8b72047d7749a12a13f0550656d124cca8b480356a72cf9aa5dff4ab74f  1541  evidence/raw/w178/ci_runs_w178.txt
+676e3fc1bc4dcdae82af6ce680004c253c098cd51964ddc0078f1732f5036a86  5126  evidence/raw/w178/g1_guard_w178.txt
+6552336f5c9d78e8e759cdb50c163bb645487a98c52f710367879be74c90d733  1317  evidence/raw/w178/g2_mutations_w178.txt
+3c48b68801488fdc6ce8a34b8a1f5f65c4928f3682bbb02dd661877e938ecec4  2593  evidence/raw/w178/g3_fulltest_w178.txt
+ef8894da7d4ebf0f1958629e3c18cfe174933f928c923889a3c23dc8ee0ada33  926  evidence/raw/w178/g4_apk_w178.txt
+c2f53f3c636bb639b24fe4c4e302b73b13e7c0cca9cd413b550694aa4ae174f5  1968  evidence/raw/w178/g5_device_w178.txt
+d1f9e2c42e9a6c8b7df941035e5a56c69b386700ccbd3fd1ea5669eccaac9b60  1567  evidence/raw/w178/index.md

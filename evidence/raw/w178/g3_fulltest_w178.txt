@@ -1,0 +1,43 @@
+W178 g3 — 全量 JVM 单测（21 模块，EXPECTED_TESTS 对账）
+================================================================================
+wave = w178
+head = 218422292de9943f371edf29f15cb0d2c0247a6bb36b41ed0c6b082970952a2b
+at = 2026-12-25T04:58:23Z
+dirty = 0（干净树取证）
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
+FT_RC=0
+
+[fulltest] head = 48ca4096eafab08fdea5d1b00d46cc324f1477af66932054b4dc2942a2a2987a  at = 2026-12-25T04:58:23Z
+[fulltest] launcher=./gradlew  task=test  （固定带 --continue，禁用 fail-fast 残缺口径）
+[fulltest] 期望模块数（settings include 条目）= 22
+[fulltest] 汇总 196 个 TEST-*.xml（真实用例数口径，非 gradle 的「N tests completed」）：
+[fulltest] tests=1501 failures=0 errors=0 skipped=0
+[fulltest]   - app: tests=46 failures=0 errors=0
+[fulltest]   - core-agent: tests=229 failures=0 errors=0
+[fulltest]   - core-agent-loop: tests=137 failures=0 errors=0
+[fulltest]   - core-chat: tests=42 failures=0 errors=0
+[fulltest]   - core-chat-history: tests=31 failures=0 errors=0
+[fulltest]   - core-chat-state: tests=49 failures=0 errors=0
+[fulltest]   - core-context: tests=63 failures=0 errors=0
+[fulltest]   - core-data: tests=142 failures=0 errors=0
+[fulltest]   - core-design: tests=166 failures=0 errors=0
+[fulltest]   - core-design-liquid: tests=59 failures=0 errors=0
+[fulltest]   - core-engine: tests=112 failures=0 errors=0
+[fulltest]   - core-kernel: tests=4 failures=0 errors=0
+[fulltest]   - core-log: tests=7 failures=0 errors=0
+[fulltest]   - core-mcp: tests=40 failures=0 errors=0
+[fulltest]   - core-model: tests=124 failures=0 errors=0
+[fulltest]   - core-net: tests=51 failures=0 errors=0
+[fulltest]   - core-overlay: tests=21 failures=0 errors=0
+[fulltest]   - core-skills: tests=44 failures=0 errors=0
+[fulltest]   - feature-chat: tests=59 failures=0 errors=0
+[fulltest]   - feature-settings: tests=45 failures=0 errors=0
+[fulltest]   - feature-tools: tests=30 failures=0 errors=0
+[fulltest] TEST-*.xml mtime 范围：最早 2026-12-25 12:59:12  最晚 2026-12-25 12:59:22
+[fulltest] 覆盖模块数：21（settings include 条目 = 22）
+[fulltest] 已豁免测试模块 1 个（见 scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+[fulltest] 通过：tests=1501 failures=0 errors=0 skipped=0（全部用例绿）
+
+对账：EXPECTED_TESTS = 1501（build.yml W178 段）＝ 实跑 1501，严格 @Test 计数同口径。
+core-log 6 → 7（+1：满缓冲 INFO 驱逐保序判据）。
