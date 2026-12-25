@@ -54,6 +54,16 @@ class NewConversationImportGuardTest {
         // 守卫与恢复必须在同一 _state.update 块内（errorMessage 照写由块内收口保证）。
         val updateStart = src.lastIndexOf("_state.update {", guardIdx)
         assertTrue("守卫必须在 _state.update 块内（块开始紧邻守卫之前）", updateStart >= 0 && updateStart < guardIdx)
+        // W185（外审 P3-1 g2）：恢复结果必须写回 state——restored 计算后丢弃 = 普通「新对话」
+        // 失败时旧会话气泡/压缩指针/模式全部不恢复（W176/W180 恢复语义整段失效、停在空白页）。
+        val restoredIdx = src.indexOf("val restored = if (it.bubbles !== resetBubbles)", funIdx)
+        val restoredUsedIdx = src.indexOf("restored.copy(errorMessage = IDENTITY_SAVE_FAILED)", funIdx)
+        assertTrue(
+            "restored 必须作为 update 结果写回（restored.copy 收尾，不得计算后丢弃）[$restoredIdx,$restoredUsedIdx]",
+            restoredIdx >= 0 && restoredUsedIdx > restoredIdx,
+        )
+        // restored 必须与守卫同块（update 内收尾 = 写回 state）。
+        assertTrue("restored 收尾必须在守卫所在 _state.update 块内", restoredUsedIdx > updateStart)
     }
 
     /** F2：alreadyCompressed 提前退出在 launch 之前 + 落账行保留。 */
@@ -81,6 +91,12 @@ class NewConversationImportGuardTest {
         assertTrue(
             "提前退出路径不得跑 compressBubbles（性能点：长对话白跑百 ms 级 CPU）",
             !beforeLaunch.contains("compressBubbles("),
+        )
+        // W185（外审 P3-1 g1）：早退块必须真的退出——块内缺 return = 落账后继续落到
+        // scope.launch 跑完整压缩（每次 settled 两条 already_compressed 账 + 白跑原样回归）。
+        assertTrue(
+            "提前退出块内必须含 return（落账后不得继续落到 scope.launch）",
+            src.substring(compressedIdx, launchIdx).contains("return"),
         )
     }
 }

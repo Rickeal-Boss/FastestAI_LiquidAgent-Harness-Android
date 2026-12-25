@@ -27,5 +27,11 @@ class ChatStatusPriorityTest {
             "状态行必须是 if (state.identitySwitching) SWITCHING_IDENTITY else state.status（切换态优先），实际：$line",
         )
         assertFalse(source.contains("state.status ?: if (state.identitySwitching)"), "不得回退为 status 优先的旧形态")
+        // W185（外审 P3-1 g4）：else 分支必须是 state.status——改成 null 会让 RETRYING /
+        // WAITING_FIRST_BYTE / CANCELLED_EMPTY / TRUNCATED 四种状态行全部消失。
+        assertTrue(
+            line != null && line.contains("else state.status"),
+            "状态行 else 分支必须是 state.status（不得改 null 丢弃全部运行态提示），实际：$line",
+        )
     }
 }

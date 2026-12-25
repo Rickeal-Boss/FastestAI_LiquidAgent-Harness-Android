@@ -203,6 +203,13 @@ class SettingsDeleteGuardTest {
             "load 必须自愈悬空活跃 id 并 best-effort 落盘 [$heal,$repair]",
             heal >= 0 && repair > heal,
         )
+        // W185（外审 P3-1 g3）：自愈必须先重指向再落盘（缺赋值 = 把悬空 id 原样写回，
+        // 自愈完全空转）；落盘实参必须是改后的 active。
+        val reassignIdx = body.indexOf("active = list.firstOrNull()?.id")
+        assertTrue(
+            "自愈必须把 active 重指向首项且先于落盘 [$heal,$reassignIdx,$repair]",
+            reassignIdx > heal && reassignIdx < repair,
+        )
     }
 
     /** W182：错误码 → 中文文案资源的纯函数行为测（不裸显英文码）。 */
