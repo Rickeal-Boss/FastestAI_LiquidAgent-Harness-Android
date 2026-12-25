@@ -1,0 +1,29 @@
+W183 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w183
+head = 7f5a8a51b5b10c652fdb2e0f303556e9d240e362cef756516305e9ca06b0e9a2（订正批 = 本波最后代码提交）
+at = 2026-12-26T00:55Z 附近（证据批时点）
+
+首笔（W182 补登批，契约㉒；head ba1a8ff…，
+evidence/raw/w182/ci_runs_w182.txt + MANIFEST_w182.txt 重算）：
+  Build       51810925124  completed  success  push  2026-12-25T15:59:10Z
+  Secret      51810925222  completed  success  push  2026-12-25T15:59:10Z
+  覆盖：W182 收尾批 tip ac5c811 双 run 补登 + w182 MANIFEST 重算，首推即绿。
+
+主批（head = 9dd2db1…，24 文件 +427/−74；无版本批、无 tag、无 release.yml 运行）：
+  Build       51810943564  completed  FAILURE  push  2026-12-25T15:59:19Z
+  Secret      51810943550  completed  success  push  2026-12-25T15:59:19Z
+  红因（如实留史，不销不掩）：主批携带的 ChatStatusPriorityTest 两处 kotlin.test 断言参数序
+  编译错误（feature-chat:compileDebugUnitTestKotlin 失败）——该测试文件在主批形态下从未被行使。
+  订正批 7f5a8a5 修正参数序后同链复绿（见下行）；本红 run 为真实代码缺陷，非基础设施抖动。
+
+订正批（head = 7f5a8a51b5b10c652fdb2e0f303556e9d240e362cef756516305e9ca06b0e9a2，1 文件 +2/−2；本波最后代码提交）：
+  Build       51812329436  completed  success  push  2026-12-25T16:10:18Z
+  Secret      51812329594  completed  success  push  2026-12-25T16:10:18Z
+  覆盖：Unit tests（1529/0/0/0，EXPECTED_TESTS 对账通过）、Assemble Debug (JDK 21)、
+  Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan 全 success。
+  交付判据锚定本提交双 run。
+
+证据批与收尾批 run 由本文件后续更新行登记；本波 tip run 由 W184 首笔补登（契约㉒）。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

@@ -2818,6 +2818,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W183 段（2026-12-26）— 外审 P2/P3 全量收口：端点删除原子性 + deleting 生命周期 + 活跃 id 自愈 + 状态行优先级 + 判据缺口 n1–n4（后期阶段第 42 波）
+
+> **波次定性**：自主深度审查与修复波（两份 W182 外审报告为辅助，逐条现树复核 + 真机实测）。BASE = `ba1a8ff`（W183 首笔，W182 补登）；W182 收尾批 = `ac5c811`。代码提交 = 订正批 `7f5a8a5`（最后代码提交；主批 `9dd2db1` 24 文件 +427/−74 + 订正 1 文件 +2/−2）。判据 1521→1529（+8 @Test；`EXPECTED_TESTS` 1529 双向对账），`CURRENT_WAVE` 升 183。本波不发版本、无 Release。
+> **审查面**：两份 W182 外审功能发现逐条现树核实 + 端点删除全链（存储/密钥/ViewModel/两屏/弹窗）/ 切换在途态 / 配套判据深读。命中并收口：P2-1/P3-1 端点删除复合失败态（密钥已删 + 清单写失败 ⇒ 密钥不可逆丢失 + 文案失真）、P2-2 `assertNotNull(Int)` 残留 2 处、P3-1 deleting 无 finally + refresh 在途回写、P3-3 状态行 status 优先盖住切换提示、P3-4 活跃 id 悬空仅留痕不自愈、P3-5 三处 KDoc 口径漂移、外审 n1–n4 四组判据缺口。
+> **修复一（端点删除原子性）**：`EndpointSecretStore` 新增 `readCiphertext`/`restoreCiphertext`（删前备份密文 / 原子写回）；`EndpointOps.delete` 改「先备份密文 → 删密钥（remove=false 必抛）→ 删清单；清单写失败在 catch 内回写密文，回写也失败抛新增 `SECRET_RESTORE_FAILED`」；活跃端点 `first()` 读纳入 best-effort try；`deleteErrorRes` 三分类中文文案（secret/save/key_lost）透传两屏；`SettingsContractTest` 错误码契约清单同步。新文件 `EndpointOpsDeleteAtomicityTest` 用真实文件系统构造清单写失败（endpoints.json 换同名目录）证明「抛 SAVE_FAILED 且密文回写可解密」+ unlink 失败必抛且清单原样——W182「磁盘满真机不可构造」面在 JVM 层闭合。
+> **修复二（deleting 生命周期 + 自愈）**：`delete` 的 deleting 由 finally 统一收口；`refresh()` 删除在途早退；`load()` 悬空活跃 id 自愈到首项并 best-effort 落盘。
+> **修复三（状态行优先级）**：`ChatScreen` 状态行改切换态优先（迟到终态不再盖住「正在切换会话…」）；`ChatUiState.status` KDoc 同步。
+> **修复四（判据收紧 + 次要项）**：n1 deleting 守卫先于状态置位顺序钉；n2 内层 catch 吞噬形态钉；n3/n4 两处 identitySwitching 清零守卫形态钉（count==2）；`assertNotNull(Int)` 残留 2 处改 `assertTrue(>=0)`；`branch()`/`returnToParent()` 补全局切换在途早退前门；`SandboxFilesScreen` 取消键补 acted；`toggleMcp` 读失败改走 generic 文案。
+> **判据**：+8（1521→1529：`EndpointSecretStoreTest` 2、`EndpointOpsDeleteAtomicityTest` 2、`SettingsDeleteGuardTest` 2、`BranchReturnOpsTest` 1、`ChatStatusPriorityTest` 1）；全量 **1529/0/0/0**。变异 **15/15 必红**（m-w183-1..15，sha256 全部还原一致；m1 为编译失败红、m15 在订正批树重跑）。
+> **真机（debug 71b6d6cd…，装机回读 sha256 一致，70,591,132 B）**：冷启 am start -W 4 样本 WaitTime 3027/3015/3019/3019ms（ROM 只回 WaitTime，与 W182 的 TotalTime 口径不可比，如实登记方法差异）；**带密钥临时端点两条删除主链真删实走**（列表页 + 编辑页；确认弹窗 → 删除 → endpoints.json 回读仅余原有 4 端点 + **secrets/ 密文文件从存在到消失**——闭合 W182 P3-2「临时端点无密钥」射程缺口）；`777*13=` → 「10101」；新对话 → `88*3=` → 「264」；journal 188 行、94/94 配平；FATAL=0 / ANR=0；打字 gfxinfo 92 帧 p50 18 / p90 31 / p95 34 / p99 48ms（渲染/输入热路径零改动）。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本轮样本 31ms 未销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行；GlassConfirmDialog 外部取消路径维持观察（共享组件层限制）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48941/49999（余 1058）**；`fulltest` **1529/0/0/0**；变异 **15/15 必红**；w46 scanned=1402 rc=0；台账符号自检 refs=77/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 32 份 260 行 ok=260 rc=0（w183 入链前基线，收尾批终值见更新行）。
+> **契约㉒**：W183 首笔 `ba1a8ff` 已补登 W182 收尾批 tip `ac5c811` 双 run（Build `51804587431` / Secret `51804587450`，公开 API 实核 success）至 `ci_runs_w182.txt` 并重算 w182 MANIFEST（8 行 rc=0）；本波 tip run 由 W184 首笔补登。
+> **CI 实况**：见 `ci_runs_w183.txt`。首笔 `ba1a8ff` Build `51810925124` / Secret `51810925222` 双绿；主批 `9dd2db1` Build `51810943564` **FAILURE**（ChatStatusPriorityTest 两处 kotlin.test 断言参数序编译错误——真实代码缺陷，如实留史不销不掩）/ Secret `51810943550` 双绿；订正批 `7f5a8a5` Build `51812329436` / Secret `51812329594` 双绿（交付判据锚定本提交）。本波无 tag 无 Release。
+
 ### W182 段（2026-12-25）— 外审 P3 全量收口：切换窗口可见态/重入/成功代次门 + 端点删除真值链 + Extras 错误码本地化 + 判据假绿修复（后期阶段第 41 波）
 
 > **波次定性**：自主深度审查与修复波（三份 W180/W181 外审报告为辅助，逐条现树复核 + 真机实测）。BASE = `932b29d`（W182 首笔，W181 补登）；W181 收尾批 = `831d235`。代码提交 = 主批 `d64287b`（最后代码提交）。判据 1513→1521（+8 @Test；`EXPECTED_TESTS` 1521 双向对账），`CURRENT_WAVE` 升 182。本波不发版本、无 Release。

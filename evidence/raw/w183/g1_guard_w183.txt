@@ -1,0 +1,26 @@
+W183 g1 — arch-guard 29 条判据（代码终态干净树）
+====================================
+
+wave = w183
+head = 7f5a8a51b5b10c652fdb2e0f303556e9d240e362cef756516305e9ca06b0e9a2
+at = 2026-12-26T00:55Z 附近（证据批时点）
+dirty = 0（干净树取证；debug 包由代码终态构建并装机回读 sha256 一致）
+
+命令：bash scripts/arch-guard.sh
+结果：PASS ok=28 vacuous=1 violation=0 fault=0（rc=0）
+[G10] 行数闸门 OK（22 模块 / 全仓合计 48941/49999，余 1058）
+  逐模块关键值：core-chat-state 1499/1500（余 1）；feature-chat 3520/3520（余 0）；
+  feature-settings 3496/3500（余 4）；core-chat 572/680；core-data 4085/4500；
+  core-design 10468/12600；core-design-liquid 4467/4500；app 1595/1600。
+[G11] 方法体积 OK（EndpointEditScreen 等 6 条登记例外内）
+[G13] 测试方法形态 OK（201 个测试文件）
+[G14] lint baseline 只缩 OK（1 条 ≤ 冻结值 1）
+[G16] 中文硬编码棘轮 OK（0 ≤ 0）
+[G17] 禁密钥字段 OK
+[G18] 引擎调用点收口 OK（已登记例外 2 条）
+[G19] 日志不拼凭据 VACUOUS（0 个日志调用点；G21 空转棘轮 OK VACUOUS=1 ≤ 1）
+[G20] 挂账不丢失 OK（6 个 handoff ID 全在台账内）
+[G21]-[G24] 全 OK（切换守卫 2 处 / 自动压缩唯一调用点 / 冷启门闩五锚）
+-------------------------------------------------------------------
+OK=28  VACUOUS=1  VIOLATION=0  SELF_FAULT=0
+[arch-guard] result=PASS ok=28 vacuous=1 violation=0 fault=0

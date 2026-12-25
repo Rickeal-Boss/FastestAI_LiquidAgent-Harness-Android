@@ -1,0 +1,51 @@
+W183 g5 — 真机实测（简化治理：不回灌截图；证据 = dumpsys / run-as 文件回读 / journal / gfxinfo 文本）
+====================================
+
+wave = w183
+head = 7f5a8a51b5b10c652fdb2e0f303556e9d240e362cef756516305e9ca06b0e9a2（订正批 = 代码终态）
+at = 2026-12-26T00:50Z 附近（真机时点）
+dirty = 0（debug 包由代码终态构建，装机回读 sha256 一致 = 71b6d6cd…）
+设备：<device-serial>（ColorOS；有线 adb；包名 com.rickeal.liquidharness.debug）
+
+【冷启】
+am start -W（force-stop → start）4 样本 WaitTime = 3027 / 3015 / 3019 / 3019 ms；
+本机 ROM 本轮只回 WaitTime/LaunchState=UNKNOWN，不回 TotalTime —— 与 W182 的
+「COLD TotalTime 1323 / WaitTime 1328」口径不可比（方法差异，如实登记；不宣称回归或达标）。
+
+【端点删除链一：列表页删除（带密钥临时端点）】
+前置：临时端点（example.com 占位 URL + 占位模型 + 占位密钥）经添加表单真存，
+endpoints.json 回读 hasSecret=true、secrets/ 目录出现对应密文文件（先有密钥，才谈删密钥）。
+流程：列表页该行「删除」chip → 共享确认弹窗（标题「删除端点？」、正文含端点名与
+「及其在本机保存的 API Key，且无法恢复」、取消/删除两键）→ 点「删除」。
+判定（✅ 通过）：
+  - endpoints.json 回读：临时端点消失，仅余原有 4 端点；
+  - secrets/ 目录回读：该端点密文文件已消失（W182 的临时端点无密钥 ⇒ 密钥删除链未被
+    真机行使的 P3-2 射程缺口，本轮以「带密钥端点」闭合 —— 密钥文件从存在到消失）；
+  - UI：列表行消失，无删除失败横幅。
+
+【端点删除链二：编辑页删除（带密钥临时端点）】
+前置同上（第二个带密钥临时端点）。
+流程：列表点行进编辑页 → 滚动到底部「删除」按钮（fillMaxWidth）→ 共享确认弹窗 → 点「删除」。
+判定（✅ 通过）：
+  - 编辑页成功退栈回列表（W181 的「成功才退栈」契约行使）；
+  - endpoints.json 回读：临时端点消失，仅余原有 4 端点；
+  - secrets/ 目录回读：密文文件已消失；
+  - UI：列表无该端点、无错误横幅。
+
+【主链回归】
+777*13= → 「10101」上屏（✅）；点「新对话」清空后 88*3= → 「264」上屏（✅，10101 不再在屏）。
+
+【journal 与稳定性】
+run-journal.jsonl 188 行；run_started=94 / run_settled=94 配平（94/94）；
+logcat（设备侧落盘 /data/local/tmp/verify.log 全程）：FATAL EXCEPTION=0、ANR in=0。
+
+【打字 gfxinfo（92 帧短样本，逐键输入）】
+p50=18ms / p90=31ms / p95=34ms / p99=48ms；Janky 19.57%（legacy 39.13%）。
+与 W182（100 帧 p50 17.7 / p90 27.4 / p95 32.6 / p99 47.9）同量级；本波渲染/输入热路径
+零改动（改动面 = 设置页删除链 + 状态行优先级）；W144-ⓒ-1 打字 p90 预算 20ms 维持挂账不销账。
+
+【如实登记的未行使面】
+- 清单写失败 / 磁盘满不可安全构造 ⇒ 删除原子性（备份/回写/SECRET_RESTORE_FAILED）由
+  JVM 行为测（EndpointOpsDeleteAtomicityTest，真实文件系统构造）+ 变异承重；
+- 「正在切换会话…」在途 ~ms 窗口视觉帧未抓拍（简化治理不回灌截图）；
+- 冷启口径差异见上（不宣称回归/达标）。

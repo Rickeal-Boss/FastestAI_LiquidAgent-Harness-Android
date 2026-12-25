@@ -1,0 +1,12 @@
+# MANIFEST W183 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+ed7c20238eec8dfbe5758ea57b7ab6ded5b61b469653ed89fd9a785d85553a25  1484  evidence/raw/w183/aux_gates_w183.txt
+4db93c5a386fc63f327c2ddc782463817cab48b96c4ea1e919ab5319cc69aa09  2067  evidence/raw/w183/ci_runs_w183.txt
+e7a5cd170a7020473a5e15b8f876452f1747aaeda7c95129cabcb8b58bf7b45a  1496  evidence/raw/w183/g1_guard_w183.txt
+029c123f1d5360728bfefb2a1a149335e55cf5f9297eadd4dda794820ad1cf23  11211  evidence/raw/w183/g2_mutations_w183.txt
+e35e3d86be3a5f482472a795f5a7f0067eed95a438e1f3f9c5aa81ee2b7f39c4  1014  evidence/raw/w183/g3_fulltest_w183.txt
+c0416c8becd7b2c55d771c8a56656eebfd4998bbde4325c2f6095452dabd0b39  838  evidence/raw/w183/g4_apk_w183.txt
+278f0eddbcf69ea79cb224d436a7909312afb51d9b3226f809ea1b6b62e63b9e  3399  evidence/raw/w183/g5_device_w183.txt
+7f5548db81aaa17e102b2ee40b2e417d48770396a7e282965c9ba3977a59fe03  2913  evidence/raw/w183/index.md

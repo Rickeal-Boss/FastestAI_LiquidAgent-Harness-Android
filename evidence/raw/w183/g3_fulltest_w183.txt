@@ -1,0 +1,17 @@
+W183 g3 — fulltest 21 模块（代码终态干净树）
+====================================
+
+wave = w183
+head = 7f5a8a51b5b10c652fdb2e0f303556e9d240e362cef756516305e9ca06b0e9a2
+at = 2026-12-25T16:20:45Z（fulltest 实跑时点）
+dirty = 0（干净树取证；Bash 工具 env 重置致首轮 JAVA_HOME 缺失假红，eval localbuild --env 后重跑取完整终态）
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
+结果：FT_RC=0；tests=1529 failures=0 errors=0 skipped=0（全部用例绿）
+覆盖模块数：21（settings include 条目 = 22）
+已豁免测试模块 1 个（scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+分模块（来自 fulltest 汇总段）：
+
+1529 = 1521 + 8（本波新增 @Test，与 EXPECTED_TESTS '1529' 双向对账）：
+  EndpointSecretStoreTest +2 / EndpointOpsDeleteAtomicityTest +2 / SettingsDeleteGuardTest +2 /
+  BranchReturnOpsTest +1 / ChatStatusPriorityTest +1
