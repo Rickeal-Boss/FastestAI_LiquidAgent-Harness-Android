@@ -13,7 +13,7 @@ import re
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]  # parents[0]=scripts/tests [1]=scripts [2]=仓库根
 
 # 形态与 GitHub secret scanning 伙伴/自带模式对齐：值字符集内的连续串才算命中；
 # 后面只要跟一个字符集外的字符（引号、`[`、`*`、`|`…）即不构成命中。
