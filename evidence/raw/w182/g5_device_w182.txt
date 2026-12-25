@@ -1,0 +1,40 @@
+W182 g5 — 真机实测（debug 包，简化治理：不回灌截图）
+==================================
+
+wave = w182
+head = d64287b0729bf1c28b9e82ff63535b4b0d8c74ae1843897f65e330bded520f39
+at = 2026-12-25T15:00Z
+dirty = 0（干净树取证；debug 包由代码终态构建并装机回读 sha256 一致）
+
+设备：<device-serial> / <device-model>（ColorOS / Android 13）
+装机：回读 sha256 与构建产物一致（835224008fba6c5a61b8a0e2cec972fa43635f6c69749b12db24daf886733db9，71,240,028 B）。
+
+冷启（am start -W，force-stop 后首启）：
+  Status: ok  LaunchState: COLD  TotalTime: 1323  WaitTime: 1328 ms
+  （W181 同口径 1326/1330 ms，同形态区间。）
+
+本波修复面真机行使（端点删除主链，W181 未点最终「删除」的缺口已闭合）：
+  1) 新建临时端点 w182a（https://example.com/v1，dummy-model，无密钥）→ 列表页点「删除」
+     → 「删除端点？」确认弹窗（正文含端点名 + 不可恢复提示 / 取消 / Danger 删除）
+     → 点「删除」→ 弹窗退场、w182a 从列表消失；run-as 读 endpoints.json 确认 w182a 已落盘删除。
+  2) 新建临时端点 w182b → 进编辑页滚动到底点「删除」→ 同一确认弹窗 → 点「删除」
+     → 编辑页成功退栈回端点列表、w182b 消失；run-as 读 endpoints.json 确认仅余原有 4 端点，
+     secrets 目录无临时端点密文残留。
+  说明：真机未制造写盘失败（磁盘满不可安全构造）；失败错误码上屏与密钥残留阻断由 JVM 判据 + 17 组变异承重。
+
+主链回归（真机端到端）：
+  1) 777*13= → 「10101」（2.4k in / 91 out，94.2%，2352 cached）
+  2) 顶栏「新对话」→ 界面清空回「开始一段对话」→ 88*3= → 「264」
+     （2.4k in / 28 out，94.4%，2352 cached）
+
+journal 配平（run-as 读私有目录 files/harness/run-journal.jsonl）：
+  终态 184 行；run_started=92 / run_settled=92 → 92/92 配平（W181 90/90，本波 +2 对）。
+
+FATAL / ANR（logcat -b crash 全量 + 主缓冲扫描）：
+  FATAL EXCEPTION = 0；ANR in = 0。
+
+流畅度（gfxinfo framestats，输入框打字注入样本，100 帧）：
+  p50 17.7ms / p90 27.4ms / p95 32.6ms / p99 47.9ms；Janky 57 (57.00%)。
+  说明：本波未改渲染/输入热路径（改动在切换窗口态、端点删除链与 Extras 错误映射）；
+  样本为非真实按键节奏注入，p90 落在 W180/W181 实测带（26–34ms）附近，无回归指向。
+  W144-ⓒ-1（打字 p90 预算 20ms）维持挂账不销账。

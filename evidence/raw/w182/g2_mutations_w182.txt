@@ -1,0 +1,132 @@
+W182 g2 — 变异验证（17 组单点注入，17/17 必红；sha256 全部还原一致）
+===============================================
+
+wave = w182
+head = d64287b0729bf1c28b9e82ff63535b4b0d8c74ae1843897f65e330bded520f39
+at = 2026-12-25T15:00Z
+dirty = 0（每组注入后按原字节还原并 sha256 比对一致，restored=True ×17）
+
+
+命令：python _w182_mutations.py（注入 → bash scripts/localbuild.sh <task> --tests <filter> → 还原 → sha256 比对）
+覆盖判据面：core-chat-state ×5、core-chat ×1、feature-settings ×10、core-design ×2、core-data 源钉 ×1（由 feature-settings 测试消费）。
+
+m-w182-1  newConversation 去掉切换在途重入早退（连点抓空白快照）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt
+  测试：newConversationGuardsReentryAndGatesSuccessByGeneration（rc=1 RED）
+  红因：IdentitySwitchJoinTest > newConversationGuardsReentryAndGatesSuccessByGeneration FAILED
+  sha256 before=fee09f26e1b4571c9d4b51eee3fba0209d72e8a1938116c2a7685f93bc219cfc
+  sha256 after =fee09f26e1b4571c9d4b51eee3fba0209d72e8a1938116c2a7685f93bc219cfc（一致，restored=True）
+
+m-w182-2  newConversation 成功块去掉代次门（迟到成功清掉新意图父链接）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt
+  测试：newConversationGuardsReentryAndGatesSuccessByGeneration（rc=1 RED）
+  红因：IdentitySwitchJoinTest > newConversationGuardsReentryAndGatesSuccessByGeneration FAILED
+  sha256 before=fee09f26e1b4571c9d4b51eee3fba0209d72e8a1938116c2a7685f93bc219cfc
+  sha256 after =fee09f26e1b4571c9d4b51eee3fba0209d72e8a1938116c2a7685f93bc219cfc（一致，restored=True）
+
+m-w182-3  newConversation 去掉 identitySwitching 在途态（发送键亮蓝却静默拒发）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt
+  测试：newConversationGuardsReentryAndGatesSuccessByGeneration（rc=1 RED）
+  红因：IdentitySwitchJoinTest > newConversationGuardsReentryAndGatesSuccessByGeneration FAILED
+  sha256 before=fee09f26e1b4571c9d4b51eee3fba0209d72e8a1938116c2a7685f93bc219cfc
+  sha256 after =fee09f26e1b4571c9d4b51eee3fba0209d72e8a1938116c2a7685f93bc219cfc（一致，restored=True）
+
+m-w182-4  runOnce 超时块删 return（置错后继续走后续流程）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt
+  测试：runOnceAwaitsIdentitySwitchBeforeSnapshottingIdentity（rc=1 RED）
+  红因：IdentitySwitchJoinTest > runOnceAwaitsIdentitySwitchBeforeSnapshottingIdentity FAILED
+  sha256 before=fee09f26e1b4571c9d4b51eee3fba0209d72e8a1938116c2a7685f93bc219cfc
+  sha256 after =fee09f26e1b4571c9d4b51eee3fba0209d72e8a1938116c2a7685f93bc219cfc（一致，restored=True）
+
+m-w182-5  canSend 去掉 identitySwitching 禁用（切换在途亮蓝按钮可点无反应）
+  文件：core-chat/src/main/java/com/rickeal/liquidharness/core/chat/ChatUiState.kt
+  测试：canSendBlockedWhileIdentitySwitching（rc=1 RED）
+  红因：EventReducerTest > canSendBlockedWhileIdentitySwitching FAILED
+  sha256 before=15478afa9d5ac7f075a6b96ecbe67ceb52db169f35f71a0fb6586b2e22e4198b
+  sha256 after =15478afa9d5ac7f075a6b96ecbe67ceb52db169f35f71a0fb6586b2e22e4198b（一致，restored=True）
+
+m-w182-6  branch 去掉 identitySwitching 在途态
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/BranchReturnOps.kt
+  测试：branchAndReturnTrackIdentitySwitchingAroundCommit（rc=1 RED）
+  红因：BranchReturnOpsTest > branchAndReturnTrackIdentitySwitchingAroundCommit FAILED
+  sha256 before=89d1be8567e14abdf741f232737d2c3544bfda246587ce80c9062800b13f273b
+  sha256 after =89d1be8567e14abdf741f232737d2c3544bfda246587ce80c9062800b13f273b（一致，restored=True）
+
+m-w182-7  autoCompactOnSettled 纯去 Default 包裹（外审 P3-6.1 判据缺口复测）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ConversationOps.kt
+  测试：compressBubblesRunsOutsideMainThread（rc=1 RED）
+  红因：McpSyncIoDispatchTest > compressBubblesRunsOutsideMainThread FAILED
+  sha256 before=213a27328cd9e7c36e2603c7df4f66acb807090539b7f2bb32988b78a3229092
+  sha256 after =213a27328cd9e7c36e2603c7df4f66acb807090539b7f2bb32988b78a3229092（一致，restored=True）
+
+m-w182-8  delete 去掉在途互斥（连点可双 onDone 多退一层）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsViewModel.kt
+  测试：deleteIsReentrancyGuardedAndRefreshClearsError（rc=1 RED）
+  红因：SettingsDeleteGuardTest > deleteIsReentrancyGuardedAndRefreshClearsError FAILED
+  sha256 before=5444001870afd09d3ddbc2fa6e7e7f8e2dbea32835cc44e76281f347ce837ff3
+  sha256 after =5444001870afd09d3ddbc2fa6e7e7f8e2dbea32835cc44e76281f347ce837ff3（一致，restored=True）
+
+m-w182-9  delete 把 load() 挪回外层 try 归属（刷新失败误报「端点仍保留」）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsViewModel.kt
+  测试：deleteCatchesFailuresAndRunsOnDoneOnlyAfterSuccess（rc=1 RED）
+  红因：SettingsDeleteGuardTest > deleteCatchesFailuresAndRunsOnDoneOnlyAfterSuccess FAILED
+  sha256 before=5444001870afd09d3ddbc2fa6e7e7f8e2dbea32835cc44e76281f347ce837ff3
+  sha256 after =5444001870afd09d3ddbc2fa6e7e7f8e2dbea32835cc44e76281f347ce837ff3（一致，restored=True）
+
+m-w182-10  delete 先 onDone 再上屏 remaining（刷新/退栈竞态下 UI 不反映删除）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsViewModel.kt
+  测试：deleteCatchesFailuresAndRunsOnDoneOnlyAfterSuccess（rc=1 RED）
+  红因：> Task :feature-settings:testDebugUnitTest FAILED
+  sha256 before=5444001870afd09d3ddbc2fa6e7e7f8e2dbea32835cc44e76281f347ce837ff3
+  sha256 after =5444001870afd09d3ddbc2fa6e7e7f8e2dbea32835cc44e76281f347ce837ff3（一致，restored=True）
+
+m-w182-11  编辑页确认回调提前 onDismiss()（腰斩退场动画，外审 P3-4/P3-2）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/EndpointEditScreen.kt
+  测试：endpointListAndEditConfirmBeforeDelete（rc=1 RED）
+  红因：SettingsDeleteGuardTest > endpointListAndEditConfirmBeforeDelete FAILED
+  sha256 before=ff2f99c735ef14889d161f064388758da038943fdaf11b67a06d72ff48893599
+  sha256 after =ff2f99c735ef14889d161f064388758da038943fdaf11b67a06d72ff48893599（一致，restored=True）
+
+m-w182-12  GlassConfirmDialog 删 acted=true（外审 P3-6.2 判据缺口复测）
+  文件：core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassConfirmDialog.kt
+  测试：sharedConfirmDialogDismissesThenCallsBackWithActedGuard（rc=1 RED）
+  红因：SettingsDeleteGuardTest > sharedConfirmDialogDismissesThenCallsBackWithActedGuard FAILED
+  sha256 before=1239b9dcbb4cb53e35944b667ce029464bf021947c17768a972790277dc48b89
+  sha256 after =1239b9dcbb4cb53e35944b667ce029464bf021947c17768a972790277dc48b89（一致，restored=True）
+
+m-w182-13  确认弹窗取消键回退裸 dismiss（退场动画期点确认仍执行）
+  文件：core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassConfirmDialog.kt
+  测试：confirmDialogsCancelAlsoConsumesActedGuard（rc=1 RED）
+  红因：SettingsDeleteGuardTest > sharedConfirmDialogDismissesThenCallsBackWithActedGuard FAILED
+  sha256 before=1239b9dcbb4cb53e35944b667ce029464bf021947c17768a972790277dc48b89
+  sha256 after =1239b9dcbb4cb53e35944b667ce029464bf021947c17768a972790277dc48b89（一致，restored=True）
+
+m-w182-14  deleteMcp 错误赋值挪到 loadMcp() 之前（被清成 null，外审 P3-6.4 复测）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/ExtrasViewModel.kt
+  测试：extrasWriteFailuresSurfaceErrorContract（rc=1 RED）
+  红因：SettingsDeleteGuardTest > extrasWriteFailuresSurfaceErrorContract FAILED
+  sha256 before=da0b3693de354186d2d6cd50e5d2abde001fdff8664354d4db8d238efe051ea1
+  sha256 after =da0b3693de354186d2d6cd50e5d2abde001fdff8664354d4db8d238efe051ea1（一致，restored=True）
+
+m-w182-15  toggleMcp 读配置失败不写 error（静默早退）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/ExtrasViewModel.kt
+  测试：extrasWriteFailuresSurfaceErrorContract（rc=1 RED）
+  红因：SettingsDeleteGuardTest > extrasWriteFailuresSurfaceErrorContract FAILED
+  sha256 before=da0b3693de354186d2d6cd50e5d2abde001fdff8664354d4db8d238efe051ea1
+  sha256 after =da0b3693de354186d2d6cd50e5d2abde001fdff8664354d4db8d238efe051ea1（一致，restored=True）
+
+m-w182-16  MemoryScreen 裸显英文错误码（外审 P3-5）
+  文件：feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/MemoryScreen.kt
+  测试：extrasWriteFailuresSurfaceErrorContract（rc=1 RED）
+  红因：> Task :feature-settings:testDebugUnitTest FAILED
+  sha256 before=f568f362459c077882ad3f132aa94d8ec69811311700ffca55990d37db50f515
+  sha256 after =f568f362459c077882ad3f132aa94d8ec69811311700ffca55990d37db50f515（一致，restored=True）
+
+m-w182-17  EndpointOps.delete 丢弃 secrets.remove 返回 false（密钥残留仍报成功，外审 P3-3）
+  文件：core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointOps.kt
+  测试：endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure（rc=1 RED）
+  红因：SettingsDeleteGuardTest > endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure FAILED
+  sha256 before=21385f42dd8f5cfa8445c431a5f553521a18cfecb7087cbf7315edd7e78d8d22
+  sha256 after =21385f42dd8f5cfa8445c431a5f553521a18cfecb7087cbf7315edd7e78d8d22（一致，restored=True）
+
+汇总：17/17 必红，17/17 sha256 还原一致；含外审 P3-6 三组判据缺口复测（m-w182-7 纯去 Default 包裹 / m-w182-12 删 acted=true / m-w182-14 错误赋值挪到 loadMcp 之前）均转红。

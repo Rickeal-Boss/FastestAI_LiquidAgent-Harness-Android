@@ -1,0 +1,27 @@
+W182 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w182
+head = d64287b0729bf1c28b9e82ff63535b4b0d8c74ae1843897f65e330bded520f39（主批 = 本波最后代码提交）
+at = 2026-12-25T15:06Z 附近（证据批时点）
+
+首笔（W181 补登批，契约㉒；head 932b29db…，
+evidence/raw/w181/ci_runs_w181.txt + MANIFEST_w181.txt 重算）：
+  Build       51797916055  completed  success  push  2026-12-25T14:13:38Z
+  Secret      51797916020  completed  success  push  2026-12-25T14:13:38Z
+  覆盖：W181 收尾批 tip 831d235 双 run 补登 + w181 MANIFEST 重算，首推即绿。
+
+主批（head = d64287b0729bf1c28b9e82ff63535b4b0d8c74ae1843897f65e330bded520f39，
+27 文件 +380/−153；无版本批、无 tag、无 release.yml 运行）：
+  Build       51803515357  completed  success  push  2026-12-25T14:59:34Z
+  Secret      51803515398  completed  success  push  2026-12-25T14:59:34Z
+  覆盖：Unit tests（1521/0/0/0，EXPECTED_TESTS 对账通过）、Assemble Debug (JDK 21)、
+  Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan（gitleaks +
+  trufflehog + w46 三路 + 台账符号自检 + w55）全 success。首推即绿，无红 run。
+
+证据批（head = 本批，evidence/raw/w182 九件（g1–g5 + aux + index + ci_runs + MANIFEST）+
+handoff + 台账 W182 段）：推送触发的 tip 双 run 由收尾批补登（契约㉒）。
+
+收尾批（ci_runs 补登 + handoff CI 实况 + aux 终值 + MANIFEST 重算）推送触发的 tip 双 run
+由 W183 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

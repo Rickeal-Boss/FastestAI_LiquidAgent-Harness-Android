@@ -1,0 +1,22 @@
+W182 g4 — debug APK 构建与装机回读
+===========================
+
+wave = w182
+head = d64287b0729bf1c28b9e82ff63535b4b0d8c74ae1843897f65e330bded520f39
+at = 2026-12-25T15:00Z
+dirty = 0（干净树取证；debug 包由代码终态构建并装机回读 sha256 一致）
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/localbuild.sh :app:assembleDebug --console=plain
+BUILD_RC=0（BUILD SUCCESSFUL in 56s）
+
+构建产物：
+  app/build/outputs/apk/debug/app-debug.apk
+  size = 71,240,028 bytes
+  sha256 = 835224008fba6c5a61b8a0e2cec972fa43635f6c69749b12db24daf886733db9
+
+装机：
+  adb push → /data/local/tmp/w182.apk → pm install -r → Success
+  装机回读 sha256 = 835224008fba6c5a61b8a0e2cec972fa43635f6c69749b12db24daf886733db9（双端一致）
+  stat -c %s = 71,240,028 B（与构建产物一致）
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

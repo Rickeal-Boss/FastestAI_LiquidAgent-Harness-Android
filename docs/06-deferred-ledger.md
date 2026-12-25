@@ -2818,6 +2818,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W182 段（2026-12-25）— 外审 P3 全量收口：切换窗口可见态/重入/成功代次门 + 端点删除真值链 + Extras 错误码本地化 + 判据假绿修复（后期阶段第 41 波）
+
+> **波次定性**：自主深度审查与修复波（三份 W180/W181 外审报告为辅助，逐条现树复核 + 真机实测）。BASE = `932b29d`（W182 首笔，W181 补登）；W181 收尾批 = `831d235`。代码提交 = 主批 `d64287b`（最后代码提交）。判据 1513→1521（+8 @Test；`EXPECTED_TESTS` 1521 双向对账），`CURRENT_WAVE` 升 182。本波不发版本、无 Release。
+> **审查面**：三份外审功能发现逐条现树核实 + 切换/端点删除/Extras/共享弹窗全链与配套判据深读。命中并收口外审 P3 全组：切换窗口静默拒发、newConversation 重入与成功块代次门、端点删除密钥残留与刷新误报、编辑页退场动画腰斩、共享弹窗取消 acted、Extras 英文码上屏、6 组判据假绿（含 `assertNotNull(Int)`、删 `acted=true`、错误赋值顺序、超时块 `return`）。
+> **修复一（切换窗口语义）**：`ChatUiState.identitySwitching` + `ChatStatus.SWITCHING_IDENTITY` + `canSend` 禁发 + `ChatScreen` 状态行「正在切换会话…」/按钮禁用；`newConversation` 入口 `isSwitching()` 重入早退 + 成功块 `runGate.isCurrent(generation)`；`BranchReturnOps` 两条切换入口同步维护在途态，finally 收口。
+> **修复二（端点删除真值链）**：`EndpointSecretStore.remove` 非法 id no-op、`EndpointOps.delete` 先删密钥且 `remove=false` 必抛 + 活跃端点 best-effort；`SettingsViewModel` 增 `deleting` 互斥、`remaining` 先上屏、刷新失败内层吞掉不改写删除结论、`refresh`/保存成功清 `deleteError`；列表错误条移出 LazyColumn；编辑页确认回调不提前 `onDismiss()`；`GlassConfirmDialog` 取消键 acted + `remember(title,message)` 键化；Memory/Mcp 内联弹窗取消键补 acted。
+> **修复三（Extras 错误码本地化）**：`extrasErrorRes` + 3 条中文资源，三屏不裸显英文码；`toggleMcp` 读配置失败写 `error`。
+> **修复四（判据收紧）**：`assertNotNull(Int)` 全改 `assertTrue(>=0)`；压缩块判据补「块非整函数体 + 所有 compressBubbles( 在块内」；补 `acted=true`、`onDone()` 恰好一次、错误赋值在 `loadXxx()` 之后、超时块 `return` 硬钉；新增诊断留痕登记 w55 CLAIM_EXEMPT。
+> **判据**：+8（1513→1521：`SettingsDeleteGuardTest` 4、`IdentitySwitchJoinTest` 1、`BranchReturnOpsTest` 1、`EventReducerTest` 1、`EndpointSecretStoreTest` 1）；全量 **1521/0/0/0**。变异 **17/17 必红**（m-w182-1..17，sha256 全部还原一致），含外审 P3-6 三组判据缺口复测转红。
+> **真机（debug 83522400…，装机回读 sha256 一致，71,240,028 B）**：冷启 COLD TotalTime 1323 / WaitTime 1328ms；临时端点 `w182a` 列表页真删 + `w182b` 编辑页真删确认退栈（闭合 W181 未点最终删除缺口），`endpoints.json` 回读仅余原有 4 端点、secrets 无残留；`777*13=` → 「10101」（2.4k in / 91 out，94.2%，2352 cached）；新对话 → `88*3=` → 「264」（2.4k in / 28 out，94.4%，2352 cached）；journal 184 行、run_started=92 / run_settled=92 配平；FATAL=0 / ANR=0；打字 gfxinfo 100 帧 p50 17.7 / p90 27.4 / p95 32.6 / p99 47.9ms（渲染/输入热路径零改动）。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本轮样本 27.4ms 未销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48867/49999（余 1132）**；`fulltest` **1521/0/0/0**；变异 **17/17 必红**；w46 scanned=1390 rc=0；台账符号自检 refs=77/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 32 份 260 行 ok=260 rc=0。
+> **契约㉒**：W182 首笔 `932b29d` 已补登 W181 收尾批 tip `831d235` 双 run（Build `51789977801` / Secret `51789977840`，公开 API 实核 success）至 `ci_runs_w181.txt` 并重算 w181 MANIFEST（8 行 rc=0）；本波 tip run 由 W183 首笔补登。
+> **CI 实况**：见 `ci_runs_w182.txt`。首笔 `932b29d` Build `51797916055` / Secret `51797916020` 双绿；主批 `d64287b` Build `51803515357` / Secret `51803515398`（终值收尾批回填）；本波无 tag 无 Release。
+
 ### W181 段（2026-12-25）— 端点删除失败兜底 + 二次确认 + Extras 写失败 error 契约 + 沙箱预览 resolve 入 IO（后期阶段第 40 波）
 
 > **波次定性**：自主深度审查与修复波（W180 收尾后的设置页/Extras/沙箱链路审查 + 真机实测）。BASE = `3f3f3d0`（W181 首笔，W180 补登）；W180 收尾批 = `e23d268`。代码提交 = 主批 `918081a`（最后代码提交）。判据 1506→1513（+7 @Test；`EXPECTED_TESTS` 1513 双向对账），`CURRENT_WAVE` 升 181。本波不发版本、无 Release。

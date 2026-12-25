@@ -1,0 +1,25 @@
+W182 g3 — fulltest 全量 JVM 单测（21 模块 + 1 豁免）
+==========================================
+
+wave = w182
+head = d64287b0729bf1c28b9e82ff63535b4b0d8c74ae1843897f65e330bded520f39
+at = 2026-12-25T15:00Z
+dirty = 0（干净树取证；debug 包由代码终态构建并装机回读 sha256 一致）
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && TMPDIR=<workspace>/_scratch bash scripts/fulltest.sh
+结果：tests=1521 failures=0 errors=0 skipped=0（FT_RC=0；TEST-*.xml 全部本轮新写）
+严格 @Test 计数：1521 = build.yml EXPECTED_TESTS '1521'；CURRENT_WAVE '182'
+分模块：app 46 / core-agent 229 / core-agent-loop 137 / core-chat 43 / core-chat-history 31 /
+  core-chat-state 54 / core-context 63 / core-data 143 / core-design 166 / core-design-liquid 59 /
+  core-engine 112 / core-kernel 4 / core-log 7 / core-mcp 40 / core-model 125 / core-net 51 /
+  core-overlay 21 / core-skills 44 / feature-chat 60 / feature-settings 55 / feature-tools 31
+本波新增 8 条（1513→1521）：
+  + SettingsDeleteGuardTest 4（在途互斥/refresh 清错、取消键 acted、Extras 错误码本地化映射、
+    EndpointOps.delete 先删密钥且 remove=false 必抛）
+  + IdentitySwitchJoinTest 1（newConversation 重入门禁 + 成功块代次门 + 在途态）
+  + BranchReturnOpsTest 1（branch/return 在途 identitySwitching 真值行）
+  + EventReducerTest 1（canSend 在身份切换在途禁发真值行）
+  + EndpointSecretStoreTest 1（unlink 失败返回 false / 非法 id no-op 真值行）
+既有判据收紧：assertNotNull(Int) 全部改 assertTrue(>=0)；McpSyncIoDispatchTest 增加块非整函数体
+与「所有 compressBubbles( 都在块内」断言；SettingsDeleteGuardTest 补 acted=true、onDone 恰好一次、
+错误赋值顺序、超时块 return 等硬约束。
