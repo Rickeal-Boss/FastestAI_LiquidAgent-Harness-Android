@@ -228,4 +228,21 @@ class SecretRedactorTest {
         assertEquals("", SecretRedactor.redact(""))
         assertFalse(SecretRedactor.containsSecret(""))
     }
+
+    /**
+     * W180（P3-1）：旧替换分支对「以 *** 结尾」的值一律原样放行 ⇒ 真实前缀 + *** 形态
+     * （如 `api_key=MyRealPassword123***`）整条明文上屏。现仅保留本脱敏器自身的幂等锚点
+     * `sk-ant-***`（AUTH_FIELD 值类 ≥8 码元里唯一会被自身产物命中的锚点）；其余整条打码。
+     */
+    @Test
+    fun trailingMaskDoesNotWhitelistRealPrefix() {
+        assertEquals("api_key=***", SecretRedactor.redact("api_key=MyRealPassword123***"))
+        assertEquals("X-Api-Key: ***", SecretRedactor.redact("X-Api-Key: mySecretValue123***"))
+        assertFalse(SecretRedactor.redact("Authorization: opaqueRealSecret999***").contains("opaqueRealSecret999"))
+        // 幂等锚点保留：sk-ant-*** 不被二次吞（前缀仍可辨认），且全链幂等。
+        assertEquals("X-Api-Key: sk-ant-***", SecretRedactor.redact("X-Api-Key: sk-ant-***"))
+        assertEquals("api_key=sk-ant-***", SecretRedactor.redact("api_key=sk-ant-***"))
+        val once = SecretRedactor.redact("api_key=MyRealPassword123***")
+        assertEquals(once, SecretRedactor.redact(once), "脱敏幂等")
+    }
 }

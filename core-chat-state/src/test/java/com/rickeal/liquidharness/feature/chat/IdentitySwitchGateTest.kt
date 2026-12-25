@@ -104,4 +104,29 @@ class IdentitySwitchGateTest {
             slow.cancel()
         }
     }
+
+    /**
+     * W180：`isSwitching` 是同步态（send 入口据此拒绝）——begin 起为真，最新令牌收口才为假；
+     * 被新意图取代时旧令牌立即完成但新令牌未收口 ⇒ 仍为真（不得被旧令牌提前放行）。
+     */
+    @Test
+    fun isSwitchingTracksLatestPendingTokenUntilCommit() {
+        runBlocking {
+            val gate = IdentitySwitchGate()
+            assertFalse("初始无在途切换必须为 false（否则首条消息永远发不出）", gate.isSwitching())
+            val t1 = gate.begin()
+            assertTrue("begin 后即进入切换在途（落盘窗口内 send 必须拒绝）", gate.isSwitching())
+            val job1 = async(Dispatchers.Default) {
+                gate.run<Unit>(t1) { delay(10_000) }
+            }
+            val t2 = gate.begin()
+            assertTrue("旧令牌被取代已完成，但新令牌未收口 ⇒ 仍在途", gate.isSwitching())
+            assertTrue("被取代的旧令牌必须立即收口（等待者放行）", t1.done.isCompleted)
+            job1.cancel()
+            // 新令牌真正执行并收口（action 为空，立即完成）⇒ 放行发送。
+            val ran = async(Dispatchers.Default) { gate.run(t2) { "ok" } }
+            assertEquals("ok", ran.await())
+            assertFalse("最新令牌收口后必须放行发送", gate.isSwitching())
+        }
+    }
 }

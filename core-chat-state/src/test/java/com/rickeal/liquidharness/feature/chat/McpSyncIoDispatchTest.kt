@@ -45,21 +45,51 @@ class McpSyncIoDispatchTest {
      * 百 ms 级；`autoCompactOnSettled`（run settled 瞬间）与 `compressContext`（点按钮）
      * 都在 `viewModelScope`（Main.immediate）上跑，不切线程 = 点压缩 / 流式结束卡帧。
      * W173 的 `bubbles` 引用身份守卫正是为挂起点设计的，切线程不破坏其语义。
+     *
+     * W180（P3-2）：旧钉只查函数体含 `withContext(Dispatchers.Default) {` 子串 ⇒ 把
+     * `compressBubbles` 挪出块外、另加无关 `withContext` 假包装仍全绿。现把块内必须含
+     * `compressBubbles(` 绑死（花括号配平取块）。
      */
     @Test
     fun compressBubblesRunsOutsideMainThread() {
         val auto = functionBody("fun autoCompactOnSettled")
-        assertTrue(
-            "autoCompactOnSettled 的 compressBubbles 必须在 withContext(Dispatchers.Default) 内" +
-                "（长对话百 ms 级 CPU 在 Main.immediate = settled 瞬间卡帧；去包裹 = 变异必红）",
-            auto.contains("withContext(Dispatchers.Default) {"),
+        assertCompressesInsideDefaultBlock(
+            auto,
+            "autoCompactOnSettled 的 compressBubbles 必须在 withContext(Dispatchers.Default) 块内" +
+                "（长对话百 ms 级 CPU 在 Main.immediate = settled 瞬间卡帧；去包裹/挪出块 = 变异必红）",
         )
         val manual = functionBody("fun compressContext")
-        assertTrue(
-            "compressContext 的 compressBubbles 必须在 withContext(Dispatchers.Default) 内" +
-                "（点压缩按钮卡帧；去包裹 = 变异必红）",
-            manual.contains("withContext(Dispatchers.Default) {"),
+        assertCompressesInsideDefaultBlock(
+            manual,
+            "compressContext 的 compressBubbles 必须在 withContext(Dispatchers.Default) 块内" +
+                "（点压缩按钮卡帧；去包裹/挪出块 = 变异必红）",
         )
+        assertTrue(
+            "压缩路径不得用 runBlocking 同步占住 Main",
+            !auto.contains("runBlocking") && !manual.contains("runBlocking"),
+        )
+    }
+
+    /** 取 `withContext(Dispatchers.Default) { ... }` 的真实花括号块，要求块内调用 `compressBubbles(`。 */
+    private fun assertCompressesInsideDefaultBlock(body: String, message: String) {
+        val start = body.indexOf("withContext(Dispatchers.Default) {")
+        assertNotNull("$message：找不到 withContext(Dispatchers.Default) {", start)
+        val open = body.indexOf('{', start)
+        var depth = 0
+        for (i in open until body.length) {
+            when (body[i]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) {
+                        val block = body.substring(open, i + 1)
+                        assertTrue("$message（块内实际：${block.trim().take(80)}）", block.contains("compressBubbles("))
+                        return
+                    }
+                }
+            }
+        }
+        throw AssertionError("$message（withContext 花括号未配平）")
     }
 
     /**

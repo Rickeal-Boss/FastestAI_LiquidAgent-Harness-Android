@@ -208,6 +208,7 @@ class BranchReturnOpsTest {
     @Test
     fun staleReturnNeverTouchesIdentityOrDisk() = runBlocking {
         val f = Fixture()
+        val switchGate = IdentitySwitchGate()
         val sut = BranchReturnOps(
             f.state, f.session, f.ops, this, f.gate,
             resetForNewContext = {
@@ -216,6 +217,7 @@ class BranchReturnOpsTest {
                 f.state.value = ChatUiState(mode = AgentMode.AGENT)
             },
             onIdentitySaveFailed = { f.saveFailures++ },
+            switchGate = switchGate,
         )
         sut.branch()
         kotlinx.coroutines.yield()
@@ -230,6 +232,11 @@ class BranchReturnOpsTest {
 
         assertEquals("迟到完成不得改身份 / 磁盘 / 沙箱指针", 0, f.session.restoreCalls)
         assertEquals("迟到完成不得写父气泡", 0, f.state.value.bubbles.size)
+        // W180：前门早退也必须收口 begin 的令牌（漏收口 ⇒ isSwitching 永真、awaitCurrent 白等 5s）。
+        kotlinx.coroutines.withTimeout(2_000) {
+            while (switchGate.isSwitching()) kotlinx.coroutines.yield()
+        }
+        assertFalse("前门早退后令牌必须已收口（isSwitching 不得永真）", switchGate.isSwitching())
     }
 
     /**

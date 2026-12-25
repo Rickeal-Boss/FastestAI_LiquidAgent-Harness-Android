@@ -34,3 +34,8 @@ evidence/raw/w179 九件 + handoff 终值 + 台账 W179 段）：
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
 契约㉒ 约定：本波证据批/收尾批推送自身触发的 Build/Secret run 由下一批/下一波补登
 （本文件不硬写未来未产生的 run id）。
+
+契约㉒ 补登（W179 收尾批 861ef39 双 run，W180 首笔经 GitHub Actions 公开 API 实核 success 后补登进本文件并重算 w179 MANIFEST）：
+  收尾批 861ef3934f2e499f1b8c6293f79f5a5cd09cb0b6dac5dddb6cd4f644f2f897e3（W179 tip）：
+    Build       51745376803  completed  success  push  2026-12-25T07:12:05Z
+    Secret      51745376782  completed  success  push  2026-12-25T07:12:05Z

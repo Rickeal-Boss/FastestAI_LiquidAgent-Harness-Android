@@ -34,29 +34,20 @@ internal interface BranchOpsPort {
 }
 
 /**
- * 分支与「回到父对话」的编排（W123 外提；W124/W125 外审修复）。
- * 外提原因：`ChatViewModel` 500/500 顶格（G10），分支/回退与发送/审批时序零耦合。
- * 依赖显式注入（state / session / ops / scope / runGate / reset 回调），不持有 ViewModel。
+ * 分支与「回到父对话」的编排（W123 外提；W124/W125/W176/W180 修复）。外提原因：`ChatViewModel`
+ * 500/500 顶格（G10），分支/回退与发送/审批时序零耦合；依赖显式注入，不持有 ViewModel。
  *
  * ## 分支单向门的收口语义
+ * W110 批4 登记「单向门」（无会话列表）；本类补**单层回退**：分支前暂存父对话（[ParentContext.stash]），
+ * 回退恢复身份 + 气泡 + 压缩指针 + 模式。非会话列表：单层、内存态（进程死亡即失）、回退后分支上下文不保留。
+ * 复用 [resetForNewContext]（代次失效、拆节流、取消审批句柄与在途 run）；身份切换走 TOCTOU
+ * （落盘成功才切内存态）；分支链共享沙箱 ⇒ 回退后同刻 `syncPlanMirror`（计划不凭空消失）。
  *
- * W110 批4 登记「单向门」（无会话列表）。本类补**单层回退**：分支前暂存父对话
- * （[ParentContext.stash]），「回到父对话」恢复身份 + 气泡 + 压缩指针 + 模式。
- * **不是会话列表**：单层、内存态（进程死亡即失）、回退后分支上下文不保留。
- *
- * ## 与既有纪律的衔接
- *
- * - 分支 / 回退都复用 [resetForNewContext]（代次失效、拆节流、取消审批句柄与在途 run）；
- * - 身份切换走 TOCTOU 纪律（落盘成功才切内存态）；分支链共享沙箱 ⇒ 回退后同刻
- *   `syncPlanMirror`（UI 不出现「计划凭空消失」）。
- *
- * ## 历史修复要点（W124 P1-1/P2-1/P2-2、W125 P1-1/P3-3）
- *
- * 落盘失败必须在 `switchGate.run` 的 **action 内**恢复 UI（W176 收口，token.done 在
- * finally 才释放 ⇒ 等待中的 runOnce 醒来时 UI 与身份已一致）；成功块入口先
- * `isCurrent` 丢迟到完成、恢复 UI 在前清链接在后；[switching] 互斥门防连点覆盖快照；
- * 代次前门挡不可逆副作用（`restoreParent` 之前）；[canReturnToParent] 取值
- * `canReturn && !switching`（菜单出现即可点）。
+ * ## 历史修复要点（W124/W125/W176/W180）
+ * 落盘失败必须在 `switchGate.run` action 内恢复 UI（W176：token.done 在 finally 才释放 ⇒
+ * 等待中的 runOnce 醒来时 UI 与身份已一致）；成功块入口先 `isCurrent` 丢迟到完成、恢复 UI 在前清链接在后；
+ * [switching] 互斥门防连点覆盖快照；代次前门挡不可逆副作用（`restoreParent` 之前）且早退收口 token；
+ * [canReturnToParent] 取值 `canReturn && !switching`（菜单出现即可点）。
  */
 internal class BranchReturnOps(
     private val state: MutableStateFlow<ChatUiState>,
@@ -190,7 +181,12 @@ internal class BranchReturnOps(
             try {
                 // P1-1 前门：挡不可逆副作用。restoreParent 一旦进去，落盘 / 身份回拨 /
                 // 沙箱指针就已经发生，事后任何丢弃都只是「UI 没跟着变」。
-                if (!runGate.isCurrent(generation)) return@launch
+                if (!runGate.isCurrent(generation)) {
+                    // W180：前门早退也必须收口 token（历史形态 begin 在 launch 外会被跳过 run 泄漏
+                    // 未完成令牌 ⇒ awaitCurrent 白等 5s、isSwitching 永真永久拒发）。
+                    token.done.complete(Unit)
+                    return@launch
+                }
                 val saved = switchGate.run(token) {
                     val ok = session.restoreParent(stashed.identity, onIdentitySaveFailed)
                     if (!ok) {

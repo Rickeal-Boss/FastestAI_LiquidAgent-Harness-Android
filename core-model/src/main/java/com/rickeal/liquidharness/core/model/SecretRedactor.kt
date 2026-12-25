@@ -63,8 +63,9 @@ object SecretRedactor {
 
     // ---- 9. `Authorization: xxx` / `X-Api-Key: xxx` / `api_key=xxx`（含 JSON 引号键） ----
     // 值类允许 `*`（密钥可能含 `*`），替换分支按值形态分流（W176 修 `***` 中段漏/半漏）：
-    // 以 *** 开头 = 已掩码/历史半漏形态 ⇒ 收敛为标准掩码（清尾残留）；以 *** 结尾 =
-    // sk-ant-*** 前缀保留形态 ⇒ 原样（幂等锚点，不被二次吞）；其余 ⇒ 整条打码。
+    // 以 *** 开头 = 已掩码/历史半漏形态 ⇒ 收敛为标准掩码（清尾残留）；仅恰好等于
+    // `sk-ant-***`（本脱敏器幂等锚点，W180 收窄：旧 endsWith 会把「真值 + ***」整条放行）⇒ 原样；
+    // 其余 ⇒ 整条打码。
     private val AUTH_FIELD = Regex(
         """(?i)(?<![A-Za-z0-9])(Authorization|X-Api-Key|X-Goog-Api-Key|api[-_]?key)(["']?\s*[:=]\s*["']?)([^\s"',;]{8,})"""
     )
@@ -103,7 +104,7 @@ object SecretRedactor {
             val value = m.groupValues[3]
             val kept = when {
                 value.startsWith(MASK) -> MASK
-                value.endsWith(MASK) -> value
+                value.equals("sk-ant-$MASK", ignoreCase = true) -> value
                 else -> MASK
             }
             m.groupValues[1] + m.groupValues[2] + kept

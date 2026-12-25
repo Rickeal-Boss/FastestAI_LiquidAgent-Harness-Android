@@ -74,6 +74,7 @@ import com.rickeal.liquidharness.core.design.photoGuardChip
 import com.rickeal.liquidharness.core.design.popup.LiquidPopup
 import com.rickeal.liquidharness.core.model.Attachment
 import com.rickeal.liquidharness.core.model.AttachmentKind
+import com.rickeal.liquidharness.core.model.safeCutChars
 
 /** W144-F2 发送可用性本地派生（JVM 判据直测）：端点+非流式为基座，文本非空或有附件即亮。 */
 internal fun canSendLocally(canSendBase: Boolean, text: String, hasAttachments: Boolean): Boolean =
@@ -375,7 +376,7 @@ private fun AttachmentStrip(
                     )
                 } else {
                     Text(
-                        text = attachment.name.take(8),
+                        text = safeCutChars(attachment.name, 8),
                         style = MaterialTheme.typography.labelSmall,
                         color = LocalGlassColors.current.onGlassSubtle,
                         modifier = Modifier.align(Alignment.Center).photoGuardChip(horizontal = 6.dp),

@@ -44,6 +44,9 @@ internal class IdentitySwitchGate {
 
     fun currentDone(): CompletableDeferred<Unit> = synchronized(lock) { latest.done }
 
+    /** W180：最新令牌未收口 = 切换在途（发送入口据此拒绝；被取代的旧令牌不阻塞，新令牌收口即放行）。 */
+    fun isSwitching(): Boolean = synchronized(lock) { !latest.done.isCompleted }
+
     /**
      * 等待当前身份切换收口（发送侧专用；W176 从 `runOnce` 内联的 `withTimeoutOrNull` 外提为
      * 可单测函数）。true = 已收口（或本就无切换在途）；false = 超时（发送侧据此置可见错误并

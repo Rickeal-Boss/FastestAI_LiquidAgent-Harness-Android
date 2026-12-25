@@ -47,8 +47,7 @@ const val RUN_SETUP_FAILED = "run setup failed"
 const val ATTACHMENT_LIMIT = "attachment limit reached"
 
 /**
- * 对话页 ViewModel。职责只有三件：**组装请求**、**跑 run**、**把事件喂给归约器**。
- * 归约在 [EventReducer]（纯函数）；旧仓同类 901 行，一半归约一半副作用。
+ * 对话页 ViewModel。职责只有三件：**组装请求**、**跑 run**、**把事件喂给归约器**（[EventReducer] 纯函数）。
  * 流式节流是调度问题（120ms = 一帧 7 倍，重组 100 次/秒 → 8 次/秒），故放这里不放归约器。
  */
 class ChatViewModel(
@@ -154,13 +153,16 @@ class ChatViewModel(
     fun newConversation() {
         val previous = _state.value
         resetForNewContext()
+        // W180：捕获代次——失败恢复只写给仍属本次 reset 的 state（与 BranchReturnOps 同款）；
+        // 窗口内发送（startRun 拨代次）或再次新对话已被该门排除，迟到恢复不得覆盖新气泡。
+        val generation = runGate.currentGeneration()
         // 落盘成功才切身份；发送侧只等本次身份提交（不等后续 MCP 网络同步）。
         val token = switchGate.begin()
         viewModelScope.launch {
             when (switchGate.run(token) {
                 val saved = session.rotate(::onIdentitySaveFailed)
                 // W176：失败恢复必须在 action 内（token.done 在 finally 才释放）——等待中的 runOnce 醒来时 UI 与身份已一致。
-                if (!saved) {
+                if (!saved && runGate.isCurrent(generation)) {
                     _state.update {
                         it.copy(
                             bubbles = previous.bubbles,
@@ -181,10 +183,7 @@ class ChatViewModel(
         }
     }
 
-    /**
-     * 从当前对话**分支**（W110 批4）：新 conversationId + 沿用父 sandboxId + 全新上下文。
-     * W123 起实现（含分支前暂存父对话）外提至 [BranchReturnOps]，见其类头。
-     */
+    /** 从当前对话**分支**（W110 批4；W123 起含暂存父对话，实现见 [BranchReturnOps] 类头）。 */
     fun branchConversation() = branchOps.branch()
 
     /** 回到父对话（W123，单向门收口）。单层、一次性；语义见 [BranchReturnOps] 类头。 */
@@ -194,9 +193,8 @@ class ChatViewModel(
     private fun onIdentitySaveFailed() = AgentLogStore.warn("conversation_identity_save_failed")
 
     /**
-     * 新上下文（新对话 / 分支）的**唯一清理段**：代次失效 → 拆刷新循环与缓冲 → 取消审批
-     * 句柄 → 换审批缓存 → 取消在途 runner → 重置 state 只保留端点显示字段。
-     * 顺序有意：反过来的话，重置与清缓冲之间存在「空白会话 + 有残段」的窗口。
+     * 新上下文（新对话 / 分支）的**唯一清理段**：代次失效 → 拆刷新循环与缓冲 → 取消审批句柄 →
+     * 换审批缓存 → 取消在途 runner → 重置 state 只保留端点显示字段。顺序有意：反过来会留「空白会话 + 有残段」窗口。
      */
     private fun resetForNewContext() {
         runGate.newConversation()
@@ -224,15 +222,17 @@ class ChatViewModel(
     }
 
     /**
-     * 发送。
+     * 发送。身份切换在途（落盘挂起窗口）直接拒绝：返回 false 输入栏保留草稿，切换收口后重试。
      *
      * 「检查 canSend + 置位 isStreaming」用 [MutableStateFlow.compareAndSet] 一次 CAS 原子迁移，防连点双跑。
      *
-     * @return true = 已接受（成气泡、input 清空并启动 run）；false = 被拒（不可发送 / CAS 抢输；W152 输入栏只在 true 时清本地草稿）
+     * @return true = 已接受（成气泡、input 清空并启动 run）；false = 被拒（不可发送 / 切换在途 / CAS 抢输；W152 输入栏只在 true 时清本地草稿）
      */
     fun send(): Boolean {
         val snapshot = _state.value
         if (!snapshot.canSend) return false
+        // W180：切换窗口内不得开跑——否则 rotate 失败后本轮会拿旧身份 + reset 后的空历史继续。
+        if (switchGate.isSwitching()) return false
         val text = snapshot.input.trim()
         val attachments = snapshot.attachments
         if (text.isEmpty() && attachments.isEmpty()) return false
