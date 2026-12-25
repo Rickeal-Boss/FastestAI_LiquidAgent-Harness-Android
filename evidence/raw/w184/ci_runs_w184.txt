@@ -34,4 +34,11 @@ G10 腾行批（head = 14cffa852ef82559c8adaab86d49eafdfc5ccae092843b49204589fc9
 收尾批（ci_runs 补登证据批双 run + handoff CI 实况 + aux 终值 + MANIFEST 重算）推送触发的 tip 双 run
 由 W185 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
 
+tip（W185 首笔补登，契约㉒；head = de3fe5d3767569216bc2975b1fc2c9f2fa30265fe4594ec57d3f307c94295ff2，
+evidence/raw/w184/ci_runs_w184.txt + MANIFEST_w184.txt 重算）：
+  Build       51826952760  completed  success  push  2026-12-25T18:09:37Z
+  Secret      51826952770  completed  success  push  2026-12-25T18:09:37Z
+  覆盖：W184 收尾批 tip 双 run 补登 + w184 MANIFEST 重算，首推即绿。
+  （GitHub 公开 API 实查：status=completed / conclusion=success 两件，created_at 2026-12-25T18:09:37Z。）
+
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
