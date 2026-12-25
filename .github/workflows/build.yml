@@ -431,7 +431,18 @@ env:
   #   + IdentitySwitchJoinTest 2（P2-1 代次门恢复钉 + send 窗口内拒绝钉）
   #   + SecretRedactorTest 1（尾 *** 不白名单真前缀负控）
   #   + AttachmentChipSafeCutTest 1（附件 chip 名代理对安全截断钉）
-  EXPECTED_TESTS: '1513'
+  # W181（新仓第三十波）：新增 7 ⇒ 1506 + 7 = 1513 =
+  #   + SettingsDeleteGuardTest 6（delete 捕获/onDone 顺序、编辑页退栈回调、列表+编辑确认、
+  #     共享弹窗 dismiss 顺序与 acted、deleteError 三屏与资源、Extras 写失败契约 + MemoryScreen error）
+  #   + SandboxPreviewIoDispatchTest 1（preview resolve 入 IO 块）
+  # W182（新仓第三十一波）：新增 8 ⇒ 1513 + 8 = 1521 =
+  #   + SettingsDeleteGuardTest 3（deleting 在途互斥/refresh 清错、取消键 acted、Extras 错误码本地化映射）
+  #   + IdentitySwitchJoinTest 1（newConversation 重入门禁 + 成功块代次门 + 在途态）
+  #   + BranchReturnOpsTest 1（branch/return 在途 identitySwitching 真值行）
+  #   + EventReducerTest 1（canSend 在身份切换在途禁发真值行）
+  #   + EndpointSecretStoreTest 1（unlink 失败返回 false / 非法 id no-op 真值行）
+  #   + SettingsDeleteGuardTest 1（EndpointOps.delete 先删密钥 + remove=false 必抛）
+  EXPECTED_TESTS: '1521'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若
@@ -439,7 +450,7 @@ env:
   #  一起 bump，忘 bump ⇒ 新证据目录被判「未登记未来波」。
   #  （W152 起 CI 不再通过 env 引用它：--expect-wave / --selftest-paper-latest /
   #   number-reconcile 全链随开荒简化下线，旧注释的 --wave $CURRENT_WAVE 已不适用。）
-  CURRENT_WAVE: '181'
+  CURRENT_WAVE: '182'
   # 【已退役·W152 开荒简化】RECONCILE_CHECKS / RECONCILE_TARGETS / RECONCILE_SPEC_SHA
   #  原为 number-reconcile / verify_spec_truth 的覆盖锚；旧仓 40 位 SHA-1 交付链在新仓
   #  不适用，两脚本已不在 CI 调用（脚本内注明退役），CI 对它们的引用为零。

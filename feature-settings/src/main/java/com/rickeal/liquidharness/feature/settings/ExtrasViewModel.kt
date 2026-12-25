@@ -18,20 +18,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * MCP / 记忆两个子页的共享 ViewModel（技能页 W101 起迁到 `:feature-skills`）。
- *
- * ## 为什么 MCP 与记忆共用
- *
- * 两页的数据都来自 `AppContainer` 的同一层（`mcpServers` / `memory`），生命周期都是
- * 「进页面读一次、操作后重读」。拆成两个类会得到两段几乎相同的 `load/refresh` 样板。
- * 技能页在 W101 随模块拆分迁出（`:feature-skills/SkillViewModel`）。
- *
- * 与 `SettingsViewModel` 分开的理由：那个类已经负责端点与密钥（含 probe / save 失败
- * 分支），再塞三个领域进去会让它变成旧仓那种「什么都装」的上帝对象。
- *
- * ## 失败口径
- *
- * 所有操作**不抛异常**：读失败 ⇒ 空列表 + [ExtrasUiState.error]；
- * 写失败 ⇒ 保留原状态 + error。UI 因此永远有东西可渲染，不需要 try/catch。
+ * 与 `SettingsViewModel` 分开：那个类已负责端点与密钥，再塞两个领域会变成上帝对象。
+ * 失败口径：所有操作**不抛异常** —— 读失败 ⇒ 空列表 + [ExtrasUiState.error]；写失败 ⇒ 保留原状态 + error。
+ * W182：UI 不裸显 error 码，统一经 [extrasErrorRes] 映射中文资源。
  */
 class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -121,7 +110,13 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun toggleMcp(id: String, enabled: Boolean) = viewModelScope.launch {
-        val existing = suspendResultOf { container.mcpServers.get(id) }.getOrNull() ?: return@launch
+        val read = suspendResultOf { container.mcpServers.get(id) }
+        val existing = read.getOrNull()
+        if (existing == null) {
+            // W182：读配置失败也按失败契约上屏（旧形态 getOrNull 吞错 ⇒ 点了开关静默无反应）。
+            if (read.isFailure) _state.update { it.copy(error = "save_failed") }
+            return@launch
+        }
         val ok = suspendResultOf { container.mcpServers.upsert(existing.copy(enabled = enabled)) }.isSuccess
         if (!ok) {
             _state.update { it.copy(error = "save_failed") }
@@ -193,3 +188,10 @@ data class ExtrasUiState(
     val mcpTestResult: String? = null,
     val error: String? = null,
 )
+
+/** W182：Extras 错误码不是文案 —— 映射到中文字符串资源（UI 不得裸显英文码）。 */
+internal fun extrasErrorRes(code: String): Int = when (code) {
+    "delete_failed" -> R.string.extras_error_delete_failed
+    "save_failed" -> R.string.extras_error_save_failed
+    else -> R.string.extras_error_generic
+}

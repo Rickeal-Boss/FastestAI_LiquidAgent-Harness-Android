@@ -364,4 +364,33 @@ class BranchReturnOpsTest {
         assertEquals("真父快照未被连点覆盖", 2, f.state.value.bubbles.size)
         assertEquals("父对话", f.state.value.bubbles[0].text)
     }
+
+    /** W182：两条切换入口在途都置 identitySwitching=true，提交收口后清 false（发送键可见禁用、不静默吞点击）。 */
+    @Test
+    fun branchAndReturnTrackIdentitySwitchingAroundCommit() = runBlocking {
+        val f = Fixture()
+        val sut = BranchReturnOps(
+            f.state, f.session, f.ops, this, f.gate,
+            resetForNewContext = {
+                f.resets++
+                f.gate.newConversation()
+                f.state.value = ChatUiState(mode = AgentMode.AGENT)
+            },
+            onIdentitySaveFailed = { f.saveFailures++ },
+        )
+        sut.branch()
+        assertTrue("branch 在途必须置 identitySwitching=true", f.state.value.identitySwitching)
+        kotlinx.coroutines.withTimeout(3_000) {
+            while (f.state.value.identitySwitching) kotlinx.coroutines.yield()
+        }
+        assertFalse("branch 收口后必须清 identitySwitching", f.state.value.identitySwitching)
+        assertTrue(sut.canReturnToParent.value)
+
+        sut.returnToParent()
+        assertTrue("returnToParent 在途必须置 identitySwitching=true", f.state.value.identitySwitching)
+        kotlinx.coroutines.withTimeout(3_000) {
+            while (f.state.value.identitySwitching) kotlinx.coroutines.yield()
+        }
+        assertFalse("returnToParent 收口后必须清 identitySwitching", f.state.value.identitySwitching)
+    }
 }

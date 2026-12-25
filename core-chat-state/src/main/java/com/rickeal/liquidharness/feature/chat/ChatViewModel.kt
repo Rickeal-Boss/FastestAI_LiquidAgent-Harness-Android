@@ -46,10 +46,7 @@ const val RUN_SETUP_FAILED = "run setup failed"
 /** 附件条数超上限（W177）。固定 ASCII 码：超限是用户可纠正动作，必须可见可重试。 */
 const val ATTACHMENT_LIMIT = "attachment limit reached"
 
-/**
- * 对话页 ViewModel。职责只有三件：**组装请求**、**跑 run**、**把事件喂给归约器**（[EventReducer] 纯函数）。
- * 流式节流是调度问题（120ms = 一帧 7 倍，重组 100 次/秒 → 8 次/秒），故放这里不放归约器。
- */
+/** 对话页 ViewModel：**组装请求**、**跑 run**、**把事件喂给归约器**（[EventReducer] 纯函数）；流式节流 120ms 属调度故放这里。 */
 class ChatViewModel(
     private val container: AppContainer,
 ) : ViewModel() {
@@ -75,11 +72,7 @@ class ChatViewModel(
     private val _skillNames = MutableStateFlow<List<String>>(emptyList())
     val skillNames: StateFlow<List<String>> = _skillNames.asStateFlow()
 
-    /**
-     * 在途审批的等待句柄。`null` = 没有工具卡在审批上。只在主线程访问。它是
-     * [ChatUiState.pendingApproval] 的**配对物**：卡片画出来 ⇔ 有一个真在 `await()` 的句柄；
-     * 分家就是「点了没反应的卡」。
-     */
+    /** 在途审批等待句柄（[ChatUiState.pendingApproval] 的配对物：有卡 ⇔ 有句柄）。只在主线程访问。 */
     private var pendingApprovalDeferred: CompletableDeferred<ToolApprovalDecision>? = null
 
     /** 会话级审批授权（`ToolApprovalFlow` 每 run 一实例 ⇒ 缓存必须挂这里）；换上下文时换新。 */
@@ -114,10 +107,7 @@ class ChatViewModel(
         }
     }
 
-    /**
-     * MCP 工具面同步（实现见 [ConversationOps.syncMcpTools]）。显式传 sid：身份切换的落盘
-     * 窗口里两处读到不同 sid 会把工具注册进错沙箱；末尾打标供 D7 判「逐出后重建」。
-     */
+    /** MCP 工具面同步（实现见 [ConversationOps.syncMcpTools]）；显式传 sid 防落盘窗口串沙箱。 */
     private suspend fun syncMcpTools(sandboxId: String) = ops.syncMcpTools(sandboxId)
 
     /** 端点 / 输入 / 附件 / 错误条的写入点（W39 外提）；调用点与签名零改动。 */
@@ -135,11 +125,7 @@ class ChatViewModel(
     /** W99：会话模式切换（Ask / Plan / Agent）。实现见 [ConversationOps.setMode]。 */
     fun setMode(mode: com.rickeal.liquidharness.core.model.AgentMode) = ops.setMode(mode)
 
-    /**
-     * 把用户在审批卡上的选择送回内核。顺序 = 先清句柄 → 再清 state → 最后 complete：
-     * 先清句柄 ⇒ 同帧第二次点击幂等；清 state 必须在 complete 前（`Main.immediate` 下
-     * `complete()` 可能同步恢复内核并发出下一张卡 ⇒ 后清会把新卡抹掉）。
-     */
+    /** 送回审批选择：顺序 = 先清句柄 → 再清 state → 最后 complete（防同帧重点击与 complete 同步恢复出新卡被后清抹掉）。 */
     fun resolveApproval(generation: Int, callId: String, decision: ToolApprovalDecision) {
         // 点击必须同时匹配代次与 callId：旧卡的迟到点击不得消费新卡的句柄。
         if (!runGate.resolveCurrent(generation, callId)) return
@@ -151,34 +137,41 @@ class ChatViewModel(
 
     /** 开一段新对话（在途 run 先取消，迟到事件与审批回调由 [runGate] 挡掉）。 */
     fun newConversation() {
+        // W182：切换在途拒绝重入（与 branch 同纪律）：第二次快照会抓到 reset 后的空白。
+        if (switchGate.isSwitching()) return
         val previous = _state.value
         resetForNewContext()
-        // W180：捕获代次——失败恢复只写给仍属本次 reset 的 state（与 BranchReturnOps 同款）；
-        // 窗口内发送（startRun 拨代次）或再次新对话已被该门排除，迟到恢复不得覆盖新气泡。
+        _state.update { it.copy(identitySwitching = true) }
+        // W180：代次在 reset 后捕获；失败恢复只写给仍属本次 reset 的 state（窗口内发送/再次切换由代次门挡掉）。
         val generation = runGate.currentGeneration()
         // 落盘成功才切身份；发送侧只等本次身份提交（不等后续 MCP 网络同步）。
         val token = switchGate.begin()
         viewModelScope.launch {
-            when (switchGate.run(token) {
-                val saved = session.rotate(::onIdentitySaveFailed)
+            try {
                 // W176：失败恢复必须在 action 内（token.done 在 finally 才释放）——等待中的 runOnce 醒来时 UI 与身份已一致。
-                if (!saved && runGate.isCurrent(generation)) {
-                    _state.update {
-                        it.copy(
-                            bubbles = previous.bubbles,
-                            compression = previous.compression,
-                            mode = previous.mode,
-                            errorMessage = IDENTITY_SAVE_FAILED,
-                        )
+                val saved = switchGate.run(token) {
+                    val ok = session.rotate(::onIdentitySaveFailed)
+                    if (!ok && runGate.isCurrent(generation)) {
+                        _state.update {
+                            it.copy(
+                                bubbles = previous.bubbles,
+                                compression = previous.compression,
+                                mode = previous.mode,
+                                errorMessage = IDENTITY_SAVE_FAILED,
+                            )
+                        }
                     }
+                    ok
                 }
-                saved
-            }) {
-                true -> {
+                if (!switchGate.isSwitching()) _state.update { it.copy(identitySwitching = false) }
+                if (saved == true) {
+                    // W182：迟到成功不碰新意图的链接与工具面（与 W180 恢复门对称）。
+                    if (!runGate.isCurrent(generation)) return@launch
                     branchOps.clearParentLink()
                     syncMcpTools(session.identity.sandboxId)
                 }
-                else -> Unit // false：恢复与错误提示已在 action 内完成；null：被新意图取代
+            } finally {
+                if (!switchGate.isSwitching()) _state.update { it.copy(identitySwitching = false) }
             }
         }
     }

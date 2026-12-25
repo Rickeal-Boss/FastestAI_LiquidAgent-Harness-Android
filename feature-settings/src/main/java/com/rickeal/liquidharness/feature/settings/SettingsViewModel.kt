@@ -50,6 +50,8 @@ data class SettingsUiState(
     val saveCompleted: Boolean = false,
     /** W181：最近一次删除失败的错误码（与 [saveError] 分文案：删除失败时端点仍保留）。 */
     val deleteError: EndpointSaveError? = null,
+    /** W182：删除在途（防连点/重入导致双退栈；一次只删一个端点）。 */
+    val deleting: Boolean = false,
     /** W7 切换守卫：BLOCKED（当前会话装不进目标生效窗口）原因卡；消费方调 [SettingsViewModel.consumeSwitchNotice]。 */
     val switchNotice: SwitchNotice? = null,
     /** W7 切换守卫：放行（含 VACUOUS）后的二次确认待办；不含 SAVE_ENDPOINT（明文 key 不进 state）。 */
@@ -71,6 +73,8 @@ class SettingsViewModel(
     }
 
     fun refresh() {
+        // W182：重入页面即清上一条删除失败提示（否则失败红字一直挂到下一次删除）。
+        _state.update { it.copy(deleteError = null) }
         viewModelScope.launch { load() }
     }
 
@@ -104,7 +108,7 @@ class SettingsViewModel(
                 container.saveEndpoint(endpoint, apiKey)
                 load()
                 // 只有走到这里才算「真的存上了」：saveEndpoint 内部先把 URL 过 UrlGuard、再写密钥、最后写清单。
-                _state.update { it.copy(saveCompleted = true) }
+                _state.update { it.copy(saveCompleted = true, deleteError = null) }
             } catch (e: EndpointSaveException) {
                 _state.update { it.copy(saveError = e.error) }
             } catch (e: IOException) {
@@ -118,19 +122,26 @@ class SettingsViewModel(
         _state.update { it.copy(saveCompleted = false) }
     }
 
-    /** 删除端点（同时删密钥）。W181：写盘失败上屏且**不退栈**（旧实现不捕获 ⇒ 崩应用 + 先 pop 造成已删除假象）；成功才 [onDone]。 */
+    /**
+     * 删除端点（同时删密钥）。W181：写盘失败上屏且**不退栈**；成功才 [onDone]。
+     * W182：deleting 在途互斥（防双退栈）；先用返回的 remaining 上屏，刷新失败的 IOException
+     * 由内层吞掉 —— 不得把已成功的删除改写成「删除失败、端点仍保留」。
+     */
     fun delete(id: String, onDone: () -> Unit = {}) {
+        if (_state.value.deleting) return
+        _state.update { it.copy(deleteError = null, deleting = true) }
         viewModelScope.launch {
-            _state.update { it.copy(deleteError = null) }
             try {
-                container.deleteEndpoint(id)
-                _state.update { it.copy(probeResult = null, probeTarget = null) }
-                load()
+                val remaining = container.deleteEndpoint(id)
+                _state.update {
+                    it.copy(endpoints = remaining, probeResult = null, probeTarget = null, deleting = false)
+                }
+                try { load() } catch (e: IOException) { /* 端点已删；remaining 已上屏 */ }
                 onDone()
             } catch (e: EndpointSaveException) {
-                _state.update { it.copy(deleteError = e.error) }
+                _state.update { it.copy(deleteError = e.error, deleting = false) }
             } catch (e: IOException) {
-                _state.update { it.copy(deleteError = EndpointSaveError.SAVE_FAILED) }
+                _state.update { it.copy(deleteError = EndpointSaveError.SAVE_FAILED, deleting = false) }
             }
         }
     }

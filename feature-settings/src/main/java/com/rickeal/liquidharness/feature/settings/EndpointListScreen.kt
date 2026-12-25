@@ -42,14 +42,8 @@ import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 
 /**
- * 端点列表（设置子页）。
- *
- * 视觉换成玻璃：`GlassScaffold` 铺壁纸 → `GlassTopBar` 顶栏 → 玻璃卡片列表，
- * 新增入口用 `GlassFab`（落在 Scaffold 的 FAB 槽，自动让开导航栏与悬浮页签）。
- * 旧实现是 M3 `Scaffold + TopAppBar + FloatingActionButton`，在玻璃壁纸上会浮出
- * 一块纯色横条与实心圆钮，与其余页面不是一套语言。
- *
- * 无状态：列表来自 [SettingsUiState]，所有动作走回调 —— UI 测试不需要 ViewModel。
+ * 端点列表（设置子页）：`GlassScaffold` 壁纸 → `GlassTopBar` → 玻璃卡片列表，新增走 `GlassFab`。
+ * 无状态：列表来自 [SettingsUiState]，动作全走回调（UI 测试不需要 ViewModel）。
  */
 @Composable
 fun EndpointListScreen(
@@ -89,29 +83,31 @@ fun EndpointListScreen(
             }
         },
     ) { _ ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(
-                start = 14.dp,
-                end = 14.dp,
-                top = 12.dp,
-                // 末尾卡片能滚出悬浮页签区（竖屏 84dp，横屏 0dp）。
-                bottom = 12.dp + LocalBottomBarOverlay.current,
-            ),
-            verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // W182：错误条固定在列表外（LazyColumn 按 key 锚定可视项时列表内首项会被顶出视口）。
             if (state.deleteError != null) {
-                item {
-                    Text(
-                        text = stringResource(R.string.settings_delete_error),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalGlassColors.current.danger,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.settings_delete_error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalGlassColors.current.danger,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                )
             }
-            if (state.endpoints.isEmpty()) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(
+                    start = 14.dp,
+                    end = 14.dp,
+                    top = 12.dp,
+                    // 末尾卡片能滚出悬浮页签区（竖屏 84dp，横屏 0dp）。
+                    bottom = 12.dp + LocalBottomBarOverlay.current,
+                ),
+                verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
+            ) {
+                if (state.endpoints.isEmpty()) {
                 item {
                     GlassCard(contentPadding = PaddingValues(16.dp)) {
                         Column {
@@ -142,6 +138,7 @@ fun EndpointListScreen(
                         onDelete = { pendingDelete = endpoint },
                     )
                 }
+            }
             }
         }
     }

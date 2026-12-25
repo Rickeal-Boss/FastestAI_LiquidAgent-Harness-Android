@@ -105,7 +105,8 @@ class EndpointSecretStore(
     }
 
     fun remove(endpointId: String): Boolean = synchronized(lock) {
-        if (!ID_PATTERN.matches(endpointId)) return@synchronized false
+        // W182：非法 id 不可能对应任何可寻址密钥文件 ⇒ 视为已清空（否则坏 id 让端点永远删不掉）。
+        if (!ID_PATTERN.matches(endpointId)) return@synchronized true
         val file = fileFor(endpointId)
         try {
             !file.exists() || file.delete()

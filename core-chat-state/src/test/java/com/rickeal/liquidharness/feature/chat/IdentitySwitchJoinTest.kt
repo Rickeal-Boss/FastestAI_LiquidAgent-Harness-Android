@@ -51,8 +51,8 @@ class IdentitySwitchJoinTest {
             text.contains("errorMessage = IDENTITY_SAVE_FAILED"),
         )
         val actionStart = text.indexOf("switchGate.run(token) {")
-        val actionEnd = text.indexOf("}) {\n                true ->", actionStart)
-        val restoreIdx = text.indexOf("if (!saved", actionStart)
+        val actionEnd = text.indexOf("if (!switchGate.isSwitching())", actionStart)
+        val restoreIdx = text.indexOf("if (!ok && runGate.isCurrent(generation))", actionStart)
         assertTrue(
             "失败恢复必须在 action 内（token.done 在 finally 才释放 ⇒ 等待方醒来时 UI 已一致）",
             actionStart >= 0 && restoreIdx > actionStart && actionEnd > restoreIdx,
@@ -60,6 +60,18 @@ class IdentitySwitchJoinTest {
         assertTrue(
             "超时必须给用户可见错误（不得静默 return）",
             text.contains("errorMessage = IDENTITY_SWITCH_TIMEOUT"),
+        )
+        // W182（m2 缺口）：超时块内必须真 return（只置错不退出会继续走后面的流程）。
+        val timeoutStart = text.indexOf("if (!switchGate.awaitCurrent()) {")
+        val timeoutEnd = text.indexOf("if (!runGate.isActive(generation))", timeoutStart)
+        val timeoutBlock = if (timeoutStart >= 0 && timeoutEnd > timeoutStart) {
+            text.substring(timeoutStart, timeoutEnd)
+        } else {
+            ""
+        }
+        assertTrue(
+            "超时块内必须置 IDENTITY_SWITCH_TIMEOUT 并 return（[timeoutStart=$timeoutStart, timeoutEnd=$timeoutEnd]）",
+            timeoutBlock.contains("errorMessage = IDENTITY_SWITCH_TIMEOUT") && timeoutBlock.contains("return"),
         )
     }
 
@@ -79,8 +91,8 @@ class IdentitySwitchJoinTest {
         val genIdx = nc.indexOf("val generation = runGate.currentGeneration()", resetIdx)
         val beginIdx = nc.indexOf("val token = switchGate.begin()", genIdx)
         val runIdx = nc.indexOf("switchGate.run(token) {", beginIdx)
-        val guardIdx = nc.indexOf("if (!saved && runGate.isCurrent(generation))", runIdx)
-        val actionEnd = nc.indexOf("}) {", runIdx)
+        val guardIdx = nc.indexOf("if (!ok && runGate.isCurrent(generation))", runIdx)
+        val actionEnd = nc.indexOf("if (!switchGate.isSwitching())", runIdx)
         assertTrue(
             "代次必须在 reset 之后、begin/run 之前捕获，失败恢复必须带 isCurrent 门且在 action 内：" +
                 "[$resetIdx, $genIdx, $beginIdx, $runIdx, $guardIdx, $actionEnd]",
@@ -88,6 +100,36 @@ class IdentitySwitchJoinTest {
                 guardIdx > runIdx && guardIdx < actionEnd,
         )
         assertFalse("不得回退为无代次门的 if (!saved) { 恢复", nc.contains("if (!saved) {"))
+    }
+
+    /**
+     * W182：`newConversation` 两道缺口收口 ——
+     * ① 切换在途拒绝重入（与 `branch` 的 switching 同纪律：第二次快照会抓到 reset 后空白）；
+     * ② 成功块必须带 `runGate.isCurrent(generation)`（否则被取代的旧成功会清掉新意图的父链接）；
+     * ③ 在途态 `identitySwitching` 随 reset 置 true、提交收口（gate 空闲）清 false。
+     */
+    @Test
+    fun newConversationGuardsReentryAndGatesSuccessByGeneration() {
+        val text = vmSource()
+        val ncStart = text.indexOf("fun newConversation()")
+        assertTrue("newConversation 必须存在", ncStart >= 0)
+        val ncEnd = text.indexOf("fun branchConversation()", ncStart)
+        val nc = text.substring(ncStart, ncEnd)
+        val firstStmt = nc.lines().drop(1).map { it.trim() }.first { it.isNotEmpty() && !it.startsWith("//") }
+        assertTrue("切换在途必须先早退（第一条可执行语句）实际：$firstStmt", firstStmt == "if (switchGate.isSwitching()) return")
+        val resetIdx = nc.indexOf("resetForNewContext()")
+        val flagOn = nc.indexOf("identitySwitching = true", resetIdx)
+        val beginIdx = nc.indexOf("val token = switchGate.begin()", resetIdx)
+        assertTrue("identitySwitching=true 必须在 reset 之后、begin 之前 [$resetIdx,$flagOn,$beginIdx]", resetIdx >= 0 && flagOn > resetIdx && beginIdx > flagOn)
+        val runIdx = nc.indexOf("switchGate.run(token) {", beginIdx)
+        val successGate = nc.indexOf("if (!runGate.isCurrent(generation)) return@launch", runIdx)
+        val clearLink = nc.indexOf("branchOps.clearParentLink()", runIdx)
+        val sync = nc.indexOf("syncMcpTools(session.identity.sandboxId)", runIdx)
+        assertTrue("成功块必须先用 isCurrent 门挡迟到完成，再清父链接/同步工具 [$successGate,$clearLink,$sync]", successGate > runIdx && clearLink > successGate && sync > clearLink)
+        val clearFlag = nc.indexOf("identitySwitching = false", runIdx)
+        val finallyIdx = nc.indexOf("finally {", runIdx)
+        val finallyClear = nc.indexOf("identitySwitching = false", finallyIdx)
+        assertTrue("身份提交收口后清 identitySwitching，finally 兜底亦清 [$clearFlag,$finallyIdx,$finallyClear]", clearFlag > runIdx && finallyIdx > clearFlag && finallyClear > finallyIdx)
     }
 
     /**

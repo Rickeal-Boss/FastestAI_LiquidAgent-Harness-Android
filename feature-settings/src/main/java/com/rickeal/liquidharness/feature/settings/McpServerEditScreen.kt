@@ -203,7 +203,7 @@ private fun EditActions(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (error != null) {
             Text(
-                text = error,
+                text = stringResource(extrasErrorRes(error)),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.danger,
             )

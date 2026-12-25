@@ -1,22 +1,24 @@
 package com.rickeal.liquidharness.feature.settings
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /**
- * W181：端点删除的失败处理 / 二次确认，以及 Extras 写失败契约（源码钉）。
+ * W181/W182：端点删除失败处理 / 二次确认 / Extras 错误码契约（源码钉 + 纯函数映射判据）。
  *
- * 修复面（各条负控 = 变异必红）：
+ * 修复面（负控 = 变异必红）：
  * 1. `SettingsViewModel.delete` 捕获 `EndpointSaveException` / `IOException` 写 `deleteError`，
- *    且 `onDone()` 只在成功路径（旧实现不捕获 ⇒ 写盘失败崩应用；编辑页先 pop 再删）。
+ *    `deleting` 在途互斥；先用 `deleteEndpoint` 返回的 `remaining` 上屏，刷新失败不改写删除结论；
+ *    `onDone()` 只在成功路径（旧实现不捕获 ⇒ 写盘失败崩应用；编辑页先 pop 再删）。
  * 2. 编辑页退栈只走 `viewModel.delete(id) { popBackStack() }` 完成回调。
- * 3. 列表页与编辑页删除先生成 `pendingDelete` 并经共享 `GlassConfirmDialog` 二次确认
- *    （MCP / 记忆 / 沙箱页均有确认，端点页此前误触即不可恢复地删掉密钥）。
- * 4. 共享确认弹窗遵守 W174/W175：`acted` 守卫 + 先 `dismiss()` 再 `onConfirm()`。
- * 5. `ExtrasViewModel` 写失败不再被 `runIgnoringCancellation` 吞掉（头注「写失败 ⇒ error」），
- *    `MemoryScreen` 渲染 error。
+ * 3. 列表页与编辑页删除先生成 `pendingDelete` 并经共享 `GlassConfirmDialog` 二次确认；
+ *    编辑页确认回调不得提前清 pendingDelete（腰斩退场动画）。
+ * 4. 共享确认弹窗遵守 W174/W175：`acted` 守卫（确认与取消都置位）+ key 化 + 先 `dismiss()` 再 `onConfirm()`。
+ * 5. `ExtrasViewModel` 写失败写有限错误码、赋值在 `loadXxx()` 之后；UI 经 [extrasErrorRes] 映射中文，不裸显英文码。
+ * 6. 判据自身：`indexOf` 的 `Int` 结果用 `>= 0` 断言（`assertNotNull(-1)` 恒真，W182 收口）。
  */
 class SettingsDeleteGuardTest {
 
@@ -25,14 +27,30 @@ class SettingsDeleteGuardTest {
         val body = bodyOf(settingsFile("SettingsViewModel.kt"), "fun delete(id: String, onDone: () -> Unit = {})")
         val tryIdx = body.indexOf("try {")
         val callIdx = body.indexOf("container.deleteEndpoint(id)")
+        val successUpdate = body.indexOf("endpoints = remaining,")
         val doneIdx = body.indexOf("onDone()")
-        val firstCatch = body.indexOf("catch (")
-        assertTrue("delete 必须用 try 包住 container.deleteEndpoint(id)（旧实现不捕获 ⇒ 写盘失败崩应用）", tryIdx >= 0 && callIdx > tryIdx)
-        assertTrue("onDone 只能在删除成功后调用", doneIdx > callIdx)
-        assertTrue("onDone 必须在第一个 catch 之前（失败不得退栈）", firstCatch > 0 && doneIdx < firstCatch)
+        val firstCatch = body.indexOf("} catch (e: EndpointSaveException)")
+        val refreshIdx = body.indexOf("try { load() }")
+        assertTrue("delete 必须用 try 包住 container.deleteEndpoint(id)", tryIdx >= 0 && callIdx > tryIdx)
+        assertTrue("先把 delete 返回的 remaining 上屏，再 onDone", successUpdate > callIdx && doneIdx > successUpdate)
+        assertTrue("onDone 必须恰好一次且在成功段（失败/刷新失败都不得退栈）", countOf(body, "onDone()") == 1)
+        assertTrue("onDone 必须在删除失败 catch 之前", firstCatch > 0 && doneIdx < firstCatch)
+        assertTrue("load() 必须在内层 try 里且与删除失败 catch 分离（刷新失败不得误报端点仍保留）", refreshIdx > successUpdate && refreshIdx < doneIdx)
         assertTrue("EndpointSaveException 必须把错误码写进 deleteError", body.contains("deleteError = e.error"))
         assertTrue("IOException 必须降级成 SAVE_FAILED 上屏", body.contains("EndpointSaveError.SAVE_FAILED"))
-        assertTrue("delete 开头必须清掉上次 deleteError", body.contains("deleteError = null"))
+    }
+
+    @Test
+    fun deleteIsReentrancyGuardedAndRefreshClearsError() {
+        val vm = settingsFile("SettingsViewModel.kt")
+        val body = bodyOf(vm, "fun delete(id: String, onDone: () -> Unit = {})")
+        assertTrue("delete 开头必须清上次 deleteError 并置 deleting 在途", body.contains("deleteError = null, deleting = true"))
+        assertTrue("delete 必须在途互斥早退（防连点双退栈）", body.contains("if (_state.value.deleting) return"))
+        assertTrue("成功与两条失败路径都必须清 deleting", countOf(body, "deleting = false") >= 3)
+        val refresh = bodyOf(vm, "fun refresh()")
+        assertTrue("refresh 必须清 deleteError（失败红字不得永久挂屏）", refresh.contains("deleteError = null"))
+        val save = bodyOf(vm, "fun save(endpoint: RemoteEndpoint, apiKey: String?)")
+        assertTrue("保存成功同时清掉上次删除失败提示", save.contains("saveCompleted = true, deleteError = null"))
     }
 
     @Test
@@ -52,11 +70,14 @@ class SettingsDeleteGuardTest {
         assertTrue("列表页删除 chip 只记 pendingDelete（不得直接调 onDelete(endpoint.id)）", list.contains("onDelete = { pendingDelete = endpoint }"))
         assertTrue("列表页必须用 GlassConfirmDialog 二次确认", list.contains("GlassConfirmDialog("))
         assertTrue("列表页确认回调才真正 onDelete(target.id)", list.contains("onConfirm = { onDelete(target.id) }"))
+        val listErrIdx = list.indexOf("if (state.deleteError != null)")
+        val lazyIdx = list.indexOf("LazyColumn(")
+        assertTrue("列表错误条必须在 LazyColumn 外的固定可视区域 [$listErrIdx, $lazyIdx]", listErrIdx >= 0 && lazyIdx > listErrIdx)
         val edit = settingsFile("EndpointEditScreen.kt")
         assertTrue("编辑页删除按钮只置 pendingDelete", edit.contains("onDeleteClick = { pendingDelete = true }"))
         assertTrue("编辑页必须用 GlassConfirmDialog 二次确认", edit.contains("GlassConfirmDialog("))
         assertTrue("编辑页必须把 onDelete 接进确认弹窗", edit.contains("EndpointDeleteConfirm(initial, pendingDelete, { pendingDelete = false }, onDelete)"))
-        assertTrue("编辑页确认回调才真正删除（onConfirm(initial.id)）", edit.contains("onConfirm(initial.id)"))
+        assertTrue("编辑页确认回调只调 onConfirm(initial.id)（不得提前 onDismiss 腰斩退场动画）", edit.contains("onConfirm = { onConfirm(initial.id) },"))
         assertTrue("编辑页删除按钮不得直调 onDelete（旧形态必红）", !edit.contains("initial?.let { onDelete(it.id) }"))
     }
 
@@ -65,12 +86,27 @@ class SettingsDeleteGuardTest {
         val dialog = designFile("GlassConfirmDialog.kt")
         assertTrue("共享确认弹窗必须用 LiquidDialog", dialog.contains("LiquidDialog("))
         assertTrue("确认键必须 Danger 染色", dialog.contains("tint = GlassTint.Danger"))
-        assertTrue("W175：退场动画期间必须 acted 守卫防二次触发", dialog.contains("if (!acted) {"))
-        assertTrue("W175：acted 必须 remember 状态", dialog.contains("var acted by remember { mutableStateOf(false) }"))
+        assertTrue("acted 必须按标题/正文 key 化防弹窗复用残留", dialog.contains("var acted by remember(title, message) { mutableStateOf(false) }"))
+        assertTrue("取消键也必须置 acted 守卫（防退场动画期改点确认）", dialog.contains("onClick = { if (!acted) { acted = true; dismiss() } },"))
         val click = dialog.substringAfter("tint = GlassTint.Danger").substringAfter("onClick = {")
-        val dismissIdx = click.indexOf("dismiss()")
-        val confirmIdx = click.indexOf("onConfirm()")
-        assertTrue("必须先 dismiss() 播完退场动画再 onConfirm()", dismissIdx >= 0 && confirmIdx > dismissIdx)
+        val normalized = click.replace(Regex("\\s+"), " ")
+        assertTrue(
+            "确认键必须 acted = true → dismiss() → onConfirm()（实测：${normalized.take(120)}）",
+            normalized.contains("if (!acted) { acted = true dismiss() onConfirm() }"),
+        )
+    }
+
+    @Test
+    fun confirmDialogsCancelAlsoConsumesActedGuard() {
+        val dialog = designFile("GlassConfirmDialog.kt")
+        assertTrue("共享弹窗取消键必须置 acted=true", dialog.substringAfter("text = cancelText").substringBefore("tint = GlassTint.Danger").contains("acted = true"))
+        for (name in listOf("MemoryScreen.kt", "McpServerListScreen.kt")) {
+            val src = settingsFile(name)
+            val cancelSection = src.substringAfter("text = stringResource(R.string.settings_action_cancel)")
+                .substringBefore("text = stringResource(R.string.settings_action_delete)")
+            assertTrue("$name 取消键必须置 acted=true 且调用 dismiss()", cancelSection.contains("acted = true") && cancelSection.contains("dismiss()"))
+            assertTrue("$name 内联弹窗 acted 必须按 target key 化", src.contains("var acted by remember(target) { mutableStateOf(false) }"))
+        }
     }
 
     @Test
@@ -96,27 +132,67 @@ class SettingsDeleteGuardTest {
         assertTrue("deleteMcp 必须用 suspendResultOf 捕获删除失败", delete.contains("val removed = suspendResultOf { container.mcpServers.remove(id) }.isSuccess"))
         assertTrue("deleteMcp 只在删除成功后才下线工具", delete.contains("if (removed) container.mcpTools.unregister(id, currentRegistry())"))
         assertTrue("deleteMcp 失败必须写 error", delete.contains("if (!removed) _state.update { it.copy(error = \"delete_failed\") }"))
+        assertTrue("deleteMcp 错误赋值必须在 loadMcp() 之后（否则被清成 null）", delete.indexOf("loadMcp()") >= 0 && delete.indexOf("if (!removed)") > delete.indexOf("loadMcp()"))
         val toggle = bodyOf(vm, "fun toggleMcp(id: String, enabled: Boolean)")
         assertTrue("toggleMcp 必须检查 upsert 失败", toggle.contains("suspendResultOf { container.mcpServers.upsert(existing.copy(enabled = enabled)) }.isSuccess"))
         assertTrue("toggleMcp 失败必须写 error", toggle.contains("error = \"save_failed\""))
+        assertTrue("toggleMcp 读配置失败也必须写 error（不得静默早退）", toggle.contains("if (read.isFailure) _state.update { it.copy(error = \"save_failed\") }"))
         assertTrue("toggleMcp 失败必须在 unregister 前早退", toggle.indexOf("if (!ok)") in 0 until toggle.indexOf("container.mcpTools.unregister"))
         val memDelete = bodyOf(vm, "fun deleteMemory(title: String)")
         assertTrue("deleteMemory 失败必须写 error", memDelete.contains("suspendResultOf { container.memory.delete(title) }.isSuccess") && memDelete.contains("error = \"delete_failed\""))
+        assertTrue("deleteMemory 错误赋值必须在 loadMemory() 之后", memDelete.indexOf("loadMemory()") >= 0 && memDelete.indexOf("if (!removed)") > memDelete.indexOf("loadMemory()"))
         val memUpdate = bodyOf(vm, "fun updateMemory(title: String, content: String)")
         assertTrue("updateMemory 失败必须写 error", memUpdate.contains("suspendResultOf { container.memory.upsert(title, content) }.isSuccess") && memUpdate.contains("error = \"save_failed\""))
+        assertTrue("updateMemory 错误赋值必须在 loadMemory() 之后", memUpdate.indexOf("loadMemory()") >= 0 && memUpdate.indexOf("if (!ok)") > memUpdate.indexOf("loadMemory()"))
         val memoryScreen = settingsFile("MemoryScreen.kt")
-        assertTrue("MemoryScreen 必须渲染 error", memoryScreen.contains("if (error != null)") && memoryScreen.contains("NoticeCard(text = error"))
+        assertTrue("MemoryScreen 必须渲染本地化 error（不得裸显英文码）", memoryScreen.contains("if (error != null)") && memoryScreen.contains("stringResource(extrasErrorRes(error))"))
+        val mcpList = settingsFile("McpServerListScreen.kt")
+        assertTrue("McpServerListScreen 必须渲染本地化 error", mcpList.contains("stringResource(extrasErrorRes(error))"))
+        val mcpEdit = settingsFile("McpServerEditScreen.kt")
+        assertTrue("McpServerEditScreen 必须渲染本地化 error", mcpEdit.contains("text = stringResource(extrasErrorRes(error)),"))
         val route = settingsFile("SettingsRoute.kt")
         assertTrue("路由必须把 state.error 传给 MemoryScreen", route.contains("error = state.error,"))
     }
 
+    /** W182：错误码 → 中文文案资源的纯函数行为测（不裸显英文码）。 */
+    @Test
+    fun extrasErrorCodesMapToLocalizedResources() {
+        assertEquals(R.string.extras_error_delete_failed, extrasErrorRes("delete_failed"))
+        assertEquals(R.string.extras_error_save_failed, extrasErrorRes("save_failed"))
+        assertEquals(R.string.extras_error_generic, extrasErrorRes("unknown_code"))
+        val strings = read("src/main/res/values/strings.xml", "feature-settings/src/main/res/values/strings.xml")
+        assertTrue("删除失败中文文案必须登记", strings.contains("name=\"extras_error_delete_failed\""))
+        assertTrue("保存失败中文文案必须登记", strings.contains("name=\"extras_error_save_failed\""))
+        assertTrue("兜底中文文案必须登记", strings.contains("name=\"extras_error_generic\""))
+    }
+
+    /** W182：EndpointOps.delete 必须先删密钥且显式处理 remove=false，活跃端点更新降级 best-effort。 */
+    @Test
+    fun endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure() {
+        val ops = read("../core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointOps.kt", "core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointOps.kt")
+        val body = bodyOf(ops, "suspend fun delete(id: String): List<RemoteEndpoint>")
+        val keyCall = body.indexOf("val keyRemoved = withContext(Dispatchers.IO) { secrets.remove(id) }")
+        val keyCheck = body.indexOf("if (!keyRemoved) {")
+        val throwIdx = body.indexOf("throw EndpointSaveException(")
+        val listCall = body.indexOf("val remaining = endpoints.remove(id)")
+        val activeTry = body.indexOf("try {")
+        assertTrue(
+            "必须先删密钥 → remove=false 必抛 → 再删清单 [$keyCall, $keyCheck, $throwIdx, $listCall]",
+            keyCall >= 0 && keyCheck > keyCall && throwIdx > keyCheck && listCall > throwIdx,
+        )
+        assertTrue("活跃端点更新失败不得回写成「删除失败、端点仍保留」", activeTry > listCall && body.contains("AgentLogStore.warn(\"endpoint_active_update_failed\")"))
+    }
+
+    private fun countOf(source: String, needle: String): Int =
+        source.split(needle).size - 1
+
     private fun bodyOf(source: String, header: String): String {
         val start = source.indexOf(header)
-        assertNotNull("找不到「$header」—— 本钉子不得静默跳过", start)
+        assertTrue("找不到「$header」—— 本钉子不得静默跳过", start >= 0)
         // 形参里的默认 lambda（`onDone: () -> Unit = {}`）也含 '{'：取声明行最后一个 '{'（函数体起点）。
         val lineEnd = source.indexOf('\n', start).let { if (it < 0) source.length else it }
         val open = source.lastIndexOf('{', lineEnd)
-        assertNotNull("「$header」后找不到函数体", if (open >= start) open else null)
+        assertTrue("「$header」后找不到函数体（open=$open）", open > start)
         var depth = 0
         for (i in open until source.length) {
             when (source[i]) {

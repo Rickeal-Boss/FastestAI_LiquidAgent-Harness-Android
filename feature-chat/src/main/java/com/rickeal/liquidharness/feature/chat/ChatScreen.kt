@@ -359,6 +359,7 @@ private fun StatusLine(status: ChatStatus) {
                 ChatStatus.WAITING_FIRST_BYTE -> waitingStatusText()
                 ChatStatus.CANCELLED_EMPTY -> stringResource(R.string.chat_status_cancelled)
                 ChatStatus.TRUNCATED -> stringResource(R.string.chat_status_truncated)
+                ChatStatus.SWITCHING_IDENTITY -> stringResource(R.string.chat_status_switching)
             },
             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
             color = LocalGlassColors.current.onGlassSubtle,
@@ -420,7 +421,7 @@ internal fun ChatBottomArea(
     imageInputLocked: Boolean,
     skillNames: List<String>,
 ) {
-    val status = state.status
+    val status = state.status ?: if (state.identitySwitching) ChatStatus.SWITCHING_IDENTITY else null
     if (status != null) {
         StatusLine(status)
     }
@@ -459,7 +460,7 @@ internal fun ChatBottomArea(
         onSend = onSend,
         onStop = onStop,
         isStreaming = state.isStreaming,
-        canSendBase = !state.isStreaming && state.endpointLabel != null,
+        canSendBase = !state.isStreaming && !state.identitySwitching && state.endpointLabel != null,
         attachments = state.attachments,
         onPickImage = onPickImage,
         onPickText = onPickText,

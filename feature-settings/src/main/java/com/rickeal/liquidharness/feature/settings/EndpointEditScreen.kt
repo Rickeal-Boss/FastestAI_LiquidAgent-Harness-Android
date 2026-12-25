@@ -188,10 +188,8 @@ private fun EndpointDeleteConfirm(
         cancelText = stringResource(R.string.settings_action_cancel),
         confirmText = stringResource(R.string.settings_action_delete),
         onDismissRequest = onDismiss,
-        onConfirm = {
-            onDismiss()
-            onConfirm(initial.id)
-        },
+        // W182：只调 onConfirm（不得提前清 pendingDelete —— 那会卸载宿主、腰斩退场动画）。
+        onConfirm = { onConfirm(initial.id) },
     )
 }
 

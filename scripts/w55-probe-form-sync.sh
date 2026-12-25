@@ -564,6 +564,8 @@ CLAIM_EXEMPT = {
     "hard_budget chars=",
     "hard_budget_shrunk dimension=",
     "context_limit_learned endpoint=",
+    # W182：EndpointOps.delete 活跃端点 best-effort 回退失败留痕（诊断日志，非取证账行）
+    "endpoint_active_update_failed",
     # 自由文本诊断日志（动态正文 / 工具名 / 路径，天然不可整行固定形态匹配）
     "first byte timeout: no event within ",
     " (attempt=",

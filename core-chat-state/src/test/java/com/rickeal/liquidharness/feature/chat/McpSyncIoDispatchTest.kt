@@ -70,26 +70,39 @@ class McpSyncIoDispatchTest {
         )
     }
 
-    /** 取 `withContext(Dispatchers.Default) { ... }` 的真实花括号块，要求块内调用 `compressBubbles(`。 */
+    /**
+     * 取 `withContext(Dispatchers.Default) { ... }` 的真实花括号块，要求块内调用 `compressBubbles(`。
+     * W182：`indexOf` 的 `Int` 不能用 `assertNotNull`（-1 装箱恒非 null）；并校验
+     * ① 块非空且不是整段函数体（防 `indexOf('{', -1)` 回退取到函数体头部）② 函数体内
+     * 所有 `compressBubbles(` 都在块内（防「去壳 + 块外调用」/「留壳 + 块外真调用」）。
+     */
     private fun assertCompressesInsideDefaultBlock(body: String, message: String) {
-        val start = body.indexOf("withContext(Dispatchers.Default) {")
-        assertNotNull("$message：找不到 withContext(Dispatchers.Default) {", start)
+        val needle = "withContext(Dispatchers.Default) {"
+        val start = body.indexOf(needle)
+        assertTrue("$message：找不到 $needle（start=$start）", start >= 0)
         val open = body.indexOf('{', start)
+        assertTrue("$message：$needle 后找不到块起点", open > start)
         var depth = 0
+        var block: String? = null
         for (i in open until body.length) {
             when (body[i]) {
                 '{' -> depth++
                 '}' -> {
                     depth--
                     if (depth == 0) {
-                        val block = body.substring(open, i + 1)
-                        assertTrue("$message（块内实际：${block.trim().take(80)}）", block.contains("compressBubbles("))
-                        return
+                        block = body.substring(open, i + 1)
+                        break
                     }
                 }
             }
         }
-        throw AssertionError("$message（withContext 花括号未配平）")
+        assertNotNull("$message（withContext 花括号未配平）", block)
+        val call = "compressBubbles("
+        assertTrue("$message（块内实际：${block!!.trim().take(80)}）", block.contains(call))
+        assertTrue("$message：块不得是整段函数体（剥壳后退化形态会命中）", block.length < body.length)
+        val all = Regex(Regex.escape(call)).findAll(body).count()
+        val inside = Regex(Regex.escape(call)).findAll(block).count()
+        assertTrue("$message：函数体内 $call 共 $all 处，块内仅 $inside 处（块外调用不得放过）", all == inside && inside > 0)
     }
 
     /**
@@ -99,12 +112,9 @@ class McpSyncIoDispatchTest {
     private fun functionBody(header: String): String {
         val source = readSource()
         val start = source.indexOf(header)
-        assertNotNull(
-            "找不到「$header」（源码不可达或被改名）—— 本钉子不得静默跳过",
-            start,
-        )
+        assertTrue("找不到「$header」（源码不可达或被改名）—— 本钉子不得静默跳过（start=$start）", start >= 0)
         val open = source.indexOf('{', start)
-        assertNotNull("「$header」后找不到函数体", open)
+        assertTrue("「$header」后找不到函数体（open=$open）", open > start)
         var depth = 0
         for (i in open until source.length) {
             when (source[i]) {

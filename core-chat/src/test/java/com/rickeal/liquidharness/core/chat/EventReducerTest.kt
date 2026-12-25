@@ -601,4 +601,13 @@ class EventReducerTest {
         val replaced = EventReducer.reduce(state, AgentEvent.PlanUpdated(steps.take(1)))
         assertEquals(1, replaced.plan.size)
     }
+
+    /** W182：身份切换在途禁发（按钮禁用 + 可见提示，不静默吞点击），收口后恢复。 */
+    @Test
+    fun canSendBlockedWhileIdentitySwitching() {
+        val ready = ChatUiState(input = "hi", endpointLabel = "OpenAI")
+        assertTrue("正常态可发送", ready.canSend)
+        assertFalse("切换在途必须禁发", ready.copy(identitySwitching = true).canSend)
+        assertTrue("切换收口后恢复可发送", ready.copy(identitySwitching = true).copy(identitySwitching = false).canSend)
+    }
 }

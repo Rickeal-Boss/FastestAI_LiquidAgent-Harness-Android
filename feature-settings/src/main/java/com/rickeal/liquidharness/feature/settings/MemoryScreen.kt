@@ -112,7 +112,7 @@ fun MemoryScreen(
             verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
         ) {
             if (error != null) {
-                item { NoticeCard(text = error, color = colors.danger) }
+                item { NoticeCard(text = stringResource(extrasErrorRes(error)), color = colors.danger) }
             }
             when {
                 entries.isEmpty() && loading -> item {
@@ -150,7 +150,7 @@ fun MemoryScreen(
                 var acted by remember(target) { mutableStateOf(false) }
                 GlassButton(
                     text = stringResource(R.string.settings_action_cancel),
-                    onClick = dismiss,
+                    onClick = { if (!acted) { acted = true; dismiss() } },
                     material = GlassMaterial.THIN,
                 )
                 GlassButton(

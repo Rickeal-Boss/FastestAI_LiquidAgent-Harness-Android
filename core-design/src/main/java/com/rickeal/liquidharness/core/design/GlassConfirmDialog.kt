@@ -26,10 +26,11 @@ fun GlassConfirmDialog(
         title = title,
         subtitle = message,
         actions = { dismiss ->
-            var acted by remember { mutableStateOf(false) }
+            // W182：取消同样置 acted（防退场动画期间再点确认触发回调）；按标题/正文 key 化防复用残留。
+            var acted by remember(title, message) { mutableStateOf(false) }
             GlassButton(
                 text = cancelText,
-                onClick = dismiss,
+                onClick = { if (!acted) { acted = true; dismiss() } },
                 material = GlassMaterial.THIN,
             )
             GlassButton(

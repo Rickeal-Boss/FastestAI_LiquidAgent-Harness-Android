@@ -75,6 +75,13 @@ enum class ChatStatus {
      * 正常结束后的自动压缩。截断只是「回答质量」的提示，不是新的终止原因。
      */
     TRUNCATED,
+
+    /**
+     * W182：身份切换（新对话 / 分支 / 回到父对话）落盘在途。由 UI 从
+     * [ChatUiState.identitySwitching] 派生、不经归约器写入：发送键据此禁用并给出可见提示，
+     * 避免窗口内点击被静默吞掉。
+     */
+    SWITCHING_IDENTITY,
 }
 
 /**
@@ -158,6 +165,8 @@ data class ChatUiState(
     val inputEpoch: Int = 0,
     /** 是否有在途 run。发送按钮与停止按钮都看它。 */
     val isStreaming: Boolean = false,
+    /** W182：身份切换在途（落盘窗口）。此间发送键禁用并显示切换提示，不得静默吞掉点击。 */
+    val identitySwitching: Boolean = false,
     /** 用户可见的错误文案。null = 无错误。 */
     val errorMessage: String? = null,
     /** 顶栏副标题：当前端点名 + 模型。null = 未配置端点。 */
@@ -200,9 +209,9 @@ data class ChatUiState(
      */
     val plan: List<PlanStep> = emptyList(),
 ) {
-    /** 发送按钮可用性：非流式、有输入或有附件、已配置端点。 */
+    /** 发送按钮可用性：非流式、非身份切换在途、有输入或有附件、已配置端点。 */
     val canSend: Boolean
-        get() = !isStreaming &&
+        get() = !isStreaming && !identitySwitching &&
             (input.isNotBlank() || attachments.isNotEmpty()) &&
             endpointLabel != null
 

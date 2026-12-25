@@ -97,6 +97,7 @@ internal class BranchReturnOps(
             mode = snapshot.mode,
         )
         resetForNewContext()
+        state.update { it.copy(identitySwitching = true) }
         // stash 刚把 canReturn 翻成 true；此处刷新一次让镜像如实反映 `canReturn && !switching`
         // （切换在途 ⇒ 仍为 false，这正是 P3-3 要的：菜单项不出现，点击不会静默早退）。
         syncCanReturn()
@@ -133,6 +134,8 @@ internal class BranchReturnOps(
                     parentContext.clear()
                 }
             } finally {
+                // W182：切换在途态随 finally 收口（被更新意图取代时由新意图负责清）。
+                if (!switchGate.isSwitching()) state.update { it.copy(identitySwitching = false) }
                 switching.value = false
                 syncCanReturn()
             }
@@ -175,6 +178,7 @@ internal class BranchReturnOps(
         }
         val branchSnapshot = state.value
         resetForNewContext()
+        state.update { it.copy(identitySwitching = true) }
         val generation = runGate.currentGeneration()
         val token = switchGate.begin()
         scope.launch {
@@ -223,6 +227,7 @@ internal class BranchReturnOps(
                 }
                 // 落盘失败：链接保留（peek 不消耗）⇒ 用户可再点一次；分支现场已在 action 内恢复。
             } finally {
+                if (!switchGate.isSwitching()) state.update { it.copy(identitySwitching = false) }
                 switching.value = false
                 syncCanReturn()
             }

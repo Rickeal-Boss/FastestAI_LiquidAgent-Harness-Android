@@ -267,4 +267,21 @@ class EndpointSecretStoreTest {
             dir.deleteRecursively()
         }
     }
+
+    /** W182：非法 id 不可寻址任何密钥文件 ⇒ remove 视为已清空；真实 unlink 失败必须返回 false（供 EndpointOps 阻断删除）。 */
+    @Test
+    fun removeReportsRealUnlinkFailureAndNoOpsMalformedId() {
+        val dir = newDir()
+        try {
+            val store = EndpointSecretStore(dir, FakeCipher())
+            assertTrue(store.remove("../../escape"), "非法 id 无密钥文件可删，不应阻断端点删除")
+            val placeholder = File(dir, "ep-blocked.bin")
+            assertTrue(placeholder.mkdirs())
+            File(placeholder, "keep").writeText("x")
+            assertFalse(store.remove("ep-blocked"), "非空目录占位 ⇒ file.delete() 失败，必须返回 false")
+            assertTrue(placeholder.exists(), "删除失败不得删掉现场")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

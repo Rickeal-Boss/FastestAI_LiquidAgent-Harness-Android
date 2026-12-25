@@ -43,12 +43,9 @@ class SettingsProbeKeystoreIoTest {
     private fun functionBody(header: String): String {
         val source = readSource()
         val start = source.indexOf(header)
-        assertNotNull(
-            "找不到「$header」（源码不可达或被改名）—— 本钉子不得静默跳过",
-            start,
-        )
+        assertTrue("找不到「$header」（源码不可达或被改名）—— 本钉子不得静默跳过（start=$start）", start >= 0)
         val open = source.indexOf('{', start)
-        assertNotNull("「$header」后找不到函数体", open)
+        assertTrue("「$header」后找不到函数体（open=$open）", open > start)
         var depth = 0
         for (i in open until source.length) {
             when (source[i]) {
