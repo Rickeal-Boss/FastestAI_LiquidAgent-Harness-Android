@@ -2,7 +2,7 @@ W177 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ================================================================================
 wave = w177
 head = df232d0db0f2c10706d8a4ce480e2938dd7940819cd25592b7fe050d12701bc2（主批）
-at = 2026-12-25T03:50:00Z
+at = 2026-12-25T04:20:00Z（收尾批终值）
 
 契约㉒ 补登（W176 追加批 739f8a5a358a1c68b9fa3559574ca7fa0031195c50c78b8b8fa72b6c610005f7 tip 双 run，已在本波首笔登记进 evidence/raw/w176/ci_runs_w176.txt 并重算 w176 MANIFEST）：
   Build      51713395945  completed  success  push  2026-12-25T02:59:15Z
@@ -11,7 +11,22 @@ at = 2026-12-25T03:50:00Z
 本波首推（head = df232d0db0f2c10706d8a4ce480e2938dd7940819cd25592b7fe050d12701bc2，主批 12 文件 +260/−36；无版本批、无 tag、无 release.yml 运行）：
   Build       51719415518  completed  success  push  2026-12-25T03:46:33Z
   Secret      51719415432  completed  success  push  2026-12-25T03:46:33Z
-  覆盖：EXPECTED_TESTS=1500 与严格 @Test 对账通过、verify-manifests 全绿、arch-guard 与 selftest 全绿、单测全绿 1500/0/0/0、lint 基线闸（59 warnings 2 hints）、Secret scan（gitleaks + trufflehog + w46 三路 + 台账符号自检 + w55）全绿。首推即绿，无红 run。
+  覆盖：EXPECTED_TESTS=1500 与严格 @Test 对账通过、verify-manifests 全绿、arch-guard 与 selftest 全绿、单测全绿 1500/0/0/0、lint 基线闸（59 warnings 2 hints）、Secret scan（gitleaks + trufflehog + w46 三路 + 台账符号自检 + w55）全绿。
+
+证据批（head = 09910d3，evidence/raw/w177 九件 + handoff 终值 + 台账 W177 段）：
+  Build       51720006353  completed  success  push  2026-12-25T03:51:25Z
+  Secret      51720006313  completed  FAILURE  push  2026-12-25T03:51:25Z
+  红因（不销不掩）：3b-ext 命中 g4/g5 明文设备序列号与型号（13309cc8 / PDRM00）及安装路径随机段——取证时先写纸后跑闸，w46 未覆盖到新写内容。修正批一脱敏（<device-serial> / <device-model> / <占位>，与 W176 g4/g5 同口径）。
+
+修正批一（head = 0da4d68，g4/g5 脱敏 + MANIFEST 重算）：
+  Build       51721148036  completed  success  push  2026-12-25T04:01:02Z
+  Secret      51721148175  completed  FAILURE  push  2026-12-25T04:01:02Z
+  红因（不销不掩）：3b-ext 已过，本次败于「台账符号指路自检」——台账/handoff/g3/build.yml 里测试类名拼写错（`McSyncIoDispatchTest`，实为 `McpSyncIoDispatchTest`）。本地复跑 w46-ledger-symbol-check 复现 RED（refs 同口径）后订正。
+
+修正批二（head = 51d59b5，类名拼写订正 + MANIFEST 重算）：
+  Build       51722588568  completed  success  push  2026-12-25T04:12:21Z
+  Secret      51722588528  completed  success  push  2026-12-25T04:12:21Z
+  终态：双绿。两次红 run 均为证据文书缺陷（非代码缺陷），留历史不删除不掩饰。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
 契约㉒ 约定：本波收尾批推送自身 tip 触发的 Build/Secret run 由下一波首笔补登（本文件不硬写未来未产生的 run id）。

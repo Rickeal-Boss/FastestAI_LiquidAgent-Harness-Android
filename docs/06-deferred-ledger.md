@@ -2828,10 +2828,10 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **修复四/五（格式/文档）**：`ChatViewModel.resolveApproval` KDoc 同行格式（W176 压注释引入）；`EventReducer` 不变量 4 KDoc 精确化（终态清 `pendingApproval` 是设计，与「ApprovalRequested 不碰」不矛盾：前者不打开、后者必须关掉）。
 > **判据**：+5 = `EventReducerTest` 1（Failed message 脱敏 + 固定码原样）/ `McpSyncIoDispatchTest` 1（compressBubbles Default 调度源码钉 ×2）/ `AttachmentLimitJoinTest` 3（add 分支 / 常量稳定 / UI 与 strings 映射闭环）。变异 4/4 必红（m-w177-1 fail 去 redact / m-w177-2 超限回静默 / m-w177-3 compressContext 回 Main / m-w177-4 autoCompact 回 Main），sha256 还原全部一致。
 > **真机（debug 4f13059d…，装机回读 sha256 一致）**：冷启 WaitTime 3023；777*13→10101（94.2% cached）；失败轨迹卡回归（file_read 23ms FAILED 态 + run 正常收敛 368 out）；journal 84/84 配平；FATAL=0/ANR=0。未行使（如实）：修复一/二/三的破坏性构造（断网 / 磁盘满 / SAF 连选 5 图）真机不可安全触发，由单测 + 变异承重。
-> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48785/49999（余 1214）**；`fulltest` **1500/0/0/0**；变异 **4/4 必红**；w46 scanned=1338；scripts 单测 203 OK；w55 OK；lint 59 warnings 2 hints 无新增；verify-manifests 终值见 `evidence/raw/w177/aux_gates_w177.txt`。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48785/49999（余 1214）**；`fulltest` **1500/0/0/0**；变异 **4/4 必红**；w46 scanned=1345；台账符号自检 refs=75/126 rc=0；scripts 单测 203 OK；w55 OK；lint 59 warnings 2 hints 无新增；verify-manifests 终值见 `evidence/raw/w177/aux_gates_w177.txt`。
 > **挂账**：本波不新增 §一 台账 ID 行；`ContextBudget.prepare` 每轮全量历史遍历仍在 runner 协程（Main.immediate）跑，移线程需先解决 runner 上下文快照语义，本轮不动（风险 > 收益）；`SandboxFilesViewModel.fileFor` 点击线程 canonical 解析维持 W118 已知；W144-ⓒ-1 维持。
 > **契约㉒**：主批已补登 W176 追加批 `739f8a5` tip 双 run（Build `51713395945` / Secret `51713395883`，公开 API 实核 success）至 `ci_runs_w176.txt` 并重算 w176 MANIFEST（8 行 rc=0）。
-> **CI 实况**：见 `ci_runs_w177.txt`（本波无 tag 无 Release；收尾批 tip run 由下一波首笔补登）。
+> **CI 实况**：见 `ci_runs_w177.txt`。主批双绿；证据批/修正批一 Secret scan 两红（3b-ext 设备标识明文 → 台账符号拼写错，均为证据文书缺陷非代码缺陷，红 run 留历史不销不掩）；修正批二双绿终态。本波无 tag 无 Release；收尾批 tip run 由下一波首笔补登。
 
 ### W176 段（2026-12-25）— rotate/branch/returnToParent 落盘失败恢复进 action + 独立错误码 + RunTermination 五入口回滚判据 + awaitCurrent 行为判据 + SecretRedactor `***` 中段修复 + 失败路径 displayOutput（后期阶段第 35 波）
 

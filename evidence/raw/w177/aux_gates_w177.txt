@@ -6,13 +6,18 @@ at = 2026-12-25T03:38:56Z（lint 终态）
 dirty = 主批代码终态工作树取证
 
 ① verify-manifests（w177 证据批 MANIFEST 生成后复核）
-  summary: manifests=26 rows=212 ok=212 bad=0 selfref=0 faults=0 backslash=0  rc=0
-  （w177 MANIFEST 入链后行数增长，终值以收尾批复核为准）
+  summary: manifests=27 rows=220 ok=220 bad=0 selfref=0 faults=0 backslash=0  rc=0
+  （修正批一/二重算后终值同上；收尾批 ci_runs/aux 更新后再重算，行数 +2 以收尾批实跑为准）
 
-② w46 本地密钥闸（三路扫描）
+② w46 本地密钥闸（三路扫描；修正批一脱敏后重跑终值）
   w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
-  summary: scanned=1338 legacy_exempt=796 unregistered=0 rc=0
+  summary: scanned=1345 legacy_exempt=796 unregistered=0 rc=0
   OK no sensitive leak in tracked / untracked / ignored sweeps
+
+②b 台账符号指路自检（w46-ledger-symbol-check.sh；修正批二订正后终值）
+  w46-ledger-symbol-check: test-class refs=75 test-method refs=126 kt-files=482
+  OK all backticked test symbols (with test context) resolvable in *.kt
+  （证据批/修正批一 CI 两红即本闸 3b-ext 与本闸；订正过程见 ci_runs_w177.txt，红 run 留历史）
 
 ③ w55 探针形态同步
   [w59-sync] PROBE_FORMS 区域提取 25 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
