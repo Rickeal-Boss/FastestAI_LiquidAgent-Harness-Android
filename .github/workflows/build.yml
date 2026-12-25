@@ -422,7 +422,7 @@ env:
   #   + ToolCallExecutorTest 2（失败/denied 路径事件带脱敏 displayOutput）
   # W177（新仓第二十六波）：新增 5 ⇒ 1495 + 5 = 1500 =
   #   + EventReducerTest 1（Failed message 上屏前脱敏 + 固定错误码原样）
-  #   + McSyncIoDispatchTest 1（compressBubbles 落 Default 调度器源码钉）
+  #   + McpSyncIoDispatchTest 1（compressBubbles 落 Default 调度器源码钉）
   #   + AttachmentLimitJoinTest 3（超限可见错误 + 常量稳定 + UI/strings 映射闭环）
   EXPECTED_TESTS: '1500'
   # ---------------------------------------------------------------------------

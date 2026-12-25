@@ -40,4 +40,4 @@ FT_RC=0
 [fulltest] 通过：tests=1500 failures=0 errors=0 skipped=0（全部用例绿）
 
 对账：EXPECTED_TESTS = '1500'（.github/workflows/build.yml，W177 +5）↔ tests=1500 一致。
-判据增量：EventReducerTest 1 / McSyncIoDispatchTest 1 / AttachmentLimitJoinTest 3。
+判据增量：EventReducerTest 1 / McpSyncIoDispatchTest 1 / AttachmentLimitJoinTest 3。
