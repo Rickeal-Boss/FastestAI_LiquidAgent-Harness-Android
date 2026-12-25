@@ -18,8 +18,11 @@ evidence/raw/w181/ci_runs_w181.txt + MANIFEST_w181.txt 重算）：
   Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan（gitleaks +
   trufflehog + w46 三路 + 台账符号自检 + w55）全 success。首推即绿，无红 run。
 
-证据批（head = 本批，evidence/raw/w182 九件（g1–g5 + aux + index + ci_runs + MANIFEST）+
-handoff + 台账 W182 段）：推送触发的 tip 双 run 由收尾批补登（契约㉒）。
+证据批（head = 8a2ab2a336b6cabad8070148a0a9d0fb62cce33fa8d72178fc75a365d72d6656，
+evidence/raw/w182 九件（g1–g5 + aux + index + ci_runs + MANIFEST）+ handoff + 台账 W182 段）：
+  Build       51804289777  completed  success  push  2026-12-25T15:05:32Z
+  Secret      51804289658  completed  success  push  2026-12-25T15:05:32Z
+  终态：双绿（五 job 全 success）；本波首笔/主批/证据批推送全部首推即绿，无红 run。
 
 收尾批（ci_runs 补登 + handoff CI 实况 + aux 终值 + MANIFEST 重算）推送触发的 tip 双 run
 由 W183 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
