@@ -58,7 +58,8 @@ class SensitiveTests(unittest.TestCase):
         self.assertIn("SENSITIVE_PATH", hits)
 
     def test_pat_rejected(self):
-        hits = RLA.sensitive_scan("token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345")
+        # 夹具拼接构造（运行期等价）：源码不得含可被 secret scanning 伙伴模式整串匹配的明文形态。
+        hits = RLA.sensitive_scan("token " + "ghp_" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345")
         self.assertIn("SENSITIVE_PAT", hits)
 
     def test_repo_relative_clean(self):

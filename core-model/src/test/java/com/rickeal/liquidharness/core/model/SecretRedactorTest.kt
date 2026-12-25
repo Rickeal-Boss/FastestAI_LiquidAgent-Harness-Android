@@ -14,9 +14,12 @@ import kotlin.test.assertTrue
  */
 class SecretRedactorTest {
 
-    private val openAiKey = "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz012345"
-    private val anthropicKey = "sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz"
-    private val awsKey = "AKIAIOSFODNN7EXAMPLE"
+    // W179：密钥夹具一律拼接 / repeat 构造（运行期逐位等价）——源码文本不得含 GitHub
+    // secret scanning 伙伴模式可整串匹配的明文形态（W177 的整串 Google 形态夹具曾被开
+    // 公开泄漏告警）。判据：scripts/tests/test_scannable_secret_fixtures.py。
+    private val openAiKey = "sk-proj-" + "AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+    private val anthropicKey = "sk-ant-api03-" + "AbCdEfGhIjKlMnOpQrStUvWxYz"
+    private val awsKey = "AKIA" + "IOSFODNN7EXAMPLE"
     private val googleKey = "AIza" + "B".repeat(35)
     private val githubToken = "ghp_" + "c".repeat(36)
     private val jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r"

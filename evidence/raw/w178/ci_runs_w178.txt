@@ -22,5 +22,13 @@ at = 2026-12-25T05:24:00Z（证据批时点）
   Secret      51732349013  completed  success  push  2026-12-25T05:30:45Z
   终态：双绿（本波 tip）。一次红 run 为基础设施抖动（非代码/文书缺陷），留历史不删除不掩饰。
 
+契约㉒ 补登（W178 收尾订正 c5a1124 与追加 30210e4 两批 run，W179 首笔公开 API 实核补登进本文件并重算 w178 MANIFEST；10056f1 之后本波实际还有两笔推送，tip = 30210e4）：
+  收尾订正 c5a1124a109d69946d9e9b9865c348dca4d50d8763fc6971b85ffa4112bd431b：
+    Build       51733697130  completed  success  push  2026-12-25T05:41:25Z
+    Secret      51733697145  completed  success  push  2026-12-25T05:41:25Z
+  追加 30210e4fb7fa6798d03691132c47e856ab0614429156ddb0f8ddeffc9a9c831a（本波 tip）：
+    Build       51734619168  completed  success  push  2026-12-25T05:48:53Z
+    Secret      51734619140  completed  success  push  2026-12-25T05:48:53Z
+
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
 契约㉒ 约定：本波收尾批推送自身 tip 触发的 Build/Secret run 由下一波首笔补登（本文件不硬写未来未产生的 run id）。

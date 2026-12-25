@@ -110,9 +110,11 @@ class EventReducerTest {
     /** W177：Failed 正文来自 provider（HTTP 错误体 / URL / 异常消息），上屏前必须过脱敏。 */
     @Test
     fun failedMessageIsRedactedBeforeReachingUi() {
+        // 夹具拼接构造（运行期等价）：源码不得含可被 secret scanning 伙伴模式整串匹配的明文形态。
+        val googleKey = "AIza" + "SyA1234567890abcdefghijklmnopqrstUV"
         val state = EventReducer.reduce(
             initial,
-            AgentEvent.Failed(message = "request failed: https://api.example.com/v1?key=AIzaSyA1234567890abcdefghijklmnopqrstUV"),
+            AgentEvent.Failed(message = "request failed: https://api.example.com/v1?key=$googleKey"),
         )
         assertFalse("api key 不得原样上屏", state.errorMessage!!.contains("AIzaSyA1234567890"))
         assertTrue("命中段必须打码", state.errorMessage!!.contains("***"))
@@ -224,7 +226,7 @@ class EventReducerTest {
      */
     @Test
     fun traceArgumentsAreRedactedAndResultUsesDisplayOutput() {
-        val secret = "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+        val secret = "sk-proj-" + "AbCdEfGhIjKlMnOpQrStUvWxYz012345"
         val call = ToolCall(
             id = "call-9",
             name = "file_read",
@@ -241,7 +243,7 @@ class EventReducerTest {
                 ToolResult(
                     callId = "call-9",
                     ok = true,
-                    output = "raw ANTHROPIC_API_KEY=sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz",
+                    output = "raw ANTHROPIC_API_KEY=" + "sk-ant-api03-" + "AbCdEfGhIjKlMnOpQrStUvWxYz",
                     displayOutput = "ANTHROPIC_API_KEY=sk-ant-***",
                 ),
             ),

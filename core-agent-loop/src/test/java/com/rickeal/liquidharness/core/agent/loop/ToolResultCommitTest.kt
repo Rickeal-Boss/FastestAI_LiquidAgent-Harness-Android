@@ -117,7 +117,8 @@ class ToolResultCommitTest {
     @Test
     fun truncateRedactsDisplayOutputButKeepsRawOutput() {
         val tool = FakeTool(fakeSpec(name = "read", effect = ToolEffect.READ))
-        val key = "sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz"
+        // 夹具拼接构造（运行期等价）：源码不得含可被 secret scanning 伙伴模式整串匹配的明文形态。
+        val key = "sk-ant-api03-" + "AbCdEfGhIjKlMnOpQrStUvWxYz"
         val result = ToolResult(name = "read", ok = true, output = "ANTHROPIC_API_KEY=$key")
 
         val clamped = commit.truncate(call(), result, tool, policy)
