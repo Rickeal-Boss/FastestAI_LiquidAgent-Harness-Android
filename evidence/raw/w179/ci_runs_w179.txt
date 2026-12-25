@@ -25,6 +25,12 @@ at = 2026-12-25T07:10Z 附近（证据批时点）
   Build       51742271166  completed  success  push  2026-12-25T06:48:10Z
   Secret      51742271040  completed  success  push  2026-12-25T06:48:10Z
 
+证据批（head = 157be9f55edd0749b20a354b4d91ba21f0a76f626747a059f9ddc194ea9c3a97，
+evidence/raw/w179 九件 + handoff 终值 + 台账 W179 段）：
+  Build       51744985455  completed  success  push  2026-12-25T07:09:06Z
+  Secret      51744985432  completed  success  push  2026-12-25T07:09:06Z
+  终态：双绿。本波三批（主批/修正批/证据批）推送全部首推即绿，无红 run。
+
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
 契约㉒ 约定：本波证据批/收尾批推送自身触发的 Build/Secret run 由下一批/下一波补登
 （本文件不硬写未来未产生的 run id）。
