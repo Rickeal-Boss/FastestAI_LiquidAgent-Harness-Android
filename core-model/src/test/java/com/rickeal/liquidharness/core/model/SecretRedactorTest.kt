@@ -127,6 +127,30 @@ class SecretRedactorTest {
         assertEquals(once, SecretRedactor.redact(once), "脱敏幂等")
     }
 
+    /**
+     * 类 8e（W176）：值**中段**出现 `***` 不得截断匹配——旧负 lookahead `(?!\*\*\*)` 在
+     * `***` 处停止 ⇒ 中段 `***` 整条漏网或尾段残留。新值类允许 `*`，替换分支按形态分流。
+     */
+    @Test
+    fun asteriskRunInsideValueIsFullyRedacted() {
+        // 中段 ***：整条打码（旧版整条漏）。
+        assertEquals("api_key=***", SecretRedactor.redact("api_key=abc***defghi123456"))
+        // 中段 *** 且前段 ≥8：整条打码（旧版尾段残留 `ijklmno`）。
+        val half = SecretRedactor.redact("api_key=abcdefgh***ijklmno")
+        assertFalse(half.contains("ijklmno"))
+        assertEquals("api_key=***", half)
+        // 已掩码形态（值恰为 ***）不命中 ⇒ 幂等锚点。
+        assertEquals("api_key=***", SecretRedactor.redact("api_key=***"))
+        // 历史半漏产物（*** 开头 + 尾残留）收敛为标准掩码（redact 一次即清）。
+        assertEquals("api_key=***", SecretRedactor.redact("api_key=***leftover"))
+        // sk-ant-*** 前缀保留形态不被二次吞（值以 *** 结尾 ⇒ 原样）。
+        assertEquals("X-Api-Key: sk-ant-***", SecretRedactor.redact("X-Api-Key: sk-ant-***"))
+        assertEquals("Authorization: sk-ant-***", SecretRedactor.redact("Authorization: sk-ant-***"))
+        // 全链幂等。
+        val once = SecretRedactor.redact("api_key=abcdefgh***ijklmno")
+        assertEquals(once, SecretRedactor.redact(once), "脱敏幂等")
+    }
+
     /** 类 8d（W175 复审 P2）：JSON 引号键形态（`{"api_key":"..."}`）同样必须命中。 */
     @Test
     fun jsonQuotedSecretFieldsAreRedacted() {

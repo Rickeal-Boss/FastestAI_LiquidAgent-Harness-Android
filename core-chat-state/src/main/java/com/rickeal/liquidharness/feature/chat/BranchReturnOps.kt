@@ -34,43 +34,29 @@ internal interface BranchOpsPort {
 }
 
 /**
- * 分支与「回到父对话」的编排（W123，从 `ChatViewModel` 外提；W124 外审修复）。
- *
- * 为什么外提：`ChatViewModel` 500/500 顶格（G10 单文件闸门），分支/回退与发送/审批
- * 时序零耦合 —— 与 [ConversationOps] 同一条拆分纪律（拆文件、不调上限）。
+ * 分支与「回到父对话」的编排（W123 外提；W124/W125 外审修复）。
+ * 外提原因：`ChatViewModel` 500/500 顶格（G10），分支/回退与发送/审批时序零耦合。
  * 依赖显式注入（state / session / ops / scope / runGate / reset 回调），不持有 ViewModel。
  *
  * ## 分支单向门的收口语义
  *
- * W110 批4 落地分支时登记「单向门」（无会话列表，回不到父对话）。本类补**单层回退**：
- * 分支前暂存父对话（[ParentContext.stash]），溢出菜单「回到父对话」恢复身份 + 气泡 +
- * 压缩指针 + 模式。**不是会话列表**：单层、内存态（进程死亡即失）、回退后分支上下文
- * 不保留 —— 与 W125 UI 大改波（会话列表）不冲突，也不预支其范围。
+ * W110 批4 登记「单向门」（无会话列表）。本类补**单层回退**：分支前暂存父对话
+ * （[ParentContext.stash]），「回到父对话」恢复身份 + 气泡 + 压缩指针 + 模式。
+ * **不是会话列表**：单层、内存态（进程死亡即失）、回退后分支上下文不保留。
  *
  * ## 与既有纪律的衔接
  *
- * - 分支 / 回退都复用 [resetForNewContext]（代次失效、拆节流、取消审批句柄与在途
- *   run —— 少任何一件都会留下串台路径，见 `ChatViewModel.resetForNewContext` 类头）；
- * - 身份切换走 `SessionIdentityState` 的 TOCTOU 纪律（落盘成功才切内存态）；
- * - 计划镜像：分支链共享沙箱 ⇒ 回退后同刻 `syncPlanMirror`（UI 不出现「计划凭空消失」）。
+ * - 分支 / 回退都复用 [resetForNewContext]（代次失效、拆节流、取消审批句柄与在途 run）；
+ * - 身份切换走 TOCTOU 纪律（落盘成功才切内存态）；分支链共享沙箱 ⇒ 回退后同刻
+ *   `syncPlanMirror`（UI 不出现「计划凭空消失」）。
  *
- * ## W124 三处修复（外审功能项）
+ * ## 历史修复要点（W124 P1-1/P2-1/P2-2、W125 P1-1/P3-3）
  *
- * 1. **P1-1 落盘失败丢父现场**：`resetForNewContext()` 已清空 state 的气泡/压缩/模式，
- *    失败时若只清链接，父对话唯一一份快照就没了。失败分支用 snapshot 恢复父现场，
- *    再清链接（身份仍是父，链接指向自己已无意义）。
- * 2. **P2-1 成功块无代次门 + 清链接早于 UI 恢复**：成功块入口先 `isCurrent(generation)`
- *    丢迟到完成；恢复 UI 在前、清链接在后（同刻收敛），中间两处 sync 不再能让
- *    「快照已销毁、气泡未回」的窗口出现。
- * 3. **P2-2 连点覆盖父快照**：`stash()` 同步置 `canReturn=true` 而 `session.branch()`
- *    异步落盘 —— 第二次 branch 抓到的是 reset 后的空快照。加 [switching] 互斥门，
- *    切换在途的重复调用直接早退，不碰父快照。
- *
- * ## W125 外审收口（功能面两条）
- *
- * 1. **P1-1 代次门前移**：判定移到 `restoreParent` **之前** ⇒ 迟到完成不改身份 / 磁盘 /
- *    沙箱指针（事后那道门只挡 UI 写回）。两道门职责见 [returnToParent]。
- * 2. **P3-3 菜单出现但点击静默早退**：[canReturnToParent] 取值改 `canReturn && !switching`。
+ * 落盘失败必须在 `switchGate.run` 的 **action 内**恢复 UI（W176 收口，token.done 在
+ * finally 才释放 ⇒ 等待中的 runOnce 醒来时 UI 与身份已一致）；成功块入口先
+ * `isCurrent` 丢迟到完成、恢复 UI 在前清链接在后；[switching] 互斥门防连点覆盖快照；
+ * 代次前门挡不可逆副作用（`restoreParent` 之前）；[canReturnToParent] 取值
+ * `canReturn && !switching`（菜单出现即可点）。
  */
 internal class BranchReturnOps(
     private val state: MutableStateFlow<ChatUiState>,
@@ -86,24 +72,19 @@ internal class BranchReturnOps(
     private val parentContext = ParentContext()
 
     /**
-     * P2-2 互斥门（branch / returnToParent 在途时 true，重复调用直接早退）。
-     * W125 P3-3 起改 [MutableStateFlow]：门状态必须能被 [canReturnToParent] 读到（原子类
-     * 无法被 UI 观察）。`compareAndSet(false, true)` / `.value = false` 与原 `AtomicBoolean`
-     * 逐字等价（StateFlow 的 compareAndSet 是原子的）。
+     * P2-2 互斥门（branch / returnToParent 在途时 true，重复调用直接早退）。W125 P3-3 起
+     * 改 [MutableStateFlow]：门状态必须能被 [canReturnToParent] 读到（原子类无法被 UI 观察）。
      */
     private val switching = MutableStateFlow(false)
 
     private val _canReturnToParent = MutableStateFlow(false)
 
     /**
-     * UI 渲染开关：**有可回退父对话 且 当前没有切换在途**才出菜单项（null = 宿主不提供）。
-     *
+     * UI 渲染开关：**有可回退父对话 且 当前没有切换在途**才出菜单项。
      * P3-3：`stash()` 同步置链接而落盘异步 ⇒ 窗口里 [returnToParent] 被 [switching] 早退，
      * 菜单项此时出现 = 用户点了没反应。取值 = `canReturn && !switching`。
-     *
-     * **刻意不用 `combine(...).stateIn(...)`**：stateIn 的派生是异步的（要经一次调度才
-     * 更新 `.value`），切换在途那一帧 UI 仍会画出菜单项，既有判据也不给异步派生调度次数。
-     * 改为在写点同步刷新镜像 —— 写点全在本类内，见 [syncCanReturn]。
+     * **刻意不用 `combine(...).stateIn(...)`**：派生是异步的，切换在途那一帧仍会画出菜单项；
+     * 改为写点同步刷新镜像（写点全在本类内，见 [syncCanReturn]）。
      */
     val canReturnToParent: StateFlow<Boolean> = _canReturnToParent.asStateFlow()
 
@@ -132,24 +113,32 @@ internal class BranchReturnOps(
         val token = switchGate.begin()
         scope.launch {
             try {
-                if (switchGate.run(token) { session.branch(onIdentitySaveFailed) } == true) {
+                val saved = switchGate.run(token) {
+                    val ok = session.branch(onIdentitySaveFailed)
+                    if (!ok) {
+                        // P1-1（W176 收口）：落盘失败 = 身份仍是父，但 resetForNewContext 已清空
+                        // UI。恢复必须在 action 内（token.done 在 finally 才释放）：等待中的
+                        // runOnce 醒来时 UI 已恢复，不会先用旧身份跑、再被快照回写盖掉用户气泡。
+                        // 迟到完成（代次已变）不写回。
+                        if (runGate.isCurrent(generation)) {
+                            state.update {
+                                it.copy(
+                                    bubbles = snapshot.bubbles,
+                                    compression = snapshot.compression,
+                                    mode = snapshot.mode,
+                                )
+                            }
+                        }
+                    }
+                    ok
+                }
+                if (saved == true) {
                     if (runGate.isCurrent(generation)) ops.syncMcpTools(session.identity.sandboxId)
                     // 共享沙箱 ⇒ 共享计划：分支后立刻把工具侧真值刷进镜像（否则 UI 像「计划丢了」）。
                     // W111：isCurrent 代次门（isActive 含 accepting，分支态恒假会误杀刷新）防连点串台。
                     ops.syncPlanMirror(session.identity.sandboxId) { runGate.isCurrent(generation) }
                 } else {
-                    // P1-1：落盘失败 = 身份仍是父（switchConversationIdentity 保留旧身份），
-                    // 但上面 resetForNewContext 已清空 UI。用分支前快照恢复父现场，否则父气泡
-                    // 永久丢失；链接指向自己已无意义，恢复后再切断。迟到完成（代次已变）不写回。
-                    if (runGate.isCurrent(generation)) {
-                        state.update {
-                            it.copy(
-                                bubbles = snapshot.bubbles,
-                                compression = snapshot.compression,
-                                mode = snapshot.mode,
-                            )
-                        }
-                    }
+                    // 链接指向自己已无意义（身份仍是父），UI 恢复已在 action 内完成后切断。
                     parentContext.clear()
                 }
             } finally {
@@ -193,6 +182,7 @@ internal class BranchReturnOps(
             syncCanReturn()
             return
         }
+        val branchSnapshot = state.value
         resetForNewContext()
         val generation = runGate.currentGeneration()
         val token = switchGate.begin()
@@ -201,7 +191,25 @@ internal class BranchReturnOps(
                 // P1-1 前门：挡不可逆副作用。restoreParent 一旦进去，落盘 / 身份回拨 /
                 // 沙箱指针就已经发生，事后任何丢弃都只是「UI 没跟着变」。
                 if (!runGate.isCurrent(generation)) return@launch
-                if (switchGate.run(token) { session.restoreParent(stashed.identity, onIdentitySaveFailed) } == true) {
+                val saved = switchGate.run(token) {
+                    val ok = session.restoreParent(stashed.identity, onIdentitySaveFailed)
+                    if (!ok) {
+                        // W176：落盘失败 = 身份仍是分支会话，但 resetForNewContext 已清空 UI。
+                        // 恢复必须在 action 内（token.done 在 finally 才释放）——否则等待中的
+                        // runOnce 先醒来用旧（分支）身份跑，分支气泡且被空白态覆盖后无法找回。
+                        if (runGate.isCurrent(generation)) {
+                            state.update {
+                                it.copy(
+                                    bubbles = branchSnapshot.bubbles,
+                                    compression = branchSnapshot.compression,
+                                    mode = branchSnapshot.mode,
+                                )
+                            }
+                        }
+                    }
+                    ok
+                }
+                if (saved == true) {
                     // P2-1 后门：挡 UI 写回与清链接（副作用已发生，这里只管界面与链接）。
                     if (!runGate.isCurrent(generation)) return@launch
                     // 顺序有意：先恢复 UI（缩短空白窗），再清链接 —— 「快照销毁」与「UI 恢复」
@@ -217,7 +225,7 @@ internal class BranchReturnOps(
                     ops.syncMcpTools(session.identity.sandboxId)
                     ops.syncPlanMirror(session.identity.sandboxId) { runGate.isCurrent(generation) }
                 }
-                // 落盘失败：保留链接（peek 不消耗）⇒ 用户可再点一次。
+                // 落盘失败：链接保留（peek 不消耗）⇒ 用户可再点一次；分支现场已在 action 内恢复。
             } finally {
                 switching.value = false
                 syncCanReturn()

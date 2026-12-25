@@ -181,6 +181,8 @@ private fun ErrorCard(message: String, onDismiss: () -> Unit) {
     val text = when (message) {
         NO_ENDPOINT -> stringResource(R.string.chat_error_no_endpoint)
         RUN_SETUP_FAILED -> stringResource(R.string.chat_error_run_setup_failed)
+        IDENTITY_SAVE_FAILED -> stringResource(R.string.chat_error_identity_save_failed)
+        IDENTITY_SWITCH_TIMEOUT -> stringResource(R.string.chat_error_identity_switch_timeout)
         MANUAL_COMPRESS_NOOP -> stringResource(R.string.chat_error_manual_compress_noop)
         else -> stringResource(R.string.chat_error_generic, message)
     }

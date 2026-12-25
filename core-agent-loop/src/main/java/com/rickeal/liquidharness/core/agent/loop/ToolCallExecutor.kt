@@ -7,6 +7,7 @@ import com.rickeal.liquidharness.core.agent.tool.ToolArgsValidator
 import com.rickeal.liquidharness.core.agent.tool.ToolExecutionGuard
 import com.rickeal.liquidharness.core.agent.tool.tools.PlanEmittingTool
 import com.rickeal.liquidharness.core.model.AgentEvent
+import com.rickeal.liquidharness.core.model.SecretRedactor
 import com.rickeal.liquidharness.core.model.ToolCall
 import com.rickeal.liquidharness.core.model.ToolResult
 import kotlinx.coroutines.CancellationException
@@ -123,7 +124,7 @@ class ToolCallExecutor(
                 run(ctx, call, tool)
             }
             results.add(execution.result)
-            ctx.emit(AgentEvent.ToolResultReceived(execution.result))
+            ctx.emit(AgentEvent.ToolResultReceived(withDisplayOutput(execution.result)))
             // W101/批E：计划工具改完状态后由执行器统一发事件 —— 工具拿不到事件通道，
             // 而「先改状态、再发快照」必须是同一处（两个写者会让 UI 镜像与工具侧分家）。
             // 只在成功时发：失败的 update 不该把旧快照重新刷一遍（用户会以为状态变了）。
@@ -227,6 +228,18 @@ class ToolCallExecutor(
         val verdict = guard.afterCall(call.name, result.ok)
         val trip = (verdict as? ToolExecutionGuard.Verdict.BreakerTripped)?.evidence
         return Execution(result, trip)
+    }
+
+    /**
+     * W176 F1 射程收口：denied / repeated / failure / 超时四条路径不经过
+     * [ToolResultCommit.truncate]，`displayOutput` 为空而 `errorMessage` 可能含敏感原文
+     * （如校验失败原因含参数片段）。事件出口统一补脱敏展示文本；**回灌仍用原 result**
+     * （`output.ifBlank { errorMessage }` 原文进 wire），工具链数据完整性不变。
+     */
+    private fun withDisplayOutput(result: ToolResult): ToolResult {
+        val message = result.errorMessage
+        if (result.displayOutput != null || message.isNullOrBlank()) return result
+        return result.copy(displayOutput = SecretRedactor.redact(message))
     }
 
     private fun guardFor(ctx: TurnContext): ToolExecutionGuard =

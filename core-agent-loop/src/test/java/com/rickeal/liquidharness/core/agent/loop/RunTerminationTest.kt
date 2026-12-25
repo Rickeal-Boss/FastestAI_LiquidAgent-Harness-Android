@@ -7,6 +7,7 @@ import com.rickeal.liquidharness.core.model.FinishReason
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -85,5 +86,70 @@ class RunTerminationTest {
         val failed = events.filterIsInstance<AgentEvent.Failed>().single()
         assertEquals("BreakerTripped", failed.report?.kind)
         assertEquals("token budget exceeded", failed.message)
+    }
+
+    /** emit 抛非 CE 异常的上下文（回滚判据注入点）。 */
+    private fun failingContext(state: RunState): TurnContext = TurnContext(
+        request = testRequest(),
+        policy = AgentPolicy(),
+        engine = FakeEngine(scripts = emptyList()),
+        tools = ToolRegistry(),
+        state = state,
+        emit = { throw IllegalStateException("emit broke") },
+    )
+
+    /**
+     * W176 P3-1：五个终态入口共用 [RunTermination.emitTerminalEvent]——投递失败（非 CE）
+     * 必须回滚 CAS 并重抛，让 catch 兜底仍能补发 Failed。任一入口绕过 helper 直接 `ctx.emit`
+     * 则该入口的回滚缺失 ⇒ 本测必红（此前只有 emitFinished 有覆盖，其余四入口全绿）。
+     */
+    @Test
+    fun terminalEmissionFailureRollsBackCasForAllFiveEntries() {
+        runBlocking {
+            val entries: List<Pair<String, suspend (RunTermination, TurnContext) -> Unit>> = listOf(
+                "emitFinished" to { t: RunTermination, ctx: TurnContext -> t.emitFinished(ctx, FinishReason.STOP) },
+                "emitMaxRounds" to { t: RunTermination, ctx: TurnContext -> t.emitMaxRounds(ctx) },
+                "emitBreaker" to { t: RunTermination, ctx: TurnContext -> t.emitBreaker(ctx, "boom") },
+                "emitFailed" to { t: RunTermination, ctx: TurnContext -> t.emitFailed(ctx, "boom") },
+                "emitCancelled" to { t: RunTermination, ctx: TurnContext -> t.emitCancelled(ctx) },
+            )
+            for ((name, entry) in entries) {
+                val state = RunState.forRequest(testRequest())
+                state.beginRound()
+                try {
+                    entry(RunTermination(), failingContext(state))
+                    error("$name: expected emit failure to propagate")
+                } catch (expected: IllegalStateException) {
+                    assertEquals("emit broke", expected.message)
+                    assertTrue(
+                        state.tryMarkTerminalEmitted(),
+                        "$name 投递失败必须回滚 CAS（兜底补发 Failed 的前提）",
+                    )
+                }
+            }
+        }
+    }
+
+    /** CE 必须原样透传且**不**回滚：取消语义下终态未发出也不允许补发（AGENTS.md §五.4）。 */
+    @Test
+    fun cancellationExceptionPropagatesWithoutRollback() {
+        runBlocking {
+            val state = RunState.forRequest(testRequest())
+            val ctx = TurnContext(
+                request = testRequest(),
+                policy = AgentPolicy(),
+                engine = FakeEngine(scripts = emptyList()),
+                tools = ToolRegistry(),
+                state = state,
+                emit = { throw kotlinx.coroutines.CancellationException("stopped") },
+            )
+            try {
+                RunTermination().emitCancelled(ctx)
+                error("expected cancellation to propagate")
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // 透传即正确。
+            }
+            assertFalse(state.tryMarkTerminalEmitted(), "CE 不回滚（已标记终态，补发会被 CAS 挡住）")
+        }
     }
 }

@@ -7,6 +7,7 @@ import com.rickeal.liquidharness.core.model.AgentMode
 import com.rickeal.liquidharness.core.model.FinishReason
 import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.model.SecretRedactor
 import com.rickeal.liquidharness.core.model.TerminationReason
 import com.rickeal.liquidharness.core.model.ToolCall
 import com.rickeal.liquidharness.core.model.ToolEffect
@@ -185,6 +186,61 @@ class ToolCallExecutorTest {
         val result = events.filterIsInstance<AgentEvent.ToolResultReceived>().single().result
         assertFalse(result.ok)
         assertEquals("clipboard read disabled by policy", result.errorMessage)
+    }
+
+    /**
+     * W176 F1 射程：denied / 校验失败两条路径不经过 `truncate`，事件里的结果此前
+     * `displayOutput` 为空——若失败原因含敏感参数片段就是展示盲区。事件出口统一补
+     * `displayOutput = redact(errorMessage)`；回灌仍用原 errorMessage（工作副本不脱敏）。
+     * 变异：删掉 `withDisplayOutput` 包装 ⇒ displayOutput 为 null，本测必红。
+     */
+    @Test
+    fun failedToolResultsCarryRedactedDisplayOutputOnTheEventPath() {
+        val events = mutableListOf<AgentEvent>()
+        val spec = fakeSpec(
+            name = "needs_path",
+            parameters = listOf(ToolParameter("path", ToolParamType.STRING, "required path")),
+        )
+        val tool = FakeTool(spec)
+        val ctx = testContext(events, registered = listOf(tool))
+        val call = ToolCall(id = "c1", name = "needs_path", argumentsJson = "{}")
+
+        runBlocking { ToolCallExecutor().execute(ctx, listOf(call)) }
+
+        val result = events.filterIsInstance<AgentEvent.ToolResultReceived>().single().result
+        assertFalse(result.ok)
+        assertEquals(
+            SecretRedactor.redact(result.errorMessage.orEmpty()),
+            result.displayOutput,
+            "校验失败路径的事件必须带脱敏展示文本",
+        )
+        // 回灌面不受影响：工作副本里的 toolMessage 仍携带原文 errorMessage。
+        val working = ctx.state.working()
+        val toolMessage = working.last()
+        assertEquals(
+            result.errorMessage,
+            toolMessage.toolResults.single().errorMessage,
+            "回灌必须用原文（工具链数据完整性）",
+        )
+    }
+
+    /** 同上，denied 路径：审批拒绝的结果同样必须带脱敏展示文本。 */
+    @Test
+    fun deniedToolResultAlsoCarriesRedactedDisplayOutput() {
+        val events = mutableListOf<AgentEvent>()
+        val tool = FakeTool(fakeSpec(name = "gated", requiresConfirmation = true))
+        val ctx = testContext(events, registered = listOf(tool), approval = { _, _ -> ToolApprovalDecision.Deny })
+        val call = ToolCall(id = "c1", name = "gated", argumentsJson = "{}")
+
+        runBlocking { ToolCallExecutor().execute(ctx, listOf(call)) }
+
+        val result = events.filterIsInstance<AgentEvent.ToolResultReceived>().single().result
+        assertFalse(result.ok)
+        assertEquals(
+            SecretRedactor.redact(result.errorMessage.orEmpty()),
+            result.displayOutput,
+            "拒绝路径的事件必须带脱敏展示文本",
+        )
     }
 
     private companion object {

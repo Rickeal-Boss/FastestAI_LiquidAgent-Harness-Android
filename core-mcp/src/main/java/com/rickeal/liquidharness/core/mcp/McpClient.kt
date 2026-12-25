@@ -40,6 +40,14 @@ sealed interface ConnectResult {
  * 所有 `suspend` 出口都返回 `ok = false` 的数据。唯一例外是 `CancellationException`
  * （协程取消必须穿透，否则 Job 从 cancelled 变 completed）。抛异常会让「MCP 连不上」
  * 和「harness 崩了」在 UI 上长成同一个样子。
+ *
+ * ## 404 的两种含义（射程集中说明，W176）
+ *
+ * 1. **握手期** 404/405/-32601 = server 不认新协议方法 → 降级 legacy 重试（见上）；
+ * 2. **运行期** 404 且携带旧 sessionId = 会话已失效（server 重启/超时）→ 清会话标记并
+ *    `sessionEpoch++`。epoch 的作用是让**迟到的旧会话 200 响应**无法把刚重建的新会话
+ *    覆盖回旧值（`sentEpoch == sessionEpoch` 才允许写回）——删掉 `epoch++` 会让
+ *    `McpClientTest` 的迟到响应用例变红（W174 防护、W175 判据加固）。
  */
 class McpClient(
     private val config: McpServerConfig,

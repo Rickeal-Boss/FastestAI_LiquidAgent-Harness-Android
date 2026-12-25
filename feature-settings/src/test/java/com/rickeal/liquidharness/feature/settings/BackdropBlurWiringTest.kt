@@ -107,5 +107,5 @@ class BackdropBlurWiringTest {
         assertTrue(screen.contains("val veilOn = LocalGlassConfig.current.enableBackdropBlur && veilBudgetOk"))
         assertTrue(screen.contains("it.width > 0 && it.height > 0"))
         assertFalse(screen.contains("mutableStateOf(IntSize.Zero)"))
-}
+    }
 }

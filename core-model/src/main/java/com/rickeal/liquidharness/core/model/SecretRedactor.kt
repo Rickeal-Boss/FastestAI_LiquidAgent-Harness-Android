@@ -3,8 +3,14 @@ package com.rickeal.liquidharness.core.model
 /**
  * 密钥脱敏。
  *
- * 覆盖五处泄漏面里的**四处**（00-brief A7）：用户输入 / 模型输出 / 工具参数（仅展示侧）/
- * HTTP 头。第五处「截图上屏」不是文本问题，由 UI 层保证（审批卡只显示 [ToolResult.shown]）。
+ * ## 已接线面（生产调用点）
+ * - 工具结果上屏：`ToolResultCommit.truncate` 填 `displayOutput`（`output` 原文保留供回灌/执行）；
+ * - 审批卡与工具轨迹参数上屏：`EventReducer.startTrace` / `ChatViewModel` 审批卡；
+ * - HTTP 头：`redactHeaders`；URL 查询参数：`redactUrl`。
+ *
+ * ## 待裁决面（本仓未接线）
+ * 模型正文 / 用户输入上屏脱敏需产品裁决（改写用户可见文本是对话本体信任问题），KDoc 不再
+ * 声称覆盖（W176 订正：此前「覆盖四处」与实际接线面不符）。
  *
  * 设计取舍：**只认前缀锚定的形态，不认「看起来像 base64 的长串」**。
  * 通用长串规则会把正常的图片 base64、哈希、签名一起打码，导致工具输出不可读 ——
@@ -56,9 +62,11 @@ object SecretRedactor {
     private val JWT = Regex("""\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}""")
 
     // ---- 9. `Authorization: xxx` / `X-Api-Key: xxx` / `api_key=xxx`（含 JSON 引号键） ----
-    // 值允许单个 `*`（密钥可能含 `*`），但拒绝 `***`（已打码标记不得二次吞掉 sk-ant-*** 之类的形态）。
+    // 值类允许 `*`（密钥可能含 `*`），替换分支按值形态分流（W176 修 `***` 中段漏/半漏）：
+    // 以 *** 开头 = 已掩码/历史半漏形态 ⇒ 收敛为标准掩码（清尾残留）；以 *** 结尾 =
+    // sk-ant-*** 前缀保留形态 ⇒ 原样（幂等锚点，不被二次吞）；其余 ⇒ 整条打码。
     private val AUTH_FIELD = Regex(
-        """(?i)(?<![A-Za-z0-9])(Authorization|X-Api-Key|X-Goog-Api-Key|api[-_]?key)(["']?\s*[:=]\s*["']?)(?:(?!\*\*\*)[^\s"',;]){8,}"""
+        """(?i)(?<![A-Za-z0-9])(Authorization|X-Api-Key|X-Goog-Api-Key|api[-_]?key)(["']?\s*[:=]\s*["']?)([^\s"',;]{8,})"""
     )
 
     // ---- 10. URL 查询参数（只替换值，保留参数名 —— AGENTS.md §六） ----
@@ -91,7 +99,15 @@ object SecretRedactor {
         out = GOOGLE_API_KEY.replace(out, "AIza$MASK")
         out = GITHUB_TOKEN.replace(out, "gh_$MASK")
         out = JWT.replace(out, MASK)
-        out = AUTH_FIELD.replace(out) { m -> m.groupValues[1] + m.groupValues[2] + MASK }
+        out = AUTH_FIELD.replace(out) { m ->
+            val value = m.groupValues[3]
+            val kept = when {
+                value.startsWith(MASK) -> MASK
+                value.endsWith(MASK) -> value
+                else -> MASK
+            }
+            m.groupValues[1] + m.groupValues[2] + kept
+        }
         out = URL_QUERY_SECRET.replace(out) { m -> m.groupValues[1] + MASK }
         return out
     }

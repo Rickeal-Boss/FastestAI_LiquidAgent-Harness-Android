@@ -80,4 +80,28 @@ class IdentitySwitchGateTest {
             assertFalse(gate.currentDone().isCompleted)
         }
     }
+
+    /**
+     * W176：发送侧等待函数的两态行为判据（已收口 true / 超时 false）。
+     * 「被新意图取代立即放行」由 currentDone 的既有判据覆盖（见
+     * `doneReleasesOnCommitNotOnPostSyncAndSupersedeWakesWaiters`）——awaitCurrent 只是
+     * `withTimeoutOrNull(currentDone().await())` 的包装，此处不再重复构造调度竞态场景。
+     */
+    @Test
+    fun awaitCurrentReturnsTrueWhenSettledAndFalseOnTimeout() {
+        runBlocking {
+            val gate = IdentitySwitchGate()
+            // 无切换在途（初始令牌已完成）⇒ 立即 true，不挂起。
+            assertTrue("无在途切换必须立即返回 true", gate.awaitCurrent(1_000))
+
+            // 在途切换在超时窗口内不收口 ⇒ false（不无限挂起；真实调用方据此置可见错误）。
+            val t = gate.begin()
+            val slow = launch(Dispatchers.Default) { gate.run<Unit>(t) { delay(60_000) } }
+            val startedAt = System.currentTimeMillis()
+            assertFalse("超时必须返回 false", gate.awaitCurrent(200))
+            val elapsed = System.currentTimeMillis() - startedAt
+            assertTrue("超时窗口必须生效（实际 ${elapsed}ms）", elapsed in 100..5_000)
+            slow.cancel()
+        }
+    }
 }
