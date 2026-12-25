@@ -189,20 +189,17 @@ internal class ConversationOps(
      * 会话级自动压缩（W7，用户裁决 (a)：正常结束只是**评估时点**，真压由体积 + 收益阈值定）。
      * **唯一调用点**：`ChatViewModel.runOnce` 的 `collect` 内按 `shouldEvaluate(event)` 分流 —
      * 绝不挂 `finally`、也不能只看 streaming 归零（`Finished` 与 `Cancelled` 共用 `finish()`）。
-     * **每次评估必落可见账**（noop 也写 reason）：否则「评估了没压」与「根本没接上」不可分。
-     * **量纲分工**：触发线用字符；压缩目标走 token 软预算（与手动同源，压完不再立刻熔断）。
-     * W173：`launch` 后过 DataStore / `activeEndpoint()` 挂起点，期间切会话或发下一条
-     * 消息会换 `bubbles` 引用；所有 `state.update` 以 `it.bubbles !== snapshot.bubbles`
-     * 作身份守卫，旧压缩指针绝不落进新会话 / 新轮次。
+     * **每次评估必落可见账**（noop 也写 reason）；触发线用字符、压缩目标走 token 软预算。
+     * W173：`launch` 后过挂起点期间切会话会换 `bubbles` 引用 ⇒ 所有 `state.update` 以
+     * `it.bubbles !== snapshot.bubbles` 作身份守卫，旧压缩指针绝不落进新会话 / 新轮次。
      */
     fun autoCompactOnSettled() {
         val snapshot = state.value
         // ⚠️ 不判 `isStreaming`：`EventReducer.finish` 已置 false，清缓冲在 runOnce 的 finally
         // 里做 ⇒ 它不能当「气泡已落库」的代理（W7 真机实摔：判了它，自动压缩被静默早退）。
         if (snapshot.bubbles.isEmpty()) return
-        // W184（性能）：已压缩过 ⇒ `shouldApply` 必然 already_compressed 拒绝（一段会话最多压一次，
-        // 与手动压缩前置拒绝同语义）。提前 noop 落账退出，省掉每次 run 结束白跑的
-        // `compressBubbles`（长对话 O(n) 映射 + token 估算，百 ms 级 CPU）与 3 次 DataStore/端点 IO。
+        // W184（性能）：已压缩过 ⇒ shouldApply 必然 already_compressed 拒绝（一段会话最多压一次）。
+        // 提前 noop 落账退出，省掉每次 run 结束白跑的 compressBubbles（长对话百 ms 级 CPU）与 3 次 IO。
         if (snapshot.compression != null) {
             val line = "auto_compact=noop reason=already_compressed"
             AgentLogStore.warn(line)
@@ -353,12 +350,9 @@ internal class ConversationOps(
     }
 
     /**
-     * 一行账**双出口**：`AgentLogStore`（进程内环形缓冲，诊断页/现场读）+ `AppContainer.logs`
-     * （`filesDir/harness/logs/`，重启后仍可查）。
-     *
-     * 两处都要：只写缓冲则重启后无痕；只写文件则当场看诊断页读不到。写盘失败**只丢这一条账**，
-     * 绝不影响 UI（磁盘满不该让「点压缩」变崩溃）。⚠️ 不用 `runCatching`（会吞
-     * `CancellationException`，`AGENTS.md` §五.4），显式前置重抛。
+     * 一行账**双出口**：`AgentLogStore`（进程内环形缓冲）+ `AppContainer.logs`（落盘，
+     * 重启后仍可查）。写盘失败**只丢这一条账**，绝不影响 UI。⚠️ 不用 `runCatching`
+     * （会吞 `CancellationException`，`AGENTS.md` §五.4），显式前置重抛。
      */
     private fun persist(line: String) {
         scope.launch {

@@ -141,9 +141,8 @@ class ChatViewModel(
         if (switchGate.isSwitching()) return
         val previous = _state.value
         resetForNewContext()
-        // W184（P2）：reset 后的气泡引用是「无人写入」的锚。会话导入在 reset 之后同步写入
-        // 题面（`importConversation` 复用本方法作 reset），气泡引用被换掉 ⇒ 落盘失败时
-        // **不得**把旧会话气泡恢复回来盖掉导入题面（用户看到的是「导入成功」然后内容消失）。
+        // W184（P2）：resetBubbles = reset 后的「无人写入」锚。会话导入在 reset 后同步写入题面
+        // （importConversation 复用本方法作 reset）⇒ 落盘失败时不得恢复旧气泡盖掉导入内容。
         val resetBubbles = _state.value.bubbles
         _state.update { it.copy(identitySwitching = true) }
         // W180：代次在 reset 后捕获；失败恢复只写给仍属本次 reset 的 state（窗口内发送/再次切换由代次门挡掉）。
@@ -193,7 +192,7 @@ class ChatViewModel(
 
     /**
      * 新上下文（新对话 / 分支）的**唯一清理段**：代次失效 → 拆刷新循环与缓冲 → 取消审批句柄 →
-     * 换审批缓存 → 取消在途 runner → 重置 state 只保留端点显示字段。顺序有意：反过来会留「空白会话 + 有残段」窗口。
+     * 换审批缓存 → 取消在途 runner → 重置 state。顺序有意：反过来会留「空白会话 + 有残段」窗口。
      */
     private fun resetForNewContext() {
         runGate.newConversation()
@@ -221,11 +220,8 @@ class ChatViewModel(
     }
 
     /**
-     * 发送。身份切换在途（落盘挂起窗口）直接拒绝：返回 false 输入栏保留草稿，切换收口后重试。
-     *
-     * 「检查 canSend + 置位 isStreaming」用 [MutableStateFlow.compareAndSet] 一次 CAS 原子迁移，防连点双跑。
-     *
-     * @return true = 已接受（成气泡、input 清空并启动 run）；false = 被拒（不可发送 / 切换在途 / CAS 抢输；W152 输入栏只在 true 时清本地草稿）
+     * 发送。身份切换在途直接拒绝（返回 false 保留草稿）；canSend + isStreaming 用 CAS 一次
+     * 原子迁移防连点双跑。@return true = 已接受；false = 被拒（W152 输入栏只在 true 时清本地草稿）
      */
     fun send(): Boolean {
         val snapshot = _state.value
@@ -258,8 +254,8 @@ class ChatViewModel(
     }
 
     /**
-     * 停止。先断连接（`engine.stop()`），再让协程自然收敛（`AGENTS.md` §五.5）。
-     * 审批句柄先取消：内核可能正挂在 `await()` 上，异步 cancel 前必须让回调 `finally` 立刻抹卡。
+     * 停止。先断连接（`engine.stop()`），再让协程自然收敛（`AGENTS.md` §五.5）。审批句柄先取消：
+     * 内核可能正挂在 `await()` 上，异步 cancel 前必须让回调 `finally` 立刻抹卡。
      */
     fun stop() {
         pendingApprovalDeferred?.cancel()
@@ -399,9 +395,8 @@ class ChatViewModel(
     }
 
     /**
-     * 审批回调（W101 从 [runOnce] 外提 —— G11 处置，逻辑逐字未改）。
-     * 代次门 + 归属登记：旧 run 在「新对话 / 停止」之后迟到的回调必须直接取消，不得写新会话
-     * state，也不得把 `AllowForSession` 写进已清空的缓存。一次审批 = 一个句柄。
+     * 审批回调（W101 从 [runOnce] 外提 —— G11 处置，逻辑逐字未改）。代次门 + 归属登记：
+     * 旧 run 迟到的回调必须直接取消（不写新 state、不写已清空的缓存）。一次审批 = 一个句柄。
      */
     private fun approvalHandler(generation: Int): ToolApprovalHandler =
         ToolApprovalHandler { call, _ ->
@@ -446,8 +441,8 @@ class ChatViewModel(
                 ensureFlushLoop(generation)
             }
             else -> {
-                // 结构事件到达前必须先排空缓冲：否则 `Finished(text)` 会把气泡定稿成
-                // 「服务端给的全文」，而缓冲里还没刷出去的增量会被下一条覆盖。
+                // 结构事件到达前先排空缓冲：否则 Finished(text) 会把气泡定稿成服务端全文，
+                // 缓冲里还没刷出的增量被下一条覆盖。
                 flushNow(generation)
                 _state.update { EventReducer.reduce(it, event) }
             }
@@ -455,8 +450,7 @@ class ChatViewModel(
     }
 
     /**
-     * 启动（或复用）节流循环。[generation] 在**启动时**捕获，循环内每轮带着它调 [flushNow]
-     * —— 本方法只由 [onEvent] 调用，而 `onEvent` 的调用点已过代次门，能走到这里的必是当前代次。
+     * 启动（或复用）节流循环。[generation] 启动时捕获；只由 [onEvent] 调用（调用点已过代次门）。
      */
     private fun ensureFlushLoop(generation: Int) {
         if (flushJob?.isActive == true) return
@@ -470,10 +464,8 @@ class ChatViewModel(
 
     /**
      * 把缓冲刷进 state。@return 本次是否真刷出内容（false = 缓冲空或代次失效，循环可退出）。
-     *
-     * ## 为什么要代次守卫
-     * `cancel()` 异步：被取消的协程可能已越过 `delay`、停在 `_state.update` 前，落到已重置的
-     * state 上就是幽灵气泡 + `isStreaming` 永久 true。代次不一致直接丢缓冲。
+     * 代次守卫：`cancel()` 异步，被取消的协程可能已越过 `delay` 落到已重置的 state 上
+     * （幽灵气泡 + isStreaming 永久 true）——代次不一致直接丢缓冲。
      */
     private fun flushNow(generation: Int): Boolean {
         if (!runGate.isCurrent(generation)) {
