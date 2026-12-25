@@ -32,3 +32,10 @@ evidence/raw/w181 九件（g1–g5 + aux + index + ci_runs + MANIFEST）+ handof
 契约㉒ 约定：本波证据批/收尾批推送自身触发的 Build/Secret run 由下一批/下一波补登
 （本文件不硬写未来未产生的 run id）。收尾批（本文件补登 + MANIFEST 重算）推送触发的 tip 双 run
 由 W182 首笔补登。
+
+契约㉒ 补登（W181 收尾批 tip 双 run；W182 首笔实查公开 API 登记）：
+  收尾批 831d23548ba0ec9c87d5cb9a95dc0950d03ef1769cba676425bbc651c51f9fbb：
+    Build       51789977801  completed  success  push  2026-12-25T13:08:38Z
+    Secret      51789977840  completed  success  push  2026-12-25T13:08:38Z
+  覆盖：收尾批（ci_runs 补登 + handoff CI 实况 + aux 终值 + MANIFEST 重算）推送触发双工作流，首推即绿。
+  同批补登后已重算 evidence/raw/w181/MANIFEST_w181.txt（verify-manifests w181 复算一致）。
