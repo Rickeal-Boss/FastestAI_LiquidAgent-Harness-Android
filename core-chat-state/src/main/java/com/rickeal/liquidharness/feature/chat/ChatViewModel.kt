@@ -43,6 +43,9 @@ const val NO_ENDPOINT = "no endpoint configured"
 /** 前置装配失败（F-06）。固定 ASCII 码，避免把异常正文（可能含本机路径）上屏。 */
 const val RUN_SETUP_FAILED = "run setup failed"
 
+/** 附件条数超上限（W177）。固定 ASCII 码：超限是用户可纠正动作，必须可见可重试。 */
+const val ATTACHMENT_LIMIT = "attachment limit reached"
+
 /**
  * 对话页 ViewModel。职责只有三件：**组装请求**、**跑 run**、**把事件喂给归约器**。
  * 归约在 [EventReducer]（纯函数）；旧仓同类 901 行，一半归约一半副作用。
@@ -137,7 +140,8 @@ class ChatViewModel(
      * 把用户在审批卡上的选择送回内核。顺序 = 先清句柄 → 再清 state → 最后 complete：
      * 先清句柄 ⇒ 同帧第二次点击幂等；清 state 必须在 complete 前（`Main.immediate` 下
      * `complete()` 可能同步恢复内核并发出下一张卡 ⇒ 后清会把新卡抹掉）。
-     */    fun resolveApproval(generation: Int, callId: String, decision: ToolApprovalDecision) {
+     */
+    fun resolveApproval(generation: Int, callId: String, decision: ToolApprovalDecision) {
         // 点击必须同时匹配代次与 callId：旧卡的迟到点击不得消费新卡的句柄。
         if (!runGate.resolveCurrent(generation, callId)) return
         val deferred = pendingApprovalDeferred ?: return
@@ -155,8 +159,7 @@ class ChatViewModel(
         viewModelScope.launch {
             when (switchGate.run(token) {
                 val saved = session.rotate(::onIdentitySaveFailed)
-                // W176：失败恢复必须在 action 内（token.done 在 finally 才释放）——等待中的
-                // runOnce 醒来时 UI 与身份已一致，不会出现「空白新对话 + 旧身份」的组合。
+                // W176：失败恢复必须在 action 内（token.done 在 finally 才释放）——等待中的 runOnce 醒来时 UI 与身份已一致。
                 if (!saved) {
                     _state.update {
                         it.copy(

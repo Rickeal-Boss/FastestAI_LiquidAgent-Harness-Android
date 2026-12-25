@@ -184,6 +184,7 @@ private fun ErrorCard(message: String, onDismiss: () -> Unit) {
         IDENTITY_SAVE_FAILED -> stringResource(R.string.chat_error_identity_save_failed)
         IDENTITY_SWITCH_TIMEOUT -> stringResource(R.string.chat_error_identity_switch_timeout)
         MANUAL_COMPRESS_NOOP -> stringResource(R.string.chat_error_manual_compress_noop)
+        ATTACHMENT_LIMIT -> stringResource(R.string.chat_error_attachment_limit)
         else -> stringResource(R.string.chat_error_generic, message)
     }
     GlassCard(

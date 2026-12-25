@@ -19,3 +19,7 @@ at = 2026-12-25T02:45:00Z
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
 契约㉒ 约定：本波收尾批推送自身 tip 触发的 Build/Secret run 由下一波首笔补登（本文件不硬写未来未产生的 run id）。
+
+契约㉒ 补登（W177 首笔，2026-12-25 公开 API 实核）——本波最终 tip 739f8a5a358a1c68b9fa3559574ca7fa0031195c50c78b8b8fa72b6c610005f7（追加批：契约㉒ 补登文件入仓）触发的双 run：
+  Build      51713395945  completed  success  push  2026-12-25T02:59:15Z
+  Secret     51713395883  completed  success  push  2026-12-25T02:59:15Z

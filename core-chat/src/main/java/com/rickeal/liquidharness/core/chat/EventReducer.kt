@@ -23,8 +23,10 @@ import java.util.Locale
  * 1. `TextDelta` / `ReasoningDelta` 只改 streaming、不碰 bubbles；定稿事件才生成气泡。
  * 2. 三个终态**必定**清空 streaming 并置 `isStreaming=false`。
  * 3. `ToolResultReceived` / `ToolSkipped` **只更新不新建**轨迹（`AGENTS.md` §五.3）。
- * 4. `ApprovalRequested` 归约器**不碰** `pendingApproval`（唯一写者是 ViewModel 的 handler）；
- *    内核仍必须发该事件（审计/日志消费方要它）。
+ * 4. `ApprovalRequested` 归约器**不碰** `pendingApproval`（打开卡片是 ViewModel handler 的职责，
+ *    它写完 state 还要把同一个句柄存进字段）；但**终态事件必须清**它（finish / fail / Cancelled
+ *    里的 `pendingApproval = null`）—— run 已收敛，卡不能再挂着。两者不矛盾：前者是「不打开」，
+ *    后者是「必须关掉」。内核仍必须发该事件（审计/日志消费方要它）。
  * 5. `Retrying`（重发）与 `StreamReset`（丢弃已流出文本）语义不同，分支刻意分开。
  */
 object EventReducer {
@@ -264,7 +266,9 @@ object EventReducer {
             streaming = StreamingState(),
             toolTraces = emptyList(),
             isStreaming = false,
-            errorMessage = message,
+            // W177：错误正文来自 provider / 引擎（HTTP 错误体、URL、异常消息），可能回显
+            // api_key 等敏感形态 —— 上屏前必须过脱敏（与轨迹卡 `shown` 同一契约面）。
+            errorMessage = SecretRedactor.redact(message),
             pendingApproval = null,
             terminatedBy = terminatedBy,
             // 失败必须清状态行：首字节超时就是在等待态里失败的，不清的话

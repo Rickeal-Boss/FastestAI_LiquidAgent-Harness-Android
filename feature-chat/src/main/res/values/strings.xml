@@ -47,6 +47,8 @@
     <!-- W176：新对话身份落盘失败（磁盘写入错），与「请求未启动」区分，不误导去检查端点。 -->
     <string name="chat_error_identity_save_failed">新对话身份保存失败（磁盘写入出错），已保留当前对话。请检查存储空间后重试。</string>
     <string name="chat_error_identity_switch_timeout">会话准备超时，本条消息没有发送。请重试。</string>
+    <!-- W177：附件超上限（4 条），之前静默丢弃无任何反馈。 -->
+    <string name="chat_error_attachment_limit">附件最多 4 条，请先移除一条再添加。</string>
     <string name="chat_error_generic">本次请求失败：%1$s</string>
     <string name="chat_approval_title">工具「%1$s」请求授权</string>
     <string name="chat_approval_hint">允许后该工具会立即执行；「本会话允许相同调用」会记住同工具同参数，之后不再询问 —— 直到你开启新对话。</string>

@@ -107,6 +107,20 @@ class EventReducerTest {
         assertEquals("http 401", state.errorMessage)
     }
 
+    /** W177：Failed 正文来自 provider（HTTP 错误体 / URL / 异常消息），上屏前必须过脱敏。 */
+    @Test
+    fun failedMessageIsRedactedBeforeReachingUi() {
+        val state = EventReducer.reduce(
+            initial,
+            AgentEvent.Failed(message = "request failed: https://api.example.com/v1?key=AIzaSyA1234567890abcdefghijklmnopqrstUV"),
+        )
+        assertFalse("api key 不得原样上屏", state.errorMessage!!.contains("AIzaSyA1234567890"))
+        assertTrue("命中段必须打码", state.errorMessage!!.contains("***"))
+        // 固定错误码形态（无敏感命中）必须原样保留（redact 空命中返回同一实例）。
+        val plain = EventReducer.reduce(initial, AgentEvent.Failed(message = "timeout: no response"))
+        assertEquals("timeout: no response", plain.errorMessage)
+    }
+
     @Test
     fun cancelledKeepsPartialText() {
         var state = EventReducer.reduce(initial, AgentEvent.TextDelta("abc"))

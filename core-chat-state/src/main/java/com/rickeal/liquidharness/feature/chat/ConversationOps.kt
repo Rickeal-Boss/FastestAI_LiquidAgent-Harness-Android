@@ -43,14 +43,13 @@ private const val MAX_ATTACHMENTS = 4
 
 /**
  * 「会话级」写入动作：手动压缩 / 导入 / 端点重读 / 输入与附件。
- *
  * 从 `ChatViewModel` 拆出是 G10 单文件 500 行的处置（非分层）：这些动作与
  * run / 流式节流 / 审批句柄零耦合，只读一次 `state` 快照、写一次，不碰
- * `runGate` / `flushBuffer` / `pendingApprovalDeferred`。依赖显式注入，
- * 故不需要 ViewModel 私有成员。
+ * `runGate` / `flushBuffer` / `pendingApprovalDeferred`。依赖显式注入，故不需要 ViewModel 私有成员。
  *
- * [compressContext] 跑在调用方 `scope`（`viewModelScope`，Main.immediate）；
- * 压缩是纯 CPU 字符遍历，不切线程（切了反而要处理「压缩完时代次已变」竞态）。
+ * [compressContext] 的压缩计算跑在 `Dispatchers.Default`（W177：纯 CPU 字符遍历，长对话
+ * 可达百 ms 级，在 Main.immediate 上跑 = 点压缩卡帧）；写回仍回 `scope`（Main.immediate），
+ * 「压缩完时代次已变」竞态由 W173 的 `bubbles` 引用身份守卫兜住（守卫正是为挂起点设计的）。
  */
 internal class ConversationOps(
     private val container: AppContainer,
@@ -133,14 +132,14 @@ internal class ConversationOps(
         scope.launch { add(container.attachments.importText(uri, name)) }
     }
 
-    /**
-     * 附件入列的公共落点：上限 [MAX_ATTACHMENTS] 条、失败走 `errorMessage`（不静默）；图片与文本共用一份。
-     */
+    /** 附件入列公共落点：上限 [MAX_ATTACHMENTS] 条、失败走 `errorMessage`（不静默）；图片与文本共用一份。
+     *  W177：超限不再静默丢弃（「点了没反应」类缺陷，与 P3-3 同型），置可见错误码 [ATTACHMENT_LIMIT]。 */
     private fun add(result: AttachmentImporter.Result) {
         when (result) {
             is AttachmentImporter.Result.Ok -> state.update {
-                // 上限 4 条：再多会让单次请求的附件 token 超过正文预算。
-                if (it.attachments.size >= MAX_ATTACHMENTS) it else {
+                if (it.attachments.size >= MAX_ATTACHMENTS) {
+                    it.copy(errorMessage = ATTACHMENT_LIMIT)
+                } else {
                     it.copy(attachments = it.attachments + result.attachment)
                 }
             }
@@ -188,7 +187,6 @@ internal class ConversationOps(
 
     /**
      * 会话级自动压缩（W7，用户裁决 (a)：正常结束只是**评估时点**，真压由体积 + 收益阈值定）。
-     *
      * **唯一调用点**：`ChatViewModel.runOnce` 的 `collect` 内按 `shouldEvaluate(event)` 分流 —
      * 绝不挂 `finally`、也不能只看 streaming 归零（`Finished` 与 `Cancelled` 共用 `finish()`）。
      * **每次评估必落可见账**（noop 也写 reason）：否则「评估了没压」与「根本没接上」不可分。
@@ -213,7 +211,10 @@ internal class ConversationOps(
             val triggerChars = compactTriggerChars(endpoint, policy)
             // 试算：compressBubbles 是纯 suspend 函数，不改 state；只有 shouldApply 判
             // applied=true 才把产物落到 compression（未压轮次保留严格前缀 ⇒ 缓存可能命中）。
-            val outcome = compressBubbles(snapshot.bubbles, budget, charBudget = charCap)
+            // W177：CPU 遍历移出 Main（长对话百 ms 级，settled 瞬间不卡帧）；守卫见下。
+            val outcome = withContext(Dispatchers.Default) {
+                compressBubbles(snapshot.bubbles, budget, charBudget = charCap)
+            }
             val committedChars = committedCharsOf(snapshot.bubbles, snapshot.compression)
             // 空转（越线且试算没压动）单独归因：`insufficient_savings` 只留给「已产出压缩区
             // 但净收益不足」；未越线由 shouldApply 给 below_trigger，已压缩态由 already_compressed 负责。
@@ -257,22 +258,14 @@ internal class ConversationOps(
     }
 
     /**
-     * 手动压缩（W6）。
+     * 手动压缩（W6）。压的是「气泡映射出的 history」，不是内核上下文：history 真值源 =
+     * [ChatUiState.bubbles]；内核侧没有跨 run 上下文可压（`RunState` 每 run 新建）⇒ 压缩
+     * 必须在这里做、产物落到 [ChatUiState.compression]，否则下一次 run 又从全量气泡重建。
      *
-     * ## 压的是「气泡映射出的 history」，不是内核上下文
+     * 三条前置拒绝（静默返回，不弹错误）：在途 run（改写的是另一份副本 ⇒ 界面已压、请求
+     * 没压的不一致）/ 已压缩过（切点重复无语义）/ 没有气泡。UI 侧同时禁用入口。
      *
-     * history 真值源 = [ChatUiState.bubbles]；内核侧没有跨 run 上下文可压（`RunState` 每 run
-     * 新建）⇒ 压缩必须在这里做、产物落到 [ChatUiState.compression]，否则下一次 run 又从全量
-     * 气泡重建，压缩等于没做。
-     *
-     * ## 三条前置拒绝（静默返回，不弹错误）
-     *
-     * 在途 run（改写的是另一份副本 ⇒ 界面已压、请求没压的不一致）/ 已压缩过（切点重复无
-     * 语义）/ 没有气泡。UI 侧同时禁用入口。
-     *
-     * ## 代价必须落账
-     *
-     * 成功记 `manual_compress dropped=N kept=M cache_invalidated=partial
+     * 代价必须落账：成功记 `manual_compress dropped=N kept=M cache_invalidated=partial
      * head_anchor_preserved=true cut_after=K`（INFO；头锚段仍命中、头锚后分叉）；
      * `cut_after` 单位 = 气泡序号，取产物实值（W123）。无损放弃记 WARN +
      * [MANUAL_COMPRESS_NOOP] 错误码 —— 用户点了按钮什么都没发生必须有一句话解释。
@@ -299,7 +292,10 @@ internal class ConversationOps(
             // W54 · P0-2：与 PreStepBudget 同一字符 cap，压完不再「立刻熔断」。
             val (budget, charCap) = compressTargets(endpoint, AgentPolicy(maxContextTokens = windowCap))
             // W100/批D：`/compact [focus]` 的重点只进摘要尾部注记，不改压缩算法与切点。
-            val outcome = compressBubbles(snapshot.bubbles, budget, charBudget = charCap, focus = focus)
+            // W177：同 autoCompact —— 压缩计算移出 Main，点按钮不卡帧。
+            val outcome = withContext(Dispatchers.Default) {
+                compressBubbles(snapshot.bubbles, budget, charBudget = charCap, focus = focus)
+            }
             if (!outcome.applied) {
                 AgentLogStore.warn("manual_compress=noop reason=" + outcome.reason)
                 state.update {

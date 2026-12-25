@@ -420,7 +420,11 @@ env:
   #   + IdentitySwitchGateTest 1（awaitCurrent 超时/收口两态行为判据）
   #   + SecretRedactorTest 1（值中段 *** 整条打码 + 半漏收敛 + sk-ant-*** 前缀保持）
   #   + ToolCallExecutorTest 2（失败/denied 路径事件带脱敏 displayOutput）
-  EXPECTED_TESTS: '1495'
+  # W177（新仓第二十六波）：新增 5 ⇒ 1495 + 5 = 1500 =
+  #   + EventReducerTest 1（Failed message 上屏前脱敏 + 固定错误码原样）
+  #   + McSyncIoDispatchTest 1（compressBubbles 落 Default 调度器源码钉）
+  #   + AttachmentLimitJoinTest 3（超限可见错误 + 常量稳定 + UI/strings 映射闭环）
+  EXPECTED_TESTS: '1500'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若
@@ -428,7 +432,7 @@ env:
   #  一起 bump，忘 bump ⇒ 新证据目录被判「未登记未来波」。
   #  （W152 起 CI 不再通过 env 引用它：--expect-wave / --selftest-paper-latest /
   #   number-reconcile 全链随开荒简化下线，旧注释的 --wave $CURRENT_WAVE 已不适用。）
-  CURRENT_WAVE: '176'
+  CURRENT_WAVE: '177'
   # 【已退役·W152 开荒简化】RECONCILE_CHECKS / RECONCILE_TARGETS / RECONCILE_SPEC_SHA
   #  原为 number-reconcile / verify_spec_truth 的覆盖锚；旧仓 40 位 SHA-1 交付链在新仓
   #  不适用，两脚本已不在 CI 调用（脚本内注明退役），CI 对它们的引用为零。

@@ -39,6 +39,30 @@ class McpSyncIoDispatchTest {
     }
 
     /**
+     * W177：压缩计算必须落在 `Dispatchers.Default`（源码钉，同上理由）。
+     *
+     * `compressBubbles` 是纯 CPU 字符遍历（map/flatMap/TokenEstimator），长对话可达
+     * 百 ms 级；`autoCompactOnSettled`（run settled 瞬间）与 `compressContext`（点按钮）
+     * 都在 `viewModelScope`（Main.immediate）上跑，不切线程 = 点压缩 / 流式结束卡帧。
+     * W173 的 `bubbles` 引用身份守卫正是为挂起点设计的，切线程不破坏其语义。
+     */
+    @Test
+    fun compressBubblesRunsOutsideMainThread() {
+        val auto = functionBody("fun autoCompactOnSettled")
+        assertTrue(
+            "autoCompactOnSettled 的 compressBubbles 必须在 withContext(Dispatchers.Default) 内" +
+                "（长对话百 ms 级 CPU 在 Main.immediate = settled 瞬间卡帧；去包裹 = 变异必红）",
+            auto.contains("withContext(Dispatchers.Default) {"),
+        )
+        val manual = functionBody("fun compressContext")
+        assertTrue(
+            "compressContext 的 compressBubbles 必须在 withContext(Dispatchers.Default) 内" +
+                "（点压缩按钮卡帧；去包裹 = 变异必红）",
+            manual.contains("withContext(Dispatchers.Default) {"),
+        )
+    }
+
+    /**
      * 截取从 [header] 起的整个函数体（花括号配平）。
      * 只在函数体区域内匹配：KDoc 或其它函数里的同形字符串不得让钉子恒真。
      */
