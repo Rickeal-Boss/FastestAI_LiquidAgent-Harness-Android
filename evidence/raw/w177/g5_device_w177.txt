@@ -5,7 +5,7 @@ head = df232d0（装机包 = 代码终态构建，sha256 4f13059d… 见 g4）
 at = 2026-12-25T03:41:20Z ~ 03:46:10Z
 dirty = 0（干净树取证）
 
-设备：13309cc8 / PDRM00（ColorOS）
+设备 = <device-model>（ColorOS；有线 adb；序列号脱敏）
 
 ① 冷启
   am force-stop → am start -W

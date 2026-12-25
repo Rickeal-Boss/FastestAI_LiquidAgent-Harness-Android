@@ -13,8 +13,8 @@ RC=0（BUILD SUCCESSFUL）
   sha256 = 4f13059da875edc2520a872346165fafa493f00eddef19fd49f6414484127134
 
 装机：
-  adb install -r → Success（device 13309cc8 / PDRM00）
-  pm path → /data/app/~~urbAFxPN1W9k8PS1SJbSAg==/com.rickeal.liquidharness.debug-t1WxIoZdH_qODKZRNN0O3Q==/base.apk
+  adb install -r → Success（<device-serial> / <device-model>）
+  装机路径 = /data/app/~~<占位>==/com.rickeal.liquidharness.debug-<占位>==/base.apk（设备侧细节脱敏）
   装机回读 sha256 = 4f13059da875edc2520a872346165fafa493f00eddef19fd49f6414484127134（与构建产物一致）
 
 签名：debug 签名（本波无版本批：不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
