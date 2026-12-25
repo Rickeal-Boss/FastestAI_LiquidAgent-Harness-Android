@@ -13,7 +13,7 @@ BASE = 3f3f3d0（W180 收尾补登后的 tip；W180 收尾批 = e23d268）
 | g4_apk_w181.txt | debug 包构建与装机回读 | 71,773,536 B；sha256 40c23db7… 双端一致 |
 | g5_device_w181.txt | 真机实测 | 冷启 COLD 1330ms；777*13→10101；新对话→88*3→264；端点删除确认弹窗（列表+编辑）观测并可取消；journal 90/90 配平；FATAL=0/ANR=0；打字 gfxinfo 2 样本如实记录 |
 | aux_gates_w181.txt | 轻量门禁终值 | w46 scanned=1380 / w55 OK / 台账符号 refs=75/126 / scripts 205 / lint 59w2h / verify 终值见本文件更新行 |
-| ci_runs_w181.txt | CI run 四字段 | 首笔 + 主批实查登记；证据批 run 由收尾批补登；本波 tip run 由 W182 首笔补登 |
+| ci_runs_w181.txt | CI run 四字段 | 首笔 + 主批 + 证据批实查登记（证据批 Build 51789468499 / Secret 51789468569 双绿）；收尾批 tip run 由 W182 首笔补登 |
 
 修复面：F1 端点删除异常兜底（`SettingsViewModel.delete` 捕获 EndpointSaveException/IOException →
 `deleteError` 上屏；成功才执行 onDone；编辑页经完成回调退栈，列表页显示删除失败文案）；

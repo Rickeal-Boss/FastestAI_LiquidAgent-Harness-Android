@@ -2,11 +2,11 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-3b09b79f93c459a764becb43fe12efedc371bac6c72e8966dea94646747b3a08  1224  evidence/raw/w181/aux_gates_w181.txt
-f2153d743a7baec466d09c6c4b1fd825b6b2e62b34f17e6ed7c5f3207e2cc049  1939  evidence/raw/w181/ci_runs_w181.txt
+dc163457f6a53a0ddb218b2fd4874e25b94fb55fa2b53a46c60da6496d5a659a  1253  evidence/raw/w181/aux_gates_w181.txt
+8600b393b48cb74b0ceca763d398d4f94c32df08a5e9722293397779987fa850  2506  evidence/raw/w181/ci_runs_w181.txt
 4cee17f69668d45d5f32a9b8b41b9ad0e82fd111117b6e88aad2b92edae8800a  5570  evidence/raw/w181/g1_guard_w181.txt
 92ef82ecb8515862371d348ee30239a129fff03a4127dc7ad374a04a8e19d528  9303  evidence/raw/w181/g2_mutations_w181.txt
 fcf7158837a8b95f07ebeb6935402622bca2ffa551e3b51fa72075093cb487cb  2915  evidence/raw/w181/g3_fulltest_w181.txt
 71caf13431dbd9772dea1611facc43936f4241b9756b7b429a376c933e007c59  1200  evidence/raw/w181/g4_apk_w181.txt
 dbd76aa14dfef99c745dc94ed6d9394f17f5d2a0db5a3c3aa90bcd980f611b43  3376  evidence/raw/w181/g5_device_w181.txt
-ed7af66e797cd6b44ed91aaed5dfe620b9fab35f94bb28fbc2a8ab859b703185  2571  evidence/raw/w181/index.md
+a402f8156dc5dbb1c93a0d71c8f3254c6fe9c14780f4fb7fd9053512a2a0acec  2612  evidence/raw/w181/index.md

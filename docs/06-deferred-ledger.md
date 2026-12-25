@@ -2831,7 +2831,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本轮样本 34/30ms 未销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48837/49999（余 1162）**；`fulltest` **1513/0/0/0**；变异 **9/9 必红**；w46 scanned=1380 rc=0；台账符号自检 refs=75/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 31 份 252 行 ok=252 rc=0。
 > **契约㉒**：W181 首笔 `3f3f3d0` 已补登 W180 收尾批 tip `e23d268` 双 run（Build `51779946675` / Secret `51779946625`，公开 API 实核 success）至 `ci_runs_w180.txt` 并重算 w180 MANIFEST（8 行 rc=0）；本波 tip run 由 W182 首笔补登。
-> **CI 实况**：见 `ci_runs_w181.txt`。首笔 `3f3f3d0` Build `51783074980` / Secret `51783075207` 双绿；主批 `918081a` Build `51786956286` / Secret `51786956214` 双绿（首推即绿无红 run）；证据批 run 由收尾批补登。本波无 tag 无 Release。
+> **CI 实况**：见 `ci_runs_w181.txt`。首笔 `3f3f3d0` Build `51783074980` / Secret `51783075207` 双绿；主批 `918081a` Build `51786956286` / Secret `51786956214` 双绿；证据批 `a040018` Build `51789468499` / Secret `51789468569` 双绿（首推即绿无红 run）；收尾批 tip run 由 W182 首笔补登。本波无 tag 无 Release。
 
 ### W180 段（2026-12-25）— 新对话落盘失败恢复代次门 + 切换窗口禁发 + 前门令牌收口 + 尾*** 脱敏收窄 + 判据收紧（后期阶段第 39 波）
 
