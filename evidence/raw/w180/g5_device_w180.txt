@@ -1,0 +1,40 @@
+W180 g5 — 真机实测（debug 包，简化治理：不回灌截图）
+================================================================================
+wave = w180
+head = 93089702fc76c8ad03b911ee1a0feb9da242aff817750a7891f7b12e6f37c953（装机包 = 代码终态构建，sha256 21a2bd39… 见 g4）
+at = 2026-12-25T11:33Z–11:38Z 附近
+dirty = 0（干净树取证）
+
+设备：<device-serial> / <device-model>（ColorOS / Android 13）
+装机：adb push → pm install -r → Success；pm path 回读 sha256 与构建产物一致（21a2bd39…）。
+
+冷启（am start -W，force-stop 后首启）：
+  Status: ok  LaunchState: COLD  TotalTime: 1375  WaitTime: 1378 ms
+  （W179 同口径 1325ms / W158 基线 ≈1.0s 冷启 + ColorOS OEM 等待 ≈2s；本次 1378ms 同形态区间，
+  OEM 等待分量波动，无异常。）
+
+主链回归（真机端到端，覆盖本波改动的 reset / rotate / send 路径）：
+  1) 输入 777*13= → 发送 → 回复「10101」（正文 + 思考过程各一处）
+     用量行：2.4k in / 35 out (94.2%, 2352 cached)
+     上下文 2.5K / 27.9K（分母 = 生效硬预算，W4-07 口径）
+  2) 点顶栏「新对话」→ 界面清空回「开始一段对话」（resetForNewContext + rotate 成功分支）
+     输入 88*3= → 发送 → 回复「264」
+     用量行：2.4k in / 55 out (94.4%, 2352 cached)（新会话前缀缓存命中正常）
+  两条主链均正常收发：send 的 isSwitching 守卫未误伤正常路径（rotate 收口后放行），
+  rotate 成功分支不触发失败恢复。
+
+journal 配平（run-as 读私有目录 files/harness/run-journal.jsonl）：
+  基线 172 行 / 86 对 → 终态 176 行；run_started=88  run_settled=88 → 88/88 配平
+  （本波两次运行各 1 对，runId 成对 matched）。
+
+FATAL / ANR（logcat -b crash 全量 + 主缓冲 FATAL/AndroidRuntime 扫描）：
+  FATAL EXCEPTION = 0；ANR in = 0
+
+流畅度（gfxinfo，输入框打字注入样本 2 次，简化治理：不回灌截图/原始 dump）：
+  样本 1：147 帧 / p50 17ms / p90 26ms / p95 38ms / p99 53ms；Janky 27 (18.37%)，legacy 47 (31.97%)
+  样本 2：132 帧 / p50 23ms / p90 28ms / p95 31ms；Janky 25 (18.94%)，legacy 77 (58.33%)
+  说明：本波未改渲染/输入热路径（ChatInputBar 仅附件 chip 名改 safeCutChars，非打字路径；
+  ChatViewModel 改动只在身份切换窗口）；输入注入为非真实按键节奏、样本短，p90 落在
+  W178/W169 实测带（23–28ms）内波动，无回归指向。W144-ⓒ-1（打字 p90 预算 20ms）维持挂账不销账。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

@@ -2818,6 +2818,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W180 段（2026-12-25）— 新对话落盘失败恢复代次门 + 切换窗口禁发 + 前门令牌收口 + 尾*** 脱敏收窄 + 判据收紧（后期阶段第 39 波）
+
+> **波次定性**：延续「全面漏洞修复、bug 修复、性能优化、流畅度优化 + 完全自主深度审查 + 真机实测」。收口前置只读审查（head `861ef39`）的 1 P2 + 4 P3，另在复审修复路径时新发现 1 条令牌收口泄漏。BASE = `861ef39`（W179 收尾批），代码提交 = 主批 `93089702`（最后代码提交）。判据 1501→1506（+5 @Test；`EXPECTED_TESTS` 1506 双向对账），`CURRENT_WAVE` 升 180。本波不发版本、无 Release。
+> **审查面**：前置报告含三份外审核心发现逐条现树复核 + 286 生产 `.kt` / 48790 行 22 类模式机扫；本波复审修复路径新增 token 收口缺陷。前置报告自述未逐行读完的剩余面（core-design / core-design-liquid 大部、feature-settings / feature-chat UI 大部、core-agent 工具集大部、core-context 大部）本波未扩面深读，依赖机扫 + 历史波覆盖，如实声明。
+> **修复一（P2-1 跨会话串台）**：`ChatViewModel.newConversation` reset 后捕获代次，落盘失败恢复加 `runGate.isCurrent(generation)`（与 BranchReturnOps 同款）——连点新对话 / 窗口内发送使代次变化后，迟到恢复不再把旧气泡写回新身份/新气泡 state；`send()` 在 `IdentitySwitchGate.isSwitching()`（最新令牌未收口）时返回 false（输入栏保留草稿，切换收口后重试）；`BranchReturnOps.returnToParent` 前门早退补 `token.done.complete(Unit)`（旧形态跳过 `switchGate.run` ⇒ `awaitCurrent` 白等 5s、isSwitching 永真永久拒发）。ChatViewModel 压 KDoc 保持 500/500 顶格，core-chat-state 1497/1500。
+> **修复二（P3-1 脱敏）**：`SecretRedactor` AUTH_FIELD `endsWith("***")` 宽放行收窄为精确 `sk-ant-***` 幂等锚点（ignoreCase）；「真值 + ***」形态整条打码。
+> **修复三（P3-2 判据收紧）**：`IdentitySwitchJoinTest` 钉 `if (!switchGate.awaitCurrent()) {` 直接消费 + 全源无 `runBlocking`；`McpSyncIoDispatchTest` 改花括号配平取 `withContext(Dispatchers.Default)` 块并要求块内含 `compressBubbles(`（防挪出块外 + 假包装绕过）。
+> **修复四（P3-3/P3-4）**：README 现状行升 W180 / 1506 条；`ChatInputBar` 附件 chip 名 `take(8)` → `safeCutChars(name, 8)`（core-model 统一代理对口径）。
+> **判据**：+5（1501→1506；`IdentitySwitchGateTest.isSwitchingTracksLatestPendingTokenUntilCommit`、`IdentitySwitchJoinTest` ×2 = 代次门恢复钉 + send 窗口拒绝钉、`SecretRedactorTest.trailingMaskDoesNotWhitelistRealPrefix`、`AttachmentChipSafeCutTest.attachmentChipNameUsesProxySafeCut`；`BranchReturnOpsTest.staleReturnNeverTouchesIdentityOrDisk` 追加令牌收口断言不改计数）；全量 **1506/0/0/0**。变异 **7/7 必红**（m-w180-1..7，sha256 全部还原一致）。
+> **真机（debug 21a2bd39…，装机回读 sha256 一致，71,773,536 B）**：冷启 COLD TotalTime 1375 / WaitTime 1378ms；`777*13=` → 「10101」（2.4k in / 35 out，94.2%，2352 cached）；点「新对话」清空 → `88*3=` → 「264」（2.4k in / 55 out，94.4%，2352 cached）；journal 172→176 行、run_started=88 / run_settled=88 配平；FATAL=0 / ANR=0；打字 gfxinfo 2 样本 p90 26/28ms（W178 23ms 同量级，渲染/输入热路径零改动，短样本+注入节奏噪声）。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本轮样本 26/28ms 未销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48791/49999（余 1208）**；`fulltest` **1506/0/0/0**；变异 **7/7 必红**；w46 scanned=1367 rc=0；台账符号自检 refs=75/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 终值见 `aux_gates_w180.txt` 收尾批更新行。
+> **契约㉒**：主批已补登 W179 收尾批 `861ef39` 双 run（Build `51745376803` / Secret `51745376782`，公开 API 实核 success）至 `ci_runs_w179.txt` 并重算 w179 MANIFEST（8 行 rc=0）。
+> **CI 实况**：见 `ci_runs_w180.txt`。主批、证据批 run 实查登记；本波无 tag 无 Release；本波 tip run 由 W181 首笔补登（契约㉒）。
+
 ### W179 段（2026-12-25）— secret scanning 告警根治：测试夹具去明文密钥形态 + 防回归判据（后期阶段第 38 波）
 
 > **波次定性**：外告警驱动修复波（GitHub secret scanning 告警：W177 主批 EventReducerTest 整串 AIza 形态夹具被「Google API Key」伙伴模式命中，公开仓 publicly leaked；检出位置唯一、无真实凭据，主理人裁决告警手动关闭，本波目标 = 未来不再触发）。BASE = `30210e4`（W178 追加），代码提交 = 主批 `4ba506e` + 修正批 `cc6a905`（最后代码提交）。判据 1501→1501（零 @Test 增删；scripts 单测 203→205），`CURRENT_WAVE` 升 179。本波不发版本、无 Release。

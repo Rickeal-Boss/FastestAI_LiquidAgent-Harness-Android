@@ -1,0 +1,76 @@
+W180 g2 — 变异验证（7 组单点注入，7/7 必红；sha256 全部还原一致）
+================================================================================
+wave = w180
+head = 93089702fc76c8ad03b911ee1a0feb9da242aff817750a7891f7b12e6f37c953（主批 = 本波代码提交）
+at = 2026-12-25T11:23Z–11:28Z 附近（代码终态干净树逐组注入→跑→还原）
+dirty = 0（每组注入后按原字节还原并 sha256 比对一致，restored=True ×7）
+
+命令：python _w180_mutations.py（注入 → bash scripts/localbuild.sh <task> --tests <filter> → 还原 → sha256 比对）
+覆盖判据面：core-chat-state ×5、core-model ×1、feature-chat ×1。
+
+m-w180-1  newConversation 失败恢复去掉 isCurrent 代次门（回退 P2-1 无门写法）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt
+  注入（old → new）：if (!saved && runGate.isCurrent(generation)) {  →  if (!saved) {
+  测试：:core-chat-state:testDebugUnitTest --tests *IdentitySwitchJoinTest*（期望红点 = newConversationRestoreIsGuardedByResetGeneration）
+  结果：rc=1 RED  restored=True
+  红因：IdentitySwitchJoinTest > newConversationRestoreIsGuardedByResetGeneration FAILED
+  sha256 before=11240469681e7b86cede9ef664f41db9c415410d5bcbdad4e281c2adfad1404a
+  sha256 after =11240469681e7b86cede9ef664f41db9c415410d5bcbdad4e281c2adfad1404a（一致）
+
+m-w180-2  send() 去掉切换在途拒绝守卫（窗口内发送回退为放行）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt
+  注入（old → new）：if (switchGate.isSwitching()) return false  →  （删除该行）
+  测试：:core-chat-state:testDebugUnitTest --tests *IdentitySwitchJoinTest*（期望红点 = sendRejectedWhileIdentitySwitchInFlight）
+  结果：rc=1 RED  restored=True
+  红因：IdentitySwitchJoinTest > sendRejectedWhileIdentitySwitchInFlight FAILED
+  sha256 before=11240469681e7b86cede9ef664f41db9c415410d5bcbdad4e281c2adfad1404a
+  sha256 after =11240469681e7b86cede9ef664f41db9c415410d5bcbdad4e281c2adfad1404a（一致）
+
+m-w180-3  IdentitySwitchGate.isSwitching 恒假（去掉在途判定）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/IdentitySwitchGate.kt
+  注入（old → new）：fun isSwitching(): Boolean = synchronized(lock) { !latest.done.isCompleted }  →  fun isSwitching(): Boolean = false
+  测试：:core-chat-state:testDebugUnitTest --tests *IdentitySwitchGateTest*（期望红点 = isSwitchingTracksLatestPendingTokenUntilCommit）
+  结果：rc=1 RED  restored=True
+  红因：IdentitySwitchGateTest > isSwitchingTracksLatestPendingTokenUntilCommit FAILED
+  sha256 before=55b3b82e04ae28b858f2e3535e880d8726ef8c833a3dbf5cfb44c907b7117254
+  sha256 after =55b3b82e04ae28b858f2e3535e880d8726ef8c833a3dbf5cfb44c907b7117254（一致）
+
+m-w180-4  SecretRedactor 恢复 endsWith(***) 宽放行（回退 P3-1）
+  文件：core-model/src/main/java/com/rickeal/liquidharness/core/model/SecretRedactor.kt
+  注入（old → new）：value.equals("sk-ant-$MASK", ignoreCase = true) -> value  →  value.endsWith(MASK) -> value
+  测试：:core-model:testDebugUnitTest --tests *SecretRedactorTest*（期望红点 = trailingMaskDoesNotWhitelistRealPrefix）
+  结果：rc=1 RED  restored=True
+  红因：SecretRedactorTest > trailingMaskDoesNotWhitelistRealPrefix FAILED
+  sha256 before=0d4b5a505b22c0764e5961230c7ffa728dc3914237f934044f5af9c54a059d0d
+  sha256 after =0d4b5a505b22c0764e5961230c7ffa728dc3914237f934044f5af9c54a059d0d（一致）
+
+m-w180-5  compressBubbles 挪出 withContext(Dispatchers.Default) 块、留无关空 withContext 假包装（P3-2 绕过形态）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ConversationOps.kt
+  注入（old → new）：val outcome = withContext(Dispatchers.Default) {\n                 compressBubbles(snapshot.bubbles, budget, charBudget = charCap)\n             }  →  val outcome = compressBubbles(snapshot.bubbles, budget, charBudget = charCap)\n             withContext(Dispatchers.Default) { }
+  测试：:core-chat-state:testDebugUnitTest --tests *McpSyncIoDispatchTest*（期望红点 = compressBubblesRunsOutsideMainThread）
+  结果：rc=1 RED  restored=True
+  红因：McpSyncIoDispatchTest > compressBubblesRunsOutsideMainThread FAILED
+  sha256 before=213a27328cd9e7c36e2603c7df4f66acb807090539b7f2bb32988b78a3229092
+  sha256 after =213a27328cd9e7c36e2603c7df4f66acb807090539b7f2bb32988b78a3229092（一致）
+
+m-w180-6  附件 chip 名回退裸 take(8)（P3-4 代理对截断回退）
+  文件：feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/ChatInputBar.kt
+  注入（old → new）：text = safeCutChars(attachment.name, 8),  →  text = attachment.name.take(8),
+  测试：:feature-chat:testDebugUnitTest --tests *AttachmentChipSafeCutTest*（期望红点 = attachmentChipNameUsesProxySafeCut）
+  结果：rc=1 RED  restored=True
+  红因：AttachmentChipSafeCutTest > attachmentChipNameUsesProxySafeCut FAILED
+  sha256 before=b3d7fc721d0c1e5bf92fb2c3bc2e8c6c0d386922778ecc9932c8380dad37fd76
+  sha256 after =b3d7fc721d0c1e5bf92fb2c3bc2e8c6c0d386922778ecc9932c8380dad37fd76（一致）
+
+m-w180-7  returnToParent 前门早退漏收口 token（isSwitching 永真 + awaitCurrent 白等 5s）
+  文件：core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/BranchReturnOps.kt
+  注入（old → new）：token.done.complete(Unit)  →  （删除该行）
+  测试：:core-chat-state:testDebugUnitTest --tests *BranchReturnOpsTest*（期望红点 = staleReturnNeverTouchesIdentityOrDisk）
+  结果：rc=1 RED  restored=True
+  红因：BranchReturnOpsTest > staleReturnNeverTouchesIdentityOrDisk FAILED
+  sha256 before=a2e2ff14cc8803f3448db32d74092e3c722a89b0a8dd86859060069d1c8f582d
+  sha256 after =a2e2ff14cc8803f3448db32d74092e3c722a89b0a8dd86859060069d1c8f582d（一致）
+
+结论：7/7 必红；还原后 sha256 与注入前逐字节一致。
+各变异与红点一一对应（代次门 / 窗口禁发 / isSwitching / 脱敏尾*** / withContext 绑 compressBubbles / 附件 chip 代理对 / 令牌收口）。
+说明：本波无「仅正控」条目；每条修复面均有独立行为/源码判据承重。
