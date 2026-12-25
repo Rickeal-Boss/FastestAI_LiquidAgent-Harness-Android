@@ -23,9 +23,9 @@ class ChatStatusPriorityTest {
         val line = source.lines()
             .firstOrNull { it.contains("ChatStatus.SWITCHING_IDENTITY") && it.contains("identitySwitching") }
         assertTrue(
-            "状态行必须是 if (state.identitySwitching) SWITCHING_IDENTITY else state.status（切换态优先），实际：$line",
             line != null && line.trim().startsWith("val status = if (state.identitySwitching)"),
+            "状态行必须是 if (state.identitySwitching) SWITCHING_IDENTITY else state.status（切换态优先），实际：$line",
         )
-        assertFalse("不得回退为 status 优先的旧形态", source.contains("state.status ?: if (state.identitySwitching)"))
+        assertFalse(source.contains("state.status ?: if (state.identitySwitching)"), "不得回退为 status 优先的旧形态")
     }
 }
