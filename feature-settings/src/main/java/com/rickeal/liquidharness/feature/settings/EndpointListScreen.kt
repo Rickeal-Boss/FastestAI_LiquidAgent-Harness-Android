@@ -20,6 +20,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.GlassCard
 import com.rickeal.liquidharness.core.design.GlassChip
+import com.rickeal.liquidharness.core.design.GlassConfirmDialog
 import com.rickeal.liquidharness.core.design.GlassFab
 import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.GlassScaffold
@@ -57,6 +62,7 @@ fun EndpointListScreen(
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalGlassTokens.current
+    var pendingDelete by remember { mutableStateOf<RemoteEndpoint?>(null) }
     GlassScaffold(
         modifier = modifier,
         topBar = {
@@ -96,6 +102,15 @@ fun EndpointListScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
         ) {
+            if (state.deleteError != null) {
+                item {
+                    Text(
+                        text = stringResource(R.string.settings_delete_error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalGlassColors.current.danger,
+                    )
+                }
+            }
             if (state.endpoints.isEmpty()) {
                 item {
                     GlassCard(contentPadding = PaddingValues(16.dp)) {
@@ -124,11 +139,22 @@ fun EndpointListScreen(
                         blocked = endpoint.id in state.blockedIds,
                         onClick = { onEdit(endpoint.id) },
                         onSetActive = { onSetActive(endpoint.id) },
-                        onDelete = { onDelete(endpoint.id) },
+                        onDelete = { pendingDelete = endpoint },
                     )
                 }
             }
         }
+    }
+
+    pendingDelete?.let { target ->
+        GlassConfirmDialog(
+            title = stringResource(R.string.settings_endpoint_delete_title),
+            message = stringResource(R.string.settings_endpoint_delete_message, target.name),
+            cancelText = stringResource(R.string.settings_action_cancel),
+            confirmText = stringResource(R.string.settings_action_delete),
+            onDismissRequest = { pendingDelete = null },
+            onConfirm = { onDelete(target.id) },
+        )
     }
 }
 

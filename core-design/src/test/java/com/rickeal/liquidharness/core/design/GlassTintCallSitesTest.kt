@@ -188,6 +188,17 @@ class GlassTintCallSitesTest {
             ),
             "SandboxFilesScreen：删除 = 1 处 Danger",
         )
+        assertEquals(
+            1,
+            count(
+                readModuleSource(
+                    "core-design",
+                    "src/main/java/com/rickeal/liquidharness/core/design/GlassConfirmDialog.kt",
+                ),
+                "tint = GlassTint.Danger",
+            ),
+            "GlassConfirmDialog：确认按钮 = 1 处 Danger（W181 共享删除确认）",
+        )
     }
 
     // ---- 负控：发送键维持实心 accent；取消类零 tint ----

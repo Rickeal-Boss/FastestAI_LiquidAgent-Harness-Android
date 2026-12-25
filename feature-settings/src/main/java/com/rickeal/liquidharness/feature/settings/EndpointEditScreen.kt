@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.data.EndpointSaveError
 import com.rickeal.liquidharness.core.data.ProbeOutcome
 import com.rickeal.liquidharness.core.design.GlassButton
+import com.rickeal.liquidharness.core.design.GlassConfirmDialog
 import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassScaffold
@@ -48,20 +49,8 @@ import com.rickeal.liquidharness.core.model.UiPreset
 private const val DEFAULT_CONTEXT_LENGTH = 32_768
 
 /**
- * 端点编辑 / 新增页。
- *
- * ## 密钥的显示纪律
- *
- * 输入框永远是密码态，且**已存密钥不回填** —— 只提示「已保存，留空沿用」。
- * 回填需要把明文从 Keystore 读进 Compose 状态，而状态会进快照、进 UI 测试报告、
- * 可能被截图。用户改模型名时不需要看到 key 原文。
- *
- * ⚠️ 只有 API Key 这一格用 M3 的 `OutlinedTextField`，其余全部用 `GlassTextField`：
- * `GlassTextField` 目前**没有** `visualTransformation` 形参（`core-design` 不在本单
- * 文件域内），而把密钥明文画在屏幕上不可接受。宁可这一格视觉上偏离玻璃语言，
- * 也不拿密钥的可见性做取舍。
- *
- * `baseUrl` 空串会拼出相对地址、失败在 OkHttp 层且文案无信息量 ⇒ 保存前本地校验。
+ * 端点编辑 / 新增页。密钥显示纪律：输入框永远密码态且**已存密钥不回填**（只提示「留空沿用」）。
+ * ⚠️ 只有 API Key 一格用 M3 `OutlinedTextField`（`GlassTextField` 无 `visualTransformation`，明文上屏不可接受）。
  */
 @Composable
 fun EndpointEditScreen(
@@ -69,6 +58,7 @@ fun EndpointEditScreen(
     probing: Boolean,
     probeResult: ProbeOutcome?,
     saveError: EndpointSaveError?,
+    deleteError: EndpointSaveError? = null,
     hasStoredSecret: Boolean,
     onBack: () -> Unit,
     onSave: (RemoteEndpoint, String?) -> Unit,
@@ -87,9 +77,9 @@ fun EndpointEditScreen(
     }
     // ⚠️ API Key 不进 rememberSaveable：会进 onSaveInstanceState Bundle（外审 P1-1 点名的第六处泄漏面）。
     var apiKey by remember(key) { mutableStateOf("") }
+    var pendingDelete by remember(key) { mutableStateOf(false) }
 
-    // W8：高级配置草稿（工具/图片/思考/档位/模态/自定义协议/JSON）。draft 以它为基底 copy，
-    // kind 改由草稿透传（不再硬写）。用 remember（非 Saveable）：旋转丢失可接受。
+    // W8：高级配置草稿（用 remember 非 Saveable：旋转丢失可接受）；draft 以它为基底 copy。
     var advanced by remember(key) { mutableStateOf(initial ?: RemoteEndpoint(preset = UiPreset.CUSTOM)) }
 
     val draft = remember(initial, name, baseUrl, modelId, contextLength, allowPrivate, advanced) {
@@ -172,13 +162,37 @@ fun EndpointEditScreen(
                 probing = probing,
                 probeResult = probeResult,
                 saveError = saveError,
+                deleteFailed = deleteError != null,
                 canDelete = initial != null,
                 onSaveClick = { onSave(draft, apiKey.ifBlank { null }) },
                 onTestClick = { onTest(draft, apiKey.ifBlank { null }) },
-                onDeleteClick = { initial?.let { onDelete(it.id) } },
+                onDeleteClick = { pendingDelete = true },
             )
         }
     }
+
+    EndpointDeleteConfirm(initial, pendingDelete, { pendingDelete = false }, onDelete)
+}
+
+@Composable
+private fun EndpointDeleteConfirm(
+    initial: RemoteEndpoint?,
+    pendingDelete: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    if (!pendingDelete || initial == null) return
+    GlassConfirmDialog(
+        title = stringResource(R.string.settings_endpoint_delete_title),
+        message = stringResource(R.string.settings_endpoint_delete_message, initial.name),
+        cancelText = stringResource(R.string.settings_action_cancel),
+        confirmText = stringResource(R.string.settings_action_delete),
+        onDismissRequest = onDismiss,
+        onConfirm = {
+            onDismiss()
+            onConfirm(initial.id)
+        },
+    )
 }
 
 @Composable
@@ -256,6 +270,7 @@ private fun EndpointActions(
     probing: Boolean,
     probeResult: ProbeOutcome?,
     saveError: EndpointSaveError?,
+    deleteFailed: Boolean,
     canDelete: Boolean,
     onSaveClick: () -> Unit,
     onTestClick: () -> Unit,
@@ -283,6 +298,13 @@ private fun EndpointActions(
                         EndpointSaveError.ADVANCED_INVALID -> R.string.settings_save_error_advanced_invalid
                     },
                 ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.danger,
+            )
+        }
+        if (deleteFailed) {
+            Text(
+                text = stringResource(R.string.settings_delete_error),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.danger,
             )

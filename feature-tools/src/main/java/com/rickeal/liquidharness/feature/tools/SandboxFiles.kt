@@ -272,7 +272,8 @@ class SandboxFilesViewModel(private val sandboxRoot: suspend () -> File) : ViewM
     }
 
     fun onPreview(node: SandboxTreeNode) = viewModelScope.launch {
-        val file = resolve(node.path.dropLast(1), node.entry.name)
+        // W181：resolve 的 canonicalFile 是磁盘 IO —— 与 readPreview 一起收进 ioOrNull（IO 段）。
+        val file = ioOrNull { resolve(node.path.dropLast(1), node.entry.name) }
         if (file == null) {
             _state.update { it.copy(error = SandboxError.READ) }
             return@launch

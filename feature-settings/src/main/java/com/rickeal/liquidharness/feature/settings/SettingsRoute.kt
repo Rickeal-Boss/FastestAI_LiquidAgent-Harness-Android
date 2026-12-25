@@ -170,7 +170,7 @@ private fun NavGraphBuilder.endpointGraph(
             onAdd = { navController.navigate(EndpointEditRoute.build(null)) },
             onEdit = { id -> navController.navigate(EndpointEditRoute.build(id)) },
             onSetActive = viewModel::setActive,
-            onDelete = viewModel::delete,
+            onDelete = { id -> viewModel.delete(id) },
         )
         // W7 切换守卫：「设为当前」的 BLOCKED 原因卡与放行二次确认。
         SwitchDialogs(state = state, viewModel = viewModel)
@@ -210,14 +210,13 @@ private fun NavGraphBuilder.endpointGraph(
             probing = state.probing,
             probeResult = state.probeResult,
             saveError = state.saveError,
+            deleteError = state.deleteError,
             hasStoredSecret = hasSecret,
             onBack = { navController.popBackStack() },
             onSave = { endpoint, apiKey -> viewModel.save(endpoint, apiKey) },
             onTest = viewModel::test,
-            onDelete = { id ->
-                viewModel.delete(id)
-                navController.popBackStack()
-            },
+            // W181：只有删除成功才退栈（失败留在本页把 deleteError 渲染出来）。
+            onDelete = { id -> viewModel.delete(id) { navController.popBackStack() } },
         )
         // W7 切换守卫：编辑当前端点 / 首存时容量不足的 BLOCKED 原因卡（save 内判定）。
         SwitchDialogs(state = state, viewModel = viewModel)
@@ -304,6 +303,7 @@ private fun NavGraphBuilder.extrasGraph(
             onEdit = viewModel::updateMemory,
             onBack = { navController.popBackStack() },
             loading = state.memoryLoading,
+            error = state.error,
         )
     }
 }

@@ -75,6 +75,7 @@ fun MemoryScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    error: String? = null,
 ) {
     val tokens = LocalGlassTokens.current
     val colors = LocalGlassColors.current
@@ -110,6 +111,9 @@ fun MemoryScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
         ) {
+            if (error != null) {
+                item { NoticeCard(text = error, color = colors.danger) }
+            }
             when {
                 entries.isEmpty() && loading -> item {
                     NoticeCard(

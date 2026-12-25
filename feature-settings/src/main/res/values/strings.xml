@@ -86,6 +86,9 @@
     <string name="settings_endpoint_key_kept">已保存；留空则沿用现有密钥</string>
     <string name="settings_endpoint_context">上下文窗口（token）</string>
     <string name="settings_endpoint_private">允许本地/内网地址</string>
+    <string name="settings_endpoint_delete_title">删除端点？</string>
+    <string name="settings_endpoint_delete_message">将删除「%1$s」及其在本机保存的 API Key，且无法恢复。</string>
+    <string name="settings_delete_error">删除失败（写入本机配置出错），端点仍保留。</string>
     <string name="settings_action_save">保存</string>
     <string name="settings_action_test">测试连接</string>
     <string name="settings_action_delete">删除</string>

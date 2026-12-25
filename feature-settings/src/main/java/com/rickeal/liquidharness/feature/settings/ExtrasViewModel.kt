@@ -122,7 +122,11 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
 
     fun toggleMcp(id: String, enabled: Boolean) = viewModelScope.launch {
         val existing = suspendResultOf { container.mcpServers.get(id) }.getOrNull() ?: return@launch
-        runIgnoringCancellation { container.mcpServers.upsert(existing.copy(enabled = enabled)) }
+        val ok = suspendResultOf { container.mcpServers.upsert(existing.copy(enabled = enabled)) }.isSuccess
+        if (!ok) {
+            _state.update { it.copy(error = "save_failed") }
+            return@launch
+        }
         if (!enabled) container.mcpTools.unregister(id, currentRegistry())
         loadMcp()
     }
@@ -137,19 +141,22 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun deleteMcp(id: String) = viewModelScope.launch {
-        container.mcpTools.unregister(id, currentRegistry())
-        runIgnoringCancellation { container.mcpServers.remove(id) }
+        val removed = suspendResultOf { container.mcpServers.remove(id) }.isSuccess
+        if (removed) container.mcpTools.unregister(id, currentRegistry())
         loadMcp()
+        if (!removed) _state.update { it.copy(error = "delete_failed") }
     }
 
     fun deleteMemory(title: String) = viewModelScope.launch {
-        runIgnoringCancellation { container.memory.delete(title) }
+        val removed = suspendResultOf { container.memory.delete(title) }.isSuccess
         loadMemory()
+        if (!removed) _state.update { it.copy(error = "delete_failed") }
     }
 
     fun updateMemory(title: String, content: String) = viewModelScope.launch {
-        runIgnoringCancellation { container.memory.upsert(title, content) }
+        val ok = suspendResultOf { container.memory.upsert(title, content) }.isSuccess
         loadMemory()
+        if (!ok) _state.update { it.copy(error = "save_failed") }
     }
 
     /** `lastToolsJson` 是同步摘要（`{"count":N}`）或完整清单，两种都只取数量。 */

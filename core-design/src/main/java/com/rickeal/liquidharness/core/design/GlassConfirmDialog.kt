@@ -1,0 +1,49 @@
+package com.rickeal.liquidharness.core.design
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+
+/**
+ * 破坏性动作的二次确认弹窗（W181）：标题 + 说明 + 取消（中性）/ 确认（Danger）。
+ *
+ * 回调顺序沿用 W174/W175 纪律：确认键先 `dismiss()` 播完退场动画再 [onConfirm]，
+ * 且用 `acted` 守卫挡掉退场动画期间的二次点击（与 MCP / 记忆 / 沙箱页内联删除弹窗同型）。
+ */
+@Composable
+fun GlassConfirmDialog(
+    title: String,
+    message: String,
+    cancelText: String,
+    confirmText: String,
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    LiquidDialog(
+        onDismissRequest = onDismissRequest,
+        title = title,
+        subtitle = message,
+        actions = { dismiss ->
+            var acted by remember { mutableStateOf(false) }
+            GlassButton(
+                text = cancelText,
+                onClick = dismiss,
+                material = GlassMaterial.THIN,
+            )
+            GlassButton(
+                text = confirmText,
+                tint = GlassTint.Danger,
+                onClick = {
+                    if (!acted) {
+                        acted = true
+                        dismiss()
+                        onConfirm()
+                    }
+                },
+            )
+        },
+        content = {},
+    )
+}
