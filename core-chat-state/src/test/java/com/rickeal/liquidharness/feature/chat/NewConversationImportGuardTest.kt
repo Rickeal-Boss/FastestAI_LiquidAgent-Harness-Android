@@ -1,0 +1,86 @@
+package com.rickeal.liquidharness.feature.chat
+
+import java.io.File
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * W184 两处收口的判据（源码钉 —— `ChatViewModel` / `ConversationOps` 依赖 `AppContainer`，
+ * JVM 无法实例化；形态与顺序由本文件钉住，行为由变异自证）。
+ *
+ * ## F1：导入题面不得被身份落盘失败覆盖
+ *
+ * `importConversation` 复用 `newConversation()` 作 reset：reset 之后同步写入导入题面
+ * （气泡引用被换掉）。若 `rotate` 落盘失败，旧恢复分支会把 `previous.bubbles` 写回去
+ * —— 用户看到「导入成功」然后内容静默变回旧会话。修复 = 失败恢复加 bubbles 引用守卫：
+ * 气泡已被导入换引用时只报错、不恢复；errorMessage 照写（身份失败任何场景都必须可见）。
+ *
+ * ## F2：已压缩态的自动压缩评估提前退出
+ *
+ * `autoCompactOnSettled` 在 `snapshot.compression != null` 时 `shouldApply` 必然
+ * already_compressed 拒绝——旧路径仍先跑 `compressBubbles`（长对话 O(n) 映射 + token
+ * 估算，百 ms 级 CPU）与 3 次 DataStore/端点 IO 再被拒绝。提前退出必须**在 scope.launch
+ * 之前**（即 compressBubbles 之前），且落账行 `reason=already_compressed` 保留
+ * （「每次评估必落可见账」契约，不静默）。
+ */
+class NewConversationImportGuardTest {
+
+    /** 仓根解析：测试工作目录可能是模块目录或仓根（与 BranchReturnOpsTest 同款双路径）。 */
+    private fun readSource(rel: String): String =
+        listOf(File(rel), File("core-chat-state/$rel")).firstOrNull { it.isFile }?.readText() ?: ""
+
+    /** F1：newConversation 失败恢复的 bubbles 引用守卫（形态 + 捕获顺序）。 */
+    @Test
+    fun newConversationRestoreIsGuardedAgainstImportedBubbles() {
+        val rel = "src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt"
+        val src = readSource(rel)
+        assertTrue("ChatViewModel.kt 不可达——不得静默跳过", src.isNotEmpty())
+        val funIdx = src.indexOf("fun newConversation() {")
+        assertTrue("newConversation 必须存在", funIdx >= 0)
+        val resetIdx = src.indexOf("resetForNewContext()", funIdx)
+        val resetBubblesIdx = src.indexOf("val resetBubbles = _state.value.bubbles", funIdx)
+        val switchingIdx = src.indexOf("_state.update { it.copy(identitySwitching = true) }", funIdx)
+        assertTrue(
+            "resetBubbles 必须在 resetForNewContext 之后、identitySwitching 置位之前捕获 [$resetIdx,$resetBubblesIdx,$switchingIdx]",
+            resetIdx >= 0 && resetBubblesIdx > resetIdx && switchingIdx > resetBubblesIdx,
+        )
+        val guardIdx = src.indexOf("it.bubbles !== resetBubbles", funIdx)
+        val prevBubblesIdx = src.indexOf("bubbles = previous.bubbles", funIdx)
+        assertTrue(
+            "失败恢复必须有 bubbles 引用守卫（it.bubbles !== resetBubbles）且先于旧气泡恢复 [$guardIdx,$prevBubblesIdx]",
+            guardIdx >= 0 && prevBubblesIdx > guardIdx,
+        )
+        // 守卫与恢复必须在同一 _state.update 块内（errorMessage 照写由块内收口保证）。
+        val updateStart = src.lastIndexOf("_state.update {", guardIdx)
+        assertTrue("守卫必须在 _state.update 块内（块开始紧邻守卫之前）", updateStart >= 0 && updateStart < guardIdx)
+    }
+
+    /** F2：alreadyCompressed 提前退出在 launch 之前 + 落账行保留。 */
+    @Test
+    fun autoCompactAlreadyCompressedExitsBeforeLaunchWithLedger() {
+        val rel = "src/main/java/com/rickeal/liquidharness/feature/chat/ConversationOps.kt"
+        val src = readSource(rel)
+        assertTrue("ConversationOps.kt 不可达——不得静默跳过", src.isNotEmpty())
+        val funIdx = src.indexOf("fun autoCompactOnSettled() {")
+        assertTrue("autoCompactOnSettled 必须存在", funIdx >= 0)
+        val emptyIdx = src.indexOf("snapshot.bubbles.isEmpty()", funIdx)
+        val compressedIdx = src.indexOf("if (snapshot.compression != null) {", funIdx)
+        val launchIdx = src.indexOf("scope.launch {", funIdx)
+        assertTrue(
+            "alreadyCompressed 早退必须在 bubbles 空判之后、scope.launch（compressBubbles）之前 [$emptyIdx,$compressedIdx,$launchIdx]",
+            emptyIdx >= 0 && compressedIdx > emptyIdx && launchIdx > compressedIdx,
+        )
+        val earlyLedger = src.indexOf("\"auto_compact=noop reason=already_compressed\"", funIdx)
+        assertTrue(
+            "提前退出必须保留 already_compressed 落账（不静默）",
+            earlyLedger in compressedIdx until launchIdx,
+        )
+        // 早退分支不得触发 compressBubbles：launch 之前不得出现压缩调用。
+        val beforeLaunch = src.substring(funIdx, launchIdx)
+        assertTrue(
+            "提前退出路径不得跑 compressBubbles（性能点：长对话白跑百 ms 级 CPU）",
+            !beforeLaunch.contains("compressBubbles("),
+        )
+    }
+}

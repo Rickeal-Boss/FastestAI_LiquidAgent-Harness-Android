@@ -200,6 +200,15 @@ internal class ConversationOps(
         // ⚠️ 不判 `isStreaming`：`EventReducer.finish` 已置 false，清缓冲在 runOnce 的 finally
         // 里做 ⇒ 它不能当「气泡已落库」的代理（W7 真机实摔：判了它，自动压缩被静默早退）。
         if (snapshot.bubbles.isEmpty()) return
+        // W184（性能）：已压缩过 ⇒ `shouldApply` 必然 already_compressed 拒绝（一段会话最多压一次，
+        // 与手动压缩前置拒绝同语义）。提前 noop 落账退出，省掉每次 run 结束白跑的
+        // `compressBubbles`（长对话 O(n) 映射 + token 估算，百 ms 级 CPU）与 3 次 DataStore/端点 IO。
+        if (snapshot.compression != null) {
+            val line = "auto_compact=noop reason=already_compressed"
+            AgentLogStore.warn(line)
+            persist(line)
+            return
+        }
         scope.launch {
             if (!container.settings.compressContext.first()) return@launch
             val endpoint = container.activeEndpoint() ?: return@launch

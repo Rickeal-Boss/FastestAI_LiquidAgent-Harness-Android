@@ -141,6 +141,10 @@ class ChatViewModel(
         if (switchGate.isSwitching()) return
         val previous = _state.value
         resetForNewContext()
+        // W184（P2）：reset 后的气泡引用是「无人写入」的锚。会话导入在 reset 之后同步写入
+        // 题面（`importConversation` 复用本方法作 reset），气泡引用被换掉 ⇒ 落盘失败时
+        // **不得**把旧会话气泡恢复回来盖掉导入题面（用户看到的是「导入成功」然后内容消失）。
+        val resetBubbles = _state.value.bubbles
         _state.update { it.copy(identitySwitching = true) }
         // W180：代次在 reset 后捕获；失败恢复只写给仍属本次 reset 的 state（窗口内发送/再次切换由代次门挡掉）。
         val generation = runGate.currentGeneration()
@@ -153,12 +157,14 @@ class ChatViewModel(
                     val ok = session.rotate(::onIdentitySaveFailed)
                     if (!ok && runGate.isCurrent(generation)) {
                         _state.update {
-                            it.copy(
+                            // W184：气泡已被导入换引用时只报错、不恢复旧气泡（导入内容不丢）；
+                            // errorMessage 照写——身份落盘失败在任何场景都必须可见。
+                            val restored = if (it.bubbles !== resetBubbles) it else it.copy(
                                 bubbles = previous.bubbles,
                                 compression = previous.compression,
                                 mode = previous.mode,
-                                errorMessage = IDENTITY_SAVE_FAILED,
                             )
+                            restored.copy(errorMessage = IDENTITY_SAVE_FAILED)
                         }
                     }
                     ok
