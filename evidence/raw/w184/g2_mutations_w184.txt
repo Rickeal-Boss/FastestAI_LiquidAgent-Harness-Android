@@ -1,0 +1,28 @@
+W184 g2 — 变异测试（代码终态干净树 14cffa852ef82559c8adaab86d49eafdfc5ccae092843b49204589fc9b1f5353）
+====================================================================================================
+
+wave = w184
+head = 14cffa852ef82559c8adaab86d49eafdfc5ccae092843b49204589fc9b1f5353（G10 腾行批 = 代码终态）
+at = 2026-12-25T17:39Z 附近（变异实跑时点）
+dirty = 0（每条变异 apply → 跑判据模块 → restore，sha256 前后一致复核）
+
+工具：mut_w184.py（工作区根，不入仓）+ run_mut_w184.sh（bash 驱动；env 由
+localbuild.sh --env 快照注入——曾因 JAVA_HOME 缺失 gradlew 秒退产假红，修复后重跑取诚实红证）
+
+一条行为一条必红；m-w184-1 / m-w184-2 各锚定 NewConversationImportGuardTest 的一条判据：
+
+m-w184-1  判据文件 ChatViewModel.kt（newConversation rotate 失败恢复块）
+  变异：删除 bubbles 引用守卫（恢复无条件写回 previous.bubbles）
+  结果：RED（rc≠0）
+  失败：NewConversationImportGuardTest#newConversationRestoreIsGuardedAgainstImportedBubbles
+  sha256：before 983994c8… ≠ mutated b9af06a0… → restored 983994c8…（一致）
+
+m-w184-2  判据文件 ConversationOps.kt（autoCompactOnSettled 已压缩态提前退出块）
+  变异：删除提前退出（恢复 compressBubbles 白跑路径）
+  结果：RED（rc≠0）
+  失败：NewConversationImportGuardTest#autoCompactAlreadyCompressedExitsBeforeLaunchWithLedger
+  sha256：before 06931e98… ≠ mutated 0ac95e9f… → restored 06931e98…（一致）
+
+汇总：2/2 必红；注入均生效（before ≠ mutated）；还原均一致（before == after）。
+锚唯一性：apply 前逐条复核 count==1（m-w184-2 的锚曾因 G10 腾行批 KDoc 压缩失配，
+已更新为终态代码形态后重跑——红证取自 14cffa8 树）。

@@ -1,0 +1,30 @@
+W184 aux — 轻量门禁终值（代码终态干净树）
+==========================
+
+wave = w184
+head = 14cffa852ef82559c8adaab86d49eafdfc5ccae092843b49204589fc9b1f5353
+at = 2026-12-26T02:00Z 附近（证据批时点）
+dirty = 0
+
+w46（3b-ext 本地三路自扫，终值：含 handoff/ledger/证据纸全量）：
+  route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+  summary: scanned=1422 legacy_exempt=796 unregistered=0 rc=0
+
+w55（PROBE_FORMS 认领自检）：
+  OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下，
+  A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式 rc=0
+  （本波零新增 AgentLogStore 留痕；W182 登记的 endpoint_active_update_failed 豁免维持）。
+
+台账符号自检（w46-ledger-symbol-check）：
+  test-class refs=80 test-method refs=126 kt-files=489 rc=0（+1 = NewConversationImportGuardTest）
+
+scripts 单测：
+  Ran 205 tests OK（本波零 scripts 判据增删；与 W178–W183 持平）
+
+lint（:app:lintDebug）：
+  0 errors, 59 warnings, 2 hints —— 与 W178–W183 基线（59w2h）一致，无新增。
+  arch-guard G14 lint baseline 只缩（1 ≤ 1）同绿。
+
+verify-manifests（证据批终值：w184 MANIFEST 入链后复核）：
+  summary: manifests=34 rows=276 ok=276 bad=0 selfref=0 faults=0 backslash=0 rc=0
+  （收尾批 ci_runs/aux 更新后再复核的终值在收尾批更新行登记。）

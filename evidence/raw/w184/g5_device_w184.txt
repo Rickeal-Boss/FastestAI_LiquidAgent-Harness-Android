@@ -1,0 +1,47 @@
+W184 g5 — 真机实测（简化治理：不回灌截图；证据 = journal / run-as 文件回读 / gfxinfo 文本）
+====================================
+
+wave = w184
+head = 14cffa852ef82559c8adaab86d49eafdfc5ccae092843b49204589fc9b1f5353（G10 腾行批 = 代码终态）
+at = 2026-12-26T01:50Z 附近（真机时点）
+dirty = 0（debug 包由代码终态构建，装机回读 sha256 一致 = 3754baa2…）
+设备：<device-serial>（ColorOS；有线 adb；包名 com.rickeal.liquidharness.debug）
+
+【冷启】
+am start -W（force-stop → start）3 样本 WaitTime = 3027 / 3015 / 3017 ms；
+本机 ROM 本轮只回 WaitTime（LaunchState=UNKNOWN，无 TotalTime）—— 与 W182 的
+「COLD TotalTime 1323 / WaitTime 1328」口径不可比（方法差异，如实登记；不宣称回归或达标）。
+
+【F1 导入正常路径（debug 包导入入口）】
+300 条 JSONL 题面（~152KB）经设置页「导入会话（调试）」→ 系统文件选择器选中 →
+回对话页：turn 1 气泡上屏、会话身份切换（conversation.json 回读新 conversationId）。
+rotate 失败分支（导入 + 落盘失败复合场景）真机不可安全构造（需磁盘满），由 JVM 源码钉
+（NewConversationImportGuardTest）+ 变异（m-w184-1）承重。
+
+【F2 提前退出路径（已压缩态 + run 结束）】
+前置：300 条气泡 → 溢出菜单「压缩上下文」→ 确认弹窗（含代价说明）→ 点「压缩」→
+journal：context compressed: 296 -> 58 messages（chars=27724, dropped=238）+
+manual_compress dropped=238 kept=63 cache_invalidated=partial head_anchor_preserved=true cut_after=4
+（压缩链生效，compression 指针落 state）。
+随后发消息（777*13=）→ run 结束 → journal：
+  auto_compact=noop reason=already_compressed（WARN + INFO 双出口）
+—— F2 提前退出路径真机行使：已压缩态直接 noop 落账，compressBubbles 白跑路径不再触发。
+
+【主链回归】
+压缩后 777*13= → 「10101」上屏（✅，压缩后 history 正确重建）；点「新对话」清空后
+88*3= → 「264」上屏（✅，10101 不再在屏）。
+
+【journal 与稳定性】
+run-journal.jsonl 192 行；run_started=96 / run_settled=96 配平（96/96）；
+logcat（设备侧落盘 /data/local/tmp/verify.log 全程）：FATAL EXCEPTION=0、ANR in=0。
+
+【打字 gfxinfo（50 帧短样本，逐键输入）】
+p50=20ms / p90=32ms / p95=40ms / p99=48ms；Janky 34.00%（legacy 38.00%）。
+与 W183（92 帧 p50 18 / p90 31 / p95 34 / p99 48）同量级；本波渲染/输入热路径
+零改动（改动面 = newConversation 失败恢复守卫 + autoCompact 提前退出）；
+W144-ⓒ-1 打字 p90 预算 20ms 维持挂账不销账。
+
+【如实登记的未行使面】
+- rotate 失败（导入 + 磁盘满）真机不可安全构造 ⇒ F1 守卫由 JVM 判据 + 变异承重；
+- 导入气泡不跨进程存活（内存态设计，非本波回归——bubbles 无持久化机制是既有设计）；
+- 冷启口径差异见上（不宣称回归/达标）。

@@ -1,0 +1,19 @@
+W184 g3 — fulltest 21 模块（代码终态干净树）
+====================================
+
+wave = w184
+head = 14cffa852ef82559c8adaab86d49eafdfc5ccae092843b49204589fc9b1f5353
+at = 2026-12-25T17:39:38Z（fulltest 实跑时点）
+dirty = 0（干净树取证；14cffa8）
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
+结果：FT_RC=0；tests=1531 failures=0 errors=0 skipped=0（全部用例绿）
+覆盖模块数：21（settings include 条目 = 22）
+已豁免测试模块 1 个（scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+分模块（来自 fulltest 汇总段）：
+
+1531 = 1529 + 2（本波新增 @Test，与 EXPECTED_TESTS '1531' 双向对账）：
+  NewConversationImportGuardTest +2（F1 导入防覆盖守卫钉 + F2 提前退出钉）
+
+注：主批后曾跑 fulltest 一次，中途因 G10 腾行批修改工作树作废（W183 实摔①同款自伤并发，
+已停）；本纸数字取自干净树 14cffa8 的完整重跑。

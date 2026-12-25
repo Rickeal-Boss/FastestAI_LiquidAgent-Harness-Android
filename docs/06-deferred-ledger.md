@@ -2818,6 +2818,20 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W184 段（2026-12-26）— 导入题面防身份落盘失败覆盖 + 自动压缩已压缩态提前退出（后期阶段第 43 波）
+
+> **波次定性**：自主深度审查与修复波（30 文件量级深读 + 真机实测）。BASE = `c789d0d`（W184 首笔，W183 补登）。代码提交 = G10 腾行批 `14cffa8`（最后代码提交；主批 `3b196fe` 5 文件 +109/−5 + G10 批 2 文件 +22/−36）。判据 1529→1531（+2 @Test；`EXPECTED_TESTS` 1531 双向对账），`CURRENT_WAVE` 升 184。本波不发版本、无 Release。
+> **审查面**：核心链路 30 文件深读（journal / 压缩器 / 流式 / run 终态 / ChatViewModel / ConversationOps / BranchReturnOps / EventReducer / 全部 feature-chat UI / SandboxFiles / JsonFileStore / SessionImportParser / ChatHistoryMapper / SessionFootprint / 工具沙箱路径 / W183 回归）。命中并收口 2 项：F1 导入题面被身份落盘失败覆盖（importConversation 复用 newConversation 作 reset，rotate 失败恢复把 previous.bubbles 写回盖掉导入内容）；F2 已压缩态自动压缩评估白跑（compressBubbles 长对话 O(n) + token 估算 + 3 次 IO，shouldApply 必然 already_compressed 拒绝）。
+> **修复一（F1）**：`newConversation` 在 reset 后捕获 `resetBubbles` 锚；rotate 失败恢复判 `it.bubbles !== resetBubbles`——气泡被导入换引用时只报错不恢复，errorMessage 照写。判据 = `NewConversationImportGuardTest` 源码钉（捕获顺序 + 守卫形态 + 同块收口）+ 变异 m-w184-1。
+> **修复二（F2）**：`autoCompactOnSettled` 的 alreadyCompressed 检查提前到 scope.launch 之前——直接落 `auto_compact=noop reason=already_compressed` 账退出（不静默契约保持）；未压缩态路径逐字未动。判据 = 同测试文件源码钉（早退在 launch 前 + 落账保留 + 早退路径无 compressBubbles）+ 变异 m-w184-2。
+> **G10 腾行批**：主批 G10 违规（core-chat-state 1514>1500 + ConversationOps 505>500）→ 14cffa8 纯 KDoc/注释压缩（ConversationOps 505→500、ChatViewModel 495→493、模块 1514→1500，卡线达标不调上限）；主批 Build 51821853754 FAILURE 如实留史。
+> **判据**：+2（1529→1531：`NewConversationImportGuardTest` 2）；全量 **1531/0/0/0**。变异 **2/2 必红**（sha256 全还原一致；m-w184-2 锚因 KDoc 压缩失配已更新后重跑；变异驱动曾因 JAVA_HOME 缺失假红，env 注入修复后取诚实红证）。
+> **真机（debug 3754baa2…，装机回读 sha256 一致，71,344,376 B）**：冷启 am start -W 3 样本 WaitTime 3027/3015/3017ms（ROM 只回 WaitTime，与 W182 的 TotalTime 口径不可比，方法差异如实登记）；**F1 导入正常路径**（300 条 JSONL → 对话页上屏 + 会话身份切换）；**F2 提前退出路径**（300 条 → 手动压缩 dropped=238 → 发消息 run 结束 → journal `auto_compact=noop reason=already_compressed`）；777*13= → 10101（压缩后 history 正确重建）；新对话 88*3= → 264；journal 192 行、96/96 配平；FATAL=0 / ANR=0；打字 gfxinfo 50 帧 p90 32ms（热路径零改动）。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本轮样本 32ms 未销账）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行；不修项如实登记（fileFor 主线程 canonicalFile / GlassConfirmDialog 外部取消 / expandedThinking 残留 / EndpointConfirmDialog 无 acted / 导入气泡不跨进程存活 = 既有设计）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48942/49999（余 1057）**；core-chat-state **1500/1500** 卡线；`fulltest` **1531/0/0/0**；变异 **2/2 必红**；w46 scanned=1413 rc=0；台账符号自检 refs=80/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 33 份 268 行 ok=268 rc=0（w184 入链前基线，收尾批终值见更新行）。
+> **契约㉒**：W184 首笔 `c789d0d` 已补登 W183 收尾批 tip `97da75f` 双 run（Build `51818668736` / Secret `51818668882`，公开 API 实核 success）至 `ci_runs_w183.txt` 并重算 w183 MANIFEST（8 行 rc=0）；本波 tip run 由 W185 首笔补登。
+> **CI 实况**：见 `ci_runs_w184.txt`。首笔 `c789d0d` Build `51819458609` / Secret `51819458611` 双绿；主批 `3b196fe` Build `51821853754` **FAILURE**（G10 行数闸门违规——真实架构违规，如实留史不销不掩）/ Secret `51821853713` 双绿；G10 批 `14cffa8` Build `51823029330` / Secret `51823029373` 双绿（交付判据锚定本提交）。本波无 tag 无 Release。
+
 ### W183 段（2026-12-26）— 外审 P2/P3 全量收口：端点删除原子性 + deleting 生命周期 + 活跃 id 自愈 + 状态行优先级 + 判据缺口 n1–n4（后期阶段第 42 波）
 
 > **波次定性**：自主深度审查与修复波（两份 W182 外审报告为辅助，逐条现树复核 + 真机实测）。BASE = `ba1a8ff`（W183 首笔，W182 补登）；W182 收尾批 = `ac5c811`。代码提交 = 订正批 `7f5a8a5`（最后代码提交；主批 `9dd2db1` 24 文件 +427/−74 + 订正 1 文件 +2/−2）。判据 1521→1529（+8 @Test；`EXPECTED_TESTS` 1529 双向对账），`CURRENT_WAVE` 升 183。本波不发版本、无 Release。

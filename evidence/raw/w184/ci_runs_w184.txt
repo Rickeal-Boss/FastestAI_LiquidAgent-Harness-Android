@@ -1,0 +1,29 @@
+W184 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w184
+head = 14cffa852ef82559c8adaab86d49eafdfc5ccae092843b49204589fc9b1f5353（G10 腾行批 = 本波最后代码提交）
+at = 2026-12-26T02:00Z 附近（证据批时点）
+
+首笔（W183 补登批，契约㉒；head c789d0d…，
+evidence/raw/w183/ci_runs_w183.txt + MANIFEST_w183.txt 重算）：
+  Build       51819458609  completed  success  push  2026-12-25T17:14Z 附近
+  Secret      51819458611  completed  success  push  2026-12-25T17:14Z 附近
+  覆盖：W183 收尾批 tip 97da75f 双 run 补登 + w183 MANIFEST 重算，首推即绿。
+
+主批（head = 3b196fe…，5 文件 +109/−5；无版本批、无 tag、无 release.yml 运行）：
+  Build       51821853754  completed  FAILURE  push  2026-12-25T17:20Z 附近
+  Secret      51821853713  completed  success  push  2026-12-25T17:20Z 附近
+  红因（如实留史，不销不掩）：G10 行数闸门——core-chat-state 1514>1500 +
+  ConversationOps 505>500（F1/F2 代码与注释新增 15 行未腾行）。
+  该红为真实架构闸门违规，非基础设施抖动；G10 腾行批修复后同链复绿（见下行）。
+
+G10 腾行批（head = 14cffa852ef82559c8adaab86d49eafdfc5ccae092843b49204589fc9b1f5353，2 文件 +22/−36；本波最后代码提交）：
+  Build       51823029330  completed  success  push  2026-12-25T17:35Z 附近
+  Secret      51823029373  completed  success  push  2026-12-25T17:35Z 附近
+  覆盖：Unit tests（1531/0/0/0，EXPECTED_TESTS 对账通过）、Assemble Debug (JDK 21)、
+  Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan 全 success。
+  交付判据锚定本提交双 run。
+
+证据批与收尾批 run 由本文件后续更新行登记；本波 tip run 由 W185 首笔补登（契约㉒）。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

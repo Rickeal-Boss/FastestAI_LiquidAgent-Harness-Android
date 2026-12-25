@@ -1,0 +1,12 @@
+# MANIFEST W184 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+fe67deddc880fff6b903c25a47ce82a87271635cd46e5334240d5ccedda826f8  1479  evidence/raw/w184/aux_gates_w184.txt
+1a0a175077171435149e420c49c026c11a1694974b2d29997fb3db62e448f664  2016  evidence/raw/w184/ci_runs_w184.txt
+1b0af236697d4a6c9c8da9c2ec45b27a0b50999c4855336e03b35c5e77d9e909  1932  evidence/raw/w184/g1_guard_w184.txt
+ada5251e2bfa9adf3c570b56b9240947617571a3fcb396269a3c8f299f8e8a7f  1860  evidence/raw/w184/g2_mutations_w184.txt
+0a4dc1ae507d32a59f4d612d1b4201e45bdbb2a9f89ce27cb5d31463ec649dd9  1050  evidence/raw/w184/g3_fulltest_w184.txt
+3eeb52d08d049ac90c845aa8bc4eaf60c67e386ca72048d8f1df7a8941837eb9  838  evidence/raw/w184/g4_apk_w184.txt
+04fa838d2c0a2b86fedb26f55696a8e766b47faa3e84abbcfa15a6aa63e59b58  3046  evidence/raw/w184/g5_device_w184.txt
+748255887a840b602d0ed57fcaa927ab06b621d9ea84396e6751f193d61e14bc  1677  evidence/raw/w184/index.md
