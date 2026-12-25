@@ -13,5 +13,9 @@ at = 2026-12-25T02:45:00Z
   Secret      51710955417  completed  success  push  2026-12-25T02:39:35Z
   覆盖：EXPECTED_TESTS=1495 与严格 @Test 对账通过、verify-manifests 全绿、arch-guard 与 selftest 全绿、单测全绿 1495/0/0/0、lint 基线闸（59 warnings 2 hints）、Secret scan（gitleaks + trufflehog + w46 三路 + 台账符号自检 + w55）全绿。首推即绿，无红 run。
 
+证据批（head = 6d563ed，evidence/raw/w176 九件 + handoff + 台账 W176 段）：
+  Build       51711701330  completed  success  push  2026-12-25T02:45:29Z
+  Secret      51711701237  completed  success  push  2026-12-25T02:45:29Z
+
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
 契约㉒ 约定：本波收尾批推送自身 tip 触发的 Build/Secret run 由下一波首笔补登（本文件不硬写未来未产生的 run id）。
