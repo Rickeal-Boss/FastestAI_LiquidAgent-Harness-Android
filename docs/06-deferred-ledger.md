@@ -2818,6 +2818,18 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W179 段（2026-12-25）— secret scanning 告警根治：测试夹具去明文密钥形态 + 防回归判据（后期阶段第 38 波）
+
+> **波次定性**：外告警驱动修复波（GitHub secret scanning 告警：W177 主批 EventReducerTest 整串 AIza 形态夹具被「Google API Key」伙伴模式命中，公开仓 publicly leaked；检出位置唯一、无真实凭据，主理人裁决告警手动关闭，本波目标 = 未来不再触发）。BASE = `30210e4`（W178 追加），代码提交 = 主批 `4ba506e` + 修正批 `cc6a905`（最后代码提交）。判据 1501→1501（零 @Test 增删；scripts 单测 203→205），`CURRENT_WAVE` 升 179。本波不发版本、无 Release。
+> **根因**：测试夹具用整串明文形态写假密钥——运行期值无碍，源码文本被 GitHub secret scanning 伙伴模式扫描命中。全历史取证仅 EventReducerTest 一处 AIza 整串（与告警唯一位置一致）；AKIA/sk-ant-/sk-proj-/ghp_ 形态从未被开告警，但同属风险面，一并改造。
+> **修复一（告警根治）**：五处密钥夹具改「前缀 + 余段」拼接构造（运行期逐位等价，fulltest 1501 全绿 + scripts 205 全绿为正控）——SecretRedactorTest openAiKey/anthropicKey/awsKey、EventReducerTest googleKey/secret/ANTHROPIC output、ToolResultCommitTest key、test_register_late_anchor.py ghp_ 样本；同文件 googleKey/githubToken 本就是拼接形态（先例），本次补齐其余。
+> **修复二（防回归判据）**：新增 `scripts/tests/test_scannable_secret_fixtures.py` 2 条 = 正控（五形态模式必须命中拼接样本，防恒真）+ 全仓 .kt 与 scripts/*.py 扫描（不得含可整串匹配的密钥形态）；判据自身正则字面量跟随 `[` 不自命中。**变异首跑 GREEN-BAD 抓出判据扫描面缩水**（REPO parents[1] 解析到 <repo>/scripts，全仓 .kt 未进扫描面）→ 修正批 parents[2] 修复，复跑 rc=1 RED 精确命中、sha256 还原一致——正控 + 变异缺一不可的实证，首跑空转如实登记不销不掩。
+> **真机（debug ec8b4a03…，装机回读一致；与 W178 产物逐字节一致 = 零生产代码改动的直接印证）**：冷启 COLD WaitTime 1325（W178 同口径 3017，OEM 等待波动）；777*13→10101（94.2% cached）；journal 86/86 配平；FATAL=0/ANR=0；流畅度沿用 W178 实测（APK 同字节，不重复采样）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48790/49999（余 1209，持平——G10 只计 src/main）**；`fulltest` **1501/0/0/0**（= EXPECTED_TESTS 同笔）；变异 **1/1 必红**（修复后终态）；w46 scanned=1356；台账符号自检 refs=75/126 rc=0；scripts 单测 **205 OK**；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 终值见 `aux_gates_w179.txt` 收尾批更新行。
+> **挂账**：本波不新增 §一 台账 ID 行；docs/evidence 面的「注记不得复述敏感字面」纪律（3b-ext/w46）继续覆盖判据扫描面之外的引用形态；W144-ⓒ-1 维持。
+> **契约㉒**：主批已补登 W178 tip 双 run（c5a1124 收尾订正 Build `51733697130` / Secret `51733697145` + 30210e4 追加 Build `51734619168` / Secret `51734619140`，公开 API 实核 success）至 `ci_runs_w178.txt` 并重算 w178 MANIFEST（verify 28 份 228 行 rc=0）。
+> **CI 实况**：见 `ci_runs_w179.txt`。主批 Build `51740614885` / Secret `51740614722` 双绿、修正批 Build `51742271166` / Secret `51742271040` 双绿；首推即绿无红 run。本波无 tag 无 Release；本波 tip run 由下一波首笔补登。
+
 ### W178 段（2026-12-25）— 日志环形缓冲驱逐热路径性能修复 + 顺序保真判据 + 真机流畅度实测（后期阶段第 37 波）
 
 > **波次定性**：自主深度审查波（30 个核心文件全读，单点热路径修复）。BASE = `48ca409`（W177 收尾订正），代码提交 = 主批（本波首笔）。判据 1500→1501（+1 新 @Test；`EXPECTED_TESTS` 1501 双向对账），`CURRENT_WAVE` 升 178。本波不发版本、无 Release。

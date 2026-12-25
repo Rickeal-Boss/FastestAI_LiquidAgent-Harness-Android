@@ -1,0 +1,30 @@
+W179 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w179
+head = cc6a905b14f7f159f02f4b2c0449284a0896e3119d0aed1963aeea9c831aa4b1（修正批 = 本波最后代码提交）
+at = 2026-12-25T07:10Z 附近（证据批时点）
+
+契约㉒ 补登（W178 tip 双 run，已在本波主批登记进 evidence/raw/w178/ci_runs_w178.txt 并重算 w178 MANIFEST）：
+  收尾订正 c5a1124：
+    Build       51733697130  completed  success  push  2026-12-25T05:41:25Z
+    Secret      51733697145  completed  success  push  2026-12-25T05:41:25Z
+  追加 30210e4（W178 tip）：
+    Build       51734619168  completed  success  push  2026-12-25T05:48:53Z
+    Secret      51734619140  completed  success  push  2026-12-25T05:48:53Z
+
+主批（head = 4ba506e43a576943db37c3f0e8f7e30575621441869af084b407717111f53362，8 文件 +102/−10；
+无版本批、无 tag、无 release.yml 运行）：
+  Build       51740614885  completed  success  push  2026-12-25T06:35:25Z
+  Secret      51740614722  completed  success  push  2026-12-25T06:35:25Z
+  覆盖：EXPECTED_TESTS=1501 与严格 @Test 对账通过、verify-manifests 全绿、arch-guard 全绿、
+  单测全绿 1501/0/0/0、lint 基线闸（59 warnings 2 hints）、Secret scan（gitleaks + trufflehog +
+  w46 三路 + 台账符号自检 + w55）全绿。首推即绿，无红 run。
+
+修正批（head = cc6a905b14f7f159f02f4b2c0449284a0896e3119d0aed1963aeea9c831aa4b1，
+防回归判据扫描面修复 1 文件 +1/−1）：
+  Build       51742271166  completed  success  push  2026-12-25T06:48:10Z
+  Secret      51742271040  completed  success  push  2026-12-25T06:48:10Z
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
+契约㉒ 约定：本波证据批/收尾批推送自身触发的 Build/Secret run 由下一批/下一波补登
+（本文件不硬写未来未产生的 run id）。

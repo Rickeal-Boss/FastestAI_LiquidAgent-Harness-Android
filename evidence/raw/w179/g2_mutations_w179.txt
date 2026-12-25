@@ -1,0 +1,31 @@
+W179 g2 — 变异验证（防回归判据单点注入，1/1 必红；首跑抓出判据扫描面缩水缺陷并修复）
+================================================================================
+wave = w179
+head = cc6a905b14f7f159f02f4b2c0449284a0896e3119d0aed1963aeea9c831aa4b1（修正批 = 判据 v2 现役版）
+at = 2026-12-25T06:55Z 附近（复跑终态；首跑在主批 4ba506e 树）
+dirty = 0（每次注入后 sha256 还原比对一致，见 restored）
+
+被变异文件：core-model/src/test/java/com/rickeal/liquidharness/core/model/SecretRedactorTest.kt
+测试滤镜：python3 -m unittest discover -s scripts/tests -p 'test_scannable_secret_fixtures.py'
+
+m-w179-1  向 SecretRedactorTest.kt 注入整串 AIza 形态注释（39 字符，源码文本可被
+          secret scanning 伙伴模式整串匹配；注入串由脚本拼接构造，本纸不落明文）
+  【首跑（主批 4ba506e 树，判据 v1）】rc=0 => GREEN-BAD（判据空转！）
+    根因：test_scannable_secret_fixtures.py 的 REPO = Path(__file__).resolve().parents[1]
+    实际解析到 <repo>/scripts（parents[0]=scripts/tests、[1]=scripts），os.walk 扫描面
+    缩水至 scripts/ 目录，全仓 .kt 夹具根本没进扫描面 ⇒ 注入不被发现。
+    处置：修正批 cc6a905 改 parents[2]（仓库根），1 行修复。
+  【复跑（修正批 cc6a905 树，判据 v2 = 现役）】rc=1 => RED  restored=True
+    红因：test_no_scannable_literals_in_sources 断言失败，精确命中——
+      'core-model/src/test/java/com/rickeal/liquidharness/core/model/SecretRedactorTest.kt:1:google_api_key'
+    sha256 before=f5da2a781294c97a5e50084d9d3dfe9ff13a79b76a6b8fd5fb2556c0cc1b9ee6
+    sha256 after =f5da2a781294c97a5e50084d9d3dfe9ff13a79b76a6b8fd5fb2556c0cc1b9ee6（还原一致）
+
+结论：1/1 必红（修复后终态）。首跑 GREEN-BAD 如实登记、不销不掩——变异测试抓住
+「缩水/恒真判据」，印证 AGENTS.md §二.3「判据自证不得恒真」：正控（五形态拼接样本
+必须被命中）+ 变异必红缺一不可。
+
+判据面：scripts/tests/test_scannable_secret_fixtures.py 2 条 =
+  ① test_guard_patterns_detect_known_shapes（正控：五形态模式必须命中拼接样本）；
+  ② test_no_scannable_literals_in_sources（全仓 .kt + scripts/*.py 扫描，零命中）。
+scripts 单测 203 → 205（+2），全套 OK。

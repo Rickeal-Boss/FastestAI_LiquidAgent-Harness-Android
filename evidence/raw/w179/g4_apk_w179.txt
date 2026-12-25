@@ -1,0 +1,24 @@
+W179 g4 — debug APK 构建与装机回读
+================================================================================
+wave = w179
+head = cc6a905b14f7f159f02f4b2c0449284a0896e3119d0aed1963aeea9c831aa4b1（装机包 = 代码终态构建）
+at = 2026-12-25T06:57Z 附近
+dirty = 0（干净树取证）
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/localbuild.sh :app:assembleDebug --console=plain
+RC=0
+
+构建产物：
+  app/build/outputs/apk/debug/app-debug.apk
+  size = 71,025,872 bytes
+  sha256 = ec8b4a03385e3a8692dc56b7e5271bac04854d2bbd9f5458e3a86f39a3161179
+
+与 W178 产物对比：sha256 逐字节一致（W178 g4 同为 ec8b4a03… / 71,025,872 B）——
+本波改动全部在测试源码与 scripts 判据，零生产代码改动，APK 产物不变，直接印证。
+
+装机：
+  adb install -r → Success（Streamed Install）
+  pm path → /data/app/~~<占位>==/com.rickeal.liquidharness.debug-<占位>==/base.apk
+  装机回读 sha256 = ec8b4a03385e3a8692dc56b7e5271bac04854d2bbd9f5458e3a86f39a3161179（与构建产物一致）
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

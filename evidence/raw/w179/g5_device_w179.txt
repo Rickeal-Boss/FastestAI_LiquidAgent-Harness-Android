@@ -1,0 +1,32 @@
+W179 g5 — 真机实测（debug 包，简化治理：不回灌截图）
+================================================================================
+wave = w179
+head = cc6a905b14f7f159f02f4b2c0449284a0896e3119d0aed1963aeea9c831aa4b1（装机包 = 代码终态构建，sha256 ec8b4a03… 见 g4）
+at = 2026-12-25T07:05Z 附近
+dirty = 0（干净树取证）
+
+设备：<device-serial> / <device-model>（ColorOS）
+装机：adb install -r → Success；pm path 回读 sha256 与构建产物一致（ec8b4a03…）。
+
+冷启（am start -W，force-stop 后首启）：
+  Status: ok  LaunchState: COLD  TotalTime: 1321  WaitTime: 1325 ms
+  （W178 同口径 3017ms / W158 基线 ≈1.0s 冷启 + ColorOS OEM 等待 ≈2s；本次 1325ms
+  在同形态区间内，OEM 等待分量波动，无异常。）
+
+主链回归（真机端到端）：
+  输入 777*13= → 发送 → 回复「10101」（正文 + 思考过程各一处）
+  用量行：2.4k in / 39 out (94.2%, 2352 cached)（prompt cache 命中正常，与 W178 同形态）
+  上下文 2.5K / 27.9K（分母 = 生效硬预算，W4-07 口径）
+
+journal 配平（run-as 读私有目录 files/harness/run-journal.jsonl）：
+  run_started=86  run_settled=86  → 86/86 配平（W178 终态 85/85 + 本波一次运行）
+
+FATAL / ANR（logcat -d -b crash 全量）：
+  FATAL EXCEPTION = 0；ANR in = 0
+
+流畅度（gfxinfo）：本波未重复采样——APK 与 W178 产物 sha256 逐字节一致（g4），
+生产代码零改动，滚动/打字帧分布沿用 W178 实测（滚动 p90=17ms / janky 6.23%；
+打字 p90=23ms，W169 挂账基线同量级），不制造同数据重复测量。
+
+说明：本波为测试夹具与判据脚本改动，真机验证口径 = 装机身份一致 + 主链可用 +
+journal 配平 + 无崩溃；生产行为与 W178 完全一致。
