@@ -1,0 +1,48 @@
+W176 g5 — 真机实测（纯 adb + uiautomator + journal + logcat，不回灌截图）
+================================================================================
+wave = w176
+head = d20b20798158d3e2d15109d17760003f3a9173fcc23bbc57550716a32fb9bd40（装机包 = 代码终态构建，sha256 a49b245e… 见 g4）
+at = 2026-12-25T02:33Z 附近
+设备 = <device-model>（ColorOS；有线 adb；序列号脱敏）
+
+STEP 1: 冷启
+  操作：am force-stop → am start -W MainActivity
+  结果：Status: ok，WaitTime 3029ms（ColorOS OEM 口径，与 W175 的 3018/3026 同档）
+  VERDICT: ✅
+
+STEP 2: 主链回归（calculator）
+  操作：输入 777*13= → 发送 → 等收敛
+  结果：模型回复「The result of 777 multiplied by 13 is 10101.」；思考过程折叠块正常；
+        token 统计 2.4k in / 224 out（94.2% cached）、上下文 2.5K / 27.9K
+  VERDICT: ✅（tools 链 + 流式 + 缓存无回归）
+
+STEP 3: 【W176 新行为】失败轨迹卡显示脱敏原因（F1 射程收口的端到端区分度）
+  操作：输入「use_file_read_tool_to_read_/data/local/tmp/__no_such_file_9x__.txt」→ 发送
+  结果：工具轨迹卡 file_read（38ms，失败态）正文显示「file not found: tmp/__no_such_file_9x__.txt」
+        ——修前该正文为空（displayOutput 契约只覆盖成功路径）；现为由
+        withDisplayOutput 补齐并经 SecretRedactor 脱敏的 errorMessage。
+        失败不中断 run：模型继续重试并在后续轮次正常回复「The file ... does not exist.」，
+        run 正常收敛（无错误横幅、无 FATAL）。
+  VERDICT: ✅（新行为的端到端正控；单测侧 m-w176-5 变异必红）
+
+STEP 4: 新对话 + 立即发送（W175 回归项）
+  操作：点「新对话」→ 输入 12+34= → 发送
+  结果：回复「46」，新会话空白态正常（无上一会话气泡串台）；94.4% cached
+  VERDICT: ✅
+
+STEP 5: journal 配平
+  files/harness/run-journal.jsonl：164 行 = run_started 82 / run_settled 82 配平
+  （W175 终点 79/79 → 本波 +3 run：777*13、file_read 失败 run、12+34，全部成对）
+  VERDICT: ✅
+
+STEP 6: 稳定性
+  设备侧 logcat 全量 6,123,520 B（verify_w176.log）：FATAL EXCEPTION = 0、ANR in = 0
+  VERDICT: ✅
+
+未真机行使（如实）：
+  - 身份切换落盘失败（磁盘满/IO 错）与 5s 超时场景：磁盘满无法在真机上安全构造
+    （不往用户存储灌垃圾）；adb 输入延迟长于磁盘保存窗，慢盘窗口不可复现。
+    该面由单测行为判据（IdentitySwitchGateTest / IdentitySwitchJoinTest）+ 变异
+    （m-w176-1 / m-w176-3）承重。
+  - SecretRedactor `***` 中段形态为纯逻辑（JVM 正则），单测 + m-w176-4 变异承重。
+  - 帧率复测：本波未改打字/滚动热路径，不宣称提升。

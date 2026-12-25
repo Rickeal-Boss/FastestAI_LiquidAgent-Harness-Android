@@ -2818,6 +2818,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W176 段（2026-12-25）— rotate/branch/returnToParent 落盘失败恢复进 action + 独立错误码 + RunTermination 五入口回滚判据 + awaitCurrent 行为判据 + SecretRedactor `***` 中段修复 + 失败路径 displayOutput（后期阶段第 35 波）
+
+> **波次定性**：实质修复波（外审四报告共识 9 条 P3 收口：身份切换失败 UX 与恢复时序、判据缺口、脱敏正则中段形态）。BASE = `c6c75dd`（W175 收尾批），代码提交 = 主批（本波首笔）。判据 1489→1495（+6 新 @Test；`EXPECTED_TESTS` 1495 双向对账），`CURRENT_WAVE` 升 176。本波不发版本、无 Release。
+> **审查**：四份外审报告逐条裁决 + 主理人自审自修 + 变异 5/5 必红（+1 等价探针如实登记）+ 真机实测。
+> **身份切换失败恢复（P3-3）**：rotate / branch / returnToParent 三处落盘失败恢复（气泡/压缩/模式）从 when/else 分支挪进 `switchGate.run` 的 **action 内部**——`token.done` 在 finally 才释放，等待中的 `runOnce` 醒来时 UI 与身份已一致；`returnToParent` 失败恢复分支现场为自审新发现（修前分支气泡被空白态覆盖无法找回）。新增 `IDENTITY_SAVE_FAILED` / `IDENTITY_SWITCH_TIMEOUT` 两错误码（strings.xml + ChatErrorPanel 映射），超时不再静默吞掉。
+> **判据缺口闭环（P3-1/P3-2）**：`RunTerminationTest` 参数化覆盖五终态入口（emitFinished/emitMaxRounds/emitBreaker/emitFailed/emitCancelled）的投递失败回滚 + CE 不回滚；`IdentitySwitchGate.awaitCurrent` 抽函数 + 超时/收口行为判据，`IdentitySwitchJoinTest` 词法钉升级为消费点钉。
+> **脱敏与射程（P3-4/F1）**：`SecretRedactor.AUTH_FIELD` 值类改 `[^\s"',;]{8,}` + lambda 分流（`***` 开头收敛清尾残留 / `***` 结尾保持 sk-ant-*** 前缀 / 其余整条打码），修前 `api_key=abc***defghi123456` 整条漏、`abcdefgh***ijklmno` 尾残留；类头 KDoc 改「已接线面/待裁决面」两栏。`ToolCallExecutor.withDisplayOutput` 给失败/denied 路径补 `displayOutput=redact(errorMessage)`（回灌仍原文），失败轨迹卡从空正文变为显示脱敏原因。
+> **文档**：IdentitySwitchGate KDoc「拨代次入口必须 begin」契约；McpClient 404 两种含义集中；README 现状行 W175/1489；BackdropBlurWiringTest 尾部格式；build.yml 注释链补 W176。
+> **判据**：+6 = `RunTerminationTest` 2 / `IdentitySwitchGateTest` 1 / `SecretRedactorTest` 1 / `ToolCallExecutorTest` 2；`IdentitySwitchJoinTest` 断言升级不加方法。变异 5/5 必红（m-w176-1 删失败恢复块 / m-w176-2 emitCancelled 绕 helper / m-w176-3 awaitCurrent 删超时 / m-w176-4 回退 W175 值类+lambda / m-w176-5 withDisplayOutput 直通）+ 1 等价探针（单删 startsWith 分支 GREEN，与 else 同产出，如实登记）。
+> **真机（debug a49b245e…，装机回读 sha256 一致）**：冷启 WaitTime 3029；777*13→10101（94.2% cached）；**失败轨迹卡端到端**：file_read 读不存在文件 → 轨迹卡正文显示「file not found: …」（修前为空）且失败不中断 run；新对话立即发送 12+34→46；journal 82/82 配平；FATAL=0/ANR=0。未行使（如实）：落盘失败/超时场景（磁盘满不可安全构造）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48781/49999（余 1218）**；`fulltest` **1495/0/0/0**；变异 **5/5 必红**；w46 scanned 终值见 aux；scripts 单测 203 OK；w55 OK；lint 59 warnings 2 hints 无新增；verify-manifests 终值见 `evidence/raw/w176/aux_gates_w176.txt`。
+> **挂账**：本波不新增 §一 台账 ID 行；W144-ⓒ-1 维持；W136/W137 待用户销账维持；ⓓ 全维持不代裁；模型正文/用户输入上屏脱敏维持产品裁决登记。
+> **契约㉒**：主批已补登 W175 收尾批 `c6c75dd` tip 双 run（Build `51628231275` / Secret `51628231415`，公开 API 实核 success）至 `ci_runs_w175.txt` 并重算 w175 MANIFEST。
+> **CI 实况**：见 `ci_runs_w176.txt`（本波无 tag 无 Release；收尾批 tip run 由下一波首笔补登）。
+
 ### W175 段（2026-12-24）— 上屏脱敏契约接线（displayOutput）+ 代理对截断统一 safeCutChars + SecretRedactor 扩面（含 JSON 引号键）+ focus 限长/沙箱 key 隔离/抽屉动画代次/身份切换超时（后期阶段第 34 波）
 
 > **波次定性**：实质修复波（纯 API Harness 安全与健壮性：修前 `displayOutput` 生产零赋值，工具结果/审批参数原文上屏；JSON 引号键参数形态漏脱敏）。BASE = `af3cfef`（W174 收尾批），代码提交 = 主批 `b664037` + 修正批 `697ece1`（复审 1 P2 + 2 P3 落地）。判据 1474→1489（+15 新 @Test，主批 +14、修正批 +1；`EXPECTED_TESTS` 1489 双向对账），`CURRENT_WAVE` 升 175。本波不发版本、无 Release（用户 2026-12-24 指令）。

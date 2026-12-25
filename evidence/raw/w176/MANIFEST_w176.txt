@@ -1,0 +1,11 @@
+# MANIFEST W176 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+14e7bd56a9f640d2b3ea874be54faee3034cff8341e07e62e3b86fb4f19ab7a4  1506  evidence/raw/w176/ci_runs_w176.txt
+4d02e0b390183c2dccbad0541262ade14dbfd37b86db83049e0630cbd4cdb970  5133  evidence/raw/w176/g1_guard_w176.txt
+2d858df1b8edf46f7388286bf44f9c9c52b60e761463f5c2a6fbc3f4c0f9290b  3637  evidence/raw/w176/g2_mutations_w176.txt
+c4d53a43c839b453fe86e94da9820560556dc61debecf7cf510c7282527fe660  2428  evidence/raw/w176/g3_fulltest_w176.txt
+7c4a7023496c20219e98799ef45cf0a093a91ec821e13ac525184dad4eaa53d2  1112  evidence/raw/w176/g4_apk_w176.txt
+8d1fc875e93e7f913d9c0bb2972f1cd552a645d62bf7a35bb1ccabe75a964f05  2831  evidence/raw/w176/g5_device_w176.txt
+2da3b3043f7c3c041e9fafc82dad2169805d2e03e6e99a02879dd5ee6f604624  1445  evidence/raw/w176/index.md

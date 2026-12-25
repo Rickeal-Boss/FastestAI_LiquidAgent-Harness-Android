@@ -1,0 +1,20 @@
+W176 g4 — debug APK 构建与装机回读（正式包不本地构建不装机）
+================================================================================
+wave = w176
+head = d20b20798158d3e2d15109d17760003f3a9173fcc23bbc57550716a32fb9bd40
+at = 2026-12-25T02:26Z 附近
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/localbuild.sh :app:assembleDebug --console=plain
+rc=0
+
+本地构建：
+  路径 = app/build/outputs/apk/debug/app-debug.apk
+  字节 = 71,023,032
+  sha256 = a49b245e609f3fafa6e2feae8402d3dfe065237b129b4caf33c0e395107a82e6
+
+装机回读（adb install -r Success → pm path → pull → sha256 复算）：
+  装机路径 = /data/app/~~<占位>==/com.rickeal.liquidharness.debug-<占位>==/base.apk（设备侧细节脱敏）
+  字节 = 71,023,032（与本地一致）
+  sha256 = a49b245e609f3fafa6e2feae8402d3dfe065237b129b4caf33c0e395107a82e6（逐字节一致）
+  versionName = 1.0.14-debug（本波无版本批：versionCode 15 / 1.0.14 冻结不变）
+
+结论：debug 包由代码终态构建并装机，回读 sha256 与本地构建一致。

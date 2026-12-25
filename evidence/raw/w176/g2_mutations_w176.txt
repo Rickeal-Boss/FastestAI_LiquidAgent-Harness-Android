@@ -1,0 +1,54 @@
+W176 g2 — 非等价变异验证（单点注入 → 指定测试 → 还原 → sha256 比对）
+================================================================================
+wave = w176
+head = d20b20798158d3e2d15109d17760003f3a9173fcc23bbc57550716a32fb9bd40
+at = 2026-12-25T02:22Z 附近（5 组真跑 + 1 等价探针）
+dirty = 0（每组变异跑完立即还原，最终 git status 干净；还原后 sha256 与注入前一致）
+
+方法：python 注入脚本逐组执行——读文件 → 单点文本替换 → gradle 指定测试类
+（--tests 过滤）→ 还原原文件 → sha256(before)==sha256(after) 校验。
+工具链：bash scripts/localbuild.sh <task> --tests *<TestClassName>* --console=plain。
+
+-------------------------------------------------------------------
+[m-w176-1] newConversation 删失败恢复块（P3-3）
+  注入：ChatViewModel.kt 删除 `if (!saved) { _state.update { ... IDENTITY_SAVE_FAILED ... } }` 整块
+  测试：:core-chat-state:testDebugUnitTest --tests *IdentitySwitchJoinTest*
+  结果：RED（rc=1）—— `errorMessage = IDENTITY_SAVE_FAILED` 断言失败 + action 内区间断言失败
+  还原：sha256 一致 ✓
+
+[m-w176-2] emitCancelled 绕过回滚 helper（P3-1）
+  注入：RunTermination.kt `emitTerminalEvent(ctx, AgentEvent.Cancelled(...))` → `ctx.emit(...)`（上轮 r_k2 同款）
+  测试：:core-agent-loop:testDebugUnitTest --tests *RunTerminationTest*
+  结果：RED（rc=1）—— terminalEmissionFailureRollsBackCasForAllFiveEntries 的 emitCancelled 分支
+        CAS 未回滚（tryMarkTerminalEmitted 二次调用返回 false）⇒ 断言失败
+  还原：sha256 一致 ✓（上轮 W174-P3-1 的绿变异就此转红）
+
+[m-w176-3] awaitCurrent 删超时上限（P3-2）
+  注入：IdentitySwitchGate.kt `withTimeoutOrNull(timeoutMs) { currentDone().await() }` → `currentDone().await()`
+  测试：:core-chat-state:testDebugUnitTest --tests *IdentitySwitchGateTest*
+  结果：RED（rc=1）—— awaitCurrentReturnsTrueWhenSettledAndFalseOnTimeout 的超时分支挂起至
+        slow action（60s）完成，assertFalse(超时必须返回 false) 失败
+  还原：sha256 一致 ✓
+
+[m-w176-4] SecretRedactor 回退 W175 值类 + lambda（P3-4 回归变异）
+  注入：AUTH_FIELD 值类 `[^\s"',;]{8,}` → `(?:(?!\*\*\*)[^\s"',;]){8,}`（W175 旧形态）
+        且 lambda 恢复旧版单行 `m.groupValues[1] + m.groupValues[2] + MASK`
+  测试：:core-model:testDebugUnitTest --tests *SecretRedactorTest*
+  结果：RED（rc=1）—— asteriskRunInsideValueIsFullyRedacted 中段三星两条断言失败
+        （`api_key=abc***defghi123456` 整条不命中；`abcdefgh***ijklmno` 尾残留）
+  还原：sha256 一致 ✓
+
+[m-w176-5] withDisplayOutput 直通（F1 射程）
+  注入：ToolCallExecutor.kt withDisplayOutput 首行插 `if (true) return result`
+  测试：:core-agent-loop:testDebugUnitTest --tests *ToolCallExecutorTest*
+  结果：RED（rc=1）—— failedToolResultsCarryRedactedDisplayOutputOnTheEventPath 的
+        assertEquals(redact(errorMessage), displayOutput) 失败（displayOutput == null）
+  还原：sha256 一致 ✓
+
+-------------------------------------------------------------------
+等价探针（如实登记，不计入必红账）：
+[m-w176-4e] 单删 lambda 的 `value.startsWith(MASK) -> MASK` 分支
+  结果：GREEN（rc=0）—— 该分支与 else 分支产出相同（均为 MASK），删之等价。
+  结论：非判据缺口；P3-4 的判别力由 m-w176-4（回退整个实现形态）承重。
+
+总账：非等价变异 5/5 必红 + 1 等价探针（GREEN，等价如实登记）。
