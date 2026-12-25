@@ -17,9 +17,14 @@ at = 2026-12-25T11:42Z 附近（证据批时点）
   Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan（gitleaks +
   trufflehog + w46 三路 + 台账符号自检 + w55）全 success。首推即绿，无红 run。
 
-证据批（evidence/raw/w180 九件（g1–g5 + aux + index + ci_runs + MANIFEST）+ handoff + 台账 W180 段）：
-  （本批 run 由收尾批补登）
+证据批（head = 0c64621a3c05a64d0b77400c5ad45e9ddc9435a61f425121d3f5a034aecf8a51，
+evidence/raw/w180 九件（g1–g5 + aux + index + ci_runs + MANIFEST）+ handoff + 台账 W180 段）：
+  Build       51779649319  completed  success  push  2026-12-25T11:43:01Z
+  Secret      51779649318  completed  success  push  2026-12-25T11:43:01Z
+  终态：双绿（五 job 全 success：Unit tests / Assemble Debug (JDK 21) / Lint (baseline gate) /
+  Arch guard (29 guards + mutation selftest) / Secret scan）。本波主批/证据批推送全部首推即绿，无红 run。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
 契约㉒ 约定：本波证据批/收尾批推送自身触发的 Build/Secret run 由下一批/下一波补登
-（本文件不硬写未来未产生的 run id）。
+（本文件不硬写未来未产生的 run id）。收尾批（本文件补登 + MANIFEST 重算）推送触发的 tip 双 run
+由 W181 首笔补登。
