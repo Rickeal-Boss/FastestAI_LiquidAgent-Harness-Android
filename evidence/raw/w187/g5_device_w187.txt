@@ -1,0 +1,52 @@
+W187 g5 — 真机实测（简化治理：不回灌截图；证据 = journal / run-as 文件回读 / uiautomator 文本）
+====================================
+
+wave = w187
+head = c53e42138a67e23d9e79f58a539b9d58f9893a1e28a4b24d512f176484cc9cb8（批2 = 本波最后代码提交）
+at = 2026-12-26T08:59Z–09:02Z 附近（真机时点）
+dirty = 0（debug 包由代码终态构建，装机回读 sha256 一致 = f62ed4f5…）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；有线 adb；包名 com.rickeal.liquidharness.debug；1080x2400）
+
+【装机身份】
+命令：adb push app-debug.apk /data/local/tmp/app-w187.apk → pm install -r → pm path → 设备端 sha256sum / stat -c %s
+结果：Success；装机路径 /data/app/…/base.apk；sha256sum = f62ed4f5d84706ce58bf70d8e2672570dca8733b2f7ffb2620f15771c4239309
+（与构建产物一致）；大小 = 72125152 B（与 ls 72,125,152 B 一致）。
+
+【冷启】
+am start -W（force-stop → am start -W -n com.rickeal.liquidharness.MainActivity）3 个 COLD 样本：
+  WaitTime = 1046 / 1046 / 1033 ms（TotalTime = 1035 / 1037 / 1028 ms，LaunchState=COLD）。
+  （单点样本，热路径本波零改动；不宣称性能因果。）
+
+【主链回归】
+- 输入 777*13= → 发送 → 回复「10101」上屏（✅；usage 2.4k in / 52 out，94.2% cached，2352 cached；
+  上下文 2.5K/27.9K；思考过程块可见）。
+- 点「新对话」→ 清空（「开始一段对话」出现，10101 不在屏）→ 输入 88*3= → 发送 →
+  tool 轨迹「calculator 44ms」→ 回复「264」上屏（✅；usage 2.4k in / 164 out，94.4% cached，2352 cached；
+  上下文 2.4K/27.9K）。
+
+【端点删除链（TempW187，列表页；W187 删除链回归）】
+前置：设置页 → 端点管理 → 添加端点：名称 TempW187 / Base URL https://example.com/v1 / 模型 ID test-model /
+      API Key 占位密钥（掩码显示）→ 保存。
+保存后回读：
+  - endpoints.json 出现 TempW187 记录（id=b44d75b8f98d4a81b6eb54e687f3ea33）；
+  - secrets/ 出现 b44d75b8f98d4a81b6eb54e687f3ea33.bin（40 B）。
+流程：列表下滑 → TempW187 行「删除」chip → 共享确认弹窗（标题「删除端点？」/ 正文
+      「将删除「TempW187」及其在本机保存的 API Key，且无法恢复。」/ 取消 / 删除）→ 点「删除」。
+判定（✅ 通过）：
+  - endpoints.json 回读：TempW187 命中 0 处、临时 id b44d75b8… 命中 0 处；
+  - secrets/ 回读：b44d75b8….bin 已消失，仅余 ee2bb81d….bin（98 B）；
+  - UI：TempW187 行消失，无删除失败横幅。
+  （W187 改动在取消窗口 / 清单真值 UNKNOWN / delete 取消回读等分支，真机不可安全构造 ⇒
+   JVM 行为测 + 源码钉 + 变异 m1–m12 承重；正常删除路径 · 行为保持。）
+
+【UI 观察（非缺陷，登记）】
+- 软键盘展开时页签坞折叠态按钮位于底部，需先收起 IME（KEYCODE_BACK）再点「切换页签」展开页签坞；
+  W186 同型流程一致，非本波改动面。
+
+【journal 与稳定性】
+run-journal.jsonl 206 行；run_started=103 / run_settled=103 配平（+2 对 = 本波两次主链 run）。
+logcat（adb logcat -c 后全程设备侧落盘回读 25,025 行）：
+  FATAL EXCEPTION=0、ANR in=0、进程崩溃=0（两条 ActivityTaskManager「Process … Already Exists in BG」
+  为调度 INFO，非崩溃）。
+  新增诊断字面量 endpoint_list_truth_unknown_on_cancel / settings_delete_refresh_failed /
+  settings_delete_cancel_reload_failed 在正常路径 0 命中（符合预期）。

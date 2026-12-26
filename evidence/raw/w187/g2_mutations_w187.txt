@@ -1,0 +1,94 @@
+W187 g2 — 变异测试（12 组；单点注入 → 跑判据 → 还原 → sha256 复核）
+====================================================================================================
+
+wave = w187
+head = c53e42138a67e23d9e79f58a539b9d58f9893a1e28a4b24d512f176484cc9cb8（批2 = 本波最后代码提交）
+at = 2026-12-26T08:43Z–08:47Z 附近（变异实跑时点；代码树与 head 同）
+dirty = 0（每条 apply → 清旧 TEST-*.xml → 跑受控判据模块（--tests 精确过滤 + --continue）→ restore，
+  driver 逐条校验 before == after 的 sha256）
+
+工具：<workspace>/mut_w187.py + run_mut_w187.sh（工作区根，不入仓）；env 现场由
+bash scripts/localbuild.sh --env 取（代理端口每会话漂移）；gradlew 直跑，--tests 过滤 + --continue，
+每条变异前清空三模块 test-results 目录防旧 XML 串入；apply 前 count==1 唯一锚校验。
+
+一条行为一条必红：
+
+m1   EndpointOps.kt（清单取消真值复核助手）
+  变异：删 `if (presence == DiskPresence.ABSENT) return true`（清单已删仍回写 = 孤儿密钥）
+  结果：RED（rc=1）
+  失败：EndpointOpsDeleteAtomicityTest#listCancelRestoresBackupOnlyWhileEndpointStillListed
+        SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure
+
+m2   EndpointOps.kt（UNKNOWN 保守分支）
+  变异：`if (presence == DiskPresence.UNKNOWN) AgentLogStore.warn(...)` → `... return true`（真值不明静默不回写，丢密钥）
+  结果：RED（rc=1）
+  失败：EndpointOpsDeleteAtomicityTest#listCancelUnknownListRestoresConservativelyAndLogs
+        SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure
+
+m3   EndpointStore.kt（盘上真值查询）
+  变异：`?: return DiskPresence.UNKNOWN` → `?: cache.value.orEmpty()`（退回旧 cache 镜像回退：空 cache 误判已删）
+  结果：RED（rc=1）
+  失败：EndpointOpsDeleteAtomicityTest#listCancelUnknownListRestoresConservativelyAndLogs
+
+m4   EndpointOps.kt（复核异常分支 c2）
+  变异：`catch (t: Throwable) { DiskPresence.UNKNOWN }` → `{ DiskPresence.ABSENT }`（读失败按已删处置）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure
+
+m5   EndpointOps.kt（助手回写 NonCancellable）
+  变异：`withContext(NonCancellable + Dispatchers.IO)` → `withContext(Dispatchers.IO)`
+  结果：RED（rc=1）
+  失败：EndpointOpsDeleteAtomicityTest#listCancelHelperCompletesUnderCancelledCoroutine
+        SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure
+
+m6   SettingsViewModel.kt（取消回读 catch 面 P3-2）
+  变异：取消块 `catch (e: Exception)` → `catch (e: IOException)`（非 IO 异常穿透跳过 throw c）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone
+
+m7   SettingsViewModel.kt（取消回读块 g2）
+  变异：`load()` 移出 `withContext(NonCancellable) { }` 块外（块留壳）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone
+
+m8   SettingsViewModel.kt（成功刷新 catch 面）
+  变异：`catch (e: Exception)` → `catch (e: IOException)`（非 IO 异常崩 UI / 误报删除失败）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#deleteCatchesFailuresAndRunsOnDoneOnlyAfterSuccess
+
+m9   ConversationOps.kt（门控块 g1）
+  变异：`return false` 移出 `if (!reset()) { ... }` 块（门控内只留 warn，块后无条件 return false）
+  结果：RED（rc=1）
+  失败：NewConversationImportGuardTest#importConversationSkipsBubblesWhenResetSkipped
+
+m10   ChatViewModel.kt（导入回传表达式体 g3）
+  变异：`= ops.importConversation(...)` → 块体 `{ ops.importConversation(...); return true }`（丢弃结果恒 true）
+  结果：RED（rc=1）
+  失败：NewConversationImportGuardTest#importConversationSkipsBubblesWhenResetSkipped
+
+m11   ChatViewModel.kt（拨代次置位顺序 P3-3）
+  变异：`_state.update { identitySwitching = true }` 移到 `switchGate.begin()` 之后
+  结果：RED（rc=1）
+  失败：IdentitySwitchOrderTest#identitySwitchingFlagPrecedesGateBeginAtEveryEntry
+
+m12   SettingsViewModel.kt（取消分支重抛）
+  变异：删取消分支末尾 `throw c`（吞取消、不重抛）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone
+
+汇总：12/12 必红（每条失败均落在本变异目标判据上，无串旧 XML）；
+每次 restore 后 sha256 与原值逐一相等（before == after，12/12 restored-ok）。
+
+---- driver 逐条输出（id|verdict|rc|failed|before_sha|mut_sha|after_sha） ----
+m-w187-1|RED|rc=1|core-data:EndpointOpsDeleteAtomicityTest#listCancelRestoresBackupOnlyWhileEndpointStillListed;feature-settings:SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure|0ec4d690c6cb2ce2ce3dc37a20c87cbd1170ee0eb42890be410ea342fd6fe18b|9ba304d40d1920f891ef03e40726b3fd5d8876a5dce75f35df34f343d6d13a78|0ec4d690c6cb2ce2ce3dc37a20c87cbd1170ee0eb42890be410ea342fd6fe18b
+m-w187-2|RED|rc=1|core-data:EndpointOpsDeleteAtomicityTest#listCancelUnknownListRestoresConservativelyAndLogs;feature-settings:SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure|0ec4d690c6cb2ce2ce3dc37a20c87cbd1170ee0eb42890be410ea342fd6fe18b|d914a12973c0e30aebe5a06908bf6a1bd1e064b8e0e667ae84b9e6b003d5e69f|0ec4d690c6cb2ce2ce3dc37a20c87cbd1170ee0eb42890be410ea342fd6fe18b
+m-w187-3|RED|rc=1|core-data:EndpointOpsDeleteAtomicityTest#listCancelUnknownListRestoresConservativelyAndLogs|84ce6e5b5fd648dcd56f874e8a39a5249eb9da85c4693c6e978df1e8f078ace2|b9a94488d102fddd358cd0d001ea98b4dbd73e82137fb3612da7684aedd93138|84ce6e5b5fd648dcd56f874e8a39a5249eb9da85c4693c6e978df1e8f078ace2
+m-w187-4|RED|rc=1|feature-settings:SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure|0ec4d690c6cb2ce2ce3dc37a20c87cbd1170ee0eb42890be410ea342fd6fe18b|b3f49fb1b843b3e270949b6f62edb43c2e60d3152c2cf5012d42937ebe12a86b|0ec4d690c6cb2ce2ce3dc37a20c87cbd1170ee0eb42890be410ea342fd6fe18b
+m-w187-5|RED|rc=1|core-data:EndpointOpsDeleteAtomicityTest#listCancelHelperCompletesUnderCancelledCoroutine;feature-settings:SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure|0ec4d690c6cb2ce2ce3dc37a20c87cbd1170ee0eb42890be410ea342fd6fe18b|df0674dccc1e4db60ff4fcd6bc8f2de679cb8b3f490e45dbd8a9636db75b56e3|0ec4d690c6cb2ce2ce3dc37a20c87cbd1170ee0eb42890be410ea342fd6fe18b
+m-w187-6|RED|rc=1|feature-settings:SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1|c5fd236bd3e957f7ba3f297cb6a6126ad08354528b53666a473fdd49ac7b71cb|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1
+m-w187-7|RED|rc=1|feature-settings:SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1|4f9ecbb496ca90f44be95e6c945b6b02c798a039e75cb215ad9bf054dd4d4b55|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1
+m-w187-8|RED|rc=1|feature-settings:SettingsDeleteGuardTest#deleteCatchesFailuresAndRunsOnDoneOnlyAfterSuccess|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1|ea3cf70137c3e3f8bef12a6a0467604a65a564367cf57068fc1ed80f6be69b1c|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1
+m-w187-9|RED|rc=1|core-chat-state:NewConversationImportGuardTest#importConversationSkipsBubblesWhenResetSkipped|e60f28e22db025084106ee0afbbc1dcde4760add9446f6d736c95337a30fd36f|06e6110004edde2f92e299a5a9e6f1f8ef3531b3ce704b9f29081b0dd9ad2b17|e60f28e22db025084106ee0afbbc1dcde4760add9446f6d736c95337a30fd36f
+m-w187-10|RED|rc=1|core-chat-state:NewConversationImportGuardTest#importConversationSkipsBubblesWhenResetSkipped|72acfb00d8b4d8572dc119df86cacc8608fb2b107bb94e572013726b46947fa4|99bec9b5eef42fbf1c201a8d894d01570cf2a2abb18625728aa44654074f5305|72acfb00d8b4d8572dc119df86cacc8608fb2b107bb94e572013726b46947fa4
+m-w187-11|RED|rc=1|core-chat-state:IdentitySwitchOrderTest#identitySwitchingFlagPrecedesGateBeginAtEveryEntry|72acfb00d8b4d8572dc119df86cacc8608fb2b107bb94e572013726b46947fa4|3d8343d4af70f47be55c6ccf6d4b57ead440da26be4a5f0220691823c65ce3f0|72acfb00d8b4d8572dc119df86cacc8608fb2b107bb94e572013726b46947fa4
+m-w187-12|RED|rc=1|feature-settings:SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1|fe32d8e3654b958f084b2e983e6cb41400865ac32fa905a782421ed5f41645ae|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1

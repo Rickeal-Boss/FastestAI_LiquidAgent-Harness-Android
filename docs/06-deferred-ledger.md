@@ -2818,6 +2818,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W187 段（2026-12-26）— 外审 P3-1/P3-2/P3-3 收口 + 判据 g1/g2/g3/c2 补钉（后期阶段第 46 波）
+
+> **波次定性**：自主深度审查与修复波（两份 W186 外审报告为辅助，逐条现树复核 + 真机实测）。BASE = `81d8459`（W186 收尾批 tip）。代码提交 = 批2 `c53e421`（最后代码提交；首笔 `e10cbbb` 契约㉒补登 W186 收尾批 tip 双 run、批1 `3887513`、批2 `c53e421`）。判据 1541→1543（+2 @Test；EXPECTED_TESTS 1543 双向对账），CURRENT_WAVE 升 187。本波不发版本、无 Release。
+> **审查面**：两份报告逐条现树复核：P3-1（真值复核依赖 get 的 cache fallback）、P3-2（delete 取消分支只 catch IOException）、P3-3（identitySwitching 先于 switchGate.begin 隐式契约），判据缺口 g1/g2/g3/c2。
+> **修复一（盘上真值 P3-1）**：`EndpointStore.diskPresence`（PRESENT/ABSENT/UNKNOWN 直读盘、不经 cache 回退/不补种）；`restoreBackupOnListCancel` 改走盘上真值——ABSENT 不回写、UNKNOWN 保守回写并落 `endpoint_list_truth_unknown_on_cancel` warn 账；新增行为测「损坏清单 + 空 cache/旧 cache 两态」。
+> **修复二（取消/刷新 catch 面 P3-2）**：`SettingsViewModel.delete` 取消分支 catch 面扩到非取消 `Exception`（保留 CancellationException 重抛）并落 `settings_delete_cancel_reload_failed`；成功路径内层刷新同扩 + `settings_delete_refresh_failed`；feature-settings 增 core-log 依赖；g2 改按 NonCancellable 块内顺序钉 + 块后 `throw c`。
+> **修复三（契约顺序 P3-3）**：`IdentitySwitchGate` KDoc 写明「flag 先于 begin」；新增 `IdentitySwitchOrderTest` 逐入口钉三入口顺序；g1 按门控块钉 `return false` 块内、g3 钉表达式体回传 ops 结果、c2 钉 `catch (Throwable) { DiskPresence.UNKNOWN }`；台账 W186 段末句去重。
+> **行数与常量**：core-data 4165→4184（+19）；core-chat-state 1497→1498（+1）；feature-settings 3497→3498（+1，SettingsRoute KDoc 压缩 12 行抵 SettingsViewModel +13）；app 1596/1600；feature-chat 3520/3520；全仓 49024→49045（余 954）；EXPECTED_TESTS 1541→1543、CURRENT_WAVE 186→187。
+> **判据**：+2（1541→1543：EndpointOpsDeleteAtomicityTest 1、IdentitySwitchOrderTest 1 新文件）；全量 **1543/0/0/0**。变异 **12/12 必红**（m1–m12；每条清旧 XML + --tests 精确过滤 + --continue；sha256 全还原一致；失败均落在目标判据）。
+> **真机（debug f62ed4f5…，装机回读 sha256 一致，72,125,152 B）**：冷启 3 样本 COLD WaitTime 1046/1046/1033ms（TotalTime 1035/1037/1028）；主链 777*13= → 10101；新对话 → 88*3= → calculator 44ms → 264；TempW187 端点添加（40 B 密文）→ 列表页删除 → 清单 0 命中、密文消失；journal 206 行 103/103 配平；FATAL=0 / ANR=0 / 崩溃 0。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本波零渲染/输入热路径改动未取样）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行；不可构造面如实登记（取消窗口/清单解析失败/delete 取消与非 IO 异常分支，JVM 行为测 + 源码钉 + 变异承重）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **49045/49999（余 954）**；core-chat-state **1498/1500**；feature-chat **3520/3520**；feature-settings **3498/3500**；`fulltest` **1543/0/0/0**；变异 **12/12 必红**；w46 scanned=1454 rc=0；台账符号自检 refs=81/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 37 份 300 行 ok=300 rc=0。
+> **契约㉒**：W187 首笔 `e10cbbb` 已补登 W186 收尾批 tip `81d8459` 双 run（Build `51918665521` / Secret `51918665543`，公开 API 实核 success）至 `ci_runs_w186.txt` 并重算 w186 MANIFEST（verify 36 份 292 行 rc=0）；本波 tip run 由 W188 首笔补登。
+> **CI 实况**：见 `ci_runs_w187.txt`。主批（3 笔合并推送 head `c53e421`）：Build `51925592930` / Secret `51925592972` 双绿（2026-12-26T09:03:53Z，首推即绿，无红 run）；证据批双 run 由收尾批补登；收尾批 tip 双 run 由 W188 首笔补登。本波无 tag 无 Release。
+
 ### W186 段（2026-12-26）— 外审 P2-1/P3-1/P3-3/P3-4 收口 + 判据 g5/g6/g7 补钉（后期阶段第 45 波）
 
 > **波次定性**：自主深度审查与修复波（三份 W185 外审报告为辅助，逐条现树复核 + 真机实测）。BASE = `e2bef11`（W185 收尾批 tip）。代码提交 = 批2 `85dae1c`（最后代码提交；首笔 `95d9343` 契约㉒补登 W185 收尾批 tip 双 run、批1 `ddfc26a`、批2 `85dae1c`）。判据 1537→1541（+4 @Test；EXPECTED_TESTS 1541 双向对账），CURRENT_WAVE 升 186。本波不发版本、无 Release。
