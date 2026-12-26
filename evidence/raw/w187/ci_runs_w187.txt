@@ -14,7 +14,12 @@ at = 2026-12-26T09:06Z 附近（证据批时点）
   Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan 全 success。
   首推即绿（无红 run）。
 
-证据批（evidence/raw/w187 八件 + handoff + 台账 W187 段 + README）推送触发的双 run
-由收尾批补登（契约㉒）。
+证据批 82a4af1（evidence/raw/w187 八件 + handoff + 台账 W187 段 + README）：
+  Build       51926160338  completed  success  push  2026-12-26T09:09:04Z
+  Secret      51926160311  completed  success  push  2026-12-26T09:09:04Z
+  双绿（Unit tests 1543 / Assemble Debug / Lint / Arch guard / Secret scan 五 job）。
+
+收尾批（ci_runs 补登证据批双 run + handoff/台账 CI 实况 + MANIFEST 重算）推送触发的 tip 双 run
+由 W188 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

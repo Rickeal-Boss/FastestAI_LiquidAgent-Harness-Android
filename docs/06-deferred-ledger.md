@@ -2831,7 +2831,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本波零渲染/输入热路径改动未取样）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行；不可构造面如实登记（取消窗口/清单解析失败/delete 取消与非 IO 异常分支，JVM 行为测 + 源码钉 + 变异承重）。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **49045/49999（余 954）**；core-chat-state **1498/1500**；feature-chat **3520/3520**；feature-settings **3498/3500**；`fulltest` **1543/0/0/0**；变异 **12/12 必红**；w46 scanned=1454 rc=0；台账符号自检 refs=81/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 37 份 300 行 ok=300 rc=0。
 > **契约㉒**：W187 首笔 `e10cbbb` 已补登 W186 收尾批 tip `81d8459` 双 run（Build `51918665521` / Secret `51918665543`，公开 API 实核 success）至 `ci_runs_w186.txt` 并重算 w186 MANIFEST（verify 36 份 292 行 rc=0）；本波 tip run 由 W188 首笔补登。
-> **CI 实况**：见 `ci_runs_w187.txt`。主批（3 笔合并推送 head `c53e421`）：Build `51925592930` / Secret `51925592972` 双绿（2026-12-26T09:03:53Z，首推即绿，无红 run）；证据批双 run 由收尾批补登；收尾批 tip 双 run 由 W188 首笔补登。本波无 tag 无 Release。
+> **CI 实况**：见 `ci_runs_w187.txt`。主批（3 笔合并推送 head `c53e421`）：Build `51925592930` / Secret `51925592972` 双绿（2026-12-26T09:03:53Z，首推即绿，无红 run）；证据批 `82a4af1`：Build `51926160338` / Secret `51926160311` 双绿（2026-12-26T09:09:04Z，公开 API 实核）；收尾批 tip 双 run 由 W188 首笔补登。本波无 tag 无 Release。
 
 ### W186 段（2026-12-26）— 外审 P2-1/P3-1/P3-3/P3-4 收口 + 判据 g5/g6/g7 补钉（后期阶段第 45 波）
 
