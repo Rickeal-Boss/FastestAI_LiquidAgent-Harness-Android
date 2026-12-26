@@ -123,14 +123,14 @@ class NewConversationImportGuardTest {
             src.indexOf("session import dropped: identity switching", gateIdx) in gateIdx until writeIdx,
         )
         val vm = readSource("src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt")
+        val body = vm.substringAfter("fun newConversation(): Boolean {").substringBefore("fun branchConversation")
         assertTrue(
-            "newConversation 切换在途早退必须 return false（缺省 true 会让导入侧误以为已 reset）",
-            vm.contains("if (switchGate.isSwitching()) return false"),
+            "newConversation 切换在途早退必须 return false（缺省 true 会让导入侧误以为已 reset；须在函数体内钉住）",
+            body.contains("if (switchGate.isSwitching()) return false"),
         )
-        val body = vm.substringAfter("fun newConversation(): Boolean {")
         assertTrue(
             "newConversation 必须显式 return true（非早退路径）",
-            body.substringBefore("fun branchConversation").contains("return true"),
+            body.contains("return true"),
         )
     }
 }
