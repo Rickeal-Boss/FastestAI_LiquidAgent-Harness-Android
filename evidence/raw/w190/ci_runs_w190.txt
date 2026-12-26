@@ -25,4 +25,11 @@ at = 2026-12-26T14:17Z 附近（证据批落盘时点）
   双绿（Unit tests 1549 / Assemble Debug (JDK 21) / Lint (baseline gate) / Arch guard /
   Secret scan (gitleaks + trufflehog) / 3b-ext / 端点形态 / 台账符号 / PROBE_FORMS 全 success）。
 
+证据批 9011941（evidence/raw/w190 八件 + handoff + 台账 W190 段 + README，公开 API 实核；收尾批补登）：
+  Build       51960889338  completed  success  push  2026-12-26T14:25:19Z
+  Secret      51960889396  completed  success  push  2026-12-26T14:25:19Z
+  双绿。
+
+收尾批 tip 双 run 由 W191 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
