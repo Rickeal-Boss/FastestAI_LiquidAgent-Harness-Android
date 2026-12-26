@@ -2818,6 +2818,22 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W186 段（2026-12-26）— 外审 P2-1/P3-1/P3-3/P3-4 收口 + 判据 g5/g6/g7 补钉（后期阶段第 45 波）
+
+> **波次定性**：自主深度审查与修复波（三份 W185 外审报告为辅助，逐条现树复核 + 真机实测）。BASE = `e2bef11`（W185 收尾批 tip）。代码提交 = 批2 `85dae1c`（最后代码提交；首笔 `95d9343` 契约㉒补登 W185 收尾批 tip 双 run、批1 `ddfc26a`、批2 `85dae1c`）。判据 1537→1541（+4 @Test；EXPECTED_TESTS 1541 双向对账），CURRENT_WAVE 升 186。本波不发版本、无 Release。
+> **审查面**：三份报告逐条现树复核：外审 P2-1（endpoints.remove 取消分支无条件回写造孤儿密钥）、P3-1（导入被丢弃仅诊断账不可重试）、P3-3（取消路径无回读）、P3-4（load 自愈只 catch IOException）、判据缺口 g5/g6/g7（门控 return / 取消 catch 回写 / 备份读失败区分），P3-2 门控口径裁决与 P3-5 声明订正。
+> **修复一（删除原子性 P2-1）**：`EndpointOps` 新增 `restoreBackupOnListCancel`（NonCancellable 下 `endpoints.get(id)` 读盘复核清单真值：端点仍在才回写密文，已删不回写避免孤儿密钥；复核读盘异常按保守方向恢复）；`endpoints.remove` 取消分支改走该助手；新增 JVM 行为测 2 条（清单真值两态 / 已取消协程 NonCancellable 回写）；g7 改空目录占位（exists=true 可读失败且 delete 可成功，区分读失败中止与 unlink 失败）；g6 改逐 catch 块核对「回写 → warn → 重抛」顺序。
+> **修复二（导入被丢弃可重试 P3-1）**：`ConversationOps.importConversation` 返回 Boolean（true=已消费：已物化或空列表；false=切换在途 reset 未执行，warn 后真 return false）；`ChatViewModel.importConversation` 回传 Boolean；`ChatRoute` 以 `state.identitySwitching` 为 `LaunchedEffect` 重试键——切换在途不清 `pendingImport`，收口后重试，返回 true 才清信箱；g5 改按函数体块钉「空列表 true → warn → return false → 写气泡」并新增 ChatRoute 判据。
+> **修复三（取消回读 P3-3 / catch 面 P3-4）**：`SettingsViewModel.delete` 增 `catch (CancellationException)`：NonCancellable 下 `load()` 回读盘上真值后重抛、不调 onDone；`load()` 自愈落盘改 `catch (c: CancellationException) { throw c } catch (e: Exception) { false }`（非 IO 异常不穿透删除协程）。
+> **腾行与常量**：feature-settings 3497/3500（SessionImportRow KDoc 压缩 10 行）；core-chat-state 1497/1500（importConversation KDoc 压缩 4 行）；app 1596/1600；全仓 49024/49999（余 975）；EXPECTED_TESTS 1537→1541、CURRENT_WAVE 185→186。
+> **判据**：+4（1537→1541：EndpointOpsDeleteAtomicityTest 2、SettingsDeleteGuardTest 1、NewConversationImportGuardTest 1）；全量 **1541/0/0/0**。变异 **10/10 必红**（m1–m10；每条清旧 XML + --tests 精确过滤 + --continue；sha256 全还原一致；失败均落在目标判据）。
+> **真机（debug e6ba1e44…，装机回读 sha256 一致，71,371,244 B）**：冷启 3 样本 WaitTime 1052/1040/1027ms（TotalTime 1042/1032/1025）；主链 777*13= → 10101、新对话 → 88*3= → 264；导入链（SAF 选 w186_import.jsonl → 2 气泡上屏 → 续发 1+1= → 2 → 切页签保留，佐证 pendingImport 已清）；TempW186 列表页删除链（endpoints.json 0 命中、secret .bin 消失）；journal 202 行 101/101 配平；FATAL=0 / ANR=0。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本波零渲染/输入热路径改动未取样）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行；不修/不可构造面如实登记（取消窗口与清单写失败真机不可构造、切换在途导入 ~ms 窗口、delete 取消分支、load 非 IO 异常）。
+> **口径裁决**：切换在途门控维持「三入口（新对话/分支/回到父对话）不渲染」；压缩/参数入口维持渲染（压缩写回由 snapshot/引用身份守卫兜底，无串台面）。核心模块域专波拆分本波未执行（功能修复优先，core-chat-state 腾至 1497/1500 留 3 行余量；下次触顶按 W95/W87 先例执行）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **49024/49999（余 975）**；core-chat-state **1497/1500**；feature-chat **3520/3520**；feature-settings **3497/3500**；`fulltest` **1541/0/0/0**；变异 **10/10 必红**；w46 scanned=1443 rc=0；台账符号自检 refs=81/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 36 份 292 行 ok=292 rc=0。
+> **契约㉒**：W186 首笔 `95d9343` 已补登 W185 收尾批 tip `e2bef11` 双 run（Build `51911634789` / Secret `51911634739`，公开 API 实核 success）至 `ci_runs_w185.txt` 并重算 w185 MANIFEST（verify 35 份 284 行 rc=0）；本波 tip run 由 W187 首笔补登。
+> **CI 实况**：见 `ci_runs_w186.txt`。CI_PLACEHOLDER。本波无 tag 无 Release。
+
 ### W185 段（2026-12-26）— 外审 P2/P3 逐条收口：删除原子性取消/读失败 + 判据四缺口 + 切换在途入口门控 + 保存侧兜底（后期阶段第 44 波）
 
 > **波次定性**：自主深度审查与修复波（W183/W184 两份外审报告为辅助，逐条现树复核 + 真机实测）。BASE = `de3fe5d`（W184 收尾批 tip）。代码提交 = w55 登记批 `cfa3451`（最后代码提交；首笔 `037b0f1` 契约㉒补登 + 批1 判据加固 `ebc3cce` + 批2 `7110b5b` + 批3 `c088dd9` + 判据收紧 `a293048`）。判据 1531→1537（+6 @Test；`EXPECTED_TESTS` 1537 双向对账），`CURRENT_WAVE` 升 185。本波不发版本、无 Release。

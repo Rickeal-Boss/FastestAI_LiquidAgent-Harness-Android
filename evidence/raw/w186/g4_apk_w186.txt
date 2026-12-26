@@ -1,0 +1,16 @@
+W186 g4 — debug 包构建与装机身份（代码终态干净树）
+====================================
+
+wave = w186
+head = 85dae1cbf6652d0627127c4ba022df6dfe187190cf828aeb63d41d82fa3f8d90（批2 = 本波最后代码提交）
+at = 2026-12-26T07:38Z–07:40Z（构建/装机时点）
+dirty = 0
+
+命令：bash scripts/localbuild.sh :app:assembleDebug（构建后 adb install -r 装机）
+APK 路径：app/build/outputs/apk/debug/app-debug.apk
+APK 大小（实测 ls -la）：71,371,244 B
+APK sha256（本机）：e6ba1e4477a135c769b331aa0eed170892e2ec3046044509ebeaf3aeb4fb63f9
+装机回读 sha256（pm path → 设备端 sha256sum）：e6ba1e4477a135c769b331aa0eed170892e2ec3046044509ebeaf3aeb4fb63f9
+结论：双端一致（装机身份 = 构建产物）。
+lint（:app:lintDebug）：Lint found 59 warnings, 2 hints（0 errors）—— 与 W178–W185 基线
+（59w2h）一致，无新增。

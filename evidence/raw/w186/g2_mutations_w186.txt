@@ -1,0 +1,78 @@
+W186 g2 — 变异测试（10 组；单点注入 → 跑判据 → 还原 → sha256 复核）
+====================================================================================================
+
+wave = w186
+head = 85dae1cbf6652d0627127c4ba022df6dfe187190cf828aeb63d41d82fa3f8d90（批2 = 本波最后代码提交）
+at = 2026-12-26T07:27Z–07:30Z 附近（变异实跑时点；代码树与 head 同）
+dirty = 0（每条 apply → 清旧 TEST-*.xml → 跑受控判据模块（--tests 精确过滤 + --continue）→ restore，
+  driver 逐条校验 before == after 的 sha256）
+
+工具：<workspace>/mut_w186.py + run_mut_w186.sh（工作区根，不入仓）；env 现场由
+bash scripts/localbuild.sh --env 取（代理端口每会话漂移）；gradlew 直跑，--tests 过滤 + --continue，
+每条变异前清空三模块 test-results 目录防旧 XML 串入；apply 前 count==1 唯一锚校验。
+
+一条行为一条必红：
+
+m1   EndpointOps.kt（清单取消真值复核助手）
+  变异：删 `if (!stillListed) return true`（清单已删仍无条件回写 = 孤儿密钥）
+  结果：RED（rc=1）
+  失败：EndpointOpsDeleteAtomicityTest#listCancelRestoresBackupOnlyWhileEndpointStillListed；
+        SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure
+
+m2   EndpointOps.kt（endpoints.remove 取消分支）
+  变异：`if (!restoreBackupOnListCancel(endpoints, secrets, id, backup))` → `if (backup != null)`
+        （去掉回写助手调用、只留 warn）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure
+
+m3   ConversationOps.kt（importConversation reset 门控）
+  变异：删门控内 `return false`（保留 warn）
+  结果：RED（rc=1）
+  失败：NewConversationImportGuardTest#importConversationSkipsBubblesWhenResetSkipped
+
+m4   ChatRoute.kt（导入消费清信箱）
+  变异：`if (viewModel.importConversation(imported)) pendingImport.value = null` →
+        `viewModel.importConversation(imported); pendingImport.value = null`（无条件清）
+  结果：RED（rc=1）
+  失败：NewConversationImportGuardTest#chatRouteKeepsPendingImportWhenDroppedAndRetriesOnSwitch
+
+m5   SettingsViewModel.kt（delete 取消分支）
+  变异：整体删除 `catch (c: CancellationException) { withContext(NonCancellable) { load() }; throw c }`
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone
+
+m6   SettingsViewModel.kt（load 自愈落盘 catch 面）
+  变异：`catch (c: CancellationException) { throw c } catch (e: Exception) { false }`
+        → `catch (e: IOException) { false }`（只拦 IO）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#loadSelfHealsDanglingActiveEndpoint
+
+m7   EndpointOps.kt（delete 首行备份读）
+  变异：`val backup = withContext(Dispatchers.IO) { secrets.readCiphertext(id) }`
+        → `try { ... } catch (EndpointSaveException) { null }`（读失败折 null 继续删）
+  结果：RED（rc=1）
+  失败：EndpointOpsDeleteAtomicityTest#deleteAbortsWhenBackupReadFails（空目录占位可被 delete ⇒
+        吞错后 unlink 成功并删掉端点，测试转红）
+
+m8   EndpointOps.kt（助手回写 NonCancellable）
+  变异：助手内 `withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }`
+        → `withContext(Dispatchers.IO) { ... }`
+  结果：RED（rc=1）
+  失败：EndpointOpsDeleteAtomicityTest#listCancelHelperCompletesUnderCancelledCoroutine；
+        SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure
+
+m9   ConversationOps.kt（空列表已消费语义）
+  变异：`if (messages.isEmpty()) return true` → `return false`
+  结果：RED（rc=1）
+  失败：NewConversationImportGuardTest#importConversationSkipsBubblesWhenResetSkipped
+
+m10  EndpointOps.kt（secrets.remove 取消分支）
+  变异：`if (backup != null && !restoreBackupNonCancellable(id, backup))`（首处）→ `if (backup != null)`
+        （去掉 unlink 取消窗口回写、只留 warn）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure
+
+汇总：10/10 必红（每条失败均落在本变异目标判据上，无串旧 XML）；
+每次 restore 后 sha256 与原值逐一相等（before == after，10/10 restored-ok）。
+说明：m4 二进制/文件 sha 记录（EndpointOps.kt before=f67c3f53… / ChatRoute before=0f3ed59f… /
+ConversationOps before=8e2957b2… / SettingsViewModel before=e77149a9…）全还原。

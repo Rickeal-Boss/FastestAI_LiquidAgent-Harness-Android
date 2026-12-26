@@ -1,0 +1,38 @@
+W186 g1 — arch-guard 29 条判据（代码终态干净树）
+====================================
+
+wave = w186
+head = 85dae1cbf6652d0627127c4ba022df6dfe187190cf828aeb63d41d82fa3f8d90（批2 = 本波最后代码提交）
+at = 2026-12-26T07:30:23Z
+dirty = 0（干净树取证；g4 同树构建并装机回读 sha256 一致）
+
+命令：bash scripts/arch-guard.sh
+结果：PASS ok=28 vacuous=1 violation=0 fault=0（rc=0）
+[G10] 行数闸门 OK（22 模块 / 全仓合计 49024/49999，余 975）
+  逐模块关键值：core-chat-state 1497/1500；feature-chat 3520/3520（卡线）；
+  feature-settings 3497/3500；core-data 4165/4500；core-design 10471/12600；
+  core-design-liquid 4467/4500；app 1596/1600；core-agent-loop 3090/3100；
+  core-chat 572/680；core-chat-history 418/600；core-overlay 892/900；
+  feature-tools 1449/2600；feature-skills 465/600；core-model 2482/2600；
+  core-net 944/1200；core-engine 1889/2600；core-kernel 242/450；
+  core-log 212/600；core-context 1574/1650；core-agent 4166/6500；
+  core-skills 579/1000；core-mcp 837/1400。
+  本波行数变化（全仓 48988→49024，净 +36）：
+  core-data 4128→4165（+37：EndpointOps 清章取消真值复核助手 restoreBackupOnListCancel + KDoc）；
+  core-chat-state 1499→1497（importConversation 返回 Boolean：+1 行函数体；KDoc 压缩 4 行；
+  ChatViewModel.importConversation 表达式体 -1 行）；
+  feature-settings 3497→3497（SettingsViewModel +2 import +7 取消分支 +1 注释 = +10；
+  SessionImportRow KDoc 压缩 10 行，事实零删）；app 1595→1596（ChatRoute switching 重试键 +1 行）。
+[G11] 方法体积 OK（已登记例外 6 条）
+[G13] 测试方法形态 OK（202 个测试文件）
+[G14] lint baseline 只缩 OK（1 条 ≤ 冻结值 1）
+[G16] 中文硬编码棘轮 OK（0 处 ≤ 基线 0）
+[G17] 禁密钥字段 OK
+[G18] 引擎调用点收口 OK（已登记例外 2 条）
+[G19] 日志不拼凭据 VACUOUS（0 个日志调用点；G21 空转棘轮 OK VACUOUS=1 ≤ 1）
+[G20] 挂账不丢失 OK（6 个 handoff ID 全在台账内）
+[G21]-[G24] 全 OK（切换守卫 2 处 / 自动压缩唯一调用点 / 冷启门闩五锚）
+-------------------------------------------------------------------
+OK=28  VACUOUS=1  VIOLATION=0  SELF_FAULT=0
+空转项（VACUOUS，不判红但必须可见）：G19
+[arch-guard] result=PASS ok=28 vacuous=1 violation=0 fault=0

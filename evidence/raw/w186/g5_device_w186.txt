@@ -1,0 +1,58 @@
+W186 g5 — 真机实测（简化治理：不回灌截图；证据 = journal / run-as 文件回读 / uiautomator 文本）
+====================================
+
+wave = w186
+head = 85dae1cbf6652d0627127c4ba022df6dfe187190cf828aeb63d41d82fa3f8d90（批2 = 本波最后代码提交）
+at = 2026-12-26T07:40Z–07:48Z 附近（真机时点）
+dirty = 0（debug 包由代码终态构建，装机回读 sha256 一致 = e6ba1e44…）
+设备：<device-serial>（ColorOS；有线 adb；包名 com.rickeal.liquidharness.debug；1080x2400）
+
+【冷启】
+am start -W（force-stop → start）3 样本：
+  WaitTime = 1052 / 1040 / 1027 ms（TotalTime = 1042 / 1032 / 1025 ms，LaunchState=COLD）。
+  （均低于 W185 同口径 1397/1292/1286ms；单点样本不宣称性能改动因果，热路径本波零改动。）
+
+【主链回归】
+- 输入 777*13= → tool 轨迹 {"expression":"777*13"} → 「10101」上屏（✅ calculator；usage 2.4k in / 106 out，94.2% cached，2352 cached；上下文 2.5K/27.9K）；
+- 点「新对话」清空（10101 不再在屏）→ 输入 88*3= → tool 轨迹 {"expression":"88*3"} → 「264」上屏（✅ calculator 35ms；2.4k in / 45 out，94.4% cached，2352 cached）。
+
+【会话导入链（W186 P3-1 改动面：importConversation 返回 Boolean + ChatRoute 按结果清信箱/重试键）】
+前置：推送 JSONL 夹具到 /sdcard/Download/w186_import.jsonl（104 B，2 行：
+  {"role":"user","text":"W186IMPORT-QUESTION-ALPHA"} + {"role":"assistant","text":"W186IMPORT-ANSWER-BETA"}）。
+流程：设置 → 底部滚动 → 导入会话（调试）→ 系统 SAF 文件选择器（下载）→ 选中 w186_import.jsonl。
+判定（✅ 通过）：
+  - 自动跳转对话页；气泡「W186IMPORT-QUESTION-ALPHA」与「W186IMPORT-ANSWER-BETA」上屏；
+  - 导入后继续发送 1+1= → tool 轨迹 {"expression":"1+1"} → 「2」上屏（✅ calculator 41ms；
+    usage 2.5k in / 84 out，97.6% cached，2464 cached；上下文 2.5K/27.9K）——导入会话作为历史参与后续 run；
+  - 切换页签：对话 → 设置 → 对话，返回后三条往来（含导入两条气泡 + 1+1 回答）完整保留，
+    无重复导入/无被重置 —— 佐证返回 true 后 pendingImport 已清（否则 ChatRoute 重入会再消费同一待导并 reset 会话）。
+  （切换在途 reset=false 丢弃 + 重试的 ~ms 分支真机不可构造 ⇒ JVM 源码钉 + 变异 m3/m4/m9 承重。）
+
+【端点删除链（带密钥临时端点，列表页；W186 删除链回归）】
+前置：
+  - 设置 → 端点管理 → 添加端点：TempW186 / https://example.com/v1 / test-model / 占位密钥 → 保存；
+  - endpoints.json 回读：TempW186 id=5cc33c4b35d24ee1ae2cd38d8e5daae2、hasSecret=true；
+    secrets/ 目录出现 5cc33c4b35d24ee1ae2cd38d8e5daae2.bin（41 B）。
+流程：列表行「删除」chip → 共享确认弹窗（标题「删除端点？」、正文「将删除「TempW186」及其在本机
+保存的 API Key，且无法恢复」、取消 / 删除）→ 点「删除」。
+判定（✅ 通过）：
+  - endpoints.json 回读：TempW186 命中 0 处、临时 id 命中 0 处（仅余 4 端点
+    seed-openai / seed-deepseek / seed-ollama / ee2bb81d…）；
+  - secrets/ 目录回读：临时密文 5cc33c4b….bin 已消失，仅余 ee2bb81d….bin（98 B）；
+  - UI：列表无 TempW186 行，无删除失败横幅。
+  （W186 改动为取消分支真值复核（restoreBackupOnListCancel）+ 取消路径回读：正常路径读成功 →
+  备份 → 删密钥 → 删清单，行为保持；取消窗口与清单写失败真机不可安全构造 ⇒ JVM 行为测 + 变异 m1/m2/m7/m8/m10 承重。）
+
+【journal 与稳定性】
+run-journal.jsonl 202 行；run_started=101 / run_settled=101 配平（101/101）；
+logcat（logcat -c 后全程采集，设备侧落盘回读 11,889 行）：
+FATAL EXCEPTION=0、ANR in=0、Process com.rickeal 崩溃 0。
+
+【如实登记的未行使面】
+- 清单写取消窗口（P2-1 收口）真机不可安全构造（需在 rename 落盘与 withContext 收口之间取消）⇒
+  JVM 行为测（listCancelRestoresBackupOnlyWhileEndpointStillListed /
+  listCancelHelperCompletesUnderCancelledCoroutine）+ 变异 m1/m2/m8/m10 承重；
+- 切换在途导入丢弃 ~ms 窗口与重试 ⇒ 源码钉（NewConversationImportGuardTest 两条）+ m3/m4/m9 承重；
+- delete 取消分支（P3-3）真机不可构造（页面退场/作用域取消）⇒ 源码钉 deleteCancelRefreshesTruthWithoutOnDone + m5；
+- load 自愈非 IO 异常（P3-4）与清单读失败（m7 空目录构造）真机不可构造 ⇒ JVM 行为测 / 源码钉 + m6/m7；
+- 本波渲染/输入热路径零改动，未采样打字 gfxinfo（W144-ⓒ-1 打字 p90 预算 20ms 维持挂账不销账）。
