@@ -2829,7 +2829,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：+1（1544→1545：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks）；全量 **1545/0/0/0**（21 模块 + 1 豁免；203 XML）。变异 **8/8 必红**（m1–m8，含 W188 外审 p3 原绿探针；sha256 全还原一致）。
 > **真机（debug 384100ba…，装机回读 sha256 一致，72,127,168 B）**：冷启 3 WaitTime 3026/3019/3019ms（本轮 ROM 只回 WaitTime、无 TotalTime，与 W188 口径不可比）；主链 777*13=→10101（calculator 44ms，0.0% cached）、新对话→88*3=→264（calculator 53ms，94.4% cached）；**MCP 不可达服务器 TempW189 全链**（保存/刷新按钮/开关关开三路径均「连接失败」+ 中文错误条「操作失败，请重试。」+ `lastToolsJson=""`，非 cached 0；删除后 `mcp-servers.json=[]`）；端点 TempW189 添加（42 B 密文）→列表页删除→清单 0 命中、密文消失；journal 214 行 107/107 配平；logcat 44,868 行 FATAL=0/ANR=0/Fatal signal=0；打字 gfxinfo 62 帧 p50 19/p90 25/p99 48ms（GPU p90 8ms）。
 > **契约㉒**：W189 首笔 `2aa2b48` 已补登 W188 收尾批 tip `bee1095` 双 run（Build `51934044885` / Secret `51934044880`，公开 API 实核 success）至 `ci_runs_w188.txt` 并重算 w188 MANIFEST（verify 38 份 308 行 rc=0）；本波 tip run 由 W190 首笔补登。
-> **CI 实况**：见 `ci_runs_w189.txt`。首笔 `2aa2b48`：Build `51938889329` / Secret `51938889265` 双绿（2026-12-26T11:07:10Z）；批1 `f0701d7` 与证据批/收尾批双 run 由收尾批与 W190 首笔补登。本波无 tag 无 Release。
+> **CI 实况**：见 `ci_runs_w189.txt`。首笔 `2aa2b48`：Build `51938889329` / Secret `51938889265` 双绿（2026-12-26T11:07:10Z）；批1 `f0701d7`（代码终态交付锚）：Build `51942389015` / Secret `51942389040` 双绿（2026-12-26T11:39:31Z，首推即绿，无红 run）；证据批 `456e735`：Build `51942830813` / Secret `51942830799` 双绿（2026-12-26T11:43:36Z）；收尾批 tip 双 run 由 W190 首笔补登。本波无 tag 无 Release。
 
 ### W188 段（2026-12-26）— 外审 P3-1 判据缺口 p1–p4 收口 + MCP toggle 对称收口 + ConversationOps 拆分 + 共识池四项开账（后期阶段第 47 波）
 

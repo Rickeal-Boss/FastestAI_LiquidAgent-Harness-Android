@@ -19,6 +19,11 @@ GitHub 对每次 push 的 head 各触发一次双工作流（公开 API 实核�
   Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan 全 success。
   首推即绿，无红 run。
 
-证据批与收尾批双 run 由收尾批补登，收尾批 tip 双 run 由 W190 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+证据批 456e735（evidence/raw/w189 八件 + handoff + 台账 W189 段 + README，收尾批补登；公开 API 实核）：
+  Build       51942830813  completed  success  push  2026-12-26T11:43:36Z
+  Secret      51942830799  completed  success  push  2026-12-26T11:43:36Z
+  双绿（Unit tests 1545 / Assemble Debug / Lint / Arch guard / Secret scan 全 success）。
+
+收尾批 tip 双 run 由 W190 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
