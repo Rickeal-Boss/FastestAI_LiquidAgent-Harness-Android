@@ -20,6 +20,11 @@ at = 2026-12-26T07:58Z 附近（收尾批补登）
   双绿（Unit tests 1541 / Assemble Debug / Lint / Arch guard / Secret scan 五 job）。
 
 收尾批（ci_runs 补登证据批双 run + handoff/台账 CI 实况 + MANIFEST 重算）推送触发的 tip 双 run
-由 W187 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+由 W187 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）：
+
+收尾批 81d8459（W186 tip，W187 首笔按契约㉒补登；公开 API 实核）：
+  Build       51918665521  completed  success  push  2026-12-26T07:58:37Z
+  Secret      51918665543  completed  success  push  2026-12-26T07:58:37Z
+  双绿（W186 收尾批 tip）。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
