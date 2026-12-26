@@ -141,8 +141,7 @@ class ChatViewModel(
         if (switchGate.isSwitching()) return false
         val previous = _state.value
         resetForNewContext()
-        // W184（P2）：resetBubbles = reset 后的「无人写入」锚。会话导入在 reset 后同步写入题面
-        // （importConversation 复用本方法作 reset）⇒ 落盘失败时不得恢复旧气泡盖掉导入内容。
+        // W184（P2）：resetBubbles = reset 后「无人写入」锚；导入复用本方法 reset ⇒ 落盘失败不得恢复旧气泡盖掉导入内容。
         val resetBubbles = _state.value.bubbles
         _state.update { it.copy(identitySwitching = true) }
         // W180：代次在 reset 后捕获；失败恢复只写给仍属本次 reset 的 state（窗口内发送/再次切换由代次门挡掉）。

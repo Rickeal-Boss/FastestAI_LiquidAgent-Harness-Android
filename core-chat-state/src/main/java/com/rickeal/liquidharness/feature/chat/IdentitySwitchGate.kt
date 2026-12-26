@@ -26,6 +26,9 @@ const val IDENTITY_SWITCH_TIMEOUT = "identity switch timeout"
  * 再 [run]：[currentDone] 指向**最新**令牌的 done，若某入口只推进状态不 begin，等待者会挂在
  * 永不完成的旧 Deferred 上，只能靠 [awaitCurrent] 超时兜底（每轮发送白等 5s）。新增拨代次入口
  * 时必须遵守本契约；纯词法顺序钉抓不到「漏 begin」的回归，靠本 KDoc + code review 把关。
+ *
+ * W187（外审 P3-3）契约顺序：入口必须**先**置 `identitySwitching = true` 再调 [begin]（窗口内
+ * [isSwitching] 真而 flag 假会让被丢弃的导入永不重试，永久挂起）；由 `IdentitySwitchOrderTest` 源码钉住。
  */
 internal class IdentitySwitchGate {
     class Token internal constructor(val id: Long) {

@@ -123,6 +123,15 @@ class NewConversationImportGuardTest {
             "reset 返回 false 时必须先 warn 再 return false 退出且早于写气泡 [$gateIdx,$warnIdx,$retFalseIdx,$writeIdx]",
             gateIdx > 0 && warnIdx > gateIdx && retFalseIdx > warnIdx && retFalseIdx < writeIdx,
         )
+        // W187（外审 g1）：只钉「warn 后、写气泡前」不够——return false 必须真在 if (!reset()) 门控块内
+        // （挪到 } 之后 = 非空导入 reset 照做后恒 return false、切换翻转反复 reset、导入永不上屏）。
+        val gateBlock = braceBlock(body, gateIdx)
+        val gateWarn = gateBlock.indexOf("AgentLogStore.warn(\"session import dropped: identity switching\")")
+        val gateRet = gateBlock.indexOf("return false")
+        assertTrue(
+            "return false 必须位于 if (!reset()) 门控块内且在 warn 之后 [$gateWarn,$gateRet]",
+            gateWarn >= 0 && gateRet > gateWarn,
+        )
         assertTrue(
             "空列表按已消费返回 true（调用方必须清待导，不得永久保留）",
             body.indexOf("if (messages.isEmpty()) return true") in 0 until gateIdx,
@@ -141,6 +150,13 @@ class NewConversationImportGuardTest {
         assertTrue(
             "ChatViewModel.importConversation 必须回传 Boolean（ChatRoute 据此决定是否清待导）",
             vm.contains("fun importConversation(messages: List<ChatMessage>): Boolean"),
+        )
+        // W187（外审 g3）：只钉签名不够——必须是表达式体直接回传 ops 结果（块体恒 return true =
+        // 切换在途被丢弃后 ChatRoute 仍清信箱、永不重试，W186 P3-1 原样回归）。
+        val flatVm = vm.replace(Regex("\\s+"), " ")
+        assertTrue(
+            "ChatViewModel.importConversation 必须 = ops.importConversation(messages) { newConversation() }（不得块体恒 true）",
+            flatVm.contains("fun importConversation(messages: List<ChatMessage>): Boolean = ops.importConversation(messages) { newConversation() }"),
         )
     }
 

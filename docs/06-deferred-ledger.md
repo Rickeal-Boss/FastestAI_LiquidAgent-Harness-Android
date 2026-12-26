@@ -2832,7 +2832,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **口径裁决**：切换在途门控维持「三入口（新对话/分支/回到父对话）不渲染」；压缩/参数入口维持渲染（压缩写回由 snapshot/引用身份守卫兜底，无串台面）。核心模块域专波拆分本波未执行（功能修复优先，core-chat-state 腾至 1497/1500 留 3 行余量；下次触顶按 W95/W87 先例执行）。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **49024/49999（余 975）**；core-chat-state **1497/1500**；feature-chat **3520/3520**；feature-settings **3497/3500**；`fulltest` **1541/0/0/0**；变异 **10/10 必红**；w46 scanned=1443 rc=0；台账符号自检 refs=81/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 36 份 292 行 ok=292 rc=0。
 > **契约㉒**：W186 首笔 `95d9343` 已补登 W185 收尾批 tip `e2bef11` 双 run（Build `51911634789` / Secret `51911634739`，公开 API 实核 success）至 `ci_runs_w185.txt` 并重算 w185 MANIFEST（verify 35 份 284 行 rc=0）；本波 tip run 由 W187 首笔补登。
-> **CI 实况**：见 `ci_runs_w186.txt`。主批（3 笔合并推送 head `85dae1c`）：Build `51918111036` / Secret `51918110962` 双绿（2026-12-26T07:52:58Z，首推即绿）；证据批 `6fe85aa`：Build `51918436079` / Secret `51918436108` 双绿（2026-12-26T07:56:13Z）；收尾批 tip 双 run 由 W187 首笔补登。本波无 tag 无 Release。。本波无 tag 无 Release。
+> **CI 实况**：见 `ci_runs_w186.txt`。主批（3 笔合并推送 head `85dae1c`）：Build `51918111036` / Secret `51918110962` 双绿（2026-12-26T07:52:58Z，首推即绿）；证据批 `6fe85aa`：Build `51918436079` / Secret `51918436108` 双绿（2026-12-26T07:56:13Z）；收尾批 tip 双 run 由 W187 首笔补登。本波无 tag 无 Release。
 
 ### W185 段（2026-12-26）— 外审 P2/P3 逐条收口：删除原子性取消/读失败 + 判据四缺口 + 切换在途入口门控 + 保存侧兜底（后期阶段第 44 波）
 
