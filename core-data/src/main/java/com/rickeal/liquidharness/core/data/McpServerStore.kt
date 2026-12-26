@@ -80,13 +80,13 @@ class McpServerStore(private val files: JsonFileStore) {
                 name.contains("token", ignoreCase = true) ||
                 name.contains("secret", ignoreCase = true) ||
                 name.contains("cookie", ignoreCase = true)
-            if (sensitive) REDACTED_VALUE else value
+            if (sensitive) REDACTED else value
         }
 
     companion object {
         private const val FILE_NAME = "mcp-servers.json"
 
         /** 脱敏占位符（W190 提升可见：写入侧必须识别并剔除它，不得当真实令牌发上 wire）。 */
-        const val REDACTED_VALUE: String = "***"
+        const val REDACTED: String = "***"
     }
 }

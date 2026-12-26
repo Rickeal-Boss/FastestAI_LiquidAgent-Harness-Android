@@ -102,7 +102,7 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
             // token 只作为 Bearer 头带出；落盘时由 McpServerStore 脱敏（见其 KDoc 的已知缺口）。
             headers = if (draft.token.isBlank()) {
                 // W190：落盘占位符（***）不是令牌——不剔除会被当真实 Authorization 发上 wire。
-                existing?.headers.orEmpty().filterValues { it != McpServerStore.REDACTED_VALUE }
+                existing?.headers.orEmpty().filterValues { it != McpServerStore.REDACTED }
             } else {
                 mapOf("Authorization" to "Bearer " + draft.token.trim())
             },

@@ -279,8 +279,8 @@ class SettingsDeleteGuardTest {
         )
         // W190：令牌留空必须剔除落盘占位符（McpServerStore 把 Authorization 脱敏成 ***，旧代码把它当令牌发上 wire）。
         assertTrue(
-            "saveMcp 令牌留空必须剥离落盘占位符（filterValues { it != McpServerStore.REDACTED_VALUE }）",
-            saveMcp.contains("filterValues { it != McpServerStore.REDACTED_VALUE }"),
+            "saveMcp 令牌留空必须剥离落盘占位符（filterValues { it != McpServerStore.REDACTED }）",
+            saveMcp.contains("filterValues { it != McpServerStore.REDACTED }"),
         )
         val toggle = bodyOf(vm, "fun toggleMcp(id: String, enabled: Boolean)")
         val failBlock = braceBlock(toggle, toggle.indexOf("if (!ok) {"))
