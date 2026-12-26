@@ -28,6 +28,11 @@ w55 登记批 cfa3451（本波最后代码提交 = 交付判据锚定）：
   双绿（含 Unit tests 1537 / Assemble Debug / Lint / Arch guard / Secret scan 五 job）。
 
 收尾批（本文件补登证据批双 run + handoff CI 实况 + MANIFEST 重算）推送触发的 tip 双 run
-由 W186 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+由 W186 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）：
+
+收尾批 e2bef11（W185 tip，W186 首笔按契约㉒补登；公开 API 实核）：
+  Build       51911634789  completed  success  push  2026-12-26T06:50:51Z
+  Secret      51911634739  completed  success  push  2026-12-26T06:50:51Z
+  双绿（W185 收尾批 tip）。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
