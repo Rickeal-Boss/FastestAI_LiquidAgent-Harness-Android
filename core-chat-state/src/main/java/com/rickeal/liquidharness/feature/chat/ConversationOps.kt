@@ -362,21 +362,20 @@ internal class ConversationOps(
     }
 
     /**
-     * 会话导入（W6）：把解析好的题面物化成一整段会话。
-     *
-     * @param reset 重置会话回调（= `ChatViewModel.newConversation`）。**必须复用**它 —— 它已
-     *   处理四件必须做的事（递增代次、取消在途 run、清审批句柄与授权缓存、清节流缓冲）；
-     *   W185：返回 false = 切换在途未 reset（不得写气泡，落 warn 账）；物化是纯函数 [toChatBubbles]，
-     *   空列表直接返回（点一下把对话弄丢是事故）。
+     * 会话导入（W6）：把解析好的题面物化成一整段会话。reset = `ChatViewModel.newConversation`
+     * （**必须复用**：递增代次、取消在途 run、清审批句柄与授权缓存、清节流缓冲）；W185：false =
+     * 切换在途未 reset（不写气泡，落 warn 账）；物化走纯函数 [toChatBubbles]，空列表直接返回。
+     * @return true = 已消费（已物化或空列表）；false = 切换在途被丢弃（调用方保留待导重试，W186）。
      */
-    fun importConversation(messages: List<ChatMessage>, reset: () -> Boolean) {
-        if (messages.isEmpty()) return
+    fun importConversation(messages: List<ChatMessage>, reset: () -> Boolean): Boolean {
+        if (messages.isEmpty()) return true
         if (!reset()) {
             AgentLogStore.warn("session import dropped: identity switching")
-            return
+            return false
         }
         state.update { it.copy(bubbles = messages.toChatBubbles()) }
         AgentLogStore.info("session import: " + messages.size + " messages")
+        return true
     }
 }
 

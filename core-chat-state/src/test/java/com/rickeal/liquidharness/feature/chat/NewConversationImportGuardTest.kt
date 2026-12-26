@@ -101,36 +101,81 @@ class NewConversationImportGuardTest {
     }
 
     /**
-     * W185（外审次要项）：`importConversation` 必须感知 reset 是否执行 —— `newConversation`
-     * 在切换在途会早退（不 reset），旧形态 `reset()` 后照样写气泡 = 把导入题面写进未重置的会话
-     * （与 W184 F1 同型串台）。修复 = reset 返回 Boolean；false 时不写气泡并落 warn 账。
+     * W185（外审次要项）/ W186（外审 P3-1、g5）：`importConversation` 必须感知 reset 是否执行 ——
+     * `newConversation` 在切换在途会早退（不 reset），旧形态 `reset()` 后照样写气泡 = 把导入题面
+     * 写进未重置的会话（与 W184 F1 同型串台）。修复 = reset 返回 Boolean；false 时不写气泡、
+     * 落 warn 账并 `return false`（真正退出，不得继续落到写气泡）+ 成功返回 true。
      */
     @Test
     fun importConversationSkipsBubblesWhenResetSkipped() {
         val rel = "src/main/java/com/rickeal/liquidharness/feature/chat/ConversationOps.kt"
         val src = readSource(rel)
         assertTrue("ConversationOps.kt 不可达——不得静默跳过", src.isNotEmpty())
-        val funIdx = src.indexOf("fun importConversation(messages: List<ChatMessage>, reset: () -> Boolean) {")
-        assertTrue("importConversation 必须以 Boolean-returning reset 为参数（W185）", funIdx >= 0)
-        val gateIdx = src.indexOf("if (!reset()) {", funIdx)
-        val writeIdx = src.indexOf("state.update { it.copy(bubbles = messages.toChatBubbles()) }", funIdx)
+        val funIdx = src.indexOf("fun importConversation(messages: List<ChatMessage>, reset: () -> Boolean): Boolean {")
+        assertTrue("importConversation 必须以 Boolean-returning reset 为参数并返回 Boolean（W185/W186）", funIdx >= 0)
+        val body = braceBlock(src, funIdx)
+        val gateIdx = body.indexOf("if (!reset()) {")
+        val warnIdx = body.indexOf("AgentLogStore.warn(\"session import dropped: identity switching\")")
+        val writeIdx = body.indexOf("state.update { it.copy(bubbles = messages.toChatBubbles()) }")
+        val retFalseIdx = body.indexOf("return false", gateIdx.coerceAtLeast(0))
+        // W186（外审 g5）：门控块必须真的退出——钉 return false 位置（缺 return = warn 后继续写气泡）。
         assertTrue(
-            "reset() 返回 false（切换在途未 reset）时必须在写气泡之前早退 [$gateIdx,$writeIdx]",
-            gateIdx > funIdx && writeIdx > gateIdx,
+            "reset 返回 false 时必须先 warn 再 return false 退出且早于写气泡 [$gateIdx,$warnIdx,$retFalseIdx,$writeIdx]",
+            gateIdx > 0 && warnIdx > gateIdx && retFalseIdx > warnIdx && retFalseIdx < writeIdx,
         )
         assertTrue(
-            "reset 未执行必须落 warn 账（不静默丢弃）",
-            src.indexOf("session import dropped: identity switching", gateIdx) in gateIdx until writeIdx,
+            "空列表按已消费返回 true（调用方必须清待导，不得永久保留）",
+            body.indexOf("if (messages.isEmpty()) return true") in 0 until gateIdx,
         )
+        assertTrue("物化成功路径必须返回 true", body.indexOf("return true", writeIdx) > writeIdx)
         val vm = readSource("src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt")
-        val body = vm.substringAfter("fun newConversation(): Boolean {").substringBefore("fun branchConversation")
+        val vmBody = vm.substringAfter("fun newConversation(): Boolean {").substringBefore("fun branchConversation")
         assertTrue(
             "newConversation 切换在途早退必须 return false（缺省 true 会让导入侧误以为已 reset；须在函数体内钉住）",
-            body.contains("if (switchGate.isSwitching()) return false"),
+            vmBody.contains("if (switchGate.isSwitching()) return false"),
         )
         assertTrue(
             "newConversation 必须显式 return true（非早退路径）",
-            body.contains("return true"),
+            vmBody.contains("return true"),
         )
+        assertTrue(
+            "ChatViewModel.importConversation 必须回传 Boolean（ChatRoute 据此决定是否清待导）",
+            vm.contains("fun importConversation(messages: List<ChatMessage>): Boolean"),
+        )
+    }
+
+    /** W186（外审 P3-1）：ChatRoute 消费导入必须按结果清信箱——切换在途丢弃（false）保留待导，switching 收口后重试。 */
+    @Test
+    fun chatRouteKeepsPendingImportWhenDroppedAndRetriesOnSwitch() {
+        val route = listOf(
+            File("../app/src/main/java/com/rickeal/liquidharness/ui/ChatRoute.kt"),
+            File("app/src/main/java/com/rickeal/liquidharness/ui/ChatRoute.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+        assertTrue("ChatRoute.kt 不可达——不得静默跳过", route != null && route.isNotEmpty())
+        val switchingIdx = route!!.indexOf("val switching = state.identitySwitching")
+        val effectIdx = route.indexOf("LaunchedEffect(imported, switching)", switchingIdx.coerceAtLeast(0))
+        val guardIdx = route.indexOf("if (imported == null || switching) return@LaunchedEffect", effectIdx.coerceAtLeast(0))
+        val retryIdx = route.indexOf("if (viewModel.importConversation(imported)) pendingImport.value = null", effectIdx.coerceAtLeast(0))
+        assertTrue(
+            "ChatRoute 必须以 switching 为重试键：切换在途不清信箱、收口后重试、仅消费成功（true）才清 " +
+                "[$switchingIdx,$effectIdx,$guardIdx,$retryIdx]",
+            switchingIdx >= 0 && effectIdx > switchingIdx && guardIdx > effectIdx && retryIdx > guardIdx,
+        )
+    }
+
+    private fun braceBlock(source: String, from: Int): String {
+        val open = source.indexOf('{', from)
+        assertTrue("找不到函数体起点（from=$from）", from >= 0 && open >= 0)
+        var depth = 0
+        for (i in open until source.length) {
+            when (source[i]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return source.substring(open, i + 1)
+                }
+            }
+        }
+        throw AssertionError("函数体未闭合")
     }
 }

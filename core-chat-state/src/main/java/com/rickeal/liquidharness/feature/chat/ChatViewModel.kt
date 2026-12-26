@@ -290,10 +290,9 @@ class ChatViewModel(
     /** 撤销手动压缩（只清指针）。见 [ConversationOps.undoCompress]。 */
     fun undoCompress() = ops.undoCompress()
 
-    /** 会话导入（W6）。重置走 [newConversation]，物化走 [toChatBubbles]；见 [ConversationOps]。 */
-    fun importConversation(messages: List<ChatMessage>) {
+    /** 会话导入（W6）。重置走 [newConversation]，物化走 [toChatBubbles]；W186：false = 切换在途被丢弃，调用方保留待导重试。 */
+    fun importConversation(messages: List<ChatMessage>): Boolean =
         ops.importConversation(messages) { newConversation() }
-    }
 
     private suspend fun runOnce(
         decoratedText: String,

@@ -41,11 +41,12 @@ internal fun ChatRoute(
 
     // 消费会话导入。**先取快照再清空**：`importConversation` 会重置整个 state，
     // 若先清信箱再读，遇到重组时序问题就会导入一份空列表（= 清空当前对话）。
+    // W186：切换在途被丢弃（返回 false）时保留待导，switching 收口后 LaunchedEffect 重启重试。
     val imported = pendingImport.value
-    LaunchedEffect(imported) {
-        if (imported == null) return@LaunchedEffect
-        viewModel.importConversation(imported)
-        pendingImport.value = null
+    val switching = state.identitySwitching
+    LaunchedEffect(imported, switching) {
+        if (imported == null || switching) return@LaunchedEffect
+        if (viewModel.importConversation(imported)) pendingImport.value = null
     }
 
     // SAF 图片/文本选择器：回调只把 uri 交给 ViewModel —— 解码在 AttachmentImporter（IO 线程）。

@@ -213,6 +213,38 @@ class SettingsDeleteGuardTest {
             "自愈落盘失败必须保持悬空原值（if (persisted) 门控）",
             body.contains("if (persisted) active = healed"),
         )
+        // W186（外审 P3-4）：自愈落盘 catch 面必须扩到非 IO 异常（保留 CancellationException 重抛）——
+        // 否则非 IO RuntimeException 会穿透 SettingsViewModel.delete 的内层/外层 catch。
+        assertTrue(
+            "自愈落盘必须 catch (Exception) 且显式重抛 CancellationException",
+            body.contains("catch (c: CancellationException) { throw c } catch (e: Exception) { false }"),
+        )
+        assertFalse(
+            "自愈落盘不得只 catch IOException（非 IO 异常会穿透删除协程）",
+            body.contains("catch (e: IOException) { false }"),
+        )
+    }
+
+    /** W186（外审 P3-3）：delete 的取消分支必须按盘上真值回读（NonCancellable）且不调 onDone——取消不是成功终态。 */
+    @Test
+    fun deleteCancelRefreshesTruthWithoutOnDone() {
+        val body = bodyOf(settingsFile("SettingsViewModel.kt"), "fun delete(id: String, onDone: () -> Unit = {})")
+        val cancelBlocks = blocksOf(body, "catch (c: CancellationException)")
+        assertTrue("delete 必须有且仅有一处取消分支（实测 ${cancelBlocks.size} 处）", cancelBlocks.size == 1)
+        val blk = cancelBlocks[0]
+        val ioCatch = body.indexOf("} catch (e: IOException) {")
+        val cancelIdx = body.indexOf("catch (c: CancellationException)")
+        val finallyIdx = body.indexOf("} finally {")
+        assertTrue(
+            "取消分支必须在 IOException catch 之后、finally 之前 [$ioCatch,$cancelIdx,$finallyIdx]",
+            ioCatch >= 0 && cancelIdx > ioCatch && finallyIdx > cancelIdx,
+        )
+        assertTrue(
+            "取消分支必须在 NonCancellable 下回读盘上真值（load）",
+            blk.contains("withContext(NonCancellable)") && blk.contains("load()"),
+        )
+        assertTrue("取消分支必须重抛 CancellationException（不得吞取消）", blk.contains("throw c"))
+        assertFalse("取消分支不得调用 onDone()（未确认成功不退栈）", blk.contains("onDone()"))
     }
 
     /** W182：错误码 → 中文文案资源的纯函数行为测（不裸显英文码）。 */
@@ -289,10 +321,45 @@ class SettingsDeleteGuardTest {
             "密文回写助手必须包 NonCancellable + Dispatchers.IO（取消窗口内也必须执行完）",
             ops.contains("withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }"),
         )
-        val cancelCatches = countOf(body, "catch (c: CancellationException)")
+        // W186（外审 g6）：不能只数 catch 个数与 warn 次数——逐个取消 catch 块内钉「真的回写且先于 warn/重抛」。
+        val cancelBlocks = blocksOf(body, "catch (c: CancellationException)")
         assertTrue(
-            "remove 与 endpoints.remove 两处取消窗口都必须 catch CancellationException（实测 $cancelCatches 处）",
-            cancelCatches == 2,
+            "remove 与 endpoints.remove 两处取消窗口都必须 catch CancellationException（实测 ${cancelBlocks.size} 处）",
+            cancelBlocks.size == 2,
+        )
+        cancelBlocks.forEachIndexed { i, block ->
+            val restore = listOf(
+                block.indexOf("restoreBackupNonCancellable(id, backup)"),
+                block.indexOf("restoreBackupOnListCancel(endpoints, secrets, id, backup)"),
+            ).filter { it >= 0 }.minOrNull() ?: -1
+            val warn = block.indexOf("AgentLogStore.warn(\"endpoint_secret_restore_failed_on_cancel\")")
+            val rethrow = block.lastIndexOf("throw c")
+            assertTrue(
+                "取消 catch #$i 必须先回写密文、回写失败才 warn、最后重抛取消 [$restore,$warn,$rethrow]",
+                restore >= 0 && warn > restore && rethrow > warn,
+            )
+        }
+        // W186（外审 P2-1）：secrets.remove 取消块直接回写；endpoints.remove 取消块必须经清单真值
+        // 复核助手回写——rename 已落盘后取消时清单已不含端点，无条件回写 = 无主密钥残留。
+        assertTrue(
+            "secrets.remove 取消块必须直接调用 NonCancellable 回写助手",
+            cancelBlocks[0].contains("restoreBackupNonCancellable(id, backup)"),
+        )
+        assertTrue(
+            "endpoints.remove 取消块必须经清单真值复核助手回写（不得无条件回写）",
+            cancelBlocks[1].contains("restoreBackupOnListCancel(endpoints, secrets, id, backup)"),
+        )
+        val helper = braceBlock(ops, ops.indexOf("internal suspend fun restoreBackupOnListCancel("))
+        assertTrue(
+            "取消回写助手必须先在 NonCancellable 下复核清单仍含端点（读盘真值）",
+            helper.contains("withContext(NonCancellable) { endpoints.get(id) != null }") &&
+                helper.contains("if (!stillListed) return true"),
+        )
+        val checkIdx = helper.indexOf("withContext(NonCancellable) { endpoints.get(id) != null }")
+        val helperRestore = helper.indexOf("secrets.restoreCiphertext(id, backup)")
+        assertTrue(
+            "助手必须先复核清单、仅端点仍在时才回写（回写在复核之后且包 NonCancellable）[$checkIdx,$helperRestore]",
+            checkIdx >= 0 && helperRestore > checkIdx && helper.contains("withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }"),
         )
         assertTrue(
             "取消路径回写失败必须落 warn 账（无法上屏）",
@@ -311,6 +378,37 @@ class SettingsDeleteGuardTest {
 
     private fun countOf(source: String, needle: String): Int =
         source.split(needle).size - 1
+
+    /** 从 [from] 之后第一个 `{` 起取平衡块（含首尾花括号），用于按块核对取消 catch / 助手函数体。 */
+    private fun braceBlock(source: String, from: Int): String {
+        val open = source.indexOf('{', from)
+        assertTrue("「${source.substring(from, minOf(from + 60, source.length))}」后找不到块起点", from >= 0 && open >= 0)
+        var depth = 0
+        for (i in open until source.length) {
+            when (source[i]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return source.substring(open, i + 1)
+                }
+            }
+        }
+        throw AssertionError("块未闭合")
+    }
+
+    /** 全部 [needle] 命中处之后的平衡块（逐个 catch 块核对用）。 */
+    private fun blocksOf(source: String, needle: String): List<String> {
+        val out = ArrayList<String>()
+        var from = 0
+        while (true) {
+            val idx = source.indexOf(needle, from)
+            if (idx < 0) break
+            val block = braceBlock(source, idx)
+            out.add(block)
+            from = source.indexOf(block, idx) + block.length
+        }
+        return out
+    }
 
     private fun bodyOf(source: String, header: String): String {
         val start = source.indexOf(header)
