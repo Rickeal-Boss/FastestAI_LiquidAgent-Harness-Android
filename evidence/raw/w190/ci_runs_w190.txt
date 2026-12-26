@@ -30,6 +30,10 @@ at = 2026-12-26T14:17Z 附近（证据批落盘时点）
   Secret      51960889396  completed  success  push  2026-12-26T14:25:19Z
   双绿。
 
-收尾批 tip 双 run 由 W191 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+收尾批 tip 4d80075（契约㉒ W191 首笔补登；公开 API 实核）：
+  Build       51961318734  completed  success  push  2026-12-26T14:29:12Z
+  Secret      51961318707  completed  success  push  2026-12-26T14:29:12Z
+  双绿（Unit tests 1549 / Assemble Debug (JDK 21) / Lint (baseline gate) /
+  Arch guard / Secret scan 全 success）。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
