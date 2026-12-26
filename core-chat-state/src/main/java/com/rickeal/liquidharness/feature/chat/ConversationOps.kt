@@ -58,11 +58,8 @@ internal class ConversationOps(
 ) : BranchOpsPort {
 
     /**
-     * 400 超窗学到的真实窗口写回端点（W6 收口）。
-     *
-     * 依赖用 lambda 注入而不是让 [ContextLimitWriteback] 持有 container：
-     * 那条判据（「Failed(hint) ⇒ 写回被调用一次且参数正确」）只能在 JVM 上用一个记账
-     * lambda 断言，`AppContainer` 造不出来（见 `ContextLimitWriteback` 的类头）。
+     * 400 超窗学到的真实窗口写回端点（W6 收口）。依赖用 lambda 注入（不让 [ContextLimitWriteback] 持有 container）：
+     * 那条判据（「Failed(hint) ⇒ 写回被调用一次且参数正确」）只能在 JVM 上用记账 lambda 断言，`AppContainer` 造不出来。
      */
     private val limitWriteback = ContextLimitWriteback { endpointId, verified ->
         container.recordContextLimit(endpointId, verified)
@@ -74,11 +71,9 @@ internal class ConversationOps(
     }
 
     /**
-     * 把启用的 MCP server 工具注册进 [sandboxId] 的注册表（W101 搬入）。逐个 server 做，
-     * 单个失败只影响它自己；**不抛异常、不上屏错误**（可选增强，失败在设置页显示）。
-     * 末尾 `markMcpSynced` 是 D7 判据（逐出后重建的空表靠「未打标」识别并重放）。
-     * W156：解析包 IO——首次解析某 sid 会 mkdirs + getSystemService（阻塞），而三处调用点
-     * （冷启 init / 新对话 / 逐出后首条 run）全在 Main；同文件 [syncPlanMirror] 早已同款。
+     * 把启用的 MCP server 工具注册进 [sandboxId] 的注册表（W101 搬入）。逐个 server 做，单个失败只影响它自己；
+     * **不抛异常、不上屏错误**；末尾 `markMcpSynced` 是 D7 判据（逐出后重建的空表靠「未打标」识别并重放）。
+     * W156：解析包 IO（首次解析某 sid 会 mkdirs + getSystemService 阻塞），三处调用点全在 Main；见 [syncPlanMirror]。
      */
     override suspend fun syncMcpTools(sandboxId: String) {
         val registry = withContext(Dispatchers.IO) { container.toolRegistry(sandboxId) }
@@ -371,12 +366,15 @@ internal class ConversationOps(
      *
      * @param reset 重置会话回调（= `ChatViewModel.newConversation`）。**必须复用**它 —— 它已
      *   处理四件必须做的事（递增代次、取消在途 run、清审批句柄与授权缓存、清节流缓冲）；
-     *   少做任何一件都会留下串台路径（如旧 run 的 `Cancelled` 被追加进新题面）。
-     * 物化是纯函数 [toChatBubbles]；空列表直接返回（点一下把对话弄丢是事故）。
+     *   W185：返回 false = 切换在途未 reset（不得写气泡，落 warn 账）；物化是纯函数 [toChatBubbles]，
+     *   空列表直接返回（点一下把对话弄丢是事故）。
      */
-    fun importConversation(messages: List<ChatMessage>, reset: () -> Unit) {
+    fun importConversation(messages: List<ChatMessage>, reset: () -> Boolean) {
         if (messages.isEmpty()) return
-        reset()
+        if (!reset()) {
+            AgentLogStore.warn("session import dropped: identity switching")
+            return
+        }
         state.update { it.copy(bubbles = messages.toChatBubbles()) }
         AgentLogStore.info("session import: " + messages.size + " messages")
     }

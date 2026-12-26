@@ -36,8 +36,8 @@ class NewConversationImportGuardTest {
         val rel = "src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt"
         val src = readSource(rel)
         assertTrue("ChatViewModel.kt 不可达——不得静默跳过", src.isNotEmpty())
-        val funIdx = src.indexOf("fun newConversation() {")
-        assertTrue("newConversation 必须存在", funIdx >= 0)
+        val funIdx = src.indexOf("fun newConversation(): Boolean {")
+        assertTrue("newConversation 必须存在且返回 Boolean（W185：导入侧感知未 reset）", funIdx >= 0)
         val resetIdx = src.indexOf("resetForNewContext()", funIdx)
         val resetBubblesIdx = src.indexOf("val resetBubbles = _state.value.bubbles", funIdx)
         val switchingIdx = src.indexOf("_state.update { it.copy(identitySwitching = true) }", funIdx)
@@ -97,6 +97,40 @@ class NewConversationImportGuardTest {
         assertTrue(
             "提前退出块内必须含 return（落账后不得继续落到 scope.launch）",
             src.substring(compressedIdx, launchIdx).contains("return"),
+        )
+    }
+
+    /**
+     * W185（外审次要项）：`importConversation` 必须感知 reset 是否执行 —— `newConversation`
+     * 在切换在途会早退（不 reset），旧形态 `reset()` 后照样写气泡 = 把导入题面写进未重置的会话
+     * （与 W184 F1 同型串台）。修复 = reset 返回 Boolean；false 时不写气泡并落 warn 账。
+     */
+    @Test
+    fun importConversationSkipsBubblesWhenResetSkipped() {
+        val rel = "src/main/java/com/rickeal/liquidharness/feature/chat/ConversationOps.kt"
+        val src = readSource(rel)
+        assertTrue("ConversationOps.kt 不可达——不得静默跳过", src.isNotEmpty())
+        val funIdx = src.indexOf("fun importConversation(messages: List<ChatMessage>, reset: () -> Boolean) {")
+        assertTrue("importConversation 必须以 Boolean-returning reset 为参数（W185）", funIdx >= 0)
+        val gateIdx = src.indexOf("if (!reset()) {", funIdx)
+        val writeIdx = src.indexOf("state.update { it.copy(bubbles = messages.toChatBubbles()) }", funIdx)
+        assertTrue(
+            "reset() 返回 false（切换在途未 reset）时必须在写气泡之前早退 [$gateIdx,$writeIdx]",
+            gateIdx > funIdx && writeIdx > gateIdx,
+        )
+        assertTrue(
+            "reset 未执行必须落 warn 账（不静默丢弃）",
+            src.indexOf("session import dropped: identity switching", gateIdx) in gateIdx until writeIdx,
+        )
+        val vm = readSource("src/main/java/com/rickeal/liquidharness/feature/chat/ChatViewModel.kt")
+        assertTrue(
+            "newConversation 切换在途早退必须 return false（缺省 true 会让导入侧误以为已 reset）",
+            vm.contains("if (switchGate.isSwitching()) return false"),
+        )
+        val body = vm.substringAfter("fun newConversation(): Boolean {")
+        assertTrue(
+            "newConversation 必须显式 return true（非早退路径）",
+            body.substringBefore("fun branchConversation").contains("return true"),
         )
     }
 }

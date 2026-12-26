@@ -86,7 +86,7 @@ internal fun ChatRoute(
         onResolveApproval = viewModel::resolveApproval,
         onOpenDrawer = onOpenDrawer,
         onOpenSandbox = onOpenSandbox,
-        onNewConversation = viewModel::newConversation,
+        onNewConversation = { viewModel.newConversation() },
         // W110 批4：分支入口（溢出菜单；新会话 id + 同 sandboxId）。
         onBranchConversation = viewModel::branchConversation,
         // W123：回到父对话（分支单向门收口；仅存在父链接时渲染）。

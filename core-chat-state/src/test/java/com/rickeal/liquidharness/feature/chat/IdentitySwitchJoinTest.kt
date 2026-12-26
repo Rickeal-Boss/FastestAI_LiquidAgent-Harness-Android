@@ -117,7 +117,7 @@ class IdentitySwitchJoinTest {
         val ncEnd = text.indexOf("fun branchConversation()", ncStart)
         val nc = text.substring(ncStart, ncEnd)
         val firstStmt = nc.lines().drop(1).map { it.trim() }.first { it.isNotEmpty() && !it.startsWith("//") }
-        assertTrue("切换在途必须先早退（第一条可执行语句）实际：$firstStmt", firstStmt == "if (switchGate.isSwitching()) return")
+        assertTrue("切换在途必须先早退（第一条可执行语句，W185 起返回 false）实际：$firstStmt", firstStmt == "if (switchGate.isSwitching()) return false")
         val resetIdx = nc.indexOf("resetForNewContext()")
         val flagOn = nc.indexOf("identitySwitching = true", resetIdx)
         val beginIdx = nc.indexOf("val token = switchGate.begin()", resetIdx)

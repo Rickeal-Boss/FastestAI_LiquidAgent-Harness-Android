@@ -34,4 +34,24 @@ class ChatStatusPriorityTest {
             "状态行 else 分支必须是 state.status（不得改 null 丢弃全部运行态提示），实际：$line",
         )
     }
+
+    /**
+     * W185（外审 P3-3）：全局切换在途（`identitySwitching`）时三类入口一律不渲染 ——
+     * `newConversation` / `branch` / `returnToParent` 的前门本会静默早退（点了没反应），
+     * 旧形态菜单项与「新对话」按钮仍亮着可点。null = 宿主不渲染（与既有入口纪律一致）。
+     */
+    @Test
+    fun switchingGatesBranchReturnAndNewConversationEntries() {
+        val rel = "src/main/java/com/rickeal/liquidharness/feature/chat/ChatScreen.kt"
+        val source = listOf(File(rel), File("feature-chat/$rel"))
+            .firstOrNull { it.isFile }?.readText()
+        assertNotNull(source, "ChatScreen.kt 不可达——本钉子不得静默跳过")
+        for (needle in listOf(
+            "onNewConversation = onNewConversation?.takeIf { !state.identitySwitching },",
+            "onBranch = onBranchConversation?.takeIf { !state.identitySwitching },",
+            "onReturnToParent = onReturnToParent?.takeIf { !state.identitySwitching },",
+        )) {
+            assertTrue(source!!.contains(needle), "切换在途入口必须传 null（不渲染）：缺 $needle")
+        }
+    }
 }

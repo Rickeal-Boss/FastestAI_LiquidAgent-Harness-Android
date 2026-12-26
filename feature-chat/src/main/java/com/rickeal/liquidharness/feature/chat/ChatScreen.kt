@@ -105,15 +105,16 @@ fun ChatScreen(
                 isStreaming = state.isStreaming,
                 round = state.round,
                 maxRounds = state.maxRounds,
-                onNewConversation = onNewConversation,
+                onNewConversation = onNewConversation?.takeIf { !state.identitySwitching },
                 onOpenDrawer = onOpenDrawer,
                 onOpenSandbox = onOpenSandbox,
                 // 入口非空才渲染菜单项；点击只开确认框，压缩在确认之后。
                 onCompressContext = onCompressContext?.let { { confirmCompress = true } },
                 compressEnabled = !state.isStreaming,
                 onOpenParams = openParams,
-                onBranch = onBranchConversation,
-                onReturnToParent = onReturnToParent,
+                // W185（P3-3）：身份切换在途三类入口传 null（前门本会静默早退；与发送键禁用/状态行同刻）。
+                onBranch = onBranchConversation?.takeIf { !state.identitySwitching },
+                onReturnToParent = onReturnToParent?.takeIf { !state.identitySwitching },
                 onOpenEndpointPicker = onOpenEndpointPicker,
             )
         },
@@ -214,8 +215,7 @@ private fun ChatVeiledMessageList(
 
 /**
  * 内容录制层是否仍在玻璃图层预算内（W126 批E 起 internal：判据 [VeilBudgetAllowsTest] 直测）。
- * 镜像自 `core-design-liquid` 的 `GlassLayerBudget`（4096 / 4_000_000L；internal 不可跨模块）
- * ⇒ 两处数值手工同源。**唯一刻意偏离**：零/未知尺寸返回 **false**。
+ * 镜像自 `core-design-liquid` 的 `GlassLayerBudget`（4096 / 4_000_000L；internal 不可跨模块）⇒ 两处手工同源；零/未知尺寸返回 **false**。
  */
 internal fun veilBudgetAllows(size: IntSize): Boolean {
     if (size.width <= 0 || size.height <= 0) return false

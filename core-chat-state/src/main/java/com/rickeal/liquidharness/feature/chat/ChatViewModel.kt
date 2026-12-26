@@ -135,10 +135,10 @@ class ChatViewModel(
         deferred.complete(decision)
     }
 
-    /** 开一段新对话（在途 run 先取消，迟到事件与审批回调由 [runGate] 挡掉）。 */
-    fun newConversation() {
+    /** 开一段新对话（在途 run 先取消，迟到事件与审批回调由 [runGate] 挡掉）。@return false = 切换在途未执行（W185：导入侧感知未 reset）。 */
+    fun newConversation(): Boolean {
         // W182：切换在途拒绝重入（与 branch 同纪律）：第二次快照会抓到 reset 后的空白。
-        if (switchGate.isSwitching()) return
+        if (switchGate.isSwitching()) return false
         val previous = _state.value
         resetForNewContext()
         // W184（P2）：resetBubbles = reset 后的「无人写入」锚。会话导入在 reset 后同步写入题面
@@ -179,6 +179,7 @@ class ChatViewModel(
                 if (!switchGate.isSwitching()) _state.update { it.copy(identitySwitching = false) }
             }
         }
+        return true
     }
 
     /** 从当前对话**分支**（W110 批4；W123 起含暂存父对话，实现见 [BranchReturnOps] 类头）。 */
