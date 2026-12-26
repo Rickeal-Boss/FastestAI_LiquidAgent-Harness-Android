@@ -152,6 +152,8 @@ fun EndpointListScreen(
             confirmText = stringResource(R.string.settings_action_delete),
             onDismissRequest = { pendingDelete = null },
             onConfirm = { onDelete(target.id) },
+            // W185：删除在途禁用确认键（防 IO 慢于退场动画时再开弹窗确认 ⇒ delete() 静默早退）。
+            confirmEnabled = !state.deleting,
         )
     }
 }

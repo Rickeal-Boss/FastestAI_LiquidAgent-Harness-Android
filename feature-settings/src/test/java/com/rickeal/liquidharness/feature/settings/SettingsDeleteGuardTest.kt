@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.feature.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import com.rickeal.liquidharness.core.data.EndpointSaveError
@@ -94,7 +95,7 @@ class SettingsDeleteGuardTest {
         val edit = settingsFile("EndpointEditScreen.kt")
         assertTrue("编辑页删除按钮只置 pendingDelete", edit.contains("onDeleteClick = { pendingDelete = true }"))
         assertTrue("编辑页必须用 GlassConfirmDialog 二次确认", edit.contains("GlassConfirmDialog("))
-        assertTrue("编辑页必须把 onDelete 接进确认弹窗", edit.contains("EndpointDeleteConfirm(initial, pendingDelete, { pendingDelete = false }, onDelete)"))
+        assertTrue("编辑页必须把 onDelete 接进确认弹窗", edit.contains("EndpointDeleteConfirm(initial, pendingDelete, { pendingDelete = false }, onDelete, deleting)"))
         assertTrue("编辑页确认回调只调 onConfirm(initial.id)（不得提前 onDismiss 腰斩退场动画）", edit.contains("onConfirm = { onConfirm(initial.id) },"))
         assertTrue("编辑页删除按钮不得直调 onDelete（旧形态必红）", !edit.contains("initial?.let { onDelete(it.id) }"))
     }
@@ -198,17 +199,19 @@ class SettingsDeleteGuardTest {
         val vm = settingsFile("SettingsViewModel.kt")
         val body = bodyOf(vm, "private suspend fun load()")
         val heal = body.indexOf("if (active != null && list.none { it.id == active })")
-        val repair = body.indexOf("setActiveEndpointId(active)")
+        val reassign = body.indexOf("val healed = list.firstOrNull()?.id")
+        val persist = body.indexOf("val persisted = try { container.settings.setActiveEndpointId(healed); true }")
+        val apply = body.indexOf("if (persisted) active = healed")
         assertTrue(
-            "load 必须自愈悬空活跃 id 并 best-effort 落盘 [$heal,$repair]",
-            heal >= 0 && repair > heal,
+            "load 必须自愈悬空活跃 id（重指向 → 落盘 → 成功才写 UI）[$heal,$reassign,$persist,$apply]",
+            heal >= 0 && reassign > heal && persist > reassign && apply > persist,
         )
-        // W185（外审 P3-1 g3）：自愈必须先重指向再落盘（缺赋值 = 把悬空 id 原样写回，
-        // 自愈完全空转）；落盘实参必须是改后的 active。
-        val reassignIdx = body.indexOf("active = list.firstOrNull()?.id")
+        // W185（外审 P3-1 g3 探针 + P3-2）：自愈必须先重指向再落盘（缺赋值 = 悬空 id 原样写回，
+        // 自愈空转）；落盘失败必须保持悬空原值（persisted 门控——无条件写 UI = state 与 DataStore
+        // 真值错位，「显示 A、请求 NO_ENDPOINT」回归；变异 = 去掉 if (persisted) 前缀 ⇒ 必红）。
         assertTrue(
-            "自愈必须把 active 重指向首项且先于落盘 [$heal,$reassignIdx,$repair]",
-            reassignIdx > heal && reassignIdx < repair,
+            "自愈落盘失败必须保持悬空原值（if (persisted) 门控）",
+            body.contains("if (persisted) active = healed"),
         )
     }
 
@@ -225,28 +228,76 @@ class SettingsDeleteGuardTest {
         assertTrue("兜底中文文案必须登记", strings.contains("name=\"extras_error_generic\""))
     }
 
+    /** W185（外审 P3-5）：保存侧 when 的 SECRET_RESTORE_FAILED 必须给独立兜底文案（旧兜底「端点未保存」与删除链语义相反）。 */
+    @Test
+    fun saveSideRestoreFailedGetsDedicatedFallback() {
+        val edit = settingsFile("EndpointEditScreen.kt")
+        assertTrue(
+            "保存侧 SECRET_RESTORE_FAILED 必须映射 settings_save_error_restore_failed（不得复用 save_failed）",
+            edit.contains("EndpointSaveError.SECRET_RESTORE_FAILED -> R.string.settings_save_error_restore_failed"),
+        )
+        assertFalse(
+            "保存侧不得再把 SECRET_RESTORE_FAILED 兜到「端点未保存」文案",
+            edit.contains("SECRET_RESTORE_FAILED -> R.string.settings_save_error_save_failed"),
+        )
+        val strings = read("src/main/res/values/strings.xml", "feature-settings/src/main/res/values/strings.xml")
+        assertTrue("独立兜底中文文案必须登记", strings.contains("name=\"settings_save_error_restore_failed\""))
+    }
+
+    /** W185（外审次要项）：deleting 必须接 UI——两屏删除确认弹窗在删除在途时禁用确认键（防静默早退）。 */
+    @Test
+    fun deletingMustGateConfirmButtonsOnBothScreens() {
+        val dialog = designFile("GlassConfirmDialog.kt")
+        assertTrue("共享确认弹窗必须提供 confirmEnabled 开关", dialog.contains("confirmEnabled: Boolean = true"))
+        assertTrue("确认键必须把 enabled 接到 confirmEnabled", dialog.contains("enabled = confirmEnabled"))
+        val list = settingsFile("EndpointListScreen.kt")
+        assertTrue("列表页删除确认键必须按 deleting 禁用", list.contains("confirmEnabled = !state.deleting"))
+        val edit = settingsFile("EndpointEditScreen.kt")
+        assertTrue("编辑页删除确认键必须按 deleting 禁用", edit.contains("confirmEnabled = !deleting"))
+        val route = settingsFile("SettingsRoute.kt")
+        assertTrue("路由必须把 state.deleting 传给编辑页", route.contains("deleting = state.deleting,"))
+    }
+
     /** W183：EndpointOps.delete 必须先备份密文 → 删密钥（remove=false 必抛）→ 清单写失败在 catch 内回写 → 活跃端点读写同属一个 best-effort try。 */
     @Test
     fun endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure() {
         val ops = read("../core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointOps.kt", "core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointOps.kt")
         val body = bodyOf(ops, "suspend fun delete(id: String): List<RemoteEndpoint>")
         val backupIdx = body.indexOf("val backup = withContext(Dispatchers.IO) { secrets.readCiphertext(id) }")
-        val keyCall = body.indexOf("val keyRemoved = withContext(Dispatchers.IO) { secrets.remove(id) }")
+        val keyCall = body.indexOf("val keyRemoved = try {")
+        val removeCall = body.indexOf("withContext(Dispatchers.IO) { secrets.remove(id) }")
         val keyCheck = body.indexOf("if (!keyRemoved) {")
         val throwIdx = body.indexOf("throw EndpointSaveException(")
         val listCall = body.indexOf("endpoints.remove(id)")
         assertTrue(
-            "必须先备份密文 → 删密钥 → remove=false 必抛 → 再删清单 [$backupIdx,$keyCall,$keyCheck,$throwIdx,$listCall]",
-            backupIdx >= 0 && backupIdx < keyCall && keyCheck > keyCall && throwIdx > keyCheck && listCall > throwIdx,
+            "必须先备份密文 → 删密钥 → remove=false 必抛 → 再删清单 [$backupIdx,$keyCall,$removeCall,$keyCheck,$throwIdx,$listCall]",
+            backupIdx >= 0 && backupIdx < keyCall && removeCall > keyCall && keyCheck > removeCall && throwIdx > keyCheck && listCall > throwIdx,
         )
-        // W183（P2-1）：清单写失败必须在 EndpointSaveException catch 内回写密文；回写失败升级 SECRET_RESTORE_FAILED。
+        // W183（P2-1）/W185：清单写失败必须在 EndpointSaveException catch 内回写密文（NonCancellable 助手）；
+        // 回写失败升级 SECRET_RESTORE_FAILED。
         val listCatch = body.indexOf("catch (e: EndpointSaveException)")
-        val restoreIdx = body.indexOf("secrets.restoreCiphertext(id, backup)")
+        val restoreIdx = body.indexOf("restoreBackupNonCancellable(id, backup)", listCatch)
         assertTrue(
             "清单写失败必须在 catch 内回写密文（否则端点留成「有配置无密钥」）[$listCatch,$restoreIdx]",
             listCatch > listCall && restoreIdx > listCatch,
         )
         assertTrue("回写失败必须升级为 SECRET_RESTORE_FAILED（不得当无事发生）", body.contains("EndpointSaveError.SECRET_RESTORE_FAILED"))
+        // W185（外审 P2-1 残余）：回写必须包 NonCancellable（已取消的 Job 上普通 withContext
+        // 会立即再抛 CancellationException，回写静默跳过）；remove 与 endpoints.remove 两处
+        // 取消窗口都必须 catch CancellationException 先回写再重抛（否则「密钥已丢+端点仍在」无提示）。
+        assertTrue(
+            "密文回写助手必须包 NonCancellable + Dispatchers.IO（取消窗口内也必须执行完）",
+            ops.contains("withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }"),
+        )
+        val cancelCatches = countOf(body, "catch (c: CancellationException)")
+        assertTrue(
+            "remove 与 endpoints.remove 两处取消窗口都必须 catch CancellationException（实测 $cancelCatches 处）",
+            cancelCatches == 2,
+        )
+        assertTrue(
+            "取消路径回写失败必须落 warn 账（无法上屏）",
+            countOf(body, "endpoint_secret_restore_failed_on_cancel") == 2,
+        )
         // W183（外审报告二）：活跃端点 first() 读与写必须同属一个 best-effort try（读失败不得外泄成误报）。
         val activeRead = body.indexOf("if (settings.activeEndpointId.first() == id) {")
         val activeTry = body.lastIndexOf("try {", activeRead)

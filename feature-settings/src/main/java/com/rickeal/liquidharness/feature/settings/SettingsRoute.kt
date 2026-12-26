@@ -202,6 +202,7 @@ private fun NavGraphBuilder.endpointGraph(
             probeResult = state.probeResult,
             saveError = state.saveError,
             deleteError = state.deleteError,
+            deleting = state.deleting,
             hasStoredSecret = hasSecret,
             onBack = { navController.popBackStack() },
             onSave = { endpoint, apiKey -> viewModel.save(endpoint, apiKey) },

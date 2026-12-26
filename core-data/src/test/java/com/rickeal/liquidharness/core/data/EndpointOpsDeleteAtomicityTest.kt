@@ -95,4 +95,33 @@ class EndpointOpsDeleteAtomicityTest {
             dir.deleteRecursively()
         }
     }
+
+    /**
+     * W185（外审 P2-1 残余）：**备份读失败必须中止删除**——读失败 ≠ 无文件，若按 null 继续
+     * 删密钥，「读失败 + unlink 成功 + 清单写失败」会把密钥不可逆丢掉且 UI 宣称
+     * 「端点与密钥均保留」。注入：密钥文件位置被非空目录占位 ⇒ readCiphertext 读失败抛
+     * SECRET_WRITE_FAILED ⇒ delete 直接中止（清单原样、现场原样）。
+     */
+    @Test
+    fun deleteAbortsWhenBackupReadFails() = runBlocking {
+        val dir = Files.createTempDirectory("ep-ops-readfail").toFile()
+        try {
+            val endpoint = RemoteEndpoint(id = "ep-readfail")
+            val store = EndpointStore(JsonFileStore(dir), seeds = listOf(endpoint))
+            store.upsert(endpoint.copy(hasSecret = true))
+            val secretsDir = File(dir, "secrets")
+            val secrets = EndpointSecretStore(secretsDir, XorCipher())
+            val placeholder = File(secretsDir, endpoint.id + ".bin")
+            assertTrue(placeholder.mkdirs())
+            File(placeholder, "keep").writeText("x")
+            val ops = EndpointOps(store, secrets, SettingsRepository(FakeDataStore()), RunnerCache<AgentRunner>())
+            val err = runCatching { ops.delete(endpoint.id) }.exceptionOrNull()
+            assertTrue("备份读失败必须抛（折成 null = 继续删密钥）", err is EndpointSaveException)
+            assertEquals(EndpointSaveError.SECRET_WRITE_FAILED, (err as EndpointSaveException).error)
+            assertEquals("备份读失败时清单必须原样保留", 1, store.list().size)
+            assertTrue("备份读失败时密钥现场必须原样保留", placeholder.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

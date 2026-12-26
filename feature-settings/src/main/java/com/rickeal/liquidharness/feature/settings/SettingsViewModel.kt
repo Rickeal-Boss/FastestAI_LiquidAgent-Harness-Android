@@ -123,9 +123,7 @@ class SettingsViewModel(
         _state.update { it.copy(saveCompleted = false) }
     }
 
-    /** 删除端点（同时删密钥）。失败上屏且**不退栈**；成功才 [onDone]。deleting 在途互斥（防双退栈），
-     *  remaining 先上屏、刷新失败内层吞掉（不得改写删除结论）；deleting 由 finally 统一收口（异常不卡死在途态）。
-     */
+    /** 删除端点（同时删密钥）。失败上屏不退栈、成功才 [onDone]；deleting 在途互斥；remaining 先上屏、刷新失败内层吞掉；deleting 由 finally 收口。 */
     fun delete(id: String, onDone: () -> Unit = {}) {
         if (_state.value.deleting) return
         _state.update { it.copy(deleteError = null, deleting = true) }
@@ -210,8 +208,11 @@ class SettingsViewModel(
         var active = container.settings.activeEndpointId.first()
         // W183（P3-4）：活跃 id 悬空（指向已删端点）时自愈到首项并 best-effort 落盘（避免「显示 A、请求拿 null」错位）。
         if (active != null && list.none { it.id == active }) {
-            active = list.firstOrNull()?.id
-            try { container.settings.setActiveEndpointId(active) } catch (e: IOException) { /* 下次 load 再修 */ }
+            // W185（外审 P3-2）：落盘成功才自愈——写盘失败保持悬空原值（state 与 DataStore
+            // 两处真值一致），不得只改 UI 造成「显示 A、请求拿悬空 id ⇒ NO_ENDPOINT」错位。
+            val healed = list.firstOrNull()?.id
+            val persisted = try { container.settings.setActiveEndpointId(healed); true } catch (e: IOException) { false }
+            if (persisted) active = healed
         }
         val window = container.settings.maxContextTokens.first()
         val compress = container.settings.compressContext.first()
@@ -279,18 +280,14 @@ class SettingsViewModel(
         }
     }
 
-    /** W99：诊断采集开关（落盘）。不回写 state（真值源 DataStore，页面 collect 回显）；
-     *  生效点 = `AgentLogFileStore.appendBlocking()` 首行守卫（`:app` DiagnosticLogSink.install 下发）。
-     */
+    /** W99：诊断采集开关（落盘）。不回写 state（真值源 DataStore，页面 collect 回显）；生效点 = `AgentLogFileStore.appendBlocking()` 首行守卫。 */
     fun setDiagnosticsCapture(enabled: Boolean) {
         viewModelScope.launch {
             container.settings.setDiagnosticsCapture(enabled)
         }
     }
 
-    /** W7 三处写入点共用的判定 + 分流。calibratedCharsPerToken=0f 刻意保守（设置页无在途 run，
-     *  floor 1.8 不伪造真值）；BLOCKED ⇒ 原因卡不写盘，其余（含 VACUOUS）⇒ 二次确认待办。
-     */
+    /** W7 三处写入点共用判定 + 分流（calibratedCharsPerToken=0f 保守：floor 1.8 不伪造真值）；BLOCKED ⇒ 原因卡，其余 ⇒ 二次确认。 */
     private fun guardSwitch(
         kind: SwitchKind,
         target: RemoteEndpoint,

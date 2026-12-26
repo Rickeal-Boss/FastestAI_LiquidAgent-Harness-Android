@@ -19,7 +19,8 @@ import java.io.File
  * endpointId 来自清单文件（可能被用户/同步工具改坏）。直接拼路径会有
  * `../../` 逃逸风险，因此先过 [ID_PATTERN]；非法 id 的口径按方法分：
  * 读返回 null、写抛错、**删视为已清空**（非法 id 不可能对应可寻址文件，删＝无操作成功），
- * W183 的 [readCiphertext] / [restoreCiphertext] 同样返回 null / false（不触碰文件系统）。
+ * W183 的 [readCiphertext] / [restoreCiphertext] 同样返回 null / false（不触碰文件系统）；
+ * W185：[readCiphertext] 的「文件存在但读失败」改抛 [EndpointSaveException]（见方法 KDoc）。
  */
 class EndpointSecretStore(
     private val dir: File,
@@ -121,7 +122,12 @@ class EndpointSecretStore(
      * W183（P2-1）：删除前备份**密文字节**（不含明文）。
      * 清单写失败时 [EndpointOps] 用它调 [restoreCiphertext] 把密钥原样放回——
      * 否则「先删密钥、清单写失败」会把端点留成「有配置无密钥」且不可逆。
-     * 非法 id / 无文件 / 读失败返回 null（调用方按「原本就没有密钥」处理，无需回写）。
+     * 非法 id / 无文件返回 null（调用方按「原本就没有密钥」处理，无需回写）。
+     *
+     * W185（P2-1 残余窗口收口）：**读失败不再折成 null**——读失败 ≠ 无文件，若按 null
+     * 继续，「备份读失败 + unlink 成功 + 清单写失败」会把密钥不可逆丢掉，而 UI 仍宣称
+     * 「端点与密钥均保留」。读失败直接抛 [EndpointSaveException]（SECRET_WRITE_FAILED）：
+     * 密钥未删、清单原样，`settings_delete_error_secret` 文案为真。
      */
     fun readCiphertext(endpointId: String): ByteArray? = synchronized(lock) {
         if (!ID_PATTERN.matches(endpointId)) return@synchronized null
@@ -130,7 +136,10 @@ class EndpointSecretStore(
         try {
             file.readBytes()
         } catch (t: Throwable) {
-            null
+            throw EndpointSaveException(
+                EndpointSaveError.SECRET_WRITE_FAILED,
+                "secret backup read failed: " + t.javaClass.simpleName,
+            )
         }
     }
 

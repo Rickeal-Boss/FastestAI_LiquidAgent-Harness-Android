@@ -48,10 +48,7 @@ import com.rickeal.liquidharness.core.model.UiPreset
 /** 默认上下文窗口：与旧仓 / 服务端常见默认一致（32K）。 */
 private const val DEFAULT_CONTEXT_LENGTH = 32_768
 
-/**
- * 端点编辑 / 新增页。密钥显示纪律：输入框永远密码态且**已存密钥不回填**（只提示「留空沿用」）。
- * ⚠️ 只有 API Key 一格用 M3 `OutlinedTextField`（`GlassTextField` 无 `visualTransformation`，明文上屏不可接受）。
- */
+/** 端点编辑 / 新增页。密钥纪律：输入框永远密码态且已存密钥不回填（只提示「留空沿用」）；只有 API Key 一格用 M3 OutlinedTextField（GlassTextField 无 visualTransformation）。 */
 @Composable
 fun EndpointEditScreen(
     initial: RemoteEndpoint?,
@@ -59,6 +56,7 @@ fun EndpointEditScreen(
     probeResult: ProbeOutcome?,
     saveError: EndpointSaveError?,
     deleteError: EndpointSaveError? = null,
+    deleting: Boolean = false,
     hasStoredSecret: Boolean,
     onBack: () -> Unit,
     onSave: (RemoteEndpoint, String?) -> Unit,
@@ -113,8 +111,7 @@ fun EndpointEditScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // 键盘升起时必须把可滚动视口压短，否则底部按钮被盖住（edge-to-edge 下
-                // 系统不会自动顶）。顺序「先 ime 后 nav」：ime 不含导航栏高度。
+                // 键盘升起时必须把可滚动视口压短（edge-to-edge 下系统不会自动顶）；先 ime 后 nav：ime 不含导航栏高度。
                 .imePadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
@@ -171,7 +168,7 @@ fun EndpointEditScreen(
         }
     }
 
-    EndpointDeleteConfirm(initial, pendingDelete, { pendingDelete = false }, onDelete)
+    EndpointDeleteConfirm(initial, pendingDelete, { pendingDelete = false }, onDelete, deleting)
 }
 
 @Composable
@@ -180,6 +177,7 @@ private fun EndpointDeleteConfirm(
     pendingDelete: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    deleting: Boolean,
 ) {
     if (!pendingDelete || initial == null) return
     GlassConfirmDialog(
@@ -190,6 +188,8 @@ private fun EndpointDeleteConfirm(
         onDismissRequest = onDismiss,
         // W182：只调 onConfirm（不得提前清 pendingDelete —— 那会卸载宿主、腰斩退场动画）。
         onConfirm = { onConfirm(initial.id) },
+        // W185：删除在途禁用确认键（与列表页同款，防再次确认 ⇒ delete() 静默早退）。
+        confirmEnabled = !deleting,
     )
 }
 
@@ -293,8 +293,9 @@ private fun EndpointActions(
                         EndpointSaveError.SECRET_WRITE_FAILED ->
                             R.string.settings_save_error_secret_write_failed
                         EndpointSaveError.SAVE_FAILED -> R.string.settings_save_error_save_failed
-                        // 仅删除链会抛（W183）；保存侧到不了这里，按通用写失败兜底保持 when 穷尽。
-                        EndpointSaveError.SECRET_RESTORE_FAILED -> R.string.settings_save_error_save_failed
+                        // 仅删除链会抛（W183）；保存侧到不了这里，W185 给独立兜底文案——
+                        // 旧兜底「端点未保存」与删除链语义（端点仍在、密钥已丢）相反，防将来误接时误导。
+                        EndpointSaveError.SECRET_RESTORE_FAILED -> R.string.settings_save_error_restore_failed
                         EndpointSaveError.ADVANCED_INVALID -> R.string.settings_save_error_advanced_invalid
                     },
                 ),

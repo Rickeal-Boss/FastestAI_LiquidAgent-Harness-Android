@@ -321,4 +321,32 @@ class EndpointSecretStoreTest {
             dir.deleteRecursively()
         }
     }
+
+    /**
+     * W185（外审 P2-1 残余）：**读失败 ≠ 无文件**——备份读失败必须抛
+     * [EndpointSaveException]（SECRET_WRITE_FAILED），不得折成 null 让调用方当
+     * 「原本就没有密钥」继续删（「读失败 + unlink 成功 + 清单写失败」= 密钥不可逆丢失
+     * 且文案宣称「密钥均保留」）。注入：密钥文件位置被目录占位 ⇒ exists()=true 而
+     * readBytes() 必抛 IOException。
+     */
+    @Test
+    fun readCiphertextReadFailureThrowsInsteadOfNull() {
+        val dir = newDir()
+        try {
+            val store = EndpointSecretStore(dir, FakeCipher())
+            val placeholder = File(dir, "ep-readfail.bin")
+            assertTrue(placeholder.mkdirs())
+            File(placeholder, "keep").writeText("x")
+            try {
+                store.readCiphertext("ep-readfail")
+                fail("读失败必须抛，不得折成 null")
+            } catch (e: EndpointSaveException) {
+                assertEquals(EndpointSaveError.SECRET_WRITE_FAILED, e.error)
+            }
+            // 无文件仍返回 null（「原本就没有密钥」语义不变）
+            assertNull(store.readCiphertext("ep-missing"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

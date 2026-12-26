@@ -6,8 +6,10 @@ import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.net.UnsafeUrlException
 import com.rickeal.liquidharness.core.net.UrlGuard
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 
 /**
@@ -136,23 +138,47 @@ internal class EndpointOps(
      * 回写也失败 ⇒ 抛 [EndpointSaveError.SECRET_RESTORE_FAILED]，UI 明示「密钥已丢、请重填」。
      * 活跃端点读（`first()`）与写同属一个 best-effort try：读失败同样只留痕，不外泄成
      * 「删除失败、端点仍保留」。
+     *
+     * ## W185（P2-1 残余）：备份读失败与协程取消两条窄边界
+     *
+     * - 备份读失败（≠无文件）由 [EndpointSecretStore.readCiphertext] 直接抛
+     *   SECRET_WRITE_FAILED：密钥未删、清单原样，「端点与密钥均保留」文案为真；
+     * - 回写包 [NonCancellable]：已取消的 Job 上普通 `withContext` 会立即再抛
+     *   CancellationException，回写根本不执行（W183 形态在取消窗口的残余）；
+     * - `secrets.remove` 与 `endpoints.remove` 的取消窗口都补 `catch (CancellationException)`：
+     *   unlink 已完成 / 清单未写成功时先回写密文再重抛取消，不得留「密钥已丢 + 端点仍在」
+     *   且无任何提示。取消路径回写失败无法上屏（协程已取消），落 warn 账。
      */
     suspend fun delete(id: String): List<RemoteEndpoint> {
         val backup = withContext(Dispatchers.IO) { secrets.readCiphertext(id) }
-        val keyRemoved = withContext(Dispatchers.IO) { secrets.remove(id) }
+        val keyRemoved = try {
+            withContext(Dispatchers.IO) { secrets.remove(id) }
+        } catch (c: CancellationException) {
+            // unlink 可能已完成而 withContext 在收口时被取消：密钥已删、清单未动。
+            if (backup != null && !restoreBackupNonCancellable(id, backup)) {
+                AgentLogStore.warn("endpoint_secret_restore_failed_on_cancel")
+            }
+            throw c
+        }
         if (!keyRemoved) {
             throw EndpointSaveException(EndpointSaveError.SECRET_WRITE_FAILED, "failed to delete api key")
         }
         val remaining = try {
             endpoints.remove(id)
         } catch (e: EndpointSaveException) {
-            if (backup != null && !withContext(Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }) {
+            if (backup != null && !restoreBackupNonCancellable(id, backup)) {
                 throw EndpointSaveException(
                     EndpointSaveError.SECRET_RESTORE_FAILED,
                     "endpoint list write failed and secret restore failed",
                 )
             }
             throw e
+        } catch (c: CancellationException) {
+            // 清单写在取消窗口被断（未写成功）：同样回写密文再重抛取消。
+            if (backup != null && !restoreBackupNonCancellable(id, backup)) {
+                AgentLogStore.warn("endpoint_secret_restore_failed_on_cancel")
+            }
+            throw c
         }
         runners.remove(id)
         try {
@@ -164,4 +190,12 @@ internal class EndpointOps(
         }
         return remaining
     }
+
+    /**
+     * W185：清单未写成功（或密钥 unlink 已完成但流程被取消）时的密文回写。
+     * **必须**在 [NonCancellable] 下执行——取消窗口内普通 withContext 不再执行块体，
+     * 回写会静默跳过。@return false = 有备份但回写失败（调用方按恢复失败处置）。
+     */
+    private suspend fun restoreBackupNonCancellable(id: String, backup: ByteArray): Boolean =
+        withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }
 }

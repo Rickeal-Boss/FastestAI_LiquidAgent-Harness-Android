@@ -20,6 +20,8 @@ fun GlassConfirmDialog(
     confirmText: String,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
+    /** W185：确认键禁用开关（删除在途防「退场动画后再开弹窗确认 ⇒ delete() 静默早退」）。 */
+    confirmEnabled: Boolean = true,
 ) {
     LiquidDialog(
         onDismissRequest = onDismissRequest,
@@ -36,6 +38,7 @@ fun GlassConfirmDialog(
             GlassButton(
                 text = confirmText,
                 tint = GlassTint.Danger,
+                enabled = confirmEnabled,
                 onClick = {
                     if (!acted) {
                         acted = true
