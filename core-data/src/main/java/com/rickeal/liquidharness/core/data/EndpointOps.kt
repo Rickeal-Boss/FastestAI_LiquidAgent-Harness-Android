@@ -146,8 +146,8 @@ internal class EndpointOps(
      * - 回写包 [NonCancellable]：已取消的 Job 上普通 `withContext` 会立即再抛
      *   CancellationException，回写根本不执行（W183 形态在取消窗口的残余）；
      * - `secrets.remove` 与 `endpoints.remove` 的取消窗口都补 `catch (CancellationException)`：
-     *   unlink 已完成 / 清单未写成功时先回写密文再重抛取消，不得留「密钥已丢 + 端点仍在」
-     *   且无任何提示。取消路径回写失败无法上屏（协程已取消），落 warn 账。
+     *   取消 ≠ 清单写失败——按盘上真值复核后再决定回写（W186/W187 订正本段旧措辞），不得留
+     *   「密钥已丢 + 端点仍在」且无任何提示。取消路径回写失败无法上屏（协程已取消），落 warn 账。
      *
      * ## W186（外审 P2-1）：「清单写在取消窗口被断」≠「清单未写成功」
      *
@@ -217,7 +217,9 @@ internal class EndpointOps(
  * - [DiskPresence.PRESENT] ⇒ 清单写确实未落盘，回写备份密文（`NonCancellable`）；
  * - [DiskPresence.ABSENT] ⇒ 删除已完成，**不**回写（否则 endpoints 已删而 `secrets/<id>.bin` 复活）；
  * - [DiskPresence.UNKNOWN]（清单缺失 / 读或解析失败）⇒ 真值不明按保守方向回写（宁可多留密文，
- *   不可丢密钥）并落 warn 账 `endpoint_list_truth_unknown_on_cancel`。
+ *   不可丢密钥）并落 warn 账 `endpoint_list_truth_unknown_on_cancel`。⚠️ 已裁决代价（W187 外审 P3-2）：
+ *   若 rename 已落盘（端点已删）而清单随后损坏/被外部截断，本次回写会留下「清单无该端点、密文仍在」
+ *   的孤儿密文；只落 warn 账、无后续清理或上屏提示（凭据资产优先保密钥，方向不改）。
  *
  * @return false = 端点仍在清单且回写失败（调用方落 warn 账）；true = 已恢复或无需恢复。
  */

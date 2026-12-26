@@ -26,17 +26,10 @@ import java.io.InputStream
 /**
  * 设置页「导入会话（调试）」行 —— 会话导入通道的**唯一入口**。
  *
- * 设备侧 1M 长上下文测试（W5-04）此前是 vacuous 的：仓里没有把成百上千条消息塞进一次会话的
- * 通道（`docs/notes/w6-plan.md` §四）；没有入口的判据不算判据。
- *
- * 仅 debug 可见由宿主注入 null 实现（不读 `BuildConfig.DEBUG`）：`:feature-settings` 是库模块，
- * AGP 不生成它自己的 `BuildConfig`，且 `DEBUG` 与安装包无关（`SettingsScreen` 类头已写过）。
- * 可见性判据放在 `:app`（知道真实安装包是否 debuggable），本行只遵守「回调为 null 就不渲染」
- * 这条既有纪律 —— 与技能 / MCP / 沙箱入口同一套。
- *
- * 读取 + 解析都在 `Dispatchers.IO`（放组合里会卡主线程首帧，同 `AttachmentImporter`）；
- * 按**上限 + 1 字节**截断，200 MiB 文件不会先读进内存再判超限。
- *
+ * 设备侧 1M 长上下文测试（W5-04）此前是 vacuous 的：仓里没有把成百上千条消息塞进一次会话的通道（`docs/notes/w6-plan.md` §四）；没有入口的判据不算判据。
+ * 仅 debug 可见由宿主注入 null 实现（不读 `BuildConfig.DEBUG`）：`:feature-settings` 是库模块，AGP 不生成它自己的 `BuildConfig`，且 `DEBUG` 与安装包无关（`SettingsScreen` 类头已写过）。
+ * 可见性判据放在 `:app`（知道真实安装包是否 debuggable），本行只遵守「回调为 null 就不渲染」这条既有纪律 —— 与技能 / MCP / 沙箱入口同一套。
+ * 读取 + 解析都在 `Dispatchers.IO`（放组合里会卡主线程首帧，同 `AttachmentImporter`）；按**上限 + 1 字节**截断，200 MiB 文件不会先读进内存再判超限。
  * 成功即跳转：落到对话页看见题面本身就是成功反馈；仍保留一行「上次结果」副标题（失败时唯一解释来源）。
  */
 @Composable
@@ -105,11 +98,8 @@ private fun importSubtitle(status: ImportStatus?, reading: Boolean): String {
 
 /**
  * W18-09/W19-09（双因掩盖修复）：按两个丢弃计数挑选文案资源。
- *
- * **纯函数**（不依赖 Compose）：`importSubtitle` 的 `when` 分支此前是 if/else if，
- * `droppedBlank` 与 `dropped` 同时 >0 时只显示前者 —— role=tool 的丢弃计数被空正文
- * 计数静默掩盖。判据 `importSubtitleCountsMergeWhenBothDropped`（feature-settings 测试）
- * 对「恢复 if/else if 掩盖形态」必红；两计数各自单独 >0 的回落分支为正控。
+ * **纯函数**（不依赖 Compose）：`importSubtitle` 的 `when` 分支此前是 if/else if，`droppedBlank` 与 `dropped` 同时 >0 时只显示前者 —— role=tool 的丢弃计数被空正文计数静默掩盖。
+ * 判据 `importSubtitleCountsMergeWhenBothDropped`（feature-settings 测试）对「恢复 if/else if 掩盖形态」必红；两计数各自单独 >0 的回落分支为正控。
  */
 internal fun importedSubtitleRes(count: Int, dropped: Int, droppedBlank: Int): Int = when {
     droppedBlank > 0 && dropped > 0 -> R.string.settings_import_session_ok_blank_dropped
@@ -158,10 +148,7 @@ private fun readAndParse(context: Context, uri: Uri): ImportOutcome {
 
 /**
  * SAF 文件名。
- *
- * **必须查 `OpenableColumns.DISPLAY_NAME`**，不能拿 `uri.lastPathSegment` 当文件名：
- * Downloads 的 document id 形如 `msf:1000000123`，没有扩展名 ⇒ 格式判定会一律回落到
- * JSONL，`## user` 的 markdown 文件会被判成一堆坏 JSON 行。
+ * **必须查 `OpenableColumns.DISPLAY_NAME`**，不能拿 `uri.lastPathSegment` 当文件名：Downloads 的 document id 形如 `msf:1000000123`，没有扩展名 ⇒ 格式判定会一律回落到 JSONL，`## user` 的 markdown 文件会被判成一堆坏 JSON 行。
  */
 private fun displayNameOf(context: Context, uri: Uri): String? = runCatching {
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -172,9 +159,7 @@ private fun displayNameOf(context: Context, uri: Uri): String? = runCatching {
 
 /**
  * 最多读 [limit] 字节。
- *
- * 多读 1 字节的用意：调用方传 `MAX_BYTES + 1`，只要读到第 `MAX_BYTES + 1` 个字节就能
- * 让解析器判「超限」，不必把一个 200 MiB 的文件整个读进内存再报错。
+ * 多读 1 字节的用意：调用方传 `MAX_BYTES + 1`，只要读到第 `MAX_BYTES + 1` 个字节就能让解析器判「超限」，不必把一个 200 MiB 的文件整个读进内存再报错。
  */
 private fun InputStream.readAtMost(limit: Int): ByteArray {
     val out = ByteArrayOutputStream(minOf(limit, CHUNK_BYTES))

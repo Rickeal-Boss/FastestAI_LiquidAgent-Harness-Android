@@ -52,6 +52,15 @@ class SettingsDeleteGuardTest {
         )
         assertTrue("EndpointSaveException 必须把错误码写进 deleteError", body.contains("deleteError = e.error"))
         assertTrue("IOException 必须降级成 SAVE_FAILED 上屏", body.contains("EndpointSaveError.SAVE_FAILED"))
+        // W188（外审 P3-1 p1/p4）：catch 体必须真的「吞」且 warn 在块内——只钉 catch 头与下标时，
+        // 体内加 throw e（log-and-rethrow）或把 warn 挪出块体都全绿。
+        val exBlocks = blocksOf(body, "catch (e: Exception)")
+        assertTrue("delete 内恰有两处 Exception catch 面（成功刷新 / 取消回读），实测 ${exBlocks.size} 处", exBlocks.size == 2)
+        val refreshCatchFlat = exBlocks[0].replace(Regex("\\s+"), " ")
+        assertTrue(
+            "成功刷新 catch 块体内必须只落 warn 账、不得重抛（外审 p1/p4）: $refreshCatchFlat",
+            refreshCatchFlat.contains("AgentLogStore.warn(\"settings_delete_refresh_failed\")") && !refreshCatchFlat.contains("throw"),
+        )
     }
 
     @Test
@@ -181,6 +190,32 @@ class SettingsDeleteGuardTest {
         assertTrue("toggleMcp 失败必须写 error", toggle.contains("error = \"save_failed\""))
         assertTrue("toggleMcp 读配置失败也必须写 error（不得静默早退；读失败≠保存失败，走 generic 文案）", toggle.contains("if (read.isFailure) _state.update { it.copy(error = \"read_failed\") }"))
         assertTrue("toggleMcp 失败必须在 unregister 前早退", toggle.indexOf("if (!ok)") in 0 until toggle.indexOf("container.mcpTools.unregister"))
+        // W188（对称收口）：开启必须立即注册工具（复用 refreshMcp），关闭才 unregister —— 旧形态只改
+        // 配置 ⇒ 当前沙箱工具表已打 synced 标，开关打开后工具要等新会话/重建才出现。
+        val toggleFlat = toggle.replace(Regex("\\s+"), " ")
+        val onIdx = toggleFlat.indexOf("if (enabled) {")
+        val offIdx = toggleFlat.indexOf("} else {", onIdx)
+        val onRefresh = toggleFlat.indexOf("refreshMcp(id)", onIdx)
+        val offUnreg = toggleFlat.indexOf("container.mcpTools.unregister(id, currentRegistry())", offIdx)
+        val offLoad = toggleFlat.indexOf("loadMcp()", offIdx)
+        assertTrue(
+            "toggleMcp 开启必须走 refreshMcp 立即注册工具，关闭走 unregister + loadMcp（W188）[$onIdx,$onRefresh,$offIdx,$offUnreg,$offLoad]",
+            onIdx >= 0 && onRefresh > onIdx && offIdx > onRefresh && offUnreg > offIdx && offLoad > offUnreg,
+        )
+        // W188：refreshMcp 读失败不得静默返回（旧形态 getOrNull() ?: return 无任何错误上屏）。
+        val refreshMcp = bodyOf(vm, "fun refreshMcp(id: String)")
+        val rIdx = refreshMcp.indexOf("val read = suspendResultOf { container.mcpServers.get(id) }")
+        val failIdx = refreshMcp.indexOf("if (read.isFailure) _state.update { it.copy(error = \"read_failed\") }")
+        assertTrue("refreshMcp 读失败必须落 read_failed（不得静默返回）[$rIdx,$failIdx]", rIdx >= 0 && failIdx > rIdx)
+        assertFalse("refreshMcp 不得再用 getOrNull() ?: return 吞掉读失败", refreshMcp.contains("getOrNull() ?: return"))
+        // W188：saveMcp 编辑既有 server 时读失败不得当「新建」继续落盘（旧形态 headers 被清空并覆盖旧 server）。
+        val saveMcp = bodyOf(vm, "fun saveMcp(draft: McpDraft, onDone: () -> Unit)")
+        val sRead = saveMcp.indexOf("val read = suspendResultOf { container.mcpServers.get(draft.id) }")
+        val sFail = saveMcp.indexOf("if (read.isFailure) {")
+        val sConfig = saveMcp.indexOf("val config = McpServerConfig(")
+        assertTrue("saveMcp 既有 id 读失败必须早退 read_failed（先于构造 config）[$sRead,$sFail,$sConfig]", sRead >= 0 && sFail > sRead && sConfig > sFail)
+        assertTrue("saveMcp 读失败必须落 read_failed 错误码", saveMcp.substring(sFail, sConfig).contains("error = \"read_failed\""))
+        assertFalse("saveMcp 不得再用 getOrNull() 把读失败折成 null（当新建）", saveMcp.contains("suspendResultOf { container.mcpServers.get(draft.id) }.getOrNull()"))
         val memDelete = bodyOf(vm, "fun deleteMemory(title: String)")
         assertTrue("deleteMemory 失败必须写 error", memDelete.contains("suspendResultOf { container.memory.delete(title) }.isSuccess") && memDelete.contains("error = \"delete_failed\""))
         assertTrue("deleteMemory 错误赋值必须在 loadMemory() 之后", memDelete.indexOf("loadMemory()") >= 0 && memDelete.indexOf("if (!removed)") > memDelete.indexOf("loadMemory()"))
@@ -265,6 +300,15 @@ class SettingsDeleteGuardTest {
         )
         assertFalse("取消分支不得退回只 catch IOException（非 IO 异常穿透跳过重抛）", blk.contains("catch (e: IOException)"))
         assertFalse("取消分支不得调用 onDone()（未确认成功不退栈）", blk.contains("onDone()"))
+        // W188（外审 P3-1 p2/p4）：取消回读 catch 块体内必须只落 warn 账、不得重抛（throw e 会
+        // 从 NonCancellable 逃出并跳过块后 throw c）；warn 必须真在块内（挪到块外/块后仍绿即漏）。
+        val exBlocks = blocksOf(body, "catch (e: Exception)")
+        assertTrue("delete 内恰有两处 Exception catch 面（成功刷新 / 取消回读），实测 ${exBlocks.size} 处", exBlocks.size == 2)
+        val cancelCatchFlat = exBlocks[1].replace(Regex("\\s+"), " ")
+        assertTrue(
+            "取消回读 catch 块体内必须只落 warn 账、不得重抛（外审 p2/p4）: $cancelCatchFlat",
+            cancelCatchFlat.contains("AgentLogStore.warn(\"settings_delete_cancel_reload_failed\")") && !cancelCatchFlat.contains("throw"),
+        )
     }
 
     /** W182：错误码 → 中文文案资源的纯函数行为测（不裸显英文码）。 */
@@ -399,6 +443,22 @@ class SettingsDeleteGuardTest {
             activeRead >= 0 && activeTry in 0 until activeRead && activeCatch > activeRead,
         )
         assertTrue("活跃端点更新失败不得回写成「删除失败、端点仍保留」", body.contains("AgentLogStore.warn(\"endpoint_active_update_failed\")"))
+        // W188（外审 P3-1 p3）：盘上真值缺失与解析失败同走 UNKNOWN（单次读盘；旧形态独立的
+        // files.exists 分支无判据承重，改 ABSENT 会静默丢密钥）。
+        val storeSrc = read(
+            "../core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointStore.kt",
+            "core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointStore.kt",
+        )
+        val dp = braceBlock(storeSrc, storeSrc.indexOf("internal suspend fun diskPresence("))
+        val dpFlat = dp.replace(Regex("\\s+"), " ")
+        assertTrue(
+            "diskPresence 必须在读/解析失败（含文件缺失）时返回 UNKNOWN: $dpFlat",
+            dpFlat.contains("val stored = files.read(FILE_NAME, ListSerializer(RemoteEndpoint.serializer())) ?: return DiskPresence.UNKNOWN"),
+        )
+        assertFalse(
+            "diskPresence 不得把读失败回退成 ABSENT/PRESENT",
+            dpFlat.contains("?: return DiskPresence.ABSENT") || dpFlat.contains("?: return DiskPresence.PRESENT"),
+        )
     }
 
     private fun countOf(source: String, needle: String): Int =

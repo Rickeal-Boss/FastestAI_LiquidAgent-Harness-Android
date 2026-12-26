@@ -35,6 +35,12 @@ import com.rickeal.liquidharness.core.chat.ToolTraceStatus
  *
  * 历史图片不回灌：请求体体积会随轮次线性膨胀（每张 ~2 MB base64），且多数端点对历史图片无
  * 额外信息增益。历史里只保留文本。
+ *
+ * ## 跨 run 回灌走 shown（W188 语义注记，W176–W187 审查 §六）
+ *
+ * TOOL 轨迹的 `output` 取 `trace.result`＝`ToolResult.shown`（W175 起 `displayOutput` 已接线，
+ * 为上屏脱敏版）：同 run 多跳由内核 `toolResults` 持有原文供 wire；跨 run 由本函数从气泡物化
+ * ⇒ 回灌脱敏版；导入不物化 TOOL（`toChatBubbles` 丢弃）⇒ 该面不存在。
  */
 internal fun ChatBubble.toHistoryMessages(): List<ChatMessage> {
     if (role == Role.TOOL) return emptyList()

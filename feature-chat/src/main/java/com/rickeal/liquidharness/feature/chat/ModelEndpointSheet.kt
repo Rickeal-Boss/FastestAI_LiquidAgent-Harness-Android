@@ -49,11 +49,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 模型端点抽屉（W126 批B / ①，两段式）：一段端点列表（切换走 W7 守卫：BLOCKED 上屏原因、
- * 其余二次确认）+ 内联可展开的上下文档位行（W134/A′）+ 模型配置入口；二段仅思考强度只读
- * （档位平铺已下沉到一段内联行）。
- * 写盘后回调 [onEndpointChanged] 通知宿主刷新 ChatViewModel（W128 修复 P1-1）。
- * @param onOpenSettings 跳设置页（端点编辑 / 思考档位的完整入口）。
+ * 模型端点抽屉（W126 批B / ①，两段式）：一段端点列表（切换走 W7 守卫：BLOCKED 上屏原因、其余二次确认）+ 内联可展开的上下文档位行（W134/A′）+ 模型配置入口；二段仅思考强度只读（档位平铺已下沉到一段内联行）。写盘后回调 [onEndpointChanged] 通知宿主刷新 ChatViewModel（W128 修复 P1-1）。
+ * @param onDismiss 关闭抽屉
+ * @param onOpenSettings 跳设置页（端点编辑 / 思考档位的完整入口）
+ * @param onEndpointChanged 写盘后通知宿主刷新
  */
 @Composable
 fun ModelEndpointSheet(

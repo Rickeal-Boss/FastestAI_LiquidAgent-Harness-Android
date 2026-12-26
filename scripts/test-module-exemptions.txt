@@ -20,5 +20,4 @@
 #      期望输出「豁免模块 N 个（见 scripts/test-module-exemptions.txt）」。
 #
 # 登记（W92，2026-12-05）：
-core-overlay|两个文件（AppNavigationBars / ConversationDrawer）均为 Compose 覆盖层组件，无可 JVM 测的纯逻辑；文案与图标由调用方注入，行为面靠 :app 装配与真机回归覆盖
 feature-skills|W101 从 :feature-settings 拆出的技能页（Compose 列表 + 新建表单）与 ViewModel；纯逻辑（名称/路径/长度校验、落盘、解析往返）全部在 :core-skills 的 SkillWriter，由 SkillWriterTest 4 条覆盖。W102 订正射程：本模块**并非全无逻辑** —— `SkillViewModel.reasonRes` 是纯映射，但它依赖本模块 `R`（资源 id）且 ViewModel 构造要 `AppContainer`（本仓无 fake container / 无 robolectric）⇒ 当前不可 JVM 测。本条 = 「已知无测试源集」，不是「已通过」；哪天把 AppContainer 换成窄接口或引入 fake，必须同波补测试并从本表删除

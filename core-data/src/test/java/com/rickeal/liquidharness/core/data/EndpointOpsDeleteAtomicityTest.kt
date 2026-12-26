@@ -231,4 +231,34 @@ class EndpointOpsDeleteAtomicityTest {
             dir.deleteRecursively()
         }
     }
+
+    /**
+     * W188（外审 P3-1 p3）：清单文件**缺失**（路 A）同样必须按 UNKNOWN 保守回写并落 warn 账。
+     * 旧盘上只有一个「文件在但解析失败」的用例 ⇒ 缺失分支无判据承重（改成 ABSENT 全绿，取消窗口
+     * 会跳过回写把密钥不可逆丢掉）。单次读盘后缺失与解析失败同落 UNKNOWN，且不得顺手补种清单。
+     */
+    @Test
+    fun listCancelMissingListRestoresConservativelyAndLogs() = runBlocking {
+        val dir = Files.createTempDirectory("ep-ops-nolist").toFile()
+        try {
+            val endpoint = RemoteEndpoint(id = "ep-nolist")
+            val secrets = EndpointSecretStore(File(dir, "secrets"), XorCipher())
+            assertTrue(secrets.write(endpoint.id, "sk-nolist"))
+            val backup = secrets.readCiphertext(endpoint.id)!!
+            assertTrue(secrets.remove(endpoint.id))
+            assertFalse("构造现场不得有清单文件", File(dir, EndpointStore.FILE_NAME).exists())
+            val store = EndpointStore(JsonFileStore(dir), seeds = emptyList())
+            assertEquals("清单缺失必须报 UNKNOWN（真值不明）", DiskPresence.UNKNOWN, store.diskPresence(endpoint.id))
+            AgentLogStore.clear()
+            assertTrue("真值不明必须保守回写（按已删处置会丢密钥）", restoreBackupOnListCancel(store, secrets, endpoint.id, backup))
+            assertEquals("清单缺失时取消窗口必须回写密钥", "sk-nolist", secrets.read(endpoint.id))
+            assertTrue(
+                "清单缺失真值不明必须落 warn 账",
+                AgentLogStore.recent().any { it.message.contains("endpoint_list_truth_unknown_on_cancel") },
+            )
+            assertFalse("真值复核不得顺手补种清单文件", File(dir, EndpointStore.FILE_NAME).exists())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }
