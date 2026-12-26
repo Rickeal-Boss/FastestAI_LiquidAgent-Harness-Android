@@ -1,0 +1,42 @@
+W191 g5 — 真机实测（简化治理：不回灌截图入仓；证据 = sha 回读 / run-as 文件 / PC 假服务出站头日志 / uiautomator 文本与现场截图核对 / gfxinfo / journal / logcat）
+================================================================================================================================================
+
+wave = w191
+head = 19d16c589ee22bc7e458ea0f185f788477cb3192afd45eeb686c7477a4fb187b
+at = 2026-12-26T15:39Z–16:15Z（UTC；终态包验证在批1修正构建后完成）
+dirty = 0（终态功能包 = 4d765cd07a61… 由批1修正代码构建并装机回读一致）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；有线 adb 绝对路径 <workspace>/_j2env/sdk/platform-tools/adb.exe；1080×2400 / 90Hz）
+
+【装机身份】✅
+- 终态包本机与装机回读 sha256 均为 `4d765cd07a619f18cf11204aa31219ea487c50877be84241f579bfcb539311e8`（71375496 B，MATCH=True）。
+- 批1 包 sha256 为 `d72a7543…`（早段打字大样本在批1包上采；批1→批1修正仅改 `McpToolSources`/`McpServerStore`/`AgentRunner` KDoc 与测试，`core-design-liquid`/`feature-chat` 与输入链路零改动）。
+
+【冷启与主链】✅
+- 冷启 3 样本（批1包冷启，代码主路径同终态）：WaitTime 1326 / 1218 / 1225 ms，TotalTime 1323 / 1214 / 1222 ms。
+- 主链 `777*13=`（终态包复测亦 True）：calculator 轨迹成功 → 正文 `10101` 上屏（首轮 7.8s）。
+
+【压缩账去双写与级别保真（终态包复核）】✅
+- 修前正控（同机旧包日志）：同一轮评估成对出现 `WARN` 与 `INFO` 两条 `auto_compact=noop reason=below_trigger`（相差约 0.3–1.2ms）。
+- 终态包增量窗口：新增压缩账恰 **1 条** `WARN auto_compact=noop reason=below_trigger`（无 INFO 重复），且每次 run settled 自动评估都落可见 WARN。
+
+【MCP adb reverse 假服务端抓出站头（全部在终态包 4d765cd0 上复测通过）】✅
+环境：PC Python 假服务绑回环端口，只接受合成测试 Bearer 令牌（否则 HTTP 401）；设备 `adb reverse` 转发两个本机回环端口（18765/18766）到 PC，假服务逐请求落 method 与收到的 Authorization 值。
+1. 新增 `TempW191`（URL `<loopback-A>/mcp`，开允许本地/内网）并保存：盘上 `Authorization="***"`，`lastToolsJson` = `"{\"count\":1}"`，列表显 `1 个工具` 且无「连接失败」；出站 `server/discover` + `tools/list` Authorization 100% 真令牌（无 `***`）。✅
+2. 行内手动「刷新工具列表」（盘 config 头为 `***`）：增量 2 请求 Authorization 全部回填会话真令牌，`lastToolsJson` 保持 `{"count":1}`，零错误提示。✅
+3. 行内开关 关→开：`enabled` false→true，开启刷新出站仍全真令牌，工具面恢复。✅
+4. `force-stop` 冷启清内存缓存后点刷新：增量出站请求的 Authorization 为**空串**（占位 `***` 已剥、绝不上 wire），假服务 401 → UI 如实报错且 `lastToolsJson` **保留旧 `{"count":1}` 不改写为 `{"count":0}`**。✅
+5. 删除链：行内删除 → 二次确认 → 盘上 `mcp-servers.json` 精确等于 `[]`。✅
+6. **Phase 3 P1 跨 URL 防泄露真机复测**（`TempUrlSrc` 先在 URL-A 带真令牌保存成功建缓存，再进编辑页把 URL 改为不同回环端口 URL-B 且 token 留空保存）：
+   - URL 输入经 uiautomator 回读确认已改为新值；保存后盘上 `url` 更新为新 URL，`lastToolsJson` 仍保留 `{"count":1}`；
+   - 增量出站请求 Authorization **全为空串**（真令牌集合里零旧 token，也没有 `***`）⇒ 旧源缓存 token 未发往新 URL。测试后删除 `TempUrlSrc`，盘上恢复 `[]`。✅
+
+【打字 gfxinfo 大样本（批1包，输入/玻璃代码与终态 100% 一致）与草稿重置】✅ / W144-ⓒ-1 ⚠️ 维持
+- 键盘弹起静止 2.5s → 预热 20 键丢弃 → `gfxinfo reset` → 设备侧循环 400 键（历时 94.6s）：Total frames rendered = **811**；Janky 54（6.66%）；p50 21 / p90 32 / p95 34 / p99 36 ms；GPU p50 10 / p90 11 / p95 11 / p99 12 ms；Missed Vsync 1；电池温度 22.9°C。
+- p90 32ms 处历史未改代码波动带（14–42ms）与 W190 短样本 31ms 同一噪声区间 ⇒ 不宣称 p90 可测改善也不宣称退化；20ms 名义预算与 11.1ms 90Hz 单帧预算均未达，**W144-ⓒ-1 维持挂账不销账**。守卫真命中机制由 JVM 行为测 + 源码钉 + 6 组玻璃变异承重。
+- 打字后点「新对话」：400 字符本地草稿清空，现场截图核对空输入提示恢复。✅
+
+【终态包稳定性与 journal】✅
+- 终态包设备侧 logcat **20,994 行**：`FATAL EXCEPTION = 0`、`Fatal signal = 0`、`ANR in = 0`。（早段 MCP 测试窗口 28,234 行同为零崩溃，合并同口径。）
+- 终态 journal 全文件 **220 行**：`run_started = 110`、`run_settled = 110`（110/110 配平；IO 调度下 runStarted/runSettled 落盘正常成对）。
+- 未行使四态：真机 429 未触发（⛔，JVM 同夹具 3 vs 1 HTTP 计数 + 装配钉 + m24 变异承重）；压缩切会话窗口/跨 id 并发交错真机未稳定构造（⛔vacuous，源码钉+JVM 竞态测承重）；免费池 thinking 开关真关 ⛔ 不适用；端点 UI 完整增删链本波未重走（⚠️ 无端点删除生产改动；`hasFile` 在设置页组合期真机读取行使）。
+- 清理确认：测试后两个 `adb reverse` 映射已移除、假服务已停、MCP 列表为 `[]`、草稿已清空。观测小项：`loadMcp` 的 status 仅按 `lastToolsJson` 是否空判 `cached`/`error`，URL 改后刷新失败但继承了旧 `lastToolsJson` 时列表仍显旧缓存计数（不改写假计数但标签未单独标失败态）——既有行状态映射口径，登记观察不改。

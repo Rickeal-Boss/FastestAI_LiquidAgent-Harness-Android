@@ -1,0 +1,21 @@
+W191 g3 — 全量单测（fulltest.sh，22 模块 settings 中 21 实测 + 1 豁免；终态代码树）
+====================================
+
+wave = w191
+head = 19d16c589ee22bc7e458ea0f185f788477cb3192afd45eeb686c7477a4fb187b（批1修正 代码终态；源码树与 HEAD 零 diff）
+at = 2026-12-26T16:02Z（UTC；XML 实测 mtime 2026-12-26 23:59:03 – 23:59:11 CST）
+dirty = 0（代码/测试文件与 HEAD diff 为空；仅文档/证据草稿未提交）
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh（shell 内 unset CODEBUDDY_MCP_CONFIG 防 15KB MCP JSON 使 Windows 环境块超 CreateProcess 32KB 致 xargs 失败）
+结果：FT_RC=0；**tests=1567 failures=0 errors=0 skipped=0**
+覆盖模块数：21（settings include = 22）；豁免 1；TEST-*.xml **210 个**。
+严格 @Test（grep -rnE '^\s*@Test\b' --include=*.kt */src/test/）实测 **1567** == build.yml EXPECTED_TESTS '1567'，CURRENT_WAVE '191'。
+增量分布（1549 → 1567，+18 @Test）：
+  NeedsGlassLayerRecordTest +2、CompressionSnapshotGuardTest +1、AgentLogFileStoreCaptureTest +2、
+  McpPlaceholderAndTokenCacheTest 新 6（批1 4 + 批1修正回归 2）、NetMcpTransportCancelTest 新 1、
+  FileRunJournalStoreLockTest 新 2、W191AssemblyContractTest 新 2、AgentRunnerJournalIoThreadTest 新 1、
+  SettingsDeleteGuardTest +1（合计 +18）。
+分模块（终态 XML）：app 46、core-agent 229、core-agent-loop 138、core-chat 43、core-chat-history 31、
+core-chat-state 61、core-context 63、core-data 168（155→168）、core-design 166、core-design-liquid 63、
+core-engine 112、core-kernel 4、core-log 7、core-mcp 40、core-model 125、core-net 51、core-overlay 21、
+core-skills 44、feature-chat 62、feature-settings 62、feature-tools 31。

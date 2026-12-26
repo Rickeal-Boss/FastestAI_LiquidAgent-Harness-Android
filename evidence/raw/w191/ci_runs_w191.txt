@@ -1,0 +1,27 @@
+W191 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w191
+head = 19d16c589ee22bc7e458ea0f185f788477cb3192afd45eeb686c7477a4fb187b（批1 修正 = 本波最后代码提交）
+at = 2026-12-26T16:17Z（首笔、批1、批1修正均公开 API 实核 completed/success）
+
+首笔 85da491（契约㉒补登 W190 收尾批 tip 4d80075 双 run + 重算 w190 MANIFEST）：
+  Build       51963528627  completed  success  push  2026-12-26T14:48:27Z
+  Secret      51963528406  completed  success  push  2026-12-26T14:48:27Z
+  双绿，首推即绿。
+
+批1 ebc691a（初版代码提交；后因 Phase 3 复审 P1/P2 经 fix-forward 由批1修正取代，本笔 CI 双绿留史）：
+  Build       51968123799  completed  success  push  2026-12-26T15:27:27Z
+  Secret      51968123752  completed  success  push  2026-12-26T15:27:27Z
+  双绿（五 job success），留史不改历史。
+
+批1 修正 19d16c5（代码终态，本文件唯一代码交付判据锚，公开 API 实核）：
+  Build       51971664729  completed  success  push  2026-12-26T15:57:45Z
+  Secret      51971664708  completed  success  push  2026-12-26T15:57:45Z
+  双绿：Build 内 Unit tests（1567）/ Assemble Debug (JDK 21) / Lint / Arch guard (29 guards + mutation selftest) / Secret scan 五 job 全 success（jobs API 实核），首推即绿。
+
+证据批（evidence/raw/w191 八件 + MANIFEST + handoff + 台账 W191 段 + README；由收尾批补登双 run）：
+  __EV_CI_PLACEHOLDER__
+
+收尾批 tip 双 run 由 W192 首笔补登（契约㉒：不硬写未来未产生的 run id）。
+
+本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

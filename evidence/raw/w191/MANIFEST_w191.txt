@@ -1,0 +1,12 @@
+# MANIFEST W191 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+f563ef9439bbc08bdcfb5b815889b4bf1a3adf3d32d532f89cb2332360fb784b  1883  evidence/raw/w191/aux_gates_w191.txt
+a0391d196187ee72d34535b611f24cf7e2e41cc50a4d967c7213d6b173189b10  1764  evidence/raw/w191/ci_runs_w191.txt
+b481a8373cf6fc4fafbdd279f64fc6082b0fffcf832c771006d29e192dd1c619  2901  evidence/raw/w191/g1_guard_w191.txt
+34f06e449dffe2bd6dadb81edce43457ae4c6bb86e5734eb316fa94586a05fd3  5907  evidence/raw/w191/g2_mutations_w191.txt
+c8655f5ab636ee302d056f2851e5d095be4674e7d9ebb601dc24225cd9693841  1811  evidence/raw/w191/g3_fulltest_w191.txt
+7aaa2158f21e319f369d37ab47873356a82b9ffcc9dd6efb295c5bd3726720f6  1126  evidence/raw/w191/g4_apk_w191.txt
+661a1e3f2ed95be5d9507f530a0e6192d247fca8cf5e163f0ec2bf0abd5ccab8  5783  evidence/raw/w191/g5_device_w191.txt
+cdfe7808091b58b30e35f6f0a8bae100b2cf8c68c3666c9f6bdcfa6dc9acd690  1927  evidence/raw/w191/index.md

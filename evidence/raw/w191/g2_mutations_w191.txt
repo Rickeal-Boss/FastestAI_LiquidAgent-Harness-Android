@@ -1,0 +1,44 @@
+W191 g2 — 变异测试（28 组；单点注入 → 清旧 XML → 跑目标判据 → 字节备份还原 → sha256 复核）
+============================================================================================
+
+wave = w191
+head = 19d16c589ee22bc7e458ea0f185f788477cb3192afd45eeb686c7477a4fb187b（终态代码树实跑；脚本 <workspace>/mut_w191.py + run_mut_w191.sh 在仓外不入仓）
+at = 2026-12-26T16:03Z–16:09Z（UTC；28 组串行一轮跑完）
+dirty = 0（每条 apply 前原字节备份、restore 按备份原字节写回；driver 校验 before sha256 == after sha256；28/28 sha 一致）
+
+工具：gradlew :<module>:testDebugUnitTest --tests "<target>" --continue --console=plain -q（清受控模块 test-results）
+判据自证：每条变异前 old 锚点 count==1（28 组预检 bad=0）；有效 RED 必须 gradle rc≠0 且 XML 内找到真实失败 testcase（driver 含 0.5s 重试读取，结果无 RED-NO-XML-FAILURE、无 GREEN、无 APPLY/RESTORE 失败）。
+
+外审报告1 上轮 4 组绿探针：p1（appendBlocking 锁）→ m11 RED；p2（删 density.density）→ m04 RED；p3（REDACTED 值）→ m15 RED；p4（删 disabled 账）→ m09 RED，全部闭环转红。
+Phase 3 复审 P1/P2 新增判据对应变异 m26（删 url 同源绑定→跨 URL 带旧 token）、m27（非敏感头也入缓存→删非敏感头后复活）、m28（probe 写缓存→错误探测毒化后续刷新）全部按预期在新增回归方法上转红。
+
+| 编号 | 单点注入变异 | 结果 | 变红的判据方法 | 还原校验 |
+|---|---|---|---|---|
+| m-w191-01 | Highlight recordKey innerShape→shape | RED | w191RecordKeyInputsLazyOutlineAndRadiusReset | before/after sha256 一致 |
+| m-w191-02 | Shadow recordKey innerShape→shape | RED | w191RecordKeyInputsLazyOutlineAndRadiusReset | before/after sha256 一致 |
+| m-w191-03 | InnerShadow recordKey innerShape→shape | RED | w191RecordKeyInputsLazyOutlineAndRadiusReset | before/after sha256 一致 |
+| m-w191-04 | 外审 p2 探针：InnerShadow recordKey 删 density.density | RED | w191RecordKeyInputsLazyOutlineAndRadiusReset | before/after sha256 一致 |
+| m-w191-05 | Highlight 守卫外提前 createOutline（懒算退化） | RED | w191RecordKeyInputsLazyOutlineAndRadiusReset | before/after sha256 一致 |
+| m-w191-06 | InnerShadow onDetach 删 prevRadius = Float.NaN | RED | w191RecordKeyInputsLazyOutlineAndRadiusReset | before/after sha256 一致 |
+| m-w191-07 | 删 auto disabled noop 账身份守卫 | RED | noopLedgersGuardedBeforeWriteAndNoDirectPersistChannel | before/after sha256 一致 |
+| m-w191-08 | 删 manual noop 账身份守卫 | RED | noopLedgersGuardedBeforeWriteAndNoDirectPersistChannel | before/after sha256 一致 |
+| m-w191-09 | 外审 p4 探针：删整条 disabled noop 可见账 | RED | noopLedgersGuardedBeforeWriteAndNoDirectPersistChannel | before/after sha256 一致 |
+| m-w191-10 | 压缩账重新直写 container.logs.append（双写回归） | RED | noopLedgersGuardedBeforeWriteAndNoDirectPersistChannel | before/after sha256 一致 |
+| m-w191-11 | 外审 p1 探针：appendBlocking synchronized(lock)→if(true) | RED | appendAndRecentLinesHoldSharedLock | before/after sha256 一致 |
+| m-w191-12 | recentLines synchronized(lock)→if(true) | RED | appendAndRecentLinesHoldSharedLock | before/after sha256 一致 |
+| m-w191-13 | 禁用未提交 Skipped 退回 Ok(0) | RED | disabledRefreshUnregistersAcrossRegistriesWithoutNetworkLoad | before/after sha256 一致 |
+| m-w191-14 | outboundConfig 退回原 config（不合成令牌、不剥占位） | RED | storedPlaceholderUsesSessionTokenAndNeverSendsPlaceholder | before/after sha256 一致 |
+| m-w191-15 | 外审 p3 探针：McpServerStore.REDACTED 常量值改形 | RED | redactedConstantValueAndSensitiveOnlyStrip 等 | before/after sha256 一致 |
+| m-w191-16 | stripRedactedPlaceholders 退回按值剥（误删非敏感 ***） | RED | redactedConstantValueAndSensitiveOnlyStrip / stripRuleMatchesStoreRedactionExactly | before/after sha256 一致 |
+| m-w191-17 | refreshMcp 守卫退回 if (!failed)（Skipped 也写 count:0） | RED | mcpSaveMissingAndRefreshFailureBlocks | before/after sha256 一致 |
+| m-w191-18 | 删 saveMcp 的 Ok 守卫 recordSync | RED | w191McpSaveSyncAndProbeGuards | before/after sha256 一致 |
+| m-w191-19 | SettingsViewModel.test 删 probeTarget/probing 迟到守卫 | RED | w191McpSaveSyncAndProbeGuards | before/after sha256 一致 |
+| m-w191-20 | NetMcpTransport 子 watcher 取消分支失效 if(false) | RED | coroutineCancelClosesHangingMcpSocketPromptly | before/after sha256 一致 |
+| m-w191-21 | AgentRunner runStarted 退回调用方线程同步写盘 | RED | journalSinkRunsOffCollectorThreadAndPairingHolds | before/after sha256 一致 |
+| m-w191-22 | AgentRunner runSettled 去 NonCancellable | RED | journalSinkRunsOffCollectorThreadAndPairingHolds | before/after sha256 一致 |
+| m-w191-23 | FileRunJournalStore.append 去 synchronized(lock) | RED | fileStorePublicOpsShareLock | before/after sha256 一致 |
+| m-w191-24 | AppContainer.engineFor 退回 RetryPolicy() 默认 3 次 | RED | appContainerAndSecretHasFileSourcePins | before/after sha256 一致 |
+| m-w191-25 | EndpointSecretStore.hasFile 重新加 synchronized(lock) | RED | appContainerAndSecretHasFileSourcePins | before/after sha256 一致 |
+| m-w191-26 | 复审 m26：删 sessionHeaders 的 url 同源绑定（跨源带旧 token） | RED | urlChangeNeverLeaksCachedTokenToNewOrigin | before/after sha256 一致 |
+| m-w191-27 | 复审 m27：缓存写入不过滤敏感头（非敏感头进缓存后复活） | RED | failedProbeDoesNotPoisonCacheAndNonSensitiveRemovalSticks | before/after sha256 一致 |
+| m-w191-28 | 复审 m28：probe 重新写 sessionHeaders（失败探测毒化缓存） | RED | failedProbeDoesNotPoisonCacheAndNonSensitiveRemovalSticks | before/after sha256 一致 |

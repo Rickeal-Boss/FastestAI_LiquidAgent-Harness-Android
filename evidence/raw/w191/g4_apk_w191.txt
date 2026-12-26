@@ -1,0 +1,15 @@
+W191 g4 — debug 包构建、lint 与装机身份（代码终态批1修正）
+====================================
+
+wave = w191
+head = 19d16c589ee22bc7e458ea0f185f788477cb3192afd45eeb686c7477a4fb187b
+at = 2026-12-26T16:09Z–16:12Z（UTC；终态 assembleDebug + lintDebug + 三步安装回读）
+dirty = 0（代码与测试源码同 HEAD；装机包由批1修正代码构建）
+
+命令：bash scripts/localbuild.sh :app:assembleDebug；bash scripts/localbuild.sh :app:lintDebug
+结果：BUILD SUCCESSFUL；lint Lint found 59 warnings, 2 hints（0 errors，与基线 59w2h 一致无新增）
+APK 大小：71375496 B（71,375,496 B）
+本机 APK sha256：4d765cd07a619f18cf11204aa31219ea487c50877be84241f579bfcb539311e8
+安装：KEYCODE_WAKEUP → pm install-create -r → install-write（push 至设备暂存路径后写会话）→ install-commit（Success），暂存文件即删。
+装机回读 sha256（pm path → exec-out cat 实算）：4d765cd07a619f18cf11204aa31219ea487c50877be84241f579bfcb539311e8（MATCH=True，字节数一致）
+versionCode 15 / versionName 1.0.14-debug 未动；本波不发正式签名版。
