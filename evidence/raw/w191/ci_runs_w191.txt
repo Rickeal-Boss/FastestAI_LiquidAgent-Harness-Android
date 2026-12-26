@@ -20,7 +20,9 @@ at = 2026-12-26T16:17Z（首笔、批1、批1修正均公开 API 实核 complete
   双绿：Build 内 Unit tests（1567）/ Assemble Debug (JDK 21) / Lint / Arch guard (29 guards + mutation selftest) / Secret scan 五 job 全 success（jobs API 实核），首推即绿。
 
 证据批（evidence/raw/w191 八件 + MANIFEST + handoff + 台账 W191 段 + README；由收尾批补登双 run）：
-  __EV_CI_PLACEHOLDER__
+  Build       51974239165  completed  success  push  2026-12-26T16:18:53Z
+  Secret      51974239132  completed  success  push  2026-12-26T16:18:53Z
+  双绿（收尾批经公开 API 补登，status/conclusion 实核 success）。
 
 收尾批 tip 双 run 由 W192 首笔补登（契约㉒：不硬写未来未产生的 run id）。
 
