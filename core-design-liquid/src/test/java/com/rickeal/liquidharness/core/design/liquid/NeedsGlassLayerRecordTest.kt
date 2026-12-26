@@ -1,8 +1,13 @@
 package com.rickeal.liquidharness.core.design.liquid
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.rickeal.liquidharness.core.design.liquid.internal.ShapeProvider
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -64,6 +69,55 @@ class NeedsGlassLayerRecordTest {
             assertTrue(detachIdx >= 0, "$path 必须有 onDetach")
             val detachBlock = braceBlock(source, detachIdx)
             assertTrue(detachBlock.contains("recordedKey = null"), "$path 的 onDetach 必须清 recordedKey（重挂必须重录）")
+        }
+    }
+
+    @Test
+    fun innerShapeValueStableAcrossProviders() {
+        val p1 = ShapeProvider { RoundedCornerShape(16.dp) }
+        val p2 = ShapeProvider { RoundedCornerShape(16.dp) }
+        assertTrue(p1.shape !== p2.shape, "前提自证：两个 ShapeProvider 的包装 shape 引用必不同（旧键因此跨重组失效）")
+        assertEquals(p1.innerShape, p2.innerShape, "同参 RoundedCornerShape 的 innerShape 必须值相等")
+        val base = listOf(IntSize(100, 40), "style", LayoutDirection.Ltr, 2f)
+        val k1 = base + p1.innerShape
+        val k2 = base + p2.innerShape
+        assertFalse(needsGlassLayerRecord(k2, k1), "innerShape 值相等 ⇒ 跨 ShapeProvider 重组跳过重录（守卫真命中）")
+        val changed = listOf(IntSize(100, 40), "style", LayoutDirection.Ltr, RoundedCornerShape(20.dp), 2f)
+        assertTrue(needsGlassLayerRecord(changed, k1), "圆角半径变 ⇒ innerShape 变 ⇒ 必录（正控）")
+        assertTrue(needsGlassLayerRecord(base + p1.innerShape + 3f, k1), "density 变 ⇒ 必录")
+    }
+
+    @Test
+    fun w191RecordKeyInputsLazyOutlineAndRadiusReset() {
+        for (path in NODES) {
+            val source = readSource(path)
+            val keyIdx = source.indexOf("val recordKey = listOf(")
+            assertTrue(keyIdx >= 0, "$path 必须声明 recordKey")
+            val keyEnd = source.indexOf(')', keyIdx)
+            assertTrue(keyEnd > keyIdx, "$path 的 recordKey 列表必须闭合（防空段假绿）")
+            val keySeg = source.substring(keyIdx, keyEnd + 1).replace(" ", "")
+            assertTrue(keySeg.contains("shapeProvider.innerShape"), "$path 键必须用值相等的 innerShape：$keySeg")
+            assertFalse(keySeg.contains("shapeProvider.shape"), "$path 键不得再用引用不等的 shapeProvider.shape：$keySeg")
+            assertTrue(keySeg.contains("=listOf(size,"), "$path 键首参必须为浮点尺寸 size（覆盖亚像素 outline）：$keySeg")
+            val styleToken = if (path.contains("Highlight")) "highlight," else "shadow,"
+            assertTrue(keySeg.contains(styleToken), "$path 键必须含样式 $styleToken：$keySeg")
+            assertTrue(keySeg.contains("layoutDirection,") && keySeg.contains("density.density"), "$path 键必须含方向与 density：$keySeg")
+            val guardIdx = source.indexOf("if (needsGlassLayerRecord(recordKey, recordedKey)) {", keyIdx)
+            assertTrue(guardIdx > keyIdx, "$path 守卫必须在 recordKey 之后")
+            val guardBlock = braceBlock(source, guardIdx)
+            assertTrue(guardBlock.contains("Layer.record"), "$path 守卫块正控：找到离屏录制 record 调用")
+            if (!path.contains("InnerShadow")) {
+                val drawStart = source.indexOf("override fun ContentDrawScope.draw()")
+                assertTrue(drawStart >= 0 && drawStart < guardIdx, "$path draw 起点必须在守卫前")
+                assertFalse(source.substring(drawStart, guardIdx).contains("createOutline("), "$path outline 必须在守卫内懒算（纯跳过重录帧不白算）")
+                assertTrue(guardBlock.contains("createOutline("), "$path 守卫块内必须计算 outline")
+            }
+            if (path.contains("InnerShadow")) {
+                val detachIdx = source.indexOf("override fun onDetach()")
+                val detachBlock = braceBlock(source, detachIdx)
+                assertTrue(detachBlock.contains("releaseGraphicsLayer"), "正控：InnerShadow onDetach 抽块含释放图层")
+                assertTrue(detachBlock.contains("prevRadius = Float.NaN"), "InnerShadow onDetach 必须复位 prevRadius（重挂同半径不丢 BlurEffect）")
+            }
         }
     }
 

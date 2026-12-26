@@ -70,7 +70,7 @@ class EndpointSecretStore(
     }
 
     /**
-     * **文件在不在**。UI 用（列表页的「已保存密钥」标记），**不解密**。
+     * **文件在不在**。UI 用（列表页的「已保存密钥」标记），**不解密**；只读 `exists()` 原子 stat，不抢解密 `lock`（W191）。
      *
      * 为什么不直接给 UI 用 [hasUsable]：解密要过 AndroidKeyStore，冷启动首次取密钥
      * 可能几百毫秒（`04-risk-register.md` R11 的触发信号之一），放在列表渲染路径上
@@ -79,9 +79,8 @@ class EndpointSecretStore(
      * ⚠️ 换机 / 恢复备份后它会是 `true` 而密文根本解不开（Keystore 密钥不随迁）。
      * 所以**不要**拿它回答「能不能用」—— 那个问题归 [hasUsable]。
      */
-    fun hasFile(endpointId: String): Boolean = synchronized(lock) {
+    fun hasFile(endpointId: String): Boolean =
         ID_PATTERN.matches(endpointId) && fileFor(endpointId).exists()
-    }
 
     /**
      * **真的能用**：文件存在**且**能用当前 Keystore 解开。

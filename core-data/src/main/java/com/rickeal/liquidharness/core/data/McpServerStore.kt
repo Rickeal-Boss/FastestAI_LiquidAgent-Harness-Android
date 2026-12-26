@@ -88,5 +88,21 @@ class McpServerStore(private val files: JsonFileStore) {
 
         /** 脱敏占位符（W190 提升可见：写入侧必须识别并剔除它，不得当真实令牌发上 wire）。 */
         const val REDACTED: String = "***"
+
+        /**
+         * W191：只剥「敏感头名 + 值恰为占位符」的项；非敏感自定义头值恰为 `***` 时保留。
+         * 敏感名规则须与上方 [redactHeaders] 保持一致（交叉一致性由 JVM 单测对账）。
+         */
+        fun stripRedactedPlaceholders(headers: Map<String, String>): Map<String, String> =
+            headers.filterNot { (name, value) -> value == REDACTED && isSensitiveHeaderName(name) }
+
+        private fun isSensitiveHeaderName(name: String): Boolean =
+            name.equals("Authorization", ignoreCase = true) ||
+                name.equals("Cookie", ignoreCase = true) ||
+                name.equals("X-Auth-Token", ignoreCase = true) ||
+                name.contains("key", ignoreCase = true) ||
+                name.contains("token", ignoreCase = true) ||
+                name.contains("secret", ignoreCase = true) ||
+                name.contains("cookie", ignoreCase = true)
     }
 }

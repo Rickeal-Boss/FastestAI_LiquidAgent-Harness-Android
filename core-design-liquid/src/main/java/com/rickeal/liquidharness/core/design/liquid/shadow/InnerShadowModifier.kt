@@ -121,7 +121,7 @@ internal class InnerShadowNode(
                 }
                 prevRadius = radius
             }
-            val recordKey = listOf(size, shadow, layoutDirection, shapeProvider.shape, density.density)
+            val recordKey = listOf(size, shadow, layoutDirection, shapeProvider.innerShape, density.density)
             if (needsGlassLayerRecord(recordKey, recordedKey)) {
                 recordedKey = recordKey
                 configurePaint(shadow)
@@ -159,6 +159,7 @@ internal class InnerShadowNode(
             shadowLayer = null
         }
         recordedKey = null
+        prevRadius = Float.NaN
     }
 
     private fun DrawScope.configurePaint(shadow: InnerShadow) {

@@ -215,7 +215,7 @@ class SettingsViewModel(
             _state.update { it.copy(probing = true, probeTarget = endpoint.id, probeResult = null) }
             val key = apiKey ?: withContext(Dispatchers.IO) { container.secrets.read(endpoint.id) }
             val outcome = container.probe.test(endpoint, key)
-            _state.update { it.copy(probing = false, probeResult = outcome) }
+            _state.update { if (it.probeTarget == endpoint.id && it.probing) it.copy(probing = false, probeResult = outcome) else it }
         }
     }
 

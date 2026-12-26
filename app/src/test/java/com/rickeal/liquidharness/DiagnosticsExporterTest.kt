@@ -22,7 +22,7 @@ import kotlinx.coroutines.runBlocking
  *
  * ## 钉的四件事（各配一条变异方向）
  *
- * 1. **形态校验前移**：通道 B（`ConversationOps.persist()`）绕过 `PROBE_FORMS` 直写，
+ * 1. **形态校验前移**：历史直写旁路曾绕过 `PROBE_FORMS`（W191 已去双写，现统一经 sink），
  *    所以导出件不得假设输入干净 —— 非白名单行在生成器里被拒。
  *    变异：删掉 `isProbeLine` 调用 ⇒ `rejectsFreeTextLines` 必红。
  * 2. **保留期 2 天**：早于窗口的行不出现在产物里；解析失败 / 未来超容差才计入

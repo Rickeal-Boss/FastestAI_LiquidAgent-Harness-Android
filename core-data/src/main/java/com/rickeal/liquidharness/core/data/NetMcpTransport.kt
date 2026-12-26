@@ -7,9 +7,16 @@ import com.rickeal.liquidharness.core.net.BoundedRead
 import com.rickeal.liquidharness.core.net.HttpTransport
 import com.rickeal.liquidharness.core.net.UnsafeUrlException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.InterruptedIOException
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * MCP 的 HTTP 传输，复用 `:core-net` 的 [HttpTransport]。
@@ -40,8 +47,24 @@ class NetMcpTransport(
         sessionId: String?,
         allowPrivateNetwork: Boolean,
     ): TransportResponse = withContext(Dispatchers.IO) {
+        // W191：协程取消联动 OkHttp call.cancel() —— 否则阻塞 execute 在取消/超时后仍挂到 60s 并占住 refresh Mutex。
+        val callCancel = AtomicReference<(() -> Unit)?>(null)
+        // 用父 Job 的子 watcher（同 RemoteLlmEngine W86：Job.invokeOnCompletion 非 onCancelling 会等块结束才回调，与阻塞 execute 死锁）。
+        val parent = currentCoroutineContext()[Job]
+        val cancelWatcher = parent?.let { owner ->
+            CoroutineScope(owner).launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    if (!owner.isActive) callCancel.getAndSet(null)?.invoke()
+                }
+            }
+        }
         try {
-            val stream = http.post(url, mergedHeaders(headers, sessionId), body, allowPrivateNetwork)
+            val stream = http.post(url, mergedHeaders(headers, sessionId), body, allowPrivateNetwork) { cancel ->
+                callCancel.set(cancel)
+                if (parent != null && !parent.isActive) callCancel.getAndSet(null)?.invoke()
+            }
             stream.use {
                 // W77（外审 F-02）：读取时就限长，不能先 readBytes() 全量入内存再截断。
                 // 超限按 413 + ASCII 原因码返回，由协议层当失败处理。
@@ -66,6 +89,9 @@ class NetMcpTransport(
                 status = 0,
                 body = if (e is InterruptedIOException) "timeout" else "transport_error",
             )
+        } finally {
+            cancelWatcher?.cancel()
+            callCancel.set(null)
         }
     }
 

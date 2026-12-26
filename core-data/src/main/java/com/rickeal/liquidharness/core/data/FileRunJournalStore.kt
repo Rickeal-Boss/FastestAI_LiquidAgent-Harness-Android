@@ -27,48 +27,59 @@ class FileRunJournalStore(
     private val file: File,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
+    /** W191：append/rotate/read/clear 串行化（journal 写盘移出 Main 到 IO 后多线程会真并发，防截断/复活交错）。 */
+    private val lock = Any()
+
     /** 同步追加一行：内核的 sink 是同步 lambda（`AgentLogStore` 同款），IO 不能挂起。 */
-    fun append(line: String): Boolean = try {
-        val parent = file.parentFile
-        if (parent != null && !parent.exists() && !parent.mkdirs()) return false
-        file.appendText(line + "\n")
-        maybeRotate()
-        true
-    } catch (c: CancellationException) {
-        throw c
-    } catch (_: Throwable) {
-        false
+    fun append(line: String): Boolean = synchronized(lock) {
+        try {
+            val parent = file.parentFile
+            if (parent != null && !parent.exists() && !parent.mkdirs()) return false
+            file.appendText(line + "\n")
+            maybeRotate()
+            true
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     /** 读全部行（供恢复判据与真机取证）；文件不存在返回空。 */
     suspend fun readAll(): List<String> = withContext(Dispatchers.IO) {
-        if (!file.exists()) return@withContext emptyList()
-        try {
-            file.readLines()
-        } catch (c: CancellationException) {
-            throw c
-        } catch (_: Throwable) {
-            emptyList()
+        synchronized(lock) {
+            if (!file.exists()) return@synchronized emptyList()
+            try {
+                file.readLines()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Throwable) {
+                emptyList()
+            }
         }
     }
 
     /** 同步清空（对话框 onClick 用；[clear] 供协程侧调用）。 */
-    fun clearBlocking(): Boolean = try {
-        if (file.exists()) file.delete() else true
-    } catch (_: Throwable) {
-        false
+    fun clearBlocking(): Boolean = synchronized(lock) {
+        try {
+            if (file.exists()) file.delete() else true
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     /** 清空（对应「丢弃恢复卡」：放弃所有未结算 run）。 */
     suspend fun clear() = withContext(Dispatchers.IO) {
-        try {
-            if (file.exists()) file.delete()
-        } catch (_: Throwable) {
-            // 删除失败不阻塞用户操作
+        synchronized(lock) {
+            try {
+                if (file.exists()) file.delete()
+            } catch (_: Throwable) {
+                // 删除失败不阻塞用户操作
+            }
         }
     }
 
-    /** 超限保留最近 [KEEP_LINES] 行。用临时文件 + rename，避免半写。 */
+    /** 超限保留最近 [KEEP_LINES] 行。用临时文件 + rename，避免半写（仅 [append] 持锁内调用，tmp 同名不并发）。 */
     private fun maybeRotate() {
         if (file.length() <= MAX_BYTES) return
         val lines = try {

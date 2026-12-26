@@ -20,7 +20,6 @@ import com.rickeal.liquidharness.core.model.PlanStep
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.chat.ChatUiState
 import com.rickeal.liquidharness.core.chat.EventReducer
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -170,7 +169,7 @@ internal class ConversationOps(
      * 会话级自动压缩（W7，用户裁决 (a)：正常结束只是**评估时点**，真压由体积 + 收益阈值定）。
      * **唯一调用点**：`ChatViewModel.runOnce` 的 `collect` 内按 `shouldEvaluate(event)` 分流 — 绝不挂 `finally`、也不能只看 streaming 归零（`Finished` 与 `Cancelled` 共用 `finish()`）。
      * **每次评估必落可见账**（noop 也写 reason）；触发线用字符、压缩目标走 token 软预算。
-     * W173/W190：`launch` 后挂起点期间切会话换 `bubbles` 引用 ⇒ 写账前 `state.value.bubbles !== snapshot.bubbles` 早退，且 `state.update` 内保留同款守卫（旧压缩指针绝不落进新会话 / 新轮次）。
+     * W173/W191：挂起点后所有账行（含 noop）写账前统一 `state.value.bubbles !== snapshot.bubbles` 早退；落盘只经 `AgentLogStore` → `DiagnosticLogSink` 单通道（旧直写通道导致一 WARN 一 INFO 双份落盘，已删）。
      */
     fun autoCompactOnSettled() {
         val snapshot = state.value
@@ -181,14 +180,13 @@ internal class ConversationOps(
         if (snapshot.compression != null) {
             val line = "auto_compact=noop reason=already_compressed"
             AgentLogStore.warn(line)
-            persist(line)
             return
         }
         scope.launch {
             if (!container.settings.compressContext.first()) {
                 val line = "auto_compact=noop reason=disabled"
+                if (state.value.bubbles !== snapshot.bubbles) return@launch
                 AgentLogStore.warn(line)
-                persist(line)
                 return@launch
             }
             val endpoint = container.activeEndpoint() ?: return@launch
@@ -211,8 +209,8 @@ internal class ConversationOps(
                 snapshot.compression == null && !outcome.applied
             ) {
                 val line = "auto_compact=noop reason=nothing_to_drop"
+                if (state.value.bubbles !== snapshot.bubbles) return@launch
                 AgentLogStore.warn(line)
-                persist(line)
                 return@launch
             }
             val savingChars = committedChars - committedCharsOf(snapshot.bubbles, outcome.compression)
@@ -225,8 +223,8 @@ internal class ConversationOps(
             )
             if (!decision.applied) {
                 val line = "auto_compact=noop reason=" + decision.reason
+                if (state.value.bubbles !== snapshot.bubbles) return@launch
                 AgentLogStore.warn(line)
-                persist(line)
                 return@launch
             }
             // W10/S3：尾部摘要形态保留头锚 ⇒ 前缀缓存**只**在头锚之后分叉。W11-03/W122：
@@ -236,10 +234,9 @@ internal class ConversationOps(
                 " kept=" + outcome.keptMessages.size +
                 " cache_invalidated=partial head_anchor_preserved=true" +
                 " cut_after=" + cutAfterOf(outcome)
-            // W173/W190：身份守卫前移到写账之前（persist 不挂起、update 同步原子），update 内保留同款守卫。
+            // W173/W191：身份守卫前移到写账之前（写账与 update 连续无挂起），update 内保留同款守卫。
             if (state.value.bubbles !== snapshot.bubbles) return@launch
             AgentLogStore.info(ledger)
-            persist(ledger)
             state.update {
                 if (it.bubbles !== snapshot.bubbles) return@update it
                 it.copy(compression = outcome.compression)
@@ -251,7 +248,7 @@ internal class ConversationOps(
      * 手动压缩（W6）。压的是「气泡映射出的 history」，不是内核上下文：history 真值源 = [ChatUiState.bubbles]；内核侧没有跨 run 上下文可压（`RunState` 每 run 新建）⇒ 压缩必须在这里做、产物落到 [ChatUiState.compression]，否则下一次 run 又从全量气泡重建。
      * 三条前置拒绝（静默返回，不弹错误）：在途 run（改写的是另一份副本 ⇒ 界面已压、请求没压的不一致）/ 已压缩过（切点重复无语义）/ 没有气泡。UI 侧同时禁用入口。
      * 代价必须落账：成功记 `manual_compress dropped=N kept=M cache_invalidated=partial head_anchor_preserved=true cut_after=K`（INFO；头锚段仍命中、头锚后分叉）；`cut_after` 单位 = 气泡序号，取产物实值（W123）。无损放弃记 WARN + [MANUAL_COMPRESS_NOOP] 错误码 —— 用户点了按钮什么都没发生必须有一句话解释。
-     * W173/W190：与 [autoCompactOnSettled] 同款身份守卫（写账前早退 + `state.update` 内保留）。
+     * W173/W191：与 [autoCompactOnSettled] 同款身份守卫（写账前早退 + `state.update` 内保留；落盘只走 sink 单通道）。
      */
     fun compressContext(focus: String = "") {
         val snapshot = state.value
@@ -279,6 +276,7 @@ internal class ConversationOps(
                 compressBubbles(snapshot.bubbles, budget, charBudget = charCap, focus = focus)
             }
             if (!outcome.applied) {
+                if (state.value.bubbles !== snapshot.bubbles) return@launch
                 AgentLogStore.warn("manual_compress=noop reason=" + outcome.reason)
                 state.update {
                     if (it.bubbles !== snapshot.bubbles) return@update it
@@ -291,10 +289,9 @@ internal class ConversationOps(
                 " kept=" + outcome.keptMessages.size +
                 " cache_invalidated=partial head_anchor_preserved=true" +
                 " cut_after=" + cutAfterOf(outcome)
-            // W173/W190：身份守卫前移到写账之前（persist 不挂起、update 同步原子），update 内保留同款守卫。
+            // W173/W191：身份守卫前移到写账之前（写账与 update 连续无挂起），update 内保留同款守卫。
             if (state.value.bubbles !== snapshot.bubbles) return@launch
             AgentLogStore.info(ledger)
-            persist(ledger)
             state.update {
                 // W173：身份守卫（挂起期间切会话换 bubbles 引用 ⇒ 不写回旧压缩指针与错误提示）。
                 if (it.bubbles !== snapshot.bubbles) return@update it
@@ -322,24 +319,6 @@ internal class ConversationOps(
         val ledger = "manual_compress undone cache_invalidated=partial" +
             " head_anchor_preserved=true cut_after=" + cutAfter
         AgentLogStore.info(ledger)
-        persist(ledger)
-    }
-
-    /**
-     * 一行账**双出口**：`AgentLogStore`（进程内环形缓冲）+ `AppContainer.logs`（落盘，
-     * 重启后仍可查）。写盘失败**只丢这一条账**，绝不影响 UI。⚠️ 不用 `runCatching`
-     * （会吞 `CancellationException`，`AGENTS.md` §五.4），显式前置重抛。
-     */
-    private fun persist(line: String) {
-        scope.launch {
-            try {
-                container.logs.append("INFO", line)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // 落盘失败不是用户问题，也不该覆盖内存里的那一条。
-            }
-        }
     }
 
     /**

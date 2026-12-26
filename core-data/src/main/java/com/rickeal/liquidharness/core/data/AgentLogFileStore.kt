@@ -23,7 +23,7 @@ import java.time.Instant
  *    端侧存储不是无限的，一次 SSE 调试能刷出几十 MB。
  * 3. **绝不因为日志失败影响主流程**：所有异常在内部吞掉（但取消必须放行）。
  * 4. **采集开关**（W99）：[setCaptureEnabled] 为 false ⇒ [appendBlocking] 首行返回，
- *    探针白名单镜像与压缩账行直写**一起安静**（守卫在唯一汇合点）。
+ *    探针白名单镜像与账本行**一起安静**（守卫在唯一落盘入口）。
  */
 class AgentLogFileStore(
     private val dir: File,
@@ -35,8 +35,8 @@ class AgentLogFileStore(
      * W99：采集开关（默认 ON）。**`@Volatile` 而不是 `synchronized`** ——
      * 写入方是 DataStore 的收集协程，读方是任意工具 / 内核线程，只需要可见性。
      *
-     * 守卫放在 [appendBlocking] 首行：这是两条写入通道（探针白名单镜像 /
-     * 压缩账行直写）的**唯一汇合点**，只判 `DiagnosticLogSink.install()` 会漏掉后者。
+     * 守卫放在 [appendBlocking] 首行：这是落盘的**唯一汇合点**，
+     * 只判 `DiagnosticLogSink.install()` 入队口会漏掉关闭前已入队的行。
      * 只管落盘，进程内环形缓冲不受影响。
      */
     @Volatile
@@ -63,20 +63,23 @@ class AgentLogFileStore(
         }
     }
 
-    /** 最近 [limit] 行，**时间正序**（最旧 → 最新）。供诊断页 / 用户导出使用。 */
+    /** 最近 [limit] 行，**时间正序**（最旧 → 最新）。供诊断页 / 用户导出使用；W191 与写侧共用 [lock]。 */
     suspend fun recentLines(limit: Int = 200): List<String> = withContext(Dispatchers.IO) {
         if (limit <= 0) return@withContext emptyList()
         val all = ArrayList<String>()
-        // 从最旧的文件读到最新：文件名序号越大越旧
-        for (index in maxFiles - 1 downTo 0) {
-            val file = fileFor(index)
-            if (!file.exists()) continue
-            try {
-                file.forEachLine { all.add(it) }
-            } catch (c: CancellationException) {
-                throw c
-            } catch (t: Throwable) {
-                // 跳过读不出的旧文件
+        // 从最旧的文件读到最新：文件名序号越大越旧；锁内只做非挂起文件 IO（与 append/rotate 互斥）
+        synchronized(lock) {
+            for (index in maxFiles - 1 downTo 0) {
+                val file = fileFor(index)
+                if (file.exists()) {
+                    try {
+                        file.forEachLine { all.add(it) }
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (t: Throwable) {
+                        // 跳过读不出的旧文件
+                    }
+                }
             }
         }
         if (all.size <= limit) all else all.subList(all.size - limit, all.size).toList()
@@ -84,7 +87,7 @@ class AgentLogFileStore(
 
     private fun appendBlocking(level: String, message: String) {
         synchronized(lock) {
-            // W99 采集开关：两条写入通道的唯一汇合点（见字段 KDoc）。
+            // W99 采集开关：落盘唯一汇合点（见字段 KDoc）。
             if (!captureEnabled) return
             if (!dir.exists() && !dir.mkdirs()) return
             val sanitized = AgentLogStore.sanitizeUserFacing(message)

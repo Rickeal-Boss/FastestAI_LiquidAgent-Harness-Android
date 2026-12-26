@@ -103,13 +103,12 @@ internal class ShadowNode(
                 ceil(size.width + padX).toInt(),
                 ceil(size.height + padY).toInt(),
             )
-            val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
-
             shadowLayer.alpha = shadow.alpha
             shadowLayer.blendMode = shadow.blendMode
-            val recordKey = listOf(shadowSize, shadow, layoutDirection, shapeProvider.shape, density.density)
+            val recordKey = listOf(size, shadow, layoutDirection, shapeProvider.innerShape, density.density)
             if (needsGlassLayerRecord(recordKey, recordedKey)) {
                 recordedKey = recordKey
+                val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
                 shadowLayer.record(shadowSize) {
                     val canvas = drawContext.canvas
                     // pass 1（halo）：大半径低 α 彩晕先画，用自身 offset 下偏置。

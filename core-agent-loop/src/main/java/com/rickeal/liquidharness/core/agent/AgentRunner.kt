@@ -18,6 +18,8 @@ import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.TerminationReason
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -108,7 +111,7 @@ class AgentRunner(
         // 抛出都要经过 finally，否则 `runMutex` 永锁 + 留下永久未结算 run（W63 在 finally 内兜底）。
         try {
             state = RunState.forRequest(request, freezeClock = newFreezeClock?.invoke())
-            journal?.runStarted(state.runId, request.userInput.length, tools.revision, request.mode.name)
+            withContext(Dispatchers.IO) { journal?.runStarted(state.runId, request.userInput.length, tools.revision, request.mode.name) }
             val ctx = TurnContext(
                 request = request,
                 policy = policy,
@@ -139,7 +142,7 @@ class AgentRunner(
             // 清理与 unlock 仍必达。
             try {
                 state?.let { s ->
-                    journal?.runSettled(s.runId, s.elapsedMillis(), s.executedToolCount, s.cancelled, s.frozenMillis())
+                    withContext(NonCancellable + Dispatchers.IO) { journal?.runSettled(s.runId, s.elapsedMillis(), s.executedToolCount, s.cancelled, s.frozenMillis()) }
                 }
             } finally {
                 activeRun.set(null)

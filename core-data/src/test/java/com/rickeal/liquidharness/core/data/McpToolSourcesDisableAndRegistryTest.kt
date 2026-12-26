@@ -42,7 +42,7 @@ class McpToolSourcesDisableAndRegistryTest {
         assertEquals(1, r2.all().size)
 
         val removed = runBlocking { sources.refresh(config(enabled = false), r1) }
-        assertEquals(McpRefreshOutcome.Ok(0), removed)
+        assertTrue("禁用分支未注册新工具必须返回 Skipped（实测 $removed）", removed is McpRefreshOutcome.Skipped)
         assertEquals("禁用保存不得发起 tools/list 网络加载", 2, transport.toolsListCalls)
         assertTrue("当前会话表工具未下线", r1.all().isEmpty())
         assertTrue("其它会话表残留可调用工具（跨会话禁用未闭环）", r2.all().isEmpty())

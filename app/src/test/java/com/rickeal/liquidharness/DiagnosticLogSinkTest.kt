@@ -37,6 +37,10 @@ class DiagnosticLogSinkTest {
         assertTrue(DiagnosticLogSink.isProbeLine("prefix fp=ab12 changed=none prompt=13 cached=4096(cumulative)"))
         assertTrue(DiagnosticLogSink.isProbeLine("prefix fp=ab12 changed=history cached=24(cumulative)"))
         assertTrue(DiagnosticLogSink.isProbeLine("auto_compact=noop reason=below_trigger"))
+        // W191：删 ConversationOps 直写通道后，压缩账全部改由 sink 落盘 —— 下列 noop 形态必须逐一认领（防丢盘）。
+        assertTrue(DiagnosticLogSink.isProbeLine("auto_compact=noop reason=disabled"))
+        assertTrue(DiagnosticLogSink.isProbeLine("auto_compact=noop reason=already_compressed"))
+        assertTrue(DiagnosticLogSink.isProbeLine("auto_compact=noop reason=nothing_to_drop"))
         // W11-03/W122：cache_invalidated 三值语义（partial）+ 断点归因 cut_after。
         assertTrue(DiagnosticLogSink.isProbeLine("auto_compact dropped=9 kept=11 cache_invalidated=partial head_anchor_preserved=true cut_after=4"))
         assertTrue(DiagnosticLogSink.isProbeLine("manual_compress dropped=9 kept=11 cache_invalidated=partial head_anchor_preserved=true cut_after=4"))

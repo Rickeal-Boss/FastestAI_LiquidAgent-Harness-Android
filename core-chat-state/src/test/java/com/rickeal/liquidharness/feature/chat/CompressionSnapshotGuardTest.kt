@@ -85,4 +85,38 @@ class CompressionSnapshotGuardTest {
         assertGuarded("fun autoCompactOnSettled()", 1)
         assertGuarded("fun compressContext(", 3)
     }
+
+    @Test
+    fun noopLedgersGuardedBeforeWriteAndNoDirectPersistChannel() {
+        val guardFlat = "if(state.value.bubbles!==snapshot.bubbles)return@launch"
+        val auto = functionBody("fun autoCompactOnSettled()")
+        val manual = functionBody("fun compressContext(")
+        val branches = listOf(
+            branchThroughWarn(auto, "val line = \"auto_compact=noop reason=disabled\""),
+            branchThroughWarn(auto, "val line = \"auto_compact=noop reason=nothing_to_drop\""),
+            branchThroughWarn(auto, "val line = \"auto_compact=noop reason=\" + decision.reason"),
+            branchThroughWarn(manual, "if (!outcome.applied) {"),
+        )
+        for ((idx, seg) in branches.withIndex()) {
+            val warnIdx = seg.indexOf("AgentLogStore.warn")
+            val identityIdx = seg.indexOf("bubbles !== snapshot.bubbles")
+            assertTrue("noop 分支 #$idx 必须保留可见账写点（不得靠删账过守卫钉）", warnIdx >= 0)
+            assertTrue(
+                "noop 分支 #$idx 的身份守卫必须在写账之前且为真条件：$seg",
+                identityIdx in 0 until warnIdx && seg.replace(Regex("\\s+"), "").contains(guardFlat),
+            )
+        }
+        assertEquals("ConversationOps 压缩账不得再经 logs.append 直写双落盘", -1, source.indexOf(".logs.append("))
+        assertEquals("旧双出口直写助手必须删除", -1, source.indexOf("private fun persist"))
+    }
+
+    private fun branchThroughWarn(body: String, anchor: String): String {
+        val start = body.indexOf(anchor)
+        assertTrue("noop 锚点不可达（判据非空命中自证）：$anchor", start >= 0)
+        val warnIdx = body.indexOf("AgentLogStore.warn", start)
+        assertTrue("noop 分支必须含 AgentLogStore.warn：$anchor", warnIdx > start)
+        val end = body.indexOf("return@launch", warnIdx)
+        assertTrue("noop 分支必须有收尾 return@launch：$anchor", end > warnIdx)
+        return body.substring(start, end)
+    }
 }

@@ -99,20 +99,20 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
             id = draft.id.ifBlank { com.rickeal.liquidharness.core.model.newId() },
             alias = draft.alias.trim(),
             url = draft.url.trim(),
-            // token 只作为 Bearer 头带出；落盘时由 McpServerStore 脱敏（见其 KDoc 的已知缺口）。
+            // W191：令牌留空只剥敏感头占位符；继承 protocolEra 与上次同步缓存，避免改别名后误报「连接失败」。
             headers = if (draft.token.isBlank()) {
-                // W190：落盘占位符（***）不是令牌——不剔除会被当真实 Authorization 发上 wire。
-                existing?.headers.orEmpty().filterValues { it != McpServerStore.REDACTED }
-            } else {
-                mapOf("Authorization" to "Bearer " + draft.token.trim())
-            },
-            enabled = draft.enabled,
-            allowPrivateNetwork = draft.allowPrivateNetwork,
+                McpServerStore.stripRedactedPlaceholders(existing?.headers.orEmpty())
+            } else mapOf("Authorization" to "Bearer " + draft.token.trim()),
+            enabled = draft.enabled, allowPrivateNetwork = draft.allowPrivateNetwork, protocolEra = existing?.protocolEra ?: com.rickeal.liquidharness.core.mcp.McpProtocol.ERA_AUTO,
+            lastToolsJson = existing?.lastToolsJson.orEmpty(), lastSyncedAtMillis = existing?.lastSyncedAtMillis ?: 0L,
         )
         val ok = suspendResultOf { container.mcpServers.upsert(config) }.isSuccess
         if (ok) {
-            // 保存后立刻同步一次工具清单：用户点「保存」的期待是「现在就能用」。
-            runIgnoringCancellation { container.mcpTools.refresh(config, currentRegistry()) }
+            // 保存后立刻同步并落 recordSync：否则工具已注册而列表仍因 lastToolsJson="" 显示「连接失败」。
+            val sync = suspendResultOf { container.mcpTools.refresh(config, currentRegistry()) }.getOrNull()
+            if (sync is McpRefreshOutcome.Ok) {
+                suspendResultOf { container.mcpServers.recordSync(config.id, "{\"count\":" + sync.count + "}", System.currentTimeMillis()) }
+            }
             loadMcp()
             onDone()
         } else {
@@ -156,7 +156,7 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
         val outcome = sync.getOrNull()
         val failed = sync.isFailure || outcome is McpRefreshOutcome.Failed
         val count = (outcome as? McpRefreshOutcome.Ok)?.count ?: 0
-        if (!failed) {
+        if (outcome is McpRefreshOutcome.Ok) {
             runIgnoringCancellation {
                 container.mcpServers.recordSync(id, "{\"count\":" + count + "}", System.currentTimeMillis())
             }

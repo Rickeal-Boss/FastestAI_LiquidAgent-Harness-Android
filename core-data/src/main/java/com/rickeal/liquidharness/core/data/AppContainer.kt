@@ -10,6 +10,7 @@ import com.rickeal.liquidharness.core.agent.tool.ToolContext
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
 import com.rickeal.liquidharness.core.agent.tool.registerBuiltins
 import com.rickeal.liquidharness.core.engine.RemoteLlmEngine
+import com.rickeal.liquidharness.core.engine.RetryPolicy
 import com.rickeal.liquidharness.core.engine.SecretProvider
 import com.rickeal.liquidharness.core.engine.provider.OpenAiCompatibleAdapter
 import com.rickeal.liquidharness.core.model.ProviderKind
@@ -150,11 +151,13 @@ class AppContainer(context: Context) {
         require(endpoint.kind == ProviderKind.OPENAI_COMPATIBLE) {
             "provider not supported in this build: " + endpoint.kind.name
         }
+        // W191：重试唯一权威归内核 GenerationRound（尊重 Retry-After 且可取消 delay），避免引擎 3 次 × 内核 1 次叠加成 6 连发。
         return RemoteLlmEngine(
             endpoint = endpoint,
             adapter = OpenAiCompatibleAdapter(),
             transport = transport,
             secrets = secretProvider,
+            retryPolicy = RetryPolicy(maxAttempts = 1),
         )
     }
 

@@ -62,7 +62,7 @@ class McpRefreshUnregisterRaceTest {
         sources.unregister(config.id, registry)
         store.remove(config.id)
         gate.release.complete(Unit)
-        assertEquals(McpRefreshOutcome.Ok(0), job.await())
+        assertTrue("load 期间 unregister 未提交必须返回 Skipped（实测见上）", job.await() is McpRefreshOutcome.Skipped)
         assertTrue("zombie tool survived in-flight unregister", registry.all().isEmpty())
         assertNull(sources.lastMessage)
 
@@ -74,7 +74,7 @@ class McpRefreshUnregisterRaceTest {
         gate2.toolsListReached.await()
         store.remove(config.id)
         gate2.release.complete(Unit)
-        assertEquals(McpRefreshOutcome.Ok(0), job2.await())
+        assertTrue("仅 store 删除未提交必须返回 Skipped", job2.await() is McpRefreshOutcome.Skipped)
         assertTrue("deleted server resurrected by in-flight refresh", registry.all().isEmpty())
 
         // 竞态 3：仅禁用 server ⇒ 同样不得注册。
@@ -85,7 +85,7 @@ class McpRefreshUnregisterRaceTest {
         gate3.toolsListReached.await()
         store.upsert(config.copy(enabled = false))
         gate3.release.complete(Unit)
-        assertEquals(McpRefreshOutcome.Ok(0), job3.await())
+        assertTrue("仅禁用未提交必须返回 Skipped", job3.await() is McpRefreshOutcome.Skipped)
         assertTrue("disabled server resurrected by in-flight refresh", registry.all().isEmpty())
     }
 

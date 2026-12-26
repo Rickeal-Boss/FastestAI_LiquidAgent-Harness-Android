@@ -59,8 +59,8 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
      * 幂等安装：重复调用不会起第二个写协程。
      *
      * W99：[captureEnabled] 是采集开关的**落盘守卫**来源（`SettingsRepository.diagnosticsCapture`）。
-     * 守卫本体在 `AgentLogFileStore.appendBlocking()` 首行 —— 那是探针镜像与压缩账行直写的
-     * 唯一汇合点；在本类入队前判会漏掉通道 B。传 null = 不接管（单测 / 无设置宿主）。
+     * 守卫本体在 `AgentLogFileStore.appendBlocking()` 首行 —— 落盘唯一汇合点；
+     * 在入队前判会漏掉关闭前已入队的行。传 null = 不接管（单测 / 无设置宿主）。
      */
     fun install(captureEnabled: Flow<Boolean>? = null) {
         if (installed) return

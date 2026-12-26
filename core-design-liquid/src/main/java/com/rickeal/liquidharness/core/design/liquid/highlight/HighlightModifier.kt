@@ -113,18 +113,18 @@ internal class HighlightNode(
                 ceil(size.height).toInt() + 2
             )
 
-            val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
-            val clipPath = if (outline is Outline.Rounded) {
-                clipPath ?: Path().also { clipPath = it }
-            } else {
-                null
-            }
-
             highlightLayer.alpha = highlight.alpha
             highlightLayer.blendMode = highlight.style.blendMode
-            val recordKey = listOf(safeSize, highlight, layoutDirection, shapeProvider.shape, density.density)
+            // W191：shapeProvider.shape 是每次新建的匿名包装（引用不等），键必须用值相等的 innerShape。
+            val recordKey = listOf(size, highlight, layoutDirection, shapeProvider.innerShape, density.density)
             if (needsGlassLayerRecord(recordKey, recordedKey)) {
                 recordedKey = recordKey
+                val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
+                val clipPath = if (outline is Outline.Rounded) {
+                    clipPath ?: Path().also { clipPath = it }
+                } else {
+                    null
+                }
                 configurePaint(highlight)
                 highlightLayer.record(safeSize) {
                     translate(1f, 1f) {

@@ -16,13 +16,14 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * 一次 [McpToolSources.refresh] 的**本次**结果（W190：成败从全局诊断字段迁入返回值）。
  *
- * [Ok.count] = 本次注册成功的工具数（禁用 / 提交前被取消为 0）；[Failed.reason] = ASCII 原因码
- * （同一次失败同时写入 [McpToolSources.lastMessage] 仅作诊断）。调用方必须读返回值判成败 ——
- * 并发刷新不同 server 时全局字段会被后完成者覆盖，不能当控制流输入。
+ * [Ok.count] = 本次**真实提交**后注册成功的工具数（含合法 0 工具）；未提交（禁用 / 被取代 / 中断）返 [Skipped]；
+ * [Failed.reason] = ASCII 原因码（同时写 [McpToolSources.lastMessage] 仅作诊断）。调用方必须读返回值判成败 ——
+ * 并发刷新不同 server 时全局字段会被后完成者覆盖，不能当控制流输入。[Skipped] 不得被调用方记成 `{"count":0}` 缓存。
  */
 sealed interface McpRefreshOutcome {
     data class Ok(val count: Int) : McpRefreshOutcome
     data class Failed(val reason: String) : McpRefreshOutcome
+    data class Skipped(val reason: String) : McpRefreshOutcome
 }
 
 /**
@@ -76,6 +77,20 @@ class McpToolSources(
     /** 配置真值源：生产由 AppContainer 注入；仅旧单参测试构造未注入（由代次守卫兜底）。 */
     private var serverStore: McpServerStore? = null
 
+    /**
+     * W191：会话内真令牌内存镜像（**只活内存、绝不落盘/进日志**）。盘上敏感头已被脱敏成 `***`，
+     * 若从 store 重读 config 直接发 wire 会把 `Authorization: ***` 发出去并因 401 清空可用工具。
+     */
+    private val sessionHeaders = ConcurrentHashMap<String, Map<String, String>>()
+
+    /** 合成出站 config：缓存真值 + 本次非占位头合并；无缓存可回填时把剩余占位符剥净（宁缺不送 `***`）。 */
+    private fun outboundConfig(config: com.rickeal.liquidharness.core.mcp.McpServerConfig): com.rickeal.liquidharness.core.mcp.McpServerConfig {
+        val real = McpServerStore.stripRedactedPlaceholders(config.headers)
+        val merged = sessionHeaders[config.id].orEmpty() + real
+        sessionHeaders[config.id] = merged
+        return config.copy(headers = merged)
+    }
+
     internal constructor(transport: McpTransport, serverStore: McpServerStore) : this(transport) {
         this.serverStore = serverStore
     }
@@ -92,7 +107,7 @@ class McpToolSources(
     /**
      * 拉取并注册一个 server 的全部工具。
      *
-     * @return 本次结果（W190）：[McpRefreshOutcome.Ok] 携带本次注册成功数（禁用 / 提交前被取消时 0）；
+     * @return 本次结果（W190/W191）：[McpRefreshOutcome.Ok] 仅表示真实提交（含合法 0 工具）；未提交返 [McpRefreshOutcome.Skipped]；
      *   [McpRefreshOutcome.Failed] 携带 ASCII 原因码。**调用方判成败必须读返回值**，不得读全局 [lastMessage]。
      */
     suspend fun refresh(config: com.rickeal.liquidharness.core.mcp.McpServerConfig, registry: ToolRegistry): McpRefreshOutcome {
@@ -100,7 +115,7 @@ class McpToolSources(
         if (!config.enabled) {
             unregister(config.id, registry)
             lastMessage = null
-            return McpRefreshOutcome.Ok(0)
+            return McpRefreshOutcome.Skipped("disabled")
         }
         val lock = refreshLocks.computeIfAbsent(config.id) { Mutex() }
         return lock.withLock {
@@ -109,7 +124,7 @@ class McpToolSources(
             synchronized(stateLock) {
                 byRegistry[registry]?.remove(config.id)?.forEach { registry.unregister(it) }
             }
-            val client = McpClient(config, transport)
+            val client = McpClient(outboundConfig(config), transport)
             val snapshot = client.load()
             if (!snapshot.ok) {
                 val reason = snapshot.message ?: "load_failed"
@@ -119,7 +134,7 @@ class McpToolSources(
             // W173：load 在途期间 server 可能被删除 / 禁用 / unregister ⇒ 只清不下线。
             if (epochOf(config.id).get() != startEpoch || !stillEnabled(config.id)) {
                 lastMessage = null
-                return@withLock McpRefreshOutcome.Ok(0)
+                return@withLock McpRefreshOutcome.Skipped("superseded")
             }
             var committed: McpRefreshOutcome = McpRefreshOutcome.Ok(0)
             var aborted = false
@@ -151,7 +166,7 @@ class McpToolSources(
                     }
                 }
             }
-            if (aborted) McpRefreshOutcome.Ok(0) else committed
+            if (aborted) McpRefreshOutcome.Skipped("aborted") else committed
         }
     }
 
@@ -162,7 +177,7 @@ class McpToolSources(
      * 一个配错地址的 server 不该把正在用的工具顶下线。
      */
     suspend fun probe(config: com.rickeal.liquidharness.core.mcp.McpServerConfig) =
-        McpClient(config, transport).load()
+        McpClient(outboundConfig(config), transport).load()
 
     /**
      * 下线一个 server 的全部工具（删除 / 禁用时调用）。

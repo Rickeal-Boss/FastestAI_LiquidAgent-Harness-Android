@@ -279,8 +279,8 @@ class SettingsDeleteGuardTest {
         )
         // W190：令牌留空必须剔除落盘占位符（McpServerStore 把 Authorization 脱敏成 ***，旧代码把它当令牌发上 wire）。
         assertTrue(
-            "saveMcp 令牌留空必须剥离落盘占位符（filterValues { it != McpServerStore.REDACTED }）",
-            saveMcp.contains("filterValues { it != McpServerStore.REDACTED }"),
+            "saveMcp 令牌留空必须按敏感头名剥离占位符（W191 McpServerStore.stripRedactedPlaceholders）",
+            saveMcp.contains("McpServerStore.stripRedactedPlaceholders(existing?.headers.orEmpty())"),
         )
         val toggle = bodyOf(vm, "fun toggleMcp(id: String, enabled: Boolean)")
         val failBlock = braceBlock(toggle, toggle.indexOf("if (!ok) {"))
@@ -303,19 +303,19 @@ class SettingsDeleteGuardTest {
         val outcomeIdx = refreshMcp.indexOf("val outcome = sync.getOrNull()")
         val failIdx = refreshMcp.indexOf("val failed = sync.isFailure || outcome is McpRefreshOutcome.Failed")
         val countIdx = refreshMcp.indexOf("val count = (outcome as? McpRefreshOutcome.Ok)?.count ?: 0")
-        val guardIdx = refreshMcp.indexOf("if (!failed) {")
+        val guardIdx = refreshMcp.indexOf("if (outcome is McpRefreshOutcome.Ok) {")
         val recordIdx = refreshMcp.indexOf("container.mcpServers.recordSync(id,")
         val loadIdx = refreshMcp.lastIndexOf("loadMcp()")
         val errIdx = refreshMcp.indexOf("if (failed) _state.update { it.copy(error = \"refresh_failed\") }")
         assertTrue(
-            "refreshMcp 必须读 McpRefreshOutcome 判成败（sync → outcome → failed → count → !failed 守卫 recordSync → loadMcp → refresh_failed）" +
+            "refreshMcp 必须读 McpRefreshOutcome 判成败（sync → outcome → failed → count → Ok 守卫 recordSync → loadMcp → refresh_failed）" +
                 "[$syncIdx,$outcomeIdx,$failIdx,$countIdx,$guardIdx,$recordIdx,$loadIdx,$errIdx]",
             syncIdx >= 0 && outcomeIdx > syncIdx && failIdx > outcomeIdx && countIdx > failIdx && guardIdx > countIdx &&
                 recordIdx > guardIdx && loadIdx > recordIdx && errIdx > loadIdx,
         )
         assertFalse("refreshMcp 不得读全局 lastMessage 判成败（W190：并发刷新会被后完成者覆盖）", refreshMcp.contains("lastMessage"))
         assertEquals("refreshMcp 不得再用 degradeTo(0) 吞拉取异常（异常被记成 0 工具缓存）", -1, refreshMcp.indexOf("degradeTo(0) { container.mcpTools.refresh"))
-        assertTrue("recordSync 必须包在 if (!failed) 守卫内", braceBlock(refreshMcp, guardIdx).contains("recordSync(id,"))
+        assertTrue("recordSync 必须包在 outcome is Ok 守卫内（Skipped 未提交不写缓存）", braceBlock(refreshMcp, guardIdx).contains("recordSync(id,"))
         val refreshNull = braceBlock(refreshMcp, refreshMcp.indexOf("if (existing == null) {"))
         assertTrue(
             "refreshMcp 读不到配置必须 loadMcp → 按需 read_failed → return@launch（顺序钉死）",
@@ -327,6 +327,38 @@ class SettingsDeleteGuardTest {
         val strings = read("src/main/res/values/strings.xml", "feature-settings/src/main/res/values/strings.xml")
         assertTrue("mcp_missing 中文文案必须登记", strings.contains("name=\"extras_error_mcp_missing\""))
         assertEquals("refresh_failed 必须映射到通用中文文案（不裸显英文码）", R.string.extras_error_generic, extrasErrorRes("refresh_failed"))
+    }
+
+    @Test
+    fun w191McpSaveSyncAndProbeGuards() {
+        val vm = settingsFile("ExtrasViewModel.kt")
+        val saveMcp = bodyOf(vm, "fun saveMcp(draft: McpDraft, onDone: () -> Unit)")
+        val cStart = saveMcp.indexOf("val config = McpServerConfig(")
+        val cEnd = saveMcp.indexOf("val ok = suspendResultOf { container.mcpServers.upsert(config) }")
+        assertTrue("saveMcp config 段可达 [$cStart,$cEnd]", cStart >= 0 && cEnd > cStart)
+        val configSeg = saveMcp.substring(cStart, cEnd)
+        assertTrue("saveMcp 编辑须继承 protocolEra（不抹回默认 auto）", configSeg.contains("protocolEra = existing?.protocolEra"))
+        assertTrue("saveMcp 编辑须继承 lastToolsJson 缓存（不置空误报连接失败）", configSeg.contains("lastToolsJson = existing?.lastToolsJson"))
+        assertTrue("saveMcp 编辑须继承 lastSyncedAtMillis", configSeg.contains("lastSyncedAtMillis = existing?.lastSyncedAtMillis"))
+
+        val okBlock = braceBlock(saveMcp, saveMcp.indexOf("if (ok) {"))
+        val okFlat = okBlock.replace(Regex("\\s+"), " ")
+        assertTrue("saveMcp 成功块必须记录 refresh 真 0/N 工具缓存（Skipped 不记）", okFlat.contains("if (sync is McpRefreshOutcome.Ok)") && okFlat.contains("recordSync("))
+        val recGuard = okBlock.indexOf("if (sync is McpRefreshOutcome.Ok)")
+        assertTrue("recordSync 必须落在 Ok 守卫块内", braceBlock(okBlock, recGuard).contains("recordSync(config.id,"))
+        val rIdx = okBlock.indexOf("container.mcpTools.refresh(")
+        val recIdx = okBlock.indexOf("recordSync(config.id,")
+        val lIdx = okBlock.indexOf("loadMcp()")
+        val dIdx = okBlock.indexOf("onDone()")
+        assertTrue("saveMcp 成功顺序必须 refresh → Ok 守卫 recordSync → loadMcp → onDone [$rIdx,$recIdx,$lIdx,$dIdx]", rIdx >= 0 && recIdx > rIdx && lIdx > recIdx && dIdx > lIdx)
+
+        val svm = settingsFile("SettingsViewModel.kt")
+        val testFn = bodyOf(svm, "fun test(endpoint: RemoteEndpoint, apiKey: String?)")
+        val tFlat = testFn.replace(Regex("\\s+"), " ")
+        assertTrue(
+            "SettingsViewModel.test 迟到/已清空 probe 结果必须核对 probeTarget 与 probing 再写 probeResult",
+            tFlat.contains("if (it.probeTarget == endpoint.id && it.probing)") && tFlat.indexOf("it.probeTarget == endpoint.id") < tFlat.indexOf("probeResult = outcome"),
+        )
     }
 
     /** W183（P3-4）：load 必须把悬空活跃 id 自愈到首项并 best-effort 落盘（否则请求路径拿 null ⇒ NO_ENDPOINT 隐形错位）。 */
