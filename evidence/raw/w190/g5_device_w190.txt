@@ -1,0 +1,61 @@
+W190 g5 — 真机实测（简化治理：不回灌截图；证据 = journal / run-as 文件回读 / uiautomator 文本）
+====================================
+
+wave = w190
+head = d0be8957dfdaa37d651e9b9363ff4ae25a516c4296cffda36d324cf3b08a2a6d（批1 修正 = 本波最后代码提交）
+at = 2026-12-26T21:41Z–21:53Z（真机时点，批1 代码构建 922f0cb3；终态 d00c9828 重建回读一致）
+dirty = 0（debug 包由本波代码构建，装机回读 sha256 一致）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；有线 adb；包名 com.rickeal.liquidharness.debug；1080x2400）
+
+【装机身份】
+- 功能实测包：922f0cb30403e2558f7ee50c103ff9850d18e9294320546d80cb77e298efd97a（71,374,216 B），
+  adb exec-out cat base.apk | sha256sum 回读一致。
+- 终态包 d00c98280a9c09482770123373dc99e1bd21662093592142d6fdc7d747d25569（同 71,374,216 B），
+  pm install -r Success → 回读一致 → 冷启 WaitTime 3020ms。
+
+【冷启】
+am force-stop → sleep 1 → am start -W -n com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity
+3 个样本：WaitTime 1491 / 1043 / 1031 ms（TotalTime 1488 / 1040 / 1028 ms）。
+
+【主链回归】
+- 对话页输入框（uiautomator 现取 ScrollView 坐标）input text 777*13= → 点发送（现取 bounds）→
+  回复「10101」上屏（✅）；工具轨迹 calculator 30ms 可见；usage 2.4k in / 40 out (94.2%, 2352 cached)；
+  上下文 2.5K / 27.9K；思考过程块可见。
+
+【MCP 失败可见性链（TempW190，W190 主修面 refreshMcp 返回值化）】
+前置：切换页签 → 设置 → MCP 服务器（空态「还没有 MCP 服务器」）→ 新增：
+      别名 TempW190，URL https://example.invalid/mcp（保留 TLD 不可达），启用=true → 保存。
+保存后回读 mcp-servers.json：
+  [{"id":"bb1f028847a9446e8ef36f88798b677b","alias":"TempW190","url":"https://example.invalid/mcp",
+    "headers":{},"enabled":true,"protocolEra":"auto","allowPrivateNetwork":false,
+    "lastToolsJson":"","lastSyncedAtMillis":0}]
+  列表显示「连接失败」+「0 个工具」（非「缓存 · 0 个工具」）。
+动作 1（刷新工具列表）→ 顶部错误条「操作失败，请重试。」；状态仍「连接失败」，
+  lastToolsJson 仍 ""（未写 {"count":0}）。
+动作 2（开关关闭 → 再开启）→ 关闭后 enabled=false、状态「已停用」；
+  再开启 → enabled=true、错误条「操作失败，请重试。」重现、状态「连接失败」、lastToolsJson 仍 ""。
+动作 3（删除）→ 共享确认弹窗「删除 MCP 服务器？」→ 确认 → mcp-servers.json = []，
+  列表恢复「还没有 MCP 服务器」空态，无错误横幅。
+判定（✅ 通过）：McpRefreshOutcome 返回值化后（废弃全局 lastMessage 判成败），真机单 server 链
+  与 W189 行为一致：失败不记 cached、错误条统一中文通用文案；跨 id 并发语义由
+  McpRefreshOutcomeConcurrencyTest（JVM 门闩并发行为测 + 变异 m1/m2 必红）承重，真机不冒充已复现并发。
+
+【打字 gfxinfo 短样本（性能守卫面）】
+方法：切回对话页 → 点输入框（键盘起）→ dumpsys gfxinfo reset → 逐键 input text a..t（20 键，0.25s 间隔）
+→ dumpsys gfxinfo framestats。
+结果：Total frames rendered 41；Janky 4 (9.76%)；
+      p50 21 / p90 31 / p95 34 / p99 53 ms；GPU p50 7 / p90 9 / p95 9 / p99 9 ms。
+口径：本波新增玻璃三节点离屏层重录守卫（纯 content 重绘/打字热路径不再每帧 record），
+      样本短且与 W189 62 帧样本不可比（p90 31 vs 25 为小样本噪声），不宣称达标/退化；
+      W144-ⓒ-1（打字 p90 20ms 预算）维持挂账。
+
+【journal 与稳定性】
+run-journal.jsonl 216 行；run_started=108 / run_settled=108 配平。
+设备侧 logcat 落盘（/data/local/tmp/w190_verify.log）pulled 12,852 行：
+  FATAL EXCEPTION=0、ANR in=0、Fatal signal=0。
+
+【未行使（如实）】
+- saveMcp 缺失态 mcp_missing 真机不可构造（需编辑期间该 id 被外部删除/清单变更），由源码块钉
+  + 变异 m3 承重，不冒充真机已验证。
+- 令牌占位符 *** 不上 wire 由源码钉 + 变异 m4 承重（真机需抓包核对出站头，未做）。
+- 跨 id 并发 refresh 交错在真机单 server 顺序下 ⛔vacuous，由 JVM 并发行为测承重。

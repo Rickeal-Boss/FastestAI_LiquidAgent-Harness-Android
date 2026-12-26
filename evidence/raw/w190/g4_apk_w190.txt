@@ -1,0 +1,20 @@
+W190 g4 — debug 包构建与装机身份（代码终态干净树）
+====================================
+
+wave = w190
+head = d0be8957dfdaa37d651e9b9363ff4ae25a516c4296cffda36d324cf3b08a2a6d（批1 修正 = 本波最后代码提交）
+at = 2026-12-26T14:15Z–14:16Z（终态重建 + 装机回读）
+dirty = 0
+
+命令：bash scripts/localbuild.sh :app:assembleDebug；bash scripts/localbuild.sh :app:lintDebug
+APK 路径：app/build/outputs/apk/debug/app-debug.apk
+APK 大小（实测）：71,374,216 B
+APK sha256（本机）：d00c98280a9c09482770123373dc99e1bd21662093592142d6fdc7d747d25569
+装机回读 sha256（pm path → adb exec-out cat base.apk | sha256sum）：
+  d00c98280a9c09482770123373dc99e1bd21662093592142d6fdc7d747d25569
+结论：双端一致（装机身份 = 构建产物）。
+（g5 功能实测在批1 ea849e4 构建 922f0cb30403e2558f7ee50c103ff9850d18e9294320546d80cb77e298efd97a 上完成；
+  与终态差异仅 McpServerStore 常量名 REDACTED_VALUE→REDACTED 的 5 行文本替换，零行为差异；
+  终态 d00c9828 重建后装机回读一致并冷启 WaitTime 3020ms。）
+lint（:app:lintDebug）：Lint found 59 warnings, 2 hints（0 errors）—— 与 W178–W189 基线
+（59w2h）一致，无新增；arch-guard G14 同绿。

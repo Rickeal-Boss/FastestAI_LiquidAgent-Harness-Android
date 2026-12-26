@@ -1,0 +1,28 @@
+W190 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w190
+head = d0be8957dfdaa37d651e9b9363ff4ae25a516c4296cffda36d324cf3b08a2a6d（批1 修正 = 本波最后代码提交）
+at = 2026-12-26T14:17Z 附近（证据批落盘时点）
+
+说明：每次 push 的 head 各触发一次双工作流（Build 51945376105 等 / Secret 等，公开 API 实核）：
+
+首笔 917fb29（契约㉒补登 W189 收尾批 tip 12b9ad2 双 run + 重算 w189 MANIFEST）：
+  Build       51945376105  completed  success  push  2026-12-26T12:07:12Z
+  Secret      51945376104  completed  failure  push  2026-12-26T12:07:12Z
+  红因（jobs 步骤实查）：Install trufflehog failure（raw.githubusercontent.com 下载 503 同型基础设施失败，
+  gitleaks 步骤 success；非代码命中）—— 红 run 留史不销不掩。
+
+批1 ea849e4（MCP McpRefreshOutcome + mcp_missing + 占位符剥离 + 玻璃重录守卫 + 日志并发 + 压缩账行）：
+  Build       51958707722  completed  success  push  2026-12-26T14:06:33Z
+  Secret      51958707702  completed  failure  push  2026-12-26T14:06:33Z
+  红因（jobs 步骤实查）：PROBE_FORMS 写点形态同步自检 failure —— McpServerStore 脱敏常量改名
+  REDACTED_VALUE 破坏 w55 认领形态（if (sensitive) REDACTED else value）；已由 d0be895 改名回退修复，
+  本地 bash scripts/w55-probe-form-sync.sh 复跑 OK。
+
+批1 修正 d0be895（w55 形态修复：REDACTED 公共常量；= 本波最后代码提交，证据批交付锚）：
+  Build       51959257651  completed  success  push  2026-12-26T14:11:14Z
+  Secret      51959257634  completed  success  push  2026-12-26T14:11:14Z
+  双绿（Unit tests 1549 / Assemble Debug (JDK 21) / Lint (baseline gate) / Arch guard /
+  Secret scan (gitleaks + trufflehog) / 3b-ext / 端点形态 / 台账符号 / PROBE_FORMS 全 success）。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

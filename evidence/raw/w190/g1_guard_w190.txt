@@ -1,0 +1,23 @@
+W190 g1 — 架构守卫（arch-guard 29 条判据，代码终态干净树）
+====================================
+
+wave = w190
+head = d0be8957dfdaa37d651e9b9363ff4ae25a516c4296cffda36d324cf3b08a2a6d（批1 修正 = 本波最后代码提交）
+at = 2026-12-26T14:11Z–14:14Z（终态树复跑；完整输出在 <workspace>/_scratch_w190_arch_final.log）
+dirty = 0
+
+命令：bash scripts/arch-guard.sh
+结果：PASS ok=28 vacuous=1 violation=0 fault=0（rc=0；空转项 G19）
+
+G10 行数闸门（22 模块；全仓 49110/49999，余 889，较 W189 49053 净 +57）：
+  core-data 31 文件 4215/4500（+26：sealed McpRefreshOutcome + 返回点 + REDACTED 公开）；
+  core-chat-state 8 文件 1493/1500（-5：身份守卫前置 + KDoc 合行压缩）；
+  core-design-liquid 37 文件 4498/4500（+31：needsGlassLayerRecord + 三节点守卫）；
+  feature-settings 13 文件 3500/3500（+5：outcome 判定 + mcp_missing 分支 + import）；
+  feature-chat 14 文件 3519/3520（余 1，未动）；app 1596/1600；core-net 944/1200；core-overlay 892/900。
+  全仓 +57（净）；G10 上限未动。
+
+其余相关判据：
+  G6 模块边界 OK（无新模块边）；G13 205 个测试文件（+2 新测试文件）；
+  G16 中文硬编码棘轮 OK（0 处 ≤ 基线 0）；G19 VACUOUS（唯一空转项）；
+  G20 6 个 handoff ID 全在台账；G21 VACUOUS=1 ≤ 基线 1；G22 2 处；G23 1 处；G24 五锚齐。

@@ -1,0 +1,52 @@
+W190 g2 — 变异测试（7 组；单点注入 → 跑判据 → 还原 → sha256 复核）
+====================================================================================================
+
+wave = w190
+head = d0be8957dfdaa37d651e9b9363ff4ae25a516c4296cffda36d324cf3b08a2a6d（批1 修正 = 本波最后代码提交）
+at = 2026-12-26T21:26Z–21:34Z 变异实跑（代码树 = 批1 ea849e4）；m4 改名修正后 22:08Z 复跑（工作树 = d0be895）
+dirty = 0（每条 apply → 清旧 TEST-*.xml → 跑受控判据模块（--tests 精确过滤 + --continue）→ restore，
+  driver 逐条校验 before == after 的 sha256）
+
+工具：<workspace>/mut_w190.py + run_mut_w190.sh（工作区根，不入仓）；gradlew 直跑，--tests 过滤 + --continue；
+apply 前 count==1 唯一锚校验；每条变异前清空受控模块 test-results 目录防旧 XML 串入。
+
+一条行为一条必红（W190：MCP refresh 成败返回值化 + saveMcp 缺失文案 + 占位符剥离 + 玻璃三节点重录守卫）：
+
+m1   McpToolSources.kt（refresh 失败分支）
+  变异：return@withLock McpRefreshOutcome.Failed(reason) → Ok(-1)（失败不再随返回值带出）
+  结果：RED（rc=1）；失败：McpRefreshOutcomeConcurrencyTest#failedOutcomeCarriesReason ;
+        #concurrentIdFailureNotMaskedByOtherSuccess
+  sha256：19ca63a644e0a62f47a83f235ea108f0bcc0ede3bb59830a50898f901f94307b → 0589102cadb01bf8daffb8a70cbfb68b97d24a1c837293c36abe8a060c4e6b59 → 还原一致
+
+m2   ExtrasViewModel.kt（refreshMcp 失败判定）
+  变异：val failed = sync.isFailure || outcome is McpRefreshOutcome.Failed → val failed = sync.isFailure
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks
+  sha256：a8c50c26d2604fe40227ba4d72012ce7af5068389d893a0ba1acb1b976f8d04e → 82720f16f89fd7644d59c64f49b5dba6a6a9fb0fcb17ea24e28812b827a4a708 → 还原一致
+
+m3   ExtrasViewModel.kt（saveMcp 缺失/读失败块）
+  变异：error = "mcp_missing" → error = "read_failed"（退回通用「请重试」）
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#extrasWriteFailuresSurfaceErrorContract ;
+        #mcpSaveMissingAndRefreshFailureBlocks
+  sha256：a8c50c26d2604fe40227ba4d72012ce7af5068389d893a0ba1acb1b976f8d04e → d8e8aefe9ee98d923974b31ac9bbb7cbfcc1f7a6137491fd76a8d1de2048d4a0 → 还原一致
+
+m4   ExtrasViewModel.kt（saveMcp 令牌留空分支）
+  变异：删 filterValues { it != McpServerStore.REDACTED }（脱敏占位符 *** 重新上 wire）
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks
+  sha256（改名修正后复跑）：c8fc40512d47d9205fc8155f9687500a18a5935d02155515a608d54898d5d5c6 → 6437afd22c7cdd00a9dd7f5b6a8b5a6813041afd12eaba24e1b092e885d3d98f → 还原一致
+
+m5   HighlightModifier.kt（高光节点重录守卫）
+  变异：if (needsGlassLayerRecord(recordKey, recordedKey)) → if (true)（每帧离屏重录回归）
+  结果：RED（rc=1）；失败：NeedsGlassLayerRecordTest#threeNodesGuardRecordByKey
+  sha256：38e6b0d157e34c5cb4b2b8731610922e1c56425b3063271229e9ee11f72df4da → 63964409883a975a21841982a5d699e33a4e736c408de57a57bdfa251530b7ae → 还原一致
+
+m6   ShadowModifier.kt（外阴影节点重录守卫）
+  变异：同 m5（if (true)）
+  结果：RED（rc=1）；失败：NeedsGlassLayerRecordTest#threeNodesGuardRecordByKey
+  sha256：9936cc8c67631d0c36399f6568d971b983e03e4b930e67c99dfb7e03da274a7c → 6bc4f6a496481c60f15888caa2da09e92b43e36a663445cf171532cbc2fd13e2 → 还原一致
+
+m7   InnerShadowModifier.kt（内阴影节点重录守卫）
+  变异：同 m5（if (true)）
+  结果：RED（rc=1）；失败：NeedsGlassLayerRecordTest#threeNodesGuardRecordByKey
+  sha256：28edb4b2a06e8b8df83b7aa8b06108fb424352e85d2fa5edb17b3036520bc0aa → dbfdcb3236394773b3ee4d191247827d7368d95843e56ad648adf04750d86ce7 → 还原一致
+
+汇总：7/7 必红，全部单点注入、全部还原 sha256 一致（driver 输出 after == before）。

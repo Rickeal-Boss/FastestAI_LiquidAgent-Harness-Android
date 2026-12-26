@@ -1,0 +1,21 @@
+W190 g3 — 全量单测（fulltest.sh，27 模块口径 21 实测 + 1 豁免；干净树）
+====================================
+
+wave = w190
+head = d0be8957dfdaa37d651e9b9363ff4ae25a516c4296cffda36d324cf3b08a2a6d（批1 修正 = 本波最后代码提交）
+at = 2026-12-26T21:35Z–21:39Z（批1 代码树 ea849e4 实跑；d0be895 仅 5 行常量改名，同测试集）
+dirty = 0
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
+结果：FT_RC=0；tests=1549 failures=0 errors=0 skipped=0（全部用例绿）
+覆盖模块数：21（settings include 条目 = 22）；豁免 1（scripts/test-module-exemptions.txt）
+TEST-*.xml 205 个；mtime 窗口 2026-12-26 21:35:51 – 21:36:05
+严格 @Test 计数（grep -rnE '^\s*@Test\b' --include=*.kt */src/test/）：1549 == build.yml EXPECTED_TESTS '1549'
+（1545 → 1549，+4 = McpRefreshOutcomeConcurrencyTest 2 + NeedsGlassLayerRecordTest 2）
+
+分模块：
+  app 46 / core-agent 229 / core-agent-loop 137 / core-chat 43 / core-chat-history 31 /
+  core-chat-state 60 / core-context 63 / core-data 155（+2，MCP outcome 并发 +2）/
+  core-design 166 / core-design-liquid 61（+2，玻璃重录守卫判据 +2）/ core-engine 112 /
+  core-kernel 4 / core-log 7 / core-mcp 40 / core-model 125 / core-net 51 / core-overlay 21 /
+  core-skills 44 / feature-chat 62 / feature-settings 61 / feature-tools 31
