@@ -1,0 +1,22 @@
+W188 g1 — 架构守卫（arch-guard 29 条判据，代码终态干净树）
+====================================
+
+wave = w188
+head = c355097ece3c254528cffae5c583284ac1f8fb4dd41100aa46afc0d3ae3d75d1（批1 = 本波最后代码提交）
+at = 2026-12-26T10:12Z–10:16Z 附近（干净树复跑；完整输出在 <workspace>/_scratch_w188_g1_clean.log）
+dirty = 0
+
+命令：bash scripts/arch-guard.sh
+结果：PASS ok=28 vacuous=1 violation=0 fault=0（rc=0；空转项 G19）
+
+G10 行数闸门（22 模块；全仓 49053/49999，余 946）：
+  core-data 31 文件 4187/4500；core-chat-state 8 文件 1498/1500
+  （ConversationOps.kt 495→382、新文件 SessionIdentityState.kt 126，W188 拆分）；
+  feature-chat 14 文件 3519/3520（余 1）；feature-settings 13 文件 3498/3500（余 2）；
+  app 1596/1600；core-chat-history 424/600；core-design 10471/12600；
+  core-design-liquid 4467/4500；core-chat 572/680；core-overlay 892/900。
+
+其余相关判据：
+  G6 模块边界 OK（feature-settings → core-log 既有边合法；core-chat-state 新文件同包无新依赖）
+  G13 203 个测试文件；G19 VACUOUS（唯一空转项）；G20 6 个 handoff ID 全在台账；
+  G21 VACUOUS=1 ≤ 基线 1；G22 2 处；G23 1 处；G24 五锚齐。

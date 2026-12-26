@@ -1,0 +1,62 @@
+W188 g2 — 变异测试（7 组；单点注入 → 跑判据 → 还原 → sha256 复核）
+====================================================================================================
+
+wave = w188
+head = c355097ece3c254528cffae5c583284ac1f8fb4dd41100aa46afc0d3ae3d75d1（批1 = 本波最后代码提交）
+at = 2026-12-26T09:52Z–09:55Z 附近（变异实跑时点；代码树与 head 同）
+dirty = 0（每条 apply → 清旧 TEST-*.xml → 跑受控判据模块（--tests 精确过滤 + --continue）→ restore，
+  driver 逐条校验 before == after 的 sha256）
+
+工具：<workspace>/mut_w188.py + run_mut_w188.sh（工作区根，不入仓）；env 现场由
+bash scripts/localbuild.sh --env 取；gradlew 直跑，--tests 过滤 + --continue，
+每条变异前清空受控模块 test-results 目录防旧 XML 串入；apply 前 count==1 唯一锚校验。
+
+一条行为一条必红（对应 W187 两份外审 P3-1 p1–p4，实测 4 绿探针转红）：
+
+m1   SettingsViewModel.kt（p1 成功刷新 catch 体）
+  变异：成功刷新 catch 体内 warn 后加 `throw e`（log-and-rethrow）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#deleteCatchesFailuresAndRunsOnDoneOnlyAfterSuccess
+
+m2   SettingsViewModel.kt（p2 取消回读 catch 体）
+  变异：取消回读 catch 体内 warn 后加 `throw e`（从 NonCancellable 逃出、跳过块后 throw c）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone
+
+m3   SettingsViewModel.kt（p4 warn 挪出 catch 体）
+  变异：catch (e: Exception) 体抽空，warn 挪到 catch 块之后（仍在 NonCancellable 内）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone
+
+m4   EndpointStore.kt（p3 清单缺失分支）
+  变异：`?: return DiskPresence.UNKNOWN` → `?: return DiskPresence.ABSENT`（文件缺失/解析失败按已删处置）
+  结果：RED（rc=1）
+  失败：EndpointOpsDeleteAtomicityTest#listCancelMissingListRestoresConservativelyAndLogs
+        EndpointOpsDeleteAtomicityTest#listCancelUnknownListRestoresConservativelyAndLogs
+
+m5   ExtrasViewModel.kt（MCP toggle 开启对称）
+  变异：开启分支 `refreshMcp(id)` → `loadMcp()`（只改配置不注册工具）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#extrasWriteFailuresSurfaceErrorContract
+
+m6   ExtrasViewModel.kt（refreshMcp 读失败）
+  变异：读失败分支退回 `suspendResultOf { get(id) }.getOrNull() ?: return@launch`（静默吞错）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#extrasWriteFailuresSurfaceErrorContract
+
+m7   ExtrasViewModel.kt（saveMcp 读失败）
+  变异：既有 id 读失败分支退回 `getOrNull()`（当新建继续落盘）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#extrasWriteFailuresSurfaceErrorContract
+
+汇总：7/7 必红（每条失败均落在本变异目标判据上，无串旧 XML）；
+每次 restore 后 sha256 与原值逐一相等（before == after，7/7 restored-ok）。
+
+---- driver 逐条输出（id|verdict|rc|failed|before_sha|mut_sha|after_sha） ----
+m-w188-1|RED|rc=1|feature-settings:SettingsDeleteGuardTest#deleteCatchesFailuresAndRunsOnDoneOnlyAfterSuccess|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1|0c831015b35d68a2f3f365295034f4c16e64792e53e6ed7468b6237684ab9eec|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1
+m-w188-2|RED|rc=1|feature-settings:SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1|ec54b6b00dcc046a44c6a94b9cd456985b076ea0cead1277f68ffe050c058086|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1
+m-w188-3|RED|rc=1|feature-settings:SettingsDeleteGuardTest#deleteCancelRefreshesTruthWithoutOnDone|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1|b814a24071311b2fb7ace35d35774ffa49259d2a16f9e28a2a9c2430ccc9cfeb|98bd5d43d0815f415621533615037a6522e475747accf7b6a4a9387a4f694ea1
+m-w188-4|RED|rc=1|core-data:EndpointOpsDeleteAtomicityTest#listCancelMissingListRestoresConservativelyAndLogs;core-data:EndpointOpsDeleteAtomicityTest#listCancelUnknownListRestoresConservativelyAndLogs|c0301883b11e44d991412309e8d0fd250c58e487958c0671f2998bd7b307466f|81b492d0bc64753887fd8fccda7e206ac7f0a70f7fe3c900a9b9e24866dae0b0|c0301883b11e44d991412309e8d0fd250c58e487958c0671f2998bd7b307466f
+m-w188-5|RED|rc=1|feature-settings:SettingsDeleteGuardTest#extrasWriteFailuresSurfaceErrorContract|5660082ba8997fa31f83783c74033e5bbd1aabcecba0b1d89f7f3d9a30e51703|61b6a82a77ae6af5b6072de8b00d2793cec871f71306860f6b016e6457816cad|5660082ba8997fa31f83783c74033e5bbd1aabcecba0b1d89f7f3d9a30e51703
+m-w188-6|RED|rc=1|feature-settings:SettingsDeleteGuardTest#extrasWriteFailuresSurfaceErrorContract|5660082ba8997fa31f83783c74033e5bbd1aabcecba0b1d89f7f3d9a30e51703|6206654998beef583914ece4ed543fb528afb9f61dca38460607af5ecac9ecbb|5660082ba8997fa31f83783c74033e5bbd1aabcecba0b1d89f7f3d9a30e51703
+m-w188-7|RED|rc=1|feature-settings:SettingsDeleteGuardTest#extrasWriteFailuresSurfaceErrorContract|5660082ba8997fa31f83783c74033e5bbd1aabcecba0b1d89f7f3d9a30e51703|bc744cad76e027c983bfe8f51c5868c37b984cc33deb227af91957b4b489833f|5660082ba8997fa31f83783c74033e5bbd1aabcecba0b1d89f7f3d9a30e51703

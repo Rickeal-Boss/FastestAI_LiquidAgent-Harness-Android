@@ -1,0 +1,28 @@
+W188 g3 — 全量 JVM 单测（clean 树，代码终态）
+====================================
+
+wave = w188
+head = c355097ece3c254528cffae5c583284ac1f8fb4dd41100aa46afc0d3ae3d75d1（批1 = 本波最后代码提交）
+at = 2026-12-26T10:07:18Z–10:12:23Z（启动/收口时点；TEST-*.xml mtime 18:08:32–18:08:43 CST）
+dirty = 0
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')"; bash scripts/fulltest.sh
+（rm 结果目录 + --continue + XML mtime 不早于启动时刻断言；结果取自 XML 真实用例数口径）
+结果：通过 tests=1544 failures=0 errors=0 skipped=0（21 模块 + 1 豁免模块；FT_RC=0）
+覆盖：203 个 TEST-*.xml。
+
+分模块（XML 汇总）：
+  app 46 / core-agent 229 / core-agent-loop 137 / core-chat 43 / core-chat-history 31 /
+  core-chat-state 60 / core-context 63 / core-data 153 / core-design 166 /
+  core-design-liquid 59 / core-engine 112 / core-kernel 4 / core-log 7 / core-mcp 40 /
+  core-model 125 / core-net 51 / core-overlay 21 / core-skills 44 / feature-chat 62 /
+  feature-settings 60 / feature-tools 31
+  （口径：W187 = 1543；本波 +1 = 1544：EndpointOpsDeleteAtomicityTest +1
+   （listCancelMissingListRestoresConservativelyAndLogs）；core-data 152→153，
+   其余模块持平；feature-settings 60 持平（仅收紧断言，未增 @Test））
+  豁免模块 1 个（feature-skills）；W188 删除 test-module-exemptions.txt 的 stale
+  core-overlay 行（core-overlay 实有 21 测，表 1 行 ↔ fulltest 豁免 1 个一致）。
+
+严格 @Test 独立复算：
+  grep -rnE '^\s*@Test\b' --include=*.kt */src/test/ | wc -l  ⇒ 1544
+  与 build.yml EXPECTED_TESTS '1544' 一致；CURRENT_WAVE = '188'。

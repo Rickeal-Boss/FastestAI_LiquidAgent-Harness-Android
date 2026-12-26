@@ -1,0 +1,61 @@
+W188 g5 — 真机实测（简化治理：不回灌截图；证据 = journal / run-as 文件回读 / uiautomator 文本）
+====================================
+
+wave = w188
+head = c355097ece3c254528cffae5c583284ac1f8fb4dd41100aa46afc0d3ae3d75d1（批1 = 本波最后代码提交）
+at = 2026-12-26T10:00Z–10:06Z 附近（真机时点）
+dirty = 0（debug 包由代码终态构建，装机回读 sha256 一致 = 035ec428…）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；有线 adb；包名 com.rickeal.liquidharness.debug；1080x2400）
+
+【装机身份】
+命令：adb push app-debug.apk /data/local/tmp/app_w188.apk → pm install -r → pm path → 设备端 sha256sum / stat -c %s
+结果：Success；装机路径 /data/app/…/base.apk；sha256sum = 035ec428c577d925b4c8e11a39df8cc294e2af8fa4016aebc1144d2b03f82a4b
+（与构建产物一致）；大小 = 72126244 B（与 72,126,244 B 一致）。
+
+【冷启】
+am start -W（force-stop → am start -W -n com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity）
+3 个 COLD 样本：WaitTime = 1341 / 1288 / 1043 ms（TotalTime = 1337 / 1284 / 1038 ms，LaunchState=COLD）。
+（中途一次 force-stop 未等到进程退出，ROM 记 LaunchState=WARM 1055/1050 ms，已剔除不计入 COLD；
+ 单点样本，本波零渲染/输入热路径改动，不宣称性能因果。）
+
+【主链回归】
+- 输入 777*13= → 发送 → 回复「10101」上屏（✅；usage 2.4k in / 147 out，94.2% cached，2352 cached；
+  上下文 2.5K/27.9K；思考过程块可见）。
+- 点「新对话」→ 清空（「开始一段对话」出现）→ 输入 88*3= → 发送 →
+  tool 轨迹「calculator 2ms」→ 回复「264」上屏（✅；usage 2.4k in / 85 out，94.4% cached，2352 cached；
+  上下文 2.5K/27.9K）。
+
+【端点删除链（TempW188，列表页；W188 删除/真值链回归）】
+前置：设置页 → 端点管理 → 添加端点：名称 TempW188 / Base URL https://api.openai.com/v1 /
+      模型 ID gpt-4o-mini / API Key 占位密钥（掩码显示 14 位）→ 保存。
+保存后回读：
+  - endpoints.json 出现 TempW188 记录（id=fa0756c6f4044737b82fa8868a17eb77）；
+  - secrets/ 出现 fa0756c6f4044737b82fa8868a17eb77.bin（42 B）。
+流程：列表下滑 → TempW188 行「删除」chip → 共享确认弹窗（标题「删除端点？」/ 正文
+      「将删除「TempW188」及其在本机保存的 API Key，且无法恢复。」/ 取消 / 删除）→ 点「删除」。
+判定（✅ 通过）：
+  - endpoints.json 回读：TempW188 命中 0 处、临时 id fa0756c6… 命中 0 处；
+  - secrets/ 回读：fa0756c6….bin 已消失，仅余 ee2bb81d….bin（98 B）；
+  - UI：TempW188 行消失（余 4 端点），无删除失败横幅。
+
+【MCP 页（W188 对称收口面）】
+设置页 → MCP 服务器：设备当前 0 个服务器（「还没有 MCP 服务器」空态，正常渲染不崩）。
+⇒ toggleMcp 开启立即 refresh 注册工具 / refreshMcp·saveMcp 读失败可见 三条分支在本机不可行使
+（无服务器配置，且建服务器需可达 MCP 端点）；由源码钉（SettingsDeleteGuardTest 三条断言）
++ 变异 m5/m6/m7 承重，不冒充真机已验证。
+
+【打字 gfxinfo 短样本（非改动热路径，基线观测）】
+方法：切回对话页 → 点输入框 → gfxinfo reset → 逐键 input text a..t（20 键，间隔 0.25s）→ 取帧统计。
+结果：Total frames 54；Janky 18 (33.33%)；p50 19ms / p90 29ms / p95 32ms / p99 48ms；
+      GPU p50 4ms / p90 9ms / p95 9ms / p99 10ms。
+口径：本波零渲染/输入热路径改动；p90 29ms 仍高于 W144-ⓒ-1 的 20ms 预算，维持挂账不宣称达标。
+
+【journal 与稳定性】
+run-journal.jsonl 210 行；run_started=105 / run_settled=105 配平（+2 对 = 本波两次主链 run；
+  inputChars=7 / 5，tools=1 cancelled=false）。
+logcat（设备侧落盘 /data/local/tmp/verify_w188.log，pulled 36,762 行）：
+  FATAL EXCEPTION=0、ANR in=0、Fatal signal=0。
+
+【UI 观察（非缺陷，登记）】
+- 软键盘展开时页签坞折叠态按钮位于底部，需先收起 IME（KEYCODE_BACK）再点「切换页签」展开页签坞（W186/W187 同型）。
+- logcat 设备侧后台 nohup 启动会让 adb shell 挂住（本轮用 Ctrl 停掉外层等待，logcat 进程仍在设备侧运行），非应用问题。

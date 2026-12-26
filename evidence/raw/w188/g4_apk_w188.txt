@@ -1,0 +1,18 @@
+W188 g4 — debug 包构建与装机身份（代码终态干净树）
+====================================
+
+wave = w188
+head = c355097ece3c254528cffae5c583284ac1f8fb4dd41100aa46afc0d3ae3d75d1（批1 = 本波最后代码提交）
+at = 2026-12-26T09:59Z–10:01Z（构建 / 装机；lint 复跑 10:13Z–10:14Z）
+dirty = 0
+
+命令：bash scripts/localbuild.sh :app:assembleDebug；bash scripts/localbuild.sh :app:lintDebug
+（构建后经 adb push + pm install -r 装机，设备侧 sha256sum 回读）
+APK 路径：app/build/outputs/apk/debug/app-debug.apk
+APK 大小（实测）：72,126,244 B
+APK sha256（本机）：035ec428c577d925b4c8e11a39df8cc294e2af8fa4016aebc1144d2b03f82a4b
+装机回读 sha256（pm path → 设备端 sha256sum）：035ec428c577d925b4c8e11a39df8cc294e2af8fa4016aebc1144d2b03f82a4b
+装机回读大小（设备端 stat -c %s）：72126244
+结论：双端一致（装机身份 = 构建产物）。
+lint（:app:lintDebug）：Lint found 59 warnings, 2 hints（0 errors）—— 与 W178–W187 基线
+（59w2h）一致，无新增；arch-guard G14 同绿。

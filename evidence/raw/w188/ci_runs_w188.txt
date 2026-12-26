@@ -1,0 +1,28 @@
+W188 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w188
+head = c355097ece3c254528cffae5c583284ac1f8fb4dd41100aa46afc0d3ae3d75d1（批1 = 本波最后代码提交）
+at = 2026-12-26T10:00Z 附近（证据批时点）
+
+说明：两笔分推——首笔 1a2a19f（契约㉒补登 W187 收尾批 tip 双 run）→ 批1 c355097（代码终态交付锚）。
+GitHub 对每次 push 的 head 各触发一次双工作流（公开 API 实核）：
+
+首笔 1a2a19f（契约㉒补登 W187 收尾批 tip d36db09 双 run + 重算 w187 MANIFEST）：
+  Build       51930149873  completed  success  push  2026-12-26T09:46:02Z
+  Secret      51930149813  completed  success  push  2026-12-26T09:46:02Z
+  双绿。
+
+批1 c355097（代码终态：P3-1 p1–p4 判据/行为测 + MCP toggle 对称收口 + ConversationOps 拆分
+ + 文档卫生 + build.yml 1544/188）：
+  Build       51931491561  completed  success  push  2026-12-26T09:58:56Z
+  Secret      51931491517  completed  success  push  2026-12-26T09:58:56Z
+  覆盖：Unit tests 1544（EXPECTED_TESTS 对账通过）、Assemble Debug (JDK 21)、
+  Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan 全 success。
+  首推即绿，无红 run。
+
+证据批（evidence/raw/w188 八件 + handoff + 台账 W188 段 + README）：
+  （推送后由收尾批补登本段四字段）
+
+收尾批 tip 双 run 由 W189 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
