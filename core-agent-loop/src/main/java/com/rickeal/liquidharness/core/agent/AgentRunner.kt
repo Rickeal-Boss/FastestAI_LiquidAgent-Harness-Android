@@ -42,8 +42,8 @@ import java.util.concurrent.atomic.AtomicReference
  * ① 取消必须在子协程里跑：否则 `cancel()` 取消的是收集方本身，而 `Cancelled` 正要发给它。
  * ② `SafeCollector` 禁止跨协程 emit：子 job 里 emit 会抛 Flow invariant is violated。
  * `channelFlow` 的 `send` 内部是 Channel，天然允许任意子协程发，两条同时满足。
- * settled 行是**同步、不 emit** 的副作用，直接在 `finally` 里写（不需要 NonCancellable，
- * W62 订正：W61 KDoc 曾声称走了 NonCancellable，与实现不符）。
+ * settled 事件由收尾路径发出；journal `runSettled` 落盘（W191）在 `finally` 内以
+ * `NonCancellable + Dispatchers.IO` 执行，确保取消后仍写盘完成再释放 `runMutex`。
  *
  * ## 为什么需要 runMutex（理由与旧仓不同）
  * 远程无 native 引擎生命周期，旧理由失效；保留它改为防数据竞争：两条 run 并发写

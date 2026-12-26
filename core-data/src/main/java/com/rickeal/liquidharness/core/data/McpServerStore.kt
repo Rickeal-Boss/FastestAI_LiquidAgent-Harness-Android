@@ -96,7 +96,7 @@ class McpServerStore(private val files: JsonFileStore) {
         fun stripRedactedPlaceholders(headers: Map<String, String>): Map<String, String> =
             headers.filterNot { (name, value) -> value == REDACTED && isSensitiveHeaderName(name) }
 
-        private fun isSensitiveHeaderName(name: String): Boolean =
+        internal fun isSensitiveHeaderName(name: String): Boolean =
             name.equals("Authorization", ignoreCase = true) ||
                 name.equals("Cookie", ignoreCase = true) ||
                 name.equals("X-Auth-Token", ignoreCase = true) ||

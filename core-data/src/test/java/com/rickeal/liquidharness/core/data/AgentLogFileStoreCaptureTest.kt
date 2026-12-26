@@ -86,7 +86,7 @@ class AgentLogFileStoreCaptureTest {
             val lines = store.recentLines(limit = 1000)
             assertTrue(lines.size > 6, "轮转后跨文件读取非空且非 1 文件短读（实测 ${lines.size} 行）")
             val seq = lines.map { it.substringAfterLast("rot-check-line-").toInt() }
-            assertEquals(seq.size, seq.distinct().size, "recentLines 不得重复或乱序（rotate 与读互斥）")
+            assertEquals(seq.size, seq.distinct().size, "recentLines 轮转后返回顺序后缀（锁互斥由源码钉承重）")
             assertEquals((seq.first()..seq.last()).toList(), seq, "保留序列必须是连续递增后缀")
             assertEquals(29, seq.last(), "最新写入的第 29 行必须在末尾")
         }

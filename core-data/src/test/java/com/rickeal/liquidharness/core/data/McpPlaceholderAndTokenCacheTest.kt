@@ -123,6 +123,63 @@ class McpPlaceholderAndTokenCacheTest {
         }
     }
 
+    @Test
+    fun urlChangeNeverLeaksCachedTokenToNewOrigin() {
+        runBlocking {
+            val store = McpServerStore(JsonFileStore(Files.createTempDirectory("w191-mcp-url").toFile()))
+            val urlA = "https://host-a.example.test/rpc"
+            val urlB = "https://host-b.example.test/rpc"
+            val cfgA = McpServerConfig(id = "srv-url", alias = "srv-url", url = urlA, headers = mapOf("Authorization" to "Bearer tok-live-9"))
+            store.upsert(cfgA)
+            val tr = RecordingAuthTransport(toolCount = 1, requireAuth = false)
+            val sources = McpToolSources(tr, store)
+            assertEquals(McpRefreshOutcome.Ok(1), sources.refresh(cfgA, ToolRegistry()))
+
+            // 同源正控：从盘读出的 *** 仍能用 urlA 绑定的缓存真令牌成功刷新。
+            val fromDiskA = store.get("srv-url")!!
+            assertEquals(McpRefreshOutcome.Ok(1), sources.refresh(fromDiskA, ToolRegistry()))
+            assertEquals("同源刷新必须仍用真令牌", "Bearer tok-live-9", tr.seenHeaders.last()["Authorization"])
+
+            // 跨源场景：改 URL 到 hostB，令牌留空（headers 无 Authorization 或盘上占位 ***）⇒ 绝不把 hostA token 带去 hostB。
+            tr.seenHeaders.clear()
+            tr.urlAuths.clear()
+            sources.refresh(cfgA.copy(url = urlB, headers = emptyMap()), ToolRegistry())
+            sources.refresh(cfgA.copy(url = urlB, headers = mapOf("Authorization" to McpServerStore.REDACTED)), ToolRegistry())
+            val toB = tr.urlAuths.filter { it.first == urlB }
+            assertTrue("跨源请求确实发出（正控非空）", toB.size >= 2)
+            for ((u, auth) in toB) {
+                assertTrue("改 URL 后不得把旧源真 token 发往新源 $u（实测 auth 非空即泄露）", auth.isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun failedProbeDoesNotPoisonCacheAndNonSensitiveRemovalSticks() {
+        runBlocking {
+            val store = McpServerStore(JsonFileStore(Files.createTempDirectory("w191-mcp-probe").toFile()))
+            val realCfg = config("srv-probe", mapOf("Authorization" to "Bearer tok-live-9", "X-Extra" to "v1"))
+            store.upsert(realCfg)
+            val tr = RecordingAuthTransport(toolCount = 1, requireAuth = true)
+            val sources = McpToolSources(tr, store)
+            assertEquals(McpRefreshOutcome.Ok(1), sources.refresh(realCfg, ToolRegistry()))
+
+            // 用户输错 token 点测试连接（401），且留空 token 测试连接（也不应从缓存偷偷取 token 伪造测试成功）。
+            val badProbe = sources.probe(realCfg.copy(headers = mapOf("Authorization" to "Bearer WRONG-TOKEN")))
+            assertTrue("正控：错 token 探测必须被假服务 401 拒绝（实测 ${badProbe.ok}）", !badProbe.ok)
+            val blankProbe = sources.probe(realCfg.copy(headers = emptyMap()))
+            assertTrue("留空 token 探测应按用户输入裸测（401），不得用缓存令牌冒充通过", !blankProbe.ok)
+
+            // 失败探测后正常从盘刷新：仍须用已提交真令牌 Ok(1)，不被错误探测毒化。
+            val afterProbe = sources.refresh(store.get("srv-probe")!!, ToolRegistry())
+            assertEquals("失败探测不得毒化后续正常刷新所用的已提交令牌（实测 $afterProbe）", McpRefreshOutcome.Ok(1), afterProbe)
+            assertEquals("正常刷新出站仍是已提交真令牌", "Bearer tok-live-9", tr.seenHeaders.last()["Authorization"])
+
+            // 非敏感头被从 config 移除后不得从缓存复活（敏感头外一律不入缓存）。
+            sources.refresh(realCfg.copy(headers = mapOf("Authorization" to McpServerStore.REDACTED)), ToolRegistry())
+            assertTrue("被移除的非敏感自定义头不得从缓存复活（实测键集 ${tr.seenHeaders.last().keys}）", "X-Extra" !in tr.seenHeaders.last())
+        }
+    }
+
     private fun config(id: String, headers: Map<String, String>) = McpServerConfig(
         id = id,
         alias = id,
@@ -137,6 +194,7 @@ class McpPlaceholderAndTokenCacheTest {
     ) : McpTransport {
         val seenHeaders = Collections.synchronizedList(mutableListOf<Map<String, String>>())
         val methods = Collections.synchronizedList(mutableListOf<String>())
+        val urlAuths = Collections.synchronizedList(mutableListOf<Pair<String, String>>())
 
         override suspend fun post(
             url: String,
@@ -150,6 +208,7 @@ class McpPlaceholderAndTokenCacheTest {
             val id = json["id"]?.jsonPrimitive?.contentOrNull ?: "0"
             seenHeaders.add(headers.toMap())
             methods.add(method)
+            urlAuths.add(url to (headers["Authorization"] ?: ""))
             if (requireAuth && headers["Authorization"] != "Bearer tok-live-9") {
                 return TransportResponse(401, """{"error":"unauthorized"}""", "application/json", null)
             }

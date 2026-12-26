@@ -77,17 +77,17 @@ class McpToolSources(
     /** 配置真值源：生产由 AppContainer 注入；仅旧单参测试构造未注入（由代次守卫兜底）。 */
     private var serverStore: McpServerStore? = null
 
-    /**
-     * W191：会话内真令牌内存镜像（**只活内存、绝不落盘/进日志**）。盘上敏感头已被脱敏成 `***`，
-     * 若从 store 重读 config 直接发 wire 会把 `Authorization: ***` 发出去并因 401 清空可用工具。
-     */
-    private val sessionHeaders = ConcurrentHashMap<String, Map<String, String>>()
+    /** 敏感头缓存条目：严格绑定缓存时的 [url]（跨源绝不回填，防改 URL 把旧源 token 发给新 host）。 */
+    private data class CachedSessionHeaders(val url: String, val headers: Map<String, String>)
 
-    /** 合成出站 config：缓存真值 + 本次非占位头合并；无缓存可回填时把剩余占位符剥净（宁缺不送 `***`）。 */
+    /** W191 会话内敏感头内存镜像（只活内存、只缓存敏感头；仅 refresh 提交 Ok 时写，probe 只读不写不回填）。 */
+    private val sessionHeaders = ConcurrentHashMap<String, CachedSessionHeaders>()
+
+    /** 合成出站 config（纯函数无副作用）：仅当缓存 url 与本次 url 完全一致时回填敏感头；其余剥净占位符（不送 `***`）。 */
     private fun outboundConfig(config: com.rickeal.liquidharness.core.mcp.McpServerConfig): com.rickeal.liquidharness.core.mcp.McpServerConfig {
+        val cached = sessionHeaders[config.id]
         val real = McpServerStore.stripRedactedPlaceholders(config.headers)
-        val merged = sessionHeaders[config.id].orEmpty() + real
-        sessionHeaders[config.id] = merged
+        val merged = if (cached != null && cached.url == config.url) cached.headers + real else real
         return config.copy(headers = merged)
     }
 
@@ -166,18 +166,24 @@ class McpToolSources(
                     }
                 }
             }
-            if (aborted) McpRefreshOutcome.Skipped("aborted") else committed
+            val outcome = if (aborted) McpRefreshOutcome.Skipped("aborted") else committed
+            // 仅本次真实提交 Ok 才更新缓存（per-id refreshLock 内串行写；原子 put，失败/Skipped 均不动旧缓存）。
+            if (outcome is McpRefreshOutcome.Ok) {
+                val sens = outboundConfig(config).headers.filterKeys { McpServerStore.isSensitiveHeaderName(it) }
+                sessionHeaders[config.id] = CachedSessionHeaders(config.url, sens)
+            }
+            outcome
         }
     }
 
     /**
      * 只探测、不注册（设置页「测试连接」按钮用）。
      *
-     * 与 [refresh] 分开是刻意的：用户点「测试」时**不该**改动当前工具面 ——
+     * 与 [refresh] 分开是刻意的：测试既不写内存令牌缓存、也不从缓存回填（失败探测不毒化真令牌）；用户点「测试」不该改动工具面 ——
      * 一个配错地址的 server 不该把正在用的工具顶下线。
      */
     suspend fun probe(config: com.rickeal.liquidharness.core.mcp.McpServerConfig) =
-        McpClient(outboundConfig(config), transport).load()
+        McpClient(config.copy(headers = McpServerStore.stripRedactedPlaceholders(config.headers)), transport).load()
 
     /**
      * 下线一个 server 的全部工具（删除 / 禁用时调用）。
