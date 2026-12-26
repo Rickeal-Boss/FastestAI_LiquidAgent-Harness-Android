@@ -42,6 +42,9 @@ class AgentLogFileStore(
     @Volatile
     private var captureEnabled: Boolean = true
 
+    /** W190：appendBlocking 全文（含 rotate）串行化 —— 防 rotate 与 append 并发交错丢行。 */
+    private val lock = Any()
+
     /** 采集开关写口。由 `:app` 收集 `SettingsRepository.diagnosticsCapture` 后下发。 */
     fun setCaptureEnabled(enabled: Boolean) {
         captureEnabled = enabled
@@ -80,15 +83,17 @@ class AgentLogFileStore(
     }
 
     private fun appendBlocking(level: String, message: String) {
-        // W99 采集开关：两条写入通道的唯一汇合点（见字段 KDoc）。
-        if (!captureEnabled) return
-        if (!dir.exists() && !dir.mkdirs()) return
-        val sanitized = AgentLogStore.sanitizeUserFacing(message)
-        val line = Instant.now().toString() + " " + level + " " + sanitized + "\n"
-        val bytes = line.toByteArray(Charsets.UTF_8)
-        val current = fileFor(0)
-        if (current.exists() && current.length() + bytes.size > maxFileBytes) rotate()
-        fileFor(0).appendBytes(bytes)
+        synchronized(lock) {
+            // W99 采集开关：两条写入通道的唯一汇合点（见字段 KDoc）。
+            if (!captureEnabled) return
+            if (!dir.exists() && !dir.mkdirs()) return
+            val sanitized = AgentLogStore.sanitizeUserFacing(message)
+            val line = Instant.now().toString() + " " + level + " " + sanitized + "\n"
+            val bytes = line.toByteArray(Charsets.UTF_8)
+            val current = fileFor(0)
+            if (current.exists() && current.length() + bytes.size > maxFileBytes) rotate()
+            fileFor(0).appendBytes(bytes)
+        }
     }
 
     /**

@@ -34,21 +34,21 @@ class McpToolSourcesDisableAndRegistryTest {
         val r2 = ToolRegistry()
 
         runBlocking {
-            assertEquals(1, sources.refresh(config(enabled = true), r1))
-            assertEquals(1, sources.refresh(config(enabled = true), r2))
+            assertEquals(McpRefreshOutcome.Ok(1), sources.refresh(config(enabled = true), r1))
+            assertEquals(McpRefreshOutcome.Ok(1), sources.refresh(config(enabled = true), r2))
         }
         assertEquals(2, transport.toolsListCalls)
         assertEquals(1, r1.all().size)
         assertEquals(1, r2.all().size)
 
         val removed = runBlocking { sources.refresh(config(enabled = false), r1) }
-        assertEquals(0, removed)
+        assertEquals(McpRefreshOutcome.Ok(0), removed)
         assertEquals("禁用保存不得发起 tools/list 网络加载", 2, transport.toolsListCalls)
         assertTrue("当前会话表工具未下线", r1.all().isEmpty())
         assertTrue("其它会话表残留可调用工具（跨会话禁用未闭环）", r2.all().isEmpty())
 
         // 重新启用同步到 r1 后，全局 unregister 仍能同时清空多表。
-        assertEquals(1, runBlocking { sources.refresh(config(enabled = true), r1) })
+        assertEquals(McpRefreshOutcome.Ok(1), runBlocking { sources.refresh(config(enabled = true), r1) })
         sources.unregister(config(true).id, r2)
         assertTrue(r1.all().isEmpty())
         assertTrue(r2.all().isEmpty())
@@ -72,7 +72,7 @@ class McpToolSourcesDisableAndRegistryTest {
         val transport = FakeRpcTransport()
         val sources = McpToolSources(transport)
         val registry = ToolRegistry()
-        assertEquals(1, runBlocking { sources.refresh(config(enabled = true), registry) })
+        assertEquals(McpRefreshOutcome.Ok(1), runBlocking { sources.refresh(config(enabled = true), registry) })
         val tool = registry.all().single()
         val result = runBlocking { tool.invoke("{}") }
         assertTrue(result.ok)

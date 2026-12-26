@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.rickeal.liquidharness.core.data.AppContainer
+import com.rickeal.liquidharness.core.data.McpRefreshOutcome
+import com.rickeal.liquidharness.core.data.McpServerStore
 import com.rickeal.liquidharness.core.data.degradeTo
 import com.rickeal.liquidharness.core.data.runIgnoringCancellation
 import com.rickeal.liquidharness.core.data.suspendResultOf
@@ -88,7 +90,7 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
             val read = suspendResultOf { container.mcpServers.get(draft.id) }
             val found = read.getOrNull()
             if (found == null) {
-                _state.update { it.copy(error = "read_failed") }
+                _state.update { it.copy(error = "mcp_missing") }
                 return@launch
             }
             found
@@ -99,7 +101,8 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
             url = draft.url.trim(),
             // token 只作为 Bearer 头带出；落盘时由 McpServerStore 脱敏（见其 KDoc 的已知缺口）。
             headers = if (draft.token.isBlank()) {
-                existing?.headers.orEmpty()
+                // W190：落盘占位符（***）不是令牌——不剔除会被当真实 Authorization 发上 wire。
+                existing?.headers.orEmpty().filterValues { it != McpServerStore.REDACTED_VALUE }
             } else {
                 mapOf("Authorization" to "Bearer " + draft.token.trim())
             },
@@ -150,8 +153,9 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
             return@launch
         }
         val sync = suspendResultOf { container.mcpTools.refresh(existing, currentRegistry()) }
-        val count = sync.getOrDefault(0)
-        val failed = sync.isFailure || (count == 0 && container.mcpTools.lastMessage != null)
+        val outcome = sync.getOrNull()
+        val failed = sync.isFailure || outcome is McpRefreshOutcome.Failed
+        val count = (outcome as? McpRefreshOutcome.Ok)?.count ?: 0
         if (!failed) {
             runIgnoringCancellation {
                 container.mcpServers.recordSync(id, "{\"count\":" + count + "}", System.currentTimeMillis())
@@ -214,5 +218,6 @@ data class ExtrasUiState(
 internal fun extrasErrorRes(code: String): Int = when (code) {
     "delete_failed" -> R.string.extras_error_delete_failed
     "save_failed" -> R.string.extras_error_save_failed
+    "mcp_missing" -> R.string.extras_error_mcp_missing
     else -> R.string.extras_error_generic
 }

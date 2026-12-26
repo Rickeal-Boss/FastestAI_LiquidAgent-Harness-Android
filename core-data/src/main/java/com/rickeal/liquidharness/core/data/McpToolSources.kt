@@ -14,6 +14,18 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
+ * 一次 [McpToolSources.refresh] 的**本次**结果（W190：成败从全局诊断字段迁入返回值）。
+ *
+ * [Ok.count] = 本次注册成功的工具数（禁用 / 提交前被取消为 0）；[Failed.reason] = ASCII 原因码
+ * （同一次失败同时写入 [McpToolSources.lastMessage] 仅作诊断）。调用方必须读返回值判成败 ——
+ * 并发刷新不同 server 时全局字段会被后完成者覆盖，不能当控制流输入。
+ */
+sealed interface McpRefreshOutcome {
+    data class Ok(val count: Int) : McpRefreshOutcome
+    data class Failed(val reason: String) : McpRefreshOutcome
+}
+
+/**
  * MCP 工具装配：把远端 server 的 `tools/list` 结果注册进内核注册表。
  *
  * ## 为什么这里要重新包一层 [Tool]
@@ -80,14 +92,15 @@ class McpToolSources(
     /**
      * 拉取并注册一个 server 的全部工具。
      *
-     * @return 本次注册成功的工具数；失败或提交前被取消时 0 且 [lastMessage] 有原因码。
+     * @return 本次结果（W190）：[McpRefreshOutcome.Ok] 携带本次注册成功数（禁用 / 提交前被取消时 0）；
+     *   [McpRefreshOutcome.Failed] 携带 ASCII 原因码。**调用方判成败必须读返回值**，不得读全局 [lastMessage]。
      */
-    suspend fun refresh(config: com.rickeal.liquidharness.core.mcp.McpServerConfig, registry: ToolRegistry): Int {
+    suspend fun refresh(config: com.rickeal.liquidharness.core.mcp.McpServerConfig, registry: ToolRegistry): McpRefreshOutcome {
         // 禁用分支放在 refreshLock 外：立即递增 epoch 取消在途 load 并全表下线，不排在慢网络请求后。
         if (!config.enabled) {
             unregister(config.id, registry)
             lastMessage = null
-            return 0
+            return McpRefreshOutcome.Ok(0)
         }
         val lock = refreshLocks.computeIfAbsent(config.id) { Mutex() }
         return lock.withLock {
@@ -99,18 +112,20 @@ class McpToolSources(
             val client = McpClient(config, transport)
             val snapshot = client.load()
             if (!snapshot.ok) {
-                lastMessage = snapshot.message ?: "load_failed"
-                return@withLock 0
+                val reason = snapshot.message ?: "load_failed"
+                lastMessage = reason
+                return@withLock McpRefreshOutcome.Failed(reason)
             }
             // W173：load 在途期间 server 可能被删除 / 禁用 / unregister ⇒ 只清不下线。
             if (epochOf(config.id).get() != startEpoch || !stillEnabled(config.id)) {
                 lastMessage = null
-                return@withLock 0
+                return@withLock McpRefreshOutcome.Ok(0)
             }
-            var committed = 0
+            var committed: McpRefreshOutcome = McpRefreshOutcome.Ok(0)
             var aborted = false
             synchronized(stateLock) {
                 if (epochOf(config.id).get() != startEpoch) {
+                    lastMessage = null
                     aborted = true
                 } else {
                     val names = LinkedHashSet<String>()
@@ -128,14 +143,15 @@ class McpToolSources(
                         map.remove(config.id)
                         if (map.isEmpty()) byRegistry.remove(registry)
                         names.forEach { registry.unregister(it) }
+                        lastMessage = null
                         aborted = true
                     } else {
                         lastMessage = null
-                        committed = names.size
+                        committed = McpRefreshOutcome.Ok(names.size)
                     }
                 }
             }
-            if (aborted) 0 else committed
+            if (aborted) McpRefreshOutcome.Ok(0) else committed
         }
     }
 
@@ -168,7 +184,10 @@ class McpToolSources(
         }
     }
 
-    /** 最近一次失败原因（UI 用）。null = 上次成功。 */
+    /**
+     * 最近一次失败原因码，**仅诊断用途，禁止作为控制流输入**（W190：并发刷新不同 server 时
+     * 会被后完成者覆盖；成败判定读 [refresh] 返回的 [McpRefreshOutcome]）。null = 最近一次终态为成功 / 取消。
+     */
     @Volatile
     var lastMessage: String? = null
         private set

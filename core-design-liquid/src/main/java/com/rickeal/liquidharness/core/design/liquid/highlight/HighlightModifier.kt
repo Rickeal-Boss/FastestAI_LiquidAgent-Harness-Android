@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.rickeal.liquidharness.core.design.liquid.GlassLayerBudget
 import com.rickeal.liquidharness.core.design.liquid.internal.ShapeProvider
+import com.rickeal.liquidharness.core.design.liquid.needsGlassLayerRecord
 import com.rickeal.liquidharness.core.design.liquid.internal.blur
 import com.rickeal.liquidharness.core.design.liquid.internal.clipOutline
 import com.rickeal.liquidharness.core.design.liquid.internal.setRuntimeShader
@@ -77,6 +78,9 @@ internal class HighlightNode(
 
     private var highlightLayer: GraphicsLayer? = null
 
+    /** W190：上次录制输入指纹（null = 未录 / 已摘除）；命中跳过离屏重录，alpha/blendMode/drawLayer 仍每帧执行。 */
+    private var recordedKey: Any? = null
+
     private val paint = Paint().apply {
         style = PaintingStyle.Stroke
     }
@@ -116,17 +120,20 @@ internal class HighlightNode(
                 null
             }
 
-            configurePaint(highlight)
-
             highlightLayer.alpha = highlight.alpha
             highlightLayer.blendMode = highlight.style.blendMode
-            highlightLayer.record(safeSize) {
-                translate(1f, 1f) {
-                    val canvas = drawContext.canvas
-                    canvas.save()
-                    canvas.clipOutline(outline, clipPath)
-                    canvas.drawOutline(outline, paint)
-                    canvas.restore()
+            val recordKey = listOf(safeSize, highlight, layoutDirection, shapeProvider.shape, density.density)
+            if (needsGlassLayerRecord(recordKey, recordedKey)) {
+                recordedKey = recordKey
+                configurePaint(highlight)
+                highlightLayer.record(safeSize) {
+                    translate(1f, 1f) {
+                        val canvas = drawContext.canvas
+                        canvas.save()
+                        canvas.clipOutline(outline, clipPath)
+                        canvas.drawOutline(outline, paint)
+                        canvas.restore()
+                    }
                 }
             }
 
@@ -149,6 +156,7 @@ internal class HighlightNode(
         }
         clipPath = null
         runtimeShaderCache.clear()
+        recordedKey = null
     }
 
     private fun DrawScope.configurePaint(highlight: Highlight) {

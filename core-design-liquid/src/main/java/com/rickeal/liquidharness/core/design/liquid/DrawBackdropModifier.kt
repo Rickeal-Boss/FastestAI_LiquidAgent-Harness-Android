@@ -518,3 +518,9 @@ internal fun effectCacheWithinBudget(target: IntSize): Boolean =
 internal fun needsEffectResynthesize(
     effectDirty: Boolean, stamp: Int, target: IntSize, outputStamp: Int, outputSize: IntSize
 ): Boolean = effectDirty || needsBackdropRecord(stamp, target, outputStamp, outputSize)
+
+/**
+ * W190：玻璃高光 / 阴影三节点的离屏层录制守卫。录制输入指纹未变 ⇒ 跳过 `GraphicsLayer.record`
+ * （纯 content 重绘 / 打字热路径每帧重录离屏层是根因候选）；首次（recordedKey == null）必录。
+ */
+internal fun needsGlassLayerRecord(key: Any?, recordedKey: Any?): Boolean = recordedKey == null || key != recordedKey

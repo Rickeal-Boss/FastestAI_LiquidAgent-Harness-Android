@@ -45,7 +45,7 @@ import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 
-/** MCP 服务器的编辑草稿。`token` 为空串表示"沿用已存令牌"。 */
+/** MCP 服务器的编辑草稿。`token` 为空串 = 本次保存不携带令牌（落盘占位符会被剔除，编辑后需重填）。 */
 data class McpDraft(
     val id: String = "",
     val alias: String = "",
@@ -62,7 +62,7 @@ private const val MAX_ALIAS_LENGTH = 32
  *
  * ## 为什么密钥不回填
  *
- * 与 [EndpointEditScreen] 同一条纪律：已存令牌不回填，只提示「留空沿用」。
+ * 与 [EndpointEditScreen] 同一条纪律：已存令牌不回填（本仓只存脱敏占位符，编辑后需重新填写）。
  * 明文令牌进 Compose 状态会进快照、进 UI 测试报告，而用户改 URL 时不需要看它。
  * 同理 `token` 刻意**不进** `rememberSaveable` —— 旋转一次就丢，是可接受代价。
  *

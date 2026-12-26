@@ -37,9 +37,8 @@ private const val AUTO_COMPACT_COST_CHARS = 256
 private const val MAX_ATTACHMENTS = 4
 
 /**
- * 「会话级」写入动作：手动压缩 / 导入 / 端点重读 / 输入与附件。
- * 从 `ChatViewModel` 拆出是 G10 单文件 500 行的处置（非分层）：这些动作与 run / 流式节流 / 审批句柄零耦合，只读一次 `state` 快照、写一次，不碰 `runGate` / `flushBuffer` / `pendingApprovalDeferred`。依赖显式注入，故不需要 ViewModel 私有成员。
- * [compressContext] 的压缩计算跑在 `Dispatchers.Default`（W177：纯 CPU 字符遍历，长对话可达百 ms 级，在 Main.immediate 上跑 = 点压缩卡帧）；写回仍回 `scope`（Main.immediate），「压缩完时代次已变」竞态由 W173 的 `bubbles` 引用身份守卫兜住（守卫正是为挂起点设计的）。
+ * 「会话级」写入动作：手动压缩 / 导入 / 端点重读 / 输入与附件。从 `ChatViewModel` 拆出是 G10 单文件 500 行的处置（非分层）：这些动作与 run / 流式节流 / 审批句柄零耦合，只读一次 `state` 快照、写一次；依赖显式注入，不需 ViewModel 私有成员。
+ * [compressContext] 压缩计算跑 `Dispatchers.Default`（W177：长对话百 ms 级 CPU 遍历，Main 上卡帧）；写回回 `scope`（Main.immediate），「压缩完时代次已变」竞态由 W173 `bubbles` 引用身份守卫兜住。
  */
 internal class ConversationOps(
     private val container: AppContainer,
@@ -169,11 +168,9 @@ internal class ConversationOps(
 
     /**
      * 会话级自动压缩（W7，用户裁决 (a)：正常结束只是**评估时点**，真压由体积 + 收益阈值定）。
-     * **唯一调用点**：`ChatViewModel.runOnce` 的 `collect` 内按 `shouldEvaluate(event)` 分流 —
-     * 绝不挂 `finally`、也不能只看 streaming 归零（`Finished` 与 `Cancelled` 共用 `finish()`）。
+     * **唯一调用点**：`ChatViewModel.runOnce` 的 `collect` 内按 `shouldEvaluate(event)` 分流 — 绝不挂 `finally`、也不能只看 streaming 归零（`Finished` 与 `Cancelled` 共用 `finish()`）。
      * **每次评估必落可见账**（noop 也写 reason）；触发线用字符、压缩目标走 token 软预算。
-     * W173：`launch` 后过挂起点期间切会话会换 `bubbles` 引用 ⇒ 所有 `state.update` 以
-     * `it.bubbles !== snapshot.bubbles` 作身份守卫，旧压缩指针绝不落进新会话 / 新轮次。
+     * W173/W190：`launch` 后挂起点期间切会话换 `bubbles` 引用 ⇒ 写账前 `state.value.bubbles !== snapshot.bubbles` 早退，且 `state.update` 内保留同款守卫（旧压缩指针绝不落进新会话 / 新轮次）。
      */
     fun autoCompactOnSettled() {
         val snapshot = state.value
@@ -188,7 +185,12 @@ internal class ConversationOps(
             return
         }
         scope.launch {
-            if (!container.settings.compressContext.first()) return@launch
+            if (!container.settings.compressContext.first()) {
+                val line = "auto_compact=noop reason=disabled"
+                AgentLogStore.warn(line)
+                persist(line)
+                return@launch
+            }
             val endpoint = container.activeEndpoint() ?: return@launch
             val windowCap = contextWindowCap(container)
             val policy = AgentPolicy(maxContextTokens = windowCap)
@@ -234,10 +236,11 @@ internal class ConversationOps(
                 " kept=" + outcome.keptMessages.size +
                 " cache_invalidated=partial head_anchor_preserved=true" +
                 " cut_after=" + cutAfterOf(outcome)
+            // W173/W190：身份守卫前移到写账之前（persist 不挂起、update 同步原子），update 内保留同款守卫。
+            if (state.value.bubbles !== snapshot.bubbles) return@launch
             AgentLogStore.info(ledger)
             persist(ledger)
             state.update {
-                // W173：身份守卫——挂起期间会话/轮次已换则不写回旧压缩指针。
                 if (it.bubbles !== snapshot.bubbles) return@update it
                 it.copy(compression = outcome.compression)
             }
@@ -245,18 +248,10 @@ internal class ConversationOps(
     }
 
     /**
-     * 手动压缩（W6）。压的是「气泡映射出的 history」，不是内核上下文：history 真值源 =
-     * [ChatUiState.bubbles]；内核侧没有跨 run 上下文可压（`RunState` 每 run 新建）⇒ 压缩
-     * 必须在这里做、产物落到 [ChatUiState.compression]，否则下一次 run 又从全量气泡重建。
-     *
-     * 三条前置拒绝（静默返回，不弹错误）：在途 run（改写的是另一份副本 ⇒ 界面已压、请求
-     * 没压的不一致）/ 已压缩过（切点重复无语义）/ 没有气泡。UI 侧同时禁用入口。
-     *
-     * 代价必须落账：成功记 `manual_compress dropped=N kept=M cache_invalidated=partial
-     * head_anchor_preserved=true cut_after=K`（INFO；头锚段仍命中、头锚后分叉）；
-     * `cut_after` 单位 = 气泡序号，取产物实值（W123）。无损放弃记 WARN +
-     * [MANUAL_COMPRESS_NOOP] 错误码 —— 用户点了按钮什么都没发生必须有一句话解释。
-     * W173：与 [autoCompactOnSettled] 同款身份守卫，挂起期间 bubbles 换引用则不写回。
+     * 手动压缩（W6）。压的是「气泡映射出的 history」，不是内核上下文：history 真值源 = [ChatUiState.bubbles]；内核侧没有跨 run 上下文可压（`RunState` 每 run 新建）⇒ 压缩必须在这里做、产物落到 [ChatUiState.compression]，否则下一次 run 又从全量气泡重建。
+     * 三条前置拒绝（静默返回，不弹错误）：在途 run（改写的是另一份副本 ⇒ 界面已压、请求没压的不一致）/ 已压缩过（切点重复无语义）/ 没有气泡。UI 侧同时禁用入口。
+     * 代价必须落账：成功记 `manual_compress dropped=N kept=M cache_invalidated=partial head_anchor_preserved=true cut_after=K`（INFO；头锚段仍命中、头锚后分叉）；`cut_after` 单位 = 气泡序号，取产物实值（W123）。无损放弃记 WARN + [MANUAL_COMPRESS_NOOP] 错误码 —— 用户点了按钮什么都没发生必须有一句话解释。
+     * W173/W190：与 [autoCompactOnSettled] 同款身份守卫（写账前早退 + `state.update` 内保留）。
      */
     fun compressContext(focus: String = "") {
         val snapshot = state.value
@@ -296,14 +291,14 @@ internal class ConversationOps(
                 " kept=" + outcome.keptMessages.size +
                 " cache_invalidated=partial head_anchor_preserved=true" +
                 " cut_after=" + cutAfterOf(outcome)
+            // W173/W190：身份守卫前移到写账之前（persist 不挂起、update 同步原子），update 内保留同款守卫。
+            if (state.value.bubbles !== snapshot.bubbles) return@launch
             AgentLogStore.info(ledger)
             persist(ledger)
             state.update {
-                // W173：身份守卫——挂起期间会话/轮次已换则不写回旧压缩指针与错误提示。
+                // W173：身份守卫（挂起期间切会话换 bubbles 引用 ⇒ 不写回旧压缩指针与错误提示）。
                 if (it.bubbles !== snapshot.bubbles) return@update it
-                // W122 真机实摔：上一次 noop 留下的 errorMessage 在成功后不清 ⇒ 界面继续显示
-                // 「没有可压缩的内容」而实际已压（本波 32K 档真机复现）。成功路径必须清错；
-                // W123（外审 F1）起只清本路径两码，不无条件全清（窗口内无关错误不被抹掉）。
+                // W122/W123：成功只清本路径两码（MANUAL_COMPRESS_NOOP / NO_ENDPOINT），无关错误不被抹掉。
                 it.copy(
                     compression = outcome.compression,
                     errorMessage = errorAfterCompressSuccess(it.errorMessage),

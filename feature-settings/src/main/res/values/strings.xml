@@ -94,6 +94,7 @@
     <string name="extras_error_delete_failed">删除失败，请重试。</string>
     <string name="extras_error_save_failed">保存失败，请重试。</string>
     <string name="extras_error_generic">操作失败，请重试。</string>
+    <string name="extras_error_mcp_missing">该服务器配置已不存在或无法读取，请返回列表后重新进入。</string>
     <string name="settings_action_save">保存</string>
     <string name="settings_action_test">测试连接</string>
     <string name="settings_action_delete">删除</string>

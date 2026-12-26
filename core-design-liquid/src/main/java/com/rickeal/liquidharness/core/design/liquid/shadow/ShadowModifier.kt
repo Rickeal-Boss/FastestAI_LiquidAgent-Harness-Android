@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.rickeal.liquidharness.core.design.liquid.GlassLayerBudget
 import com.rickeal.liquidharness.core.design.liquid.internal.ShapeProvider
+import com.rickeal.liquidharness.core.design.liquid.needsGlassLayerRecord
 import com.rickeal.liquidharness.core.design.liquid.internal.blur
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -70,6 +71,9 @@ internal class ShadowNode(
 
     private var shadowLayer: GraphicsLayer? = null
 
+    /** W190：上次录制输入指纹（null = 未录 / 已摘除）；命中跳过离屏重录，alpha/blendMode/drawLayer 仍每帧执行。 */
+    private var recordedKey: Any? = null
+
     private val paint = Paint()
 
     override fun ContentDrawScope.draw() {
@@ -103,26 +107,30 @@ internal class ShadowNode(
 
             shadowLayer.alpha = shadow.alpha
             shadowLayer.blendMode = shadow.blendMode
-            shadowLayer.record(shadowSize) {
-                val canvas = drawContext.canvas
-                // pass 1（halo）：大半径低 α 彩晕先画，用自身 offset 下偏置。
-                // α 乘链 = halo.color.alpha（语义色）× halo.alpha（档位强度）——漏乘
-                // 后者会让 halo 以 accent 不透明全强度画出（界面糊成一片色）。
-                if (halo != null) {
-                    paint.color = halo.color.copy(alpha = halo.color.alpha * halo.alpha)
-                    paint.blur(haloR)
-                    translate(maxR * 2f + haloOffX, maxR * 2f + haloOffY) {
-                        canvas.drawOutline(outline, paint)
+            val recordKey = listOf(shadowSize, shadow, layoutDirection, shapeProvider.shape, density.density)
+            if (needsGlassLayerRecord(recordKey, recordedKey)) {
+                recordedKey = recordKey
+                shadowLayer.record(shadowSize) {
+                    val canvas = drawContext.canvas
+                    // pass 1（halo）：大半径低 α 彩晕先画，用自身 offset 下偏置。
+                    // α 乘链 = halo.color.alpha（语义色）× halo.alpha（档位强度）——漏乘
+                    // 后者会让 halo 以 accent 不透明全强度画出（界面糊成一片色）。
+                    if (halo != null) {
+                        paint.color = halo.color.copy(alpha = halo.color.alpha * halo.alpha)
+                        paint.blur(haloR)
+                        translate(maxR * 2f + haloOffX, maxR * 2f + haloOffY) {
+                            canvas.drawOutline(outline, paint)
+                        }
                     }
-                }
-                // pass 2（接触影）：小半径贴体暗影；Clear 挖掉节点内部 —— halo 在
-                // 节点内的重叠被一并挖除（玻璃下透双影）。
-                paint.color = shadow.color
-                paint.blur(radius)
-                translate(maxR * 2f + offsetX, maxR * 2f + offsetY) {
-                    canvas.drawOutline(outline, paint)
-                    canvas.translate(-offsetX, -offsetY)
-                    canvas.drawOutline(outline, ShadowMaskPaint)
+                    // pass 2（接触影）：小半径贴体暗影；Clear 挖掉节点内部 —— halo 在
+                    // 节点内的重叠被一并挖除（玻璃下透双影）。
+                    paint.color = shadow.color
+                    paint.blur(radius)
+                    translate(maxR * 2f + offsetX, maxR * 2f + offsetY) {
+                        canvas.drawOutline(outline, paint)
+                        canvas.translate(-offsetX, -offsetY)
+                        canvas.drawOutline(outline, ShadowMaskPaint)
+                    }
                 }
             }
 
@@ -147,6 +155,7 @@ internal class ShadowNode(
             graphicsContext.releaseGraphicsLayer(layer)
             shadowLayer = null
         }
+        recordedKey = null
     }
 }
 

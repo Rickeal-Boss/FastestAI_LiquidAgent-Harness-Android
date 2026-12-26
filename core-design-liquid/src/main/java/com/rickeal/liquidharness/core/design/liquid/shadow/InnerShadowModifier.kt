@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Density
 import com.rickeal.liquidharness.core.design.liquid.GlassLayerBudget
 import com.rickeal.liquidharness.core.design.liquid.internal.ShapeProvider
 import com.rickeal.liquidharness.core.design.liquid.internal.clipOutline
+import com.rickeal.liquidharness.core.design.liquid.needsGlassLayerRecord
 import com.rickeal.liquidharness.core.design.liquid.platform.isRenderEffectSupported
 
 /**
@@ -74,6 +75,9 @@ internal class InnerShadowNode(
 
     private var shadowLayer: GraphicsLayer? = null
 
+    /** W190：上次录制输入指纹（null = 未录 / 已摘除）；命中跳过离屏重录，alpha/blendMode/clip+drawLayer 仍每帧执行。 */
+    private var recordedKey: Any? = null
+
     private val paint = Paint()
     private var clipPath: Path? = null
 
@@ -107,8 +111,6 @@ internal class InnerShadowNode(
                 null
             }
 
-            configurePaint(shadow)
-
             shadowLayer.alpha = shadow.alpha
             shadowLayer.blendMode = shadow.blendMode
             if (prevRadius != radius) {
@@ -119,15 +121,20 @@ internal class InnerShadowNode(
                 }
                 prevRadius = radius
             }
-            shadowLayer.record {
-                val canvas = drawContext.canvas
-                canvas.save()
-                canvas.clipOutline(outline, clipPath)
-                canvas.drawOutline(outline, paint)
-                canvas.translate(offsetX, offsetY)
-                canvas.drawOutline(outline, ShadowMaskPaint)
-                canvas.translate(-offsetX, -offsetY)
-                canvas.restore()
+            val recordKey = listOf(size, shadow, layoutDirection, shapeProvider.shape, density.density)
+            if (needsGlassLayerRecord(recordKey, recordedKey)) {
+                recordedKey = recordKey
+                configurePaint(shadow)
+                shadowLayer.record {
+                    val canvas = drawContext.canvas
+                    canvas.save()
+                    canvas.clipOutline(outline, clipPath)
+                    canvas.drawOutline(outline, paint)
+                    canvas.translate(offsetX, offsetY)
+                    canvas.drawOutline(outline, ShadowMaskPaint)
+                    canvas.translate(-offsetX, -offsetY)
+                    canvas.restore()
+                }
             }
 
             val canvas = drawContext.canvas
@@ -151,6 +158,7 @@ internal class InnerShadowNode(
             graphicsContext.releaseGraphicsLayer(layer)
             shadowLayer = null
         }
+        recordedKey = null
     }
 
     private fun DrawScope.configurePaint(shadow: InnerShadow) {

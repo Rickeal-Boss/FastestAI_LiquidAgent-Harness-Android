@@ -49,7 +49,7 @@ class McpRefreshUnregisterRaceTest {
         // 正控：正常刷新注册工具，unregister 精确下线。
         val controlTransport = GatedTransport()
         val control = McpToolSources(controlTransport, store)
-        assertEquals(1, control.refresh(config, registry))
+        assertEquals(McpRefreshOutcome.Ok(1), control.refresh(config, registry))
         assertEquals(1, registry.all().size)
         control.unregister(config.id, registry)
         assertTrue(registry.all().isEmpty())
@@ -62,7 +62,7 @@ class McpRefreshUnregisterRaceTest {
         sources.unregister(config.id, registry)
         store.remove(config.id)
         gate.release.complete(Unit)
-        assertEquals(0, job.await())
+        assertEquals(McpRefreshOutcome.Ok(0), job.await())
         assertTrue("zombie tool survived in-flight unregister", registry.all().isEmpty())
         assertNull(sources.lastMessage)
 
@@ -74,7 +74,7 @@ class McpRefreshUnregisterRaceTest {
         gate2.toolsListReached.await()
         store.remove(config.id)
         gate2.release.complete(Unit)
-        assertEquals(0, job2.await())
+        assertEquals(McpRefreshOutcome.Ok(0), job2.await())
         assertTrue("deleted server resurrected by in-flight refresh", registry.all().isEmpty())
 
         // 竞态 3：仅禁用 server ⇒ 同样不得注册。
@@ -85,7 +85,7 @@ class McpRefreshUnregisterRaceTest {
         gate3.toolsListReached.await()
         store.upsert(config.copy(enabled = false))
         gate3.release.complete(Unit)
-        assertEquals(0, job3.await())
+        assertEquals(McpRefreshOutcome.Ok(0), job3.await())
         assertTrue("disabled server resurrected by in-flight refresh", registry.all().isEmpty())
     }
 

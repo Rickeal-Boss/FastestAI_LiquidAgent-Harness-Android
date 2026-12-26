@@ -214,8 +214,8 @@ class SettingsDeleteGuardTest {
         val sFound = saveMcp.indexOf("val found = read.getOrNull()")
         val sFail = saveMcp.indexOf("if (found == null) {")
         val sConfig = saveMcp.indexOf("val config = McpServerConfig(")
-        assertTrue("saveMcp 既有 id 必须读配置并在 found == null（读失败或已不在清单）时早退 read_failed（先于构造 config）[$sRead,$sFound,$sFail,$sConfig]", sRead >= 0 && sFound > sRead && sFail > sFound && sConfig > sFail)
-        assertTrue("saveMcp 读失败/缺失必须落 read_failed 错误码", saveMcp.substring(sFail, sConfig).contains("error = \"read_failed\""))
+        assertTrue("saveMcp 既有 id 必须读配置并在 found == null（读失败或已不在清单）时早退 mcp_missing（先于构造 config）[$sRead,$sFound,$sFail,$sConfig]", sRead >= 0 && sFound > sRead && sFail > sFound && sConfig > sFail)
+        assertTrue("saveMcp 读失败/缺失必须落 mcp_missing 错误码（W190：与刷新失败 read_failed 区分）", saveMcp.substring(sFail, sConfig).contains("error = \"mcp_missing\""))
         assertFalse("saveMcp 不得再用 getOrNull() 把读失败折成 null（当新建）", saveMcp.contains("suspendResultOf { container.mcpServers.get(draft.id) }.getOrNull()"))
         val memDelete = bodyOf(vm, "fun deleteMemory(title: String)")
         assertTrue("deleteMemory 失败必须写 error", memDelete.contains("suspendResultOf { container.memory.delete(title) }.isSuccess") && memDelete.contains("error = \"delete_failed\""))
@@ -234,11 +234,14 @@ class SettingsDeleteGuardTest {
     }
 
     /**
-     * W189（外审 P3-1 / P3-2）：MCP 写/刷新失败面的块级判据。
-     * - saveMcp 读成功但配置已不在清单（成功 null）必须早退，不得以同 id 重建无认证配置；
+     * W189/W190（外审 P3-1 / P3-2 + W190 失败面）：MCP 写/刷新失败面的块级判据。
+     * - saveMcp 读成功但配置已不在清单（成功 null）必须早退 `mcp_missing`（W190：与刷新失败 read_failed 区分），
+     *   不得以同 id 重建无认证配置；写失败 else 块只落 save_failed（不 onDone / 不 loadMcp）；
+     *   成功块顺序 = refresh → loadMcp → onDone；令牌留空必须剔除落盘占位符 `***`；
      * - toggleMcp 写失败块必须 return@launch 且不调 refreshMcp/loadMcp/unregister（否则 error 被 loadMcp 抹成 null）；
-     * - refreshMcp 拉取失败（异常或 0 工具且 lastMessage 有原因码）不得 recordSync 掩盖成「缓存」，须 loadMcp 后落 refresh_failed；
-     * - toggleMcp / refreshMcp 读不到配置（失败或已删）必须 loadMcp 刷新真值再上屏。
+     * - toggleMcp / refreshMcp 读不到配置（失败或已删）必须 loadMcp → 按需 read_failed → return@launch；
+     * - refreshMcp 成败读 refresh 返回的 `McpRefreshOutcome`（W190 根治全局 lastMessage 并发覆盖），
+     *   失败不得 recordSync 掩盖成「缓存」，须 loadMcp 后落 refresh_failed。
      */
     @Test
     fun mcpSaveMissingAndRefreshFailureBlocks() {
@@ -250,11 +253,35 @@ class SettingsDeleteGuardTest {
         val missBlock = braceBlock(saveMcp, sMiss)
         val missFlat = missBlock.replace(Regex("\\s+"), " ")
         assertTrue(
-            "saveMcp 缺失/读失败块必须落 read_failed + return@launch、不得 onDone（外审 P3-1：删 return 会以空 headers 同 id append）: $missFlat",
-            missFlat.contains("error = \"read_failed\"") && missFlat.contains("return@launch") && !missFlat.contains("onDone"),
+            "saveMcp 缺失/读失败块必须落 mcp_missing + return@launch、不得 onDone、不得退回 read_failed（外审 P3-1：删 return 会以空 headers 同 id append）: $missFlat",
+            missFlat.contains("error = \"mcp_missing\"") && missFlat.contains("return@launch") &&
+                !missFlat.contains("onDone") && !missFlat.contains("read_failed"),
         )
         assertTrue("缺失块必须整体在 config 构造之前", saveMcp.indexOf(missBlock) + missBlock.length <= sConfig)
         assertFalse("saveMcp 不得退回单条件 if (read.isFailure)（成功 null 会漏过）", saveMcp.contains("if (read.isFailure) {"))
+        // W190（外审绿探针）：saveMcp 写失败 else 块只落 save_failed，不得 onDone/loadMcp。
+        val upsertIdx = saveMcp.indexOf("suspendResultOf { container.mcpServers.upsert(config) }.isSuccess")
+        val saveElseIdx = saveMcp.indexOf("} else {", upsertIdx)
+        assertTrue("saveMcp 必须以 upsert.isSuccess 分支成败 [$upsertIdx,$saveElseIdx]", upsertIdx >= 0 && saveElseIdx > upsertIdx)
+        val saveElseFlat = braceBlock(saveMcp, saveElseIdx).replace(Regex("\\s+"), " ")
+        assertTrue(
+            "saveMcp 写失败 else 块必须落 save_failed 且不得 onDone()/loadMcp(): $saveElseFlat",
+            saveElseFlat.contains("error = \"save_failed\"") && !saveElseFlat.contains("onDone()") && !saveElseFlat.contains("loadMcp()"),
+        )
+        // W190（外审绿探针）：saveMcp 成功块顺序 refresh → loadMcp → onDone。
+        val okBlock = braceBlock(saveMcp, saveMcp.indexOf("if (ok) {"))
+        val okRefresh = okBlock.indexOf("container.mcpTools.refresh(")
+        val okLoad = okBlock.indexOf("loadMcp()")
+        val okDone = okBlock.indexOf("onDone()")
+        assertTrue(
+            "saveMcp 成功块必须 refresh → loadMcp → onDone（顺序错 = 未同步即退栈）[$okRefresh,$okLoad,$okDone]",
+            okRefresh >= 0 && okLoad > okRefresh && okDone > okLoad,
+        )
+        // W190：令牌留空必须剔除落盘占位符（McpServerStore 把 Authorization 脱敏成 ***，旧代码把它当令牌发上 wire）。
+        assertTrue(
+            "saveMcp 令牌留空必须剥离落盘占位符（filterValues { it != McpServerStore.REDACTED_VALUE }）",
+            saveMcp.contains("filterValues { it != McpServerStore.REDACTED_VALUE }"),
+        )
         val toggle = bodyOf(vm, "fun toggleMcp(id: String, enabled: Boolean)")
         val failBlock = braceBlock(toggle, toggle.indexOf("if (!ok) {"))
         val failFlat = failBlock.replace(Regex("\\s+"), " ")
@@ -265,31 +292,40 @@ class SettingsDeleteGuardTest {
         )
         val toggleNull = braceBlock(toggle, toggle.indexOf("if (existing == null) {"))
         assertTrue(
-            "toggleMcp 读不到配置必须 loadMcp 刷新列表、按需上屏 read_failed 后 return@launch（不得静默留守旧行）",
+            "toggleMcp 读不到配置必须 loadMcp 刷新列表 → 按需 read_failed → return@launch（顺序钉死）",
             toggleNull.contains("loadMcp()") && toggleNull.contains("return@launch") &&
-                toggleNull.indexOf("loadMcp()") < toggleNull.indexOf("if (read.isFailure)") &&
+                toggleNull.indexOf("loadMcp()") in 0 until toggleNull.indexOf("if (read.isFailure)") &&
+                toggleNull.indexOf("if (read.isFailure)") in 0 until toggleNull.indexOf("return@launch") &&
                 toggleNull.contains("error = \"read_failed\""),
         )
         val refreshMcp = bodyOf(vm, "fun refreshMcp(id: String)")
         val syncIdx = refreshMcp.indexOf("val sync = suspendResultOf { container.mcpTools.refresh(existing, currentRegistry()) }")
-        val countIdx = refreshMcp.indexOf("val count = sync.getOrDefault(0)")
-        val failIdx = refreshMcp.indexOf("val failed = sync.isFailure || (count == 0 && container.mcpTools.lastMessage != null)")
+        val outcomeIdx = refreshMcp.indexOf("val outcome = sync.getOrNull()")
+        val failIdx = refreshMcp.indexOf("val failed = sync.isFailure || outcome is McpRefreshOutcome.Failed")
+        val countIdx = refreshMcp.indexOf("val count = (outcome as? McpRefreshOutcome.Ok)?.count ?: 0")
         val guardIdx = refreshMcp.indexOf("if (!failed) {")
         val recordIdx = refreshMcp.indexOf("container.mcpServers.recordSync(id,")
         val loadIdx = refreshMcp.lastIndexOf("loadMcp()")
         val errIdx = refreshMcp.indexOf("if (failed) _state.update { it.copy(error = \"refresh_failed\") }")
         assertTrue(
-            "refreshMcp 必须判失败（异常或 0 工具且 lastMessage 有原因码）→ 仅成功才 recordSync → loadMcp 后落 refresh_failed" +
-                "[$syncIdx,$countIdx,$failIdx,$guardIdx,$recordIdx,$loadIdx,$errIdx]",
-            syncIdx >= 0 && countIdx > syncIdx && failIdx > countIdx && guardIdx > failIdx &&
+            "refreshMcp 必须读 McpRefreshOutcome 判成败（sync → outcome → failed → count → !failed 守卫 recordSync → loadMcp → refresh_failed）" +
+                "[$syncIdx,$outcomeIdx,$failIdx,$countIdx,$guardIdx,$recordIdx,$loadIdx,$errIdx]",
+            syncIdx >= 0 && outcomeIdx > syncIdx && failIdx > outcomeIdx && countIdx > failIdx && guardIdx > countIdx &&
                 recordIdx > guardIdx && loadIdx > recordIdx && errIdx > loadIdx,
         )
+        assertFalse("refreshMcp 不得读全局 lastMessage 判成败（W190：并发刷新会被后完成者覆盖）", refreshMcp.contains("lastMessage"))
         assertEquals("refreshMcp 不得再用 degradeTo(0) 吞拉取异常（异常被记成 0 工具缓存）", -1, refreshMcp.indexOf("degradeTo(0) { container.mcpTools.refresh"))
         assertTrue("recordSync 必须包在 if (!failed) 守卫内", braceBlock(refreshMcp, guardIdx).contains("recordSync(id,"))
+        val refreshNull = braceBlock(refreshMcp, refreshMcp.indexOf("if (existing == null) {"))
         assertTrue(
-            "refreshMcp 读不到配置必须 loadMcp 刷新真值并 return@launch",
-            braceBlock(refreshMcp, refreshMcp.indexOf("if (existing == null) {")).let { it.contains("loadMcp()") && it.contains("return@launch") },
+            "refreshMcp 读不到配置必须 loadMcp → 按需 read_failed → return@launch（顺序钉死）",
+            refreshNull.contains("loadMcp()") && refreshNull.contains("return@launch") &&
+                refreshNull.indexOf("loadMcp()") in 0 until refreshNull.indexOf("if (read.isFailure)") &&
+                refreshNull.indexOf("if (read.isFailure)") in 0 until refreshNull.indexOf("return@launch"),
         )
+        assertEquals("mcp_missing 必须映射到独立中文文案（不裸显英文码）", R.string.extras_error_mcp_missing, extrasErrorRes("mcp_missing"))
+        val strings = read("src/main/res/values/strings.xml", "feature-settings/src/main/res/values/strings.xml")
+        assertTrue("mcp_missing 中文文案必须登记", strings.contains("name=\"extras_error_mcp_missing\""))
         assertEquals("refresh_failed 必须映射到通用中文文案（不裸显英文码）", R.string.extras_error_generic, extrasErrorRes("refresh_failed"))
     }
 
