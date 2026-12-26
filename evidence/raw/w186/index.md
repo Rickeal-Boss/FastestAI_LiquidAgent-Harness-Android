@@ -13,5 +13,5 @@ head = 85dae1cbf6652d0627127c4ba022df6dfe187190cf828aeb63d41d82fa3f8d90（批2 =
 | g4_apk_w186.txt | debug 包 71,371,244 B，sha256 e6ba1e44… 装机回读一致；lint 59 warnings 2 hints（0 errors，基线持平） |
 | g5_device_w186.txt | 真机：冷启 3 样本 WaitTime 1052/1040/1027ms（TotalTime 1042/1032/1025）；主链 777*13=→10101、新对话→88*3=→264；导入链 SAF w186_import.jsonl→2 气泡上屏→续发 1+1=→2→切页签保留；TempW186 列表页删除链（清单 0 命中、secret .bin 消失）；journal 202 行 101/101 配平；FATAL=0/ANR=0 |
 | aux_gates_w186.txt | w46 scanned / w55 OK / 台账符号 refs=81/126 / scripts 205 / lint 59w2h / verify-manifests 36 份 292 行 rc=0 |
-| ci_runs_w186.txt | GitHub Actions run 四字段（公开 API 实查；主批 head 85dae1c 双 run + 证据批 + 收尾批，由收尾批补登） |
+| ci_runs_w186.txt | GitHub Actions run 四字段（公开 API 实查）：主批 head 85dae1c 双绿（Build 51918111036 / Secret 51918110962，首推即绿）+ 证据批 6fe85aa 双绿（Build 51918436079 / Secret 51918436108）；收尾批 tip 双 run 由 W187 首笔补登 |
 | MANIFEST_w186.txt | 本目录九件清单（gen-manifest.py 186 生成 + verify-manifests.py 复算） |

@@ -2,7 +2,7 @@ W186 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ================================================================================
 wave = w186
 head = 85dae1cbf6652d0627127c4ba022df6dfe187190cf828aeb63d41d82fa3f8d90（批2 = 本波最后代码提交）
-at = 2026-12-26T07:56Z 附近（证据批时点）
+at = 2026-12-26T07:58Z 附近（收尾批补登）
 
 说明：首笔 95d9343（契约㉒补登 W185 tip）+ 批1 ddfc26a + 批2 85dae1c 共 3 笔一次推送
 （e2bef11..85dae1c）—— GitHub 按 push 的 head 触发一次双工作流，故 CI 在 85dae1c 上产生双 run。
@@ -14,7 +14,10 @@ at = 2026-12-26T07:56Z 附近（证据批时点）
   Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan 全 success。
   首推即绿（无红 run）。
 
-证据批（evidence/raw/w186 九件 + handoff + 台账 W186 段 + README）：CI_PLACEHOLDER
+证据批 6fe85aa（evidence/raw/w186 九件 + handoff + 台账 W186 段 + README）：
+  Build       51918436079  completed  success  push  2026-12-26T07:56:13Z
+  Secret      51918436108  completed  success  push  2026-12-26T07:56:13Z
+  双绿（Unit tests 1541 / Assemble Debug / Lint / Arch guard / Secret scan 五 job）。
 
 收尾批（ci_runs 补登证据批双 run + handoff/台账 CI 实况 + MANIFEST 重算）推送触发的 tip 双 run
 由 W187 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
