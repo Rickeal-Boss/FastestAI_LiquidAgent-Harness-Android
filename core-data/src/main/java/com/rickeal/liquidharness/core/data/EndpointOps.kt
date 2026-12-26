@@ -148,6 +148,13 @@ internal class EndpointOps(
      * - `secrets.remove` 与 `endpoints.remove` 的取消窗口都补 `catch (CancellationException)`：
      *   unlink 已完成 / 清单未写成功时先回写密文再重抛取消，不得留「密钥已丢 + 端点仍在」
      *   且无任何提示。取消路径回写失败无法上屏（协程已取消），落 warn 账。
+     *
+     * ## W186（外审 P2-1）：「清单写在取消窗口被断」≠「清单未写成功」
+     *
+     * `JsonFileStore.write` 的 `withContext(Dispatchers.IO)` 可能在 rename **已落盘**后才在
+     * 收口抛取消 ⇒ 此时端点已不在清单，无条件回写备份会造出「端点已删、密文复活」的无主密钥。
+     * 故 `endpoints.remove` 的取消分支改走 [restoreBackupOnListCancel]：先复核清单真值，
+     * 端点仍在才回写；已删则不复位密文（删除已完成）。
      */
     suspend fun delete(id: String): List<RemoteEndpoint> {
         val backup = withContext(Dispatchers.IO) { secrets.readCiphertext(id) }
@@ -174,8 +181,8 @@ internal class EndpointOps(
             }
             throw e
         } catch (c: CancellationException) {
-            // 清单写在取消窗口被断（未写成功）：同样回写密文再重抛取消。
-            if (backup != null && !restoreBackupNonCancellable(id, backup)) {
+            // W186：清单写在取消窗口被断时 rename 可能已落盘 ⇒ 复核清单真值后再决定回写。
+            if (!restoreBackupOnListCancel(endpoints, secrets, id, backup)) {
                 AgentLogStore.warn("endpoint_secret_restore_failed_on_cancel")
             }
             throw c
@@ -198,4 +205,34 @@ internal class EndpointOps(
      */
     private suspend fun restoreBackupNonCancellable(id: String, backup: ByteArray): Boolean =
         withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }
+}
+
+/**
+ * W186（外审 P2-1）：`endpoints.remove` 在取消窗口被断时的密文处置。
+ *
+ * 取消 ≠ 清单写失败：`JsonFileStore.write` 的 `withContext(Dispatchers.IO)` 可能在 rename
+ * 已落盘后才在收口抛 `CancellationException`。故回写前先复核清单真值（`get(id)` 读盘）：
+ * - 端点仍在清单 ⇒ 清单写确实未落盘，回写备份密文（`NonCancellable`，已取消 Job 上普通
+ *   `withContext` 不执行）；
+ * - 端点已不在清单 ⇒ 删除已完成，**不**回写（否则 endpoints 已删而 `secrets/<id>.bin` 复活
+ *   = 无主密钥残留）；复核读盘异常按保守方向视为仍在（宁可多留密文，不可丢密钥）。
+ *
+ * @return false = 端点仍在清单且回写失败（调用方落 warn 账）；true = 已恢复或无需恢复。
+ */
+internal suspend fun restoreBackupOnListCancel(
+    endpoints: EndpointStore,
+    secrets: EndpointSecretStore,
+    id: String,
+    backup: ByteArray?,
+): Boolean {
+    if (backup == null) return true
+    val stillListed = try {
+        withContext(NonCancellable) { endpoints.get(id) != null }
+    } catch (c: CancellationException) {
+        throw c
+    } catch (t: Throwable) {
+        true
+    }
+    if (!stillListed) return true
+    return withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }
 }
