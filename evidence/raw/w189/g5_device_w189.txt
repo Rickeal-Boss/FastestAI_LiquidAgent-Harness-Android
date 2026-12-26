@@ -1,0 +1,65 @@
+W189 g5 — 真机实测（简化治理：不回灌截图；证据 = journal / run-as 文件回读 / uiautomator 文本）
+====================================
+
+wave = w189
+head = f0701d76e9aeb016f682185d145cfe978e5f3ed37ce639d7b1e2285b7e5f5eba（批1 = 本波最后代码提交）
+at = 2026-12-26T11:31Z–11:38Z 附近（真机时点）
+dirty = 0（debug 包由代码终态构建，装机回读 sha256 一致 = 384100ba…）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；有线 adb；包名 com.rickeal.liquidharness.debug；1080x2400）
+
+【装机身份】
+命令：adb push app-debug.apk /data/local/tmp/app_w189.apk → pm install -r → pm path → 设备端 sha256sum / stat -c %s
+结果：Success；装机路径 /data/app/…/base.apk；sha256sum = 384100ba3974fac7c3f547d5572fc968167cf06bbdddf5eedcd50c638e9d0d85
+（与构建产物一致）；大小 = 72127168 B（与 72,127,168 B 一致）。
+
+【冷启】
+am start -W（force-stop → pidof 确认无进程 → am start -W -n com.rickeal.liquidharness.debug/com.rickeal.liquidharness.MainActivity）
+3 个样本 WaitTime = 3026 / 3019 / 3019 ms（本轮 ROM 只回 WaitTime、LaunchState=UNKNOWN，
+无 TotalTime；与 W188 的 1341/1288/1043 口径不可比，方法差异如实登记，不宣称性能回归）。
+
+【主链回归】
+- 输入 777*13= → 发送 → tool 轨迹 calculator 44ms → 回复「10101」上屏（✅；
+  usage 2.4k in / 185 out，0.0% cached；思考过程块可见）。
+- 点「新对话」→ 清空 → 输入 88*3= → 发送 → tool 轨迹 calculator 53ms → 回复「264」上屏
+  （✅；usage 2.4k in / 34 out，94.4% cached，2352 cached；上下文 2.5K/27.9K）。
+
+【MCP 失败可见性链（TempW189，W189 P3-2 主修面，真机首度行使）】
+前置：设置页 → MCP 服务器（0 服务器空态正常）→ 新增 MCP 服务器：
+      别名 TempW189 / 服务器 URL https://example.invalid/mcp（保留 TLD 不可达）/ 启用=true → 保存。
+保存后回读：
+  - mcp-servers.json 出现 id 88f53696…、lastToolsJson = ""、lastSyncedAtMillis = 0；
+  - 列表显示「连接失败」红色状态 chip + 「0 个工具」，非「缓存 · 0 个工具」（W188 旧形态会写 {"count":0} 掩盖）。
+动作 1（刷新工具列表）：点击行内刷新 → 顶部出现「操作失败，请重试。」错误条；
+  状态仍「连接失败」，lastToolsJson 仍 ""（未被 {"count":0} 覆写）。
+动作 2（开关关闭 → 再开启）：关闭后 enabled=false /「已停用」/ 错误条消失；
+  再开启 → upsert 后走 refreshMcp(id) → 拉取失败 → 错误条「操作失败，请重试。」重新出现、
+  状态「连接失败」、enabled=true、lastToolsJson 仍 ""。
+动作 3（删除）：行内「删除」→ 共享确认弹窗「删除 MCP 服务器？」→ 确认 →
+  mcp-servers.json = []，列表恢复「还没有 MCP 服务器」空态，无错误横幅。
+判定（✅ 通过）：W188 引入的「启用即失败被记成 cached 0」回归已消除；失败原因码不裸显英文，
+  统一走 extrasErrorRes 中文通用文案；saveMcp 成功 null 分支真机不可构造（需编辑期间清单被外部变更），
+  由源码块钉 + 变异 m1–m3 承重，不冒充真机已验证。
+
+【端点删除链（TempW189，列表页；core-data 删除/真值链回归）】
+添加端点：名称 TempW189 / Base URL https://api.openai.com/v1 / 模型 ID gpt-4o-mini /
+      占位 API Key → 保存。
+保存后回读：endpoints.json 出现 TempW189；secrets/ 出现 a8a6bc84….bin（42 B）。
+列表下滑 → TempW189 行「删除」chip → 共享确认弹窗「删除端点？」→ 点「删除」。
+判定（✅ 通过）：endpoints.json 中 TempW189 与临时 id 均 0 命中；a8a6bc84….bin 已消失
+  （仅余 ee2bb81d….bin 98 B）；UI 无删除失败横幅。
+
+【打字 gfxinfo 短样本（非改动热路径，基线观测）】
+方法：切回对话页 → 点输入框 → gfxinfo reset → 逐键 input text a..t（20 键，间隔 0.25s）→ 取帧统计。
+结果（窗口段）：Total frames rendered 62；Janky 20 (32.26%)；p50 19 / p90 25 / p95 27 / p99 48 ms；
+      GPU p50 3 / p90 8 / p95 9 / p99 11 ms。
+口径：本波零渲染/输入热路径改动；p90 25ms 仍高于 W144-ⓒ-1 的 20ms 预算，维持挂账不宣称达标。
+
+【journal 与稳定性】
+run-journal.jsonl 214 行；run_started=107 / run_settled=107 配平（+2 对 = 本波两次主链 run）。
+logcat（设备侧落盘 /data/local/tmp/verify_w189.log，pulled 44,868 行）：
+  FATAL EXCEPTION=0、ANR in=0、Fatal signal=0。
+
+【UI 观察（非缺陷，登记）】
+- 软键盘开合会改变 a11y 树底部节点与 MCP 行 vertically 位置：坐标每次 dump 现取；
+  错误条出现/消失会使 MCP 行整体上移 228 px（开关与删除键坐标须重取，盲点会误触删除并弹确认框，取消即可）。
+- 页签坞需点「切换页签」展开后点「对话」/「设置」，与 W187/W188 同型。

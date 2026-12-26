@@ -1,0 +1,49 @@
+W189 g2 — 变异测试（8 组；单点注入 → 跑判据 → 还原 → sha256 复核）
+====================================================================================================
+
+wave = w189
+head = f0701d76e9aeb016f682185d145cfe978e5f3ed37ce639d7b1e2285b7e5f5eba（批1 = 本波最后代码提交）
+at = 2026-12-26T11:14Z–11:18Z（变异实跑时点；代码树与 head 同）
+dirty = 0（每条 apply → 清旧 TEST-*.xml → 跑受控判据模块（--tests 精确过滤 + --continue）→ restore，
+  driver 逐条校验 before == after 的 sha256）
+
+工具：<workspace>/mut_w189.py + run_mut_w189.sh（工作区根，不入仓）；env 现场由
+bash scripts/localbuild.sh --env 取；gradlew 直跑，--tests 过滤 + --continue，
+每条变异前清空受控模块 test-results 目录防旧 XML 串入；apply 前 count==1 唯一锚校验。
+
+一条行为一条必红（对应 W188 两份外审 P3-1 / P3-2 与本波判据射程）：
+
+m1   ExtrasViewModel.kt（saveMcp 成功 null 分支）
+  变异：if (found == null) → if (read.isFailure)（旧形态放过「读成功但配置已不在清单」）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#extrasWriteFailuresSurfaceErrorContract ; #mcpSaveMissingAndRefreshFailureBlocks
+
+m2   ExtrasViewModel.kt（saveMcp 缺失/读失败块）
+  变异：删 return@launch（落 read_failed 后继续以 existing=null 构造 config）
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks
+
+m3   ExtrasViewModel.kt（saveMcp 缺失/读失败块）
+  变异：失败分支补 onDone()（未保存直接退栈，丢失当次编辑）
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks
+
+m4   ExtrasViewModel.kt（toggleMcp 写失败块，W188 外审 p3 原绿探针）
+  变异：删 if (!ok) 块内 return@launch（落 save_failed 后继续 refreshMcp/loadMcp 抹掉 error）
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks
+
+m5   ExtrasViewModel.kt（toggleMcp 读不到配置分支）
+  变异：删 loadMcp()（配置已不在清单时列表仍留旧行）
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks
+
+m6   ExtrasViewModel.kt（refreshMcp recordSync 守卫）
+  变异：去掉 if (!failed) 守卫，失败仍无条件 recordSync({"count":0})
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks
+
+m7   ExtrasViewModel.kt（refreshMcp 失败上屏）
+  变异：删 if (failed) _state.update { ... error = "refresh_failed" }
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks
+
+m8   ExtrasViewModel.kt（refreshMcp 失败判据）
+  变异：val failed = sync.isFailure || (...) → 仅 count == 0 && lastMessage != null（异常型失败漏判）
+  结果：RED（rc=1）；失败：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks
+
+结论：8/8 必红；8 条 before == after sha256 全还原一致（每条形如 cdf5e93a… → 变异 sha → cdf5e93a…）。

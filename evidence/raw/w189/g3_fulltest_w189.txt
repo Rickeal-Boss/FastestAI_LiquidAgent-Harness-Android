@@ -1,0 +1,26 @@
+W189 g3 — 全量 JVM 单测（clean 树，代码终态）
+====================================
+
+wave = w189
+head = f0701d76e9aeb016f682185d145cfe978e5f3ed37ce639d7b1e2285b7e5f5eba（批1 = 本波最后代码提交）
+at = 2026-12-26T11:23Z–11:28Z（启动/收口时点；TEST-*.xml mtime 19:24:27–19:24:36 CST）
+dirty = 0
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')"; bash scripts/fulltest.sh
+（rm 结果目录 + --continue + XML mtime 不早于启动时刻断言；结果取自 XML 真实用例数口径）
+结果：通过 tests=1545 failures=0 errors=0 skipped=0（21 模块 + 1 豁免模块；FT_RC=0）
+覆盖：203 个 TEST-*.xml。
+
+分模块（XML 汇总）：
+  app 46 / core-agent 229 / core-agent-loop 137 / core-chat 43 / core-chat-history 31 /
+  core-chat-state 60 / core-context 63 / core-data 153 / core-design 166 /
+  core-design-liquid 59 / core-engine 112 / core-kernel 4 / core-log 7 / core-mcp 40 /
+  core-model 125 / core-net 51 / core-overlay 21 / core-skills 44 / feature-chat 62 /
+  feature-settings 61（W188 60 → 61） / feature-tools 31
+  （口径：W188 = 1544；本波 +1 = 1545：SettingsDeleteGuardTest#mcpSaveMissingAndRefreshFailureBlocks；
+   feature-settings 60→61，其余模块持平）
+  豁免模块 1 个（feature-skills）。
+
+严格 @Test 独立复算：
+  grep -rnE '^\s*@Test\b' --include=*.kt */src/test/ | wc -l  ⇒ 1545
+  与 build.yml EXPECTED_TESTS '1545' 一致；CURRENT_WAVE = '189'。
