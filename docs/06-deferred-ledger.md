@@ -2818,6 +2818,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W185 段（2026-12-26）— 外审 P2/P3 逐条收口：删除原子性取消/读失败 + 判据四缺口 + 切换在途入口门控 + 保存侧兜底（后期阶段第 44 波）
+
+> **波次定性**：自主深度审查与修复波（W183/W184 两份外审报告为辅助，逐条现树复核 + 真机实测）。BASE = `de3fe5d`（W184 收尾批 tip）。代码提交 = w55 登记批 `cfa3451`（最后代码提交；首笔 `037b0f1` 契约㉒补登 + 批1 判据加固 `ebc3cce` + 批2 `7110b5b` + 批3 `c088dd9` + 判据收紧 `a293048`）。判据 1531→1537（+6 @Test；`EXPECTED_TESTS` 1537 双向对账），`CURRENT_WAVE` 升 185。本波不发版本、无 Release。
+> **审查面**：两份外审报告逐条现树复核（P2-1/P3-1..P3-5 + 次要项）。命中并收口：P2-1 删除原子性残余（readCiphertext 读失败折 null / 取消窗口绕过回写）、P3-1 四判据缺口（g1–g4）、P3-2 load 自愈写盘失败错位、P3-3 切换在途入口静默早退、P3-5 保存侧 when 兜底文案失真、次要项 importConversation 感知 reset + deleting 接 UI。
+> **修复一（删除原子性残余 P2-1）**：`EndpointSecretStore.readCiphertext` 读失败不再折 null（抛 SECRET_WRITE_FAILED，密钥未删/端点原样，`settings_delete_error_secret` 文案为真）；`EndpointOps.delete` 两处取消窗口（secrets.remove / endpoints.remove）补 `catch (CancellationException)` 先回写再重抛，回写助手 `restoreBackupNonCancellable` 包 `withContext(NonCancellable + Dispatchers.IO)`；新增 JVM 行为测 2 条（EndpointSecretStoreTest 读失败抛错 / EndpointOpsDeleteAtomicityTest 备份读失败中止删除）。
+> **修复二（判据四缺口 P3-1）**：g1 F2 早退块内钉 `return`；g2 F1 钉 `restored.copy` 写回 state；g3 load 自愈钉重指向先于落盘（批2 后形态收窄为 `if (persisted) active = healed` 门控）；g4 状态行钉 `else state.status`。四探针变异 4/4 转红（批次 1）。
+> **修复三（P3-2/P3-5 + deleting 接 UI）**：`load()` 自愈改 persisted 门控（写盘失败保持悬空原值，state 与 DataStore 一致）；保存侧 when 的 SECRET_RESTORE_FAILED 独立文案 `settings_save_error_restore_failed`；`GlassConfirmDialog` 增 `confirmEnabled`（两屏在 deleting 时禁用确认键）+ SettingsRoute 传参。
+> **修复四（P3-3 + 次要项）**：`ChatScreen` 三入口（newConversation/branch/returnToParent）按 `state.identitySwitching` 传 null 不渲染；`newConversation` 返回 Boolean 并在切换在途 return false；`importConversation` 的 reset 参数改 `() -> Boolean`，reset 未执行时不写气泡并落 `session import dropped` warn 账（w55 CLAIM_EXEMPT 登记两条新诊断字面量）。
+> **判据**：+6（1531→1537：EndpointSecretStoreTest 1、EndpointOpsDeleteAtomicityTest 1、SettingsDeleteGuardTest 2、ChatStatusPriorityTest 1、NewConversationImportGuardTest 1）；全量 **1537/0/0/0**。变异 **11/11 必红**（g1 g2 m3 g4 m5 m6 m7 m8 m9 m10 m11；m9 首跑 GREEN-BAD——判据 vm.contains 被 send 路径同名语句满足 → 判据收窄到 newConversation 函数体后转红，留史）。
+> **真机（debug 9b7dae89…，装机回读 sha256 一致，70,591,528 B）**：冷启 am start -W 3 样本 WaitTime 1397/1292/1286ms（本轮 ROM 回了 TotalTime 1394/1289/1283——与 W183/W184 WaitTime-only 口径不同，方法差异如实登记）；主链 777*13= → 10101、新对话 → 88*3= → 264；带密钥临时端点 TempW185 列表页删除链实走（endpoints.json 回读 0 命中、secrets 临时密文 .bin 消失）；journal 196 行、98/98 配平；FATAL=0 / ANR=0。
+> **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本波零渲染/输入热路径改动未取样）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行；不修项如实登记（备份读失败/取消窗口真机不可构造、切换在途 ~ms 帧未抓拍、deleting 确认键禁用靠源码钉）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48988/49999（余 1011）**；core-chat-state **1499/1500**；feature-chat **3520/3520**；feature-settings **3497/3500**；`fulltest` **1537/0/0/0**；变异 **11/11 必红**；w46 scanned=1433 rc=0；台账符号自检 refs=81/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 35 份 284 行 ok=284 rc=0。
+> **契约㉒**：W185 首笔 `037b0f1` 已补登 W184 收尾批 tip `de3fe5d` 双 run（Build `51826952760` / Secret `51826952770`，公开 API 实核 success）至 `ci_runs_w184.txt` 并重算 w184 MANIFEST（verify 34 份 276 行 rc=0）；本波 tip run 由 W186 首笔补登。
+> **CI 实况**：见 `ci_runs_w185.txt`。五笔合并推送 head `a293048`：Build `51909496289` success / Secret `51909496487` **FAILURE**（w55 PROBE_FORMS 自检：两条新诊断日志字面量未登记 CLAIM_EXEMPT——真实门禁失败，如实留史）/ w55 登记批 `cfa3451`：Build `51910467601` / Secret `51910467635` 双绿（交付判据锚定本提交）。本波无 tag 无 Release。
+
 ### W184 段（2026-12-26）— 导入题面防身份落盘失败覆盖 + 自动压缩已压缩态提前退出（后期阶段第 43 波）
 
 > **波次定性**：自主深度审查与修复波（30 文件量级深读 + 真机实测）。BASE = `c789d0d`（W184 首笔，W183 补登）。代码提交 = G10 腾行批 `14cffa8`（最后代码提交；主批 `3b196fe` 5 文件 +109/−5 + G10 批 2 文件 +22/−36）。判据 1529→1531（+2 @Test；`EXPECTED_TESTS` 1531 双向对账），`CURRENT_WAVE` 升 184。本波不发版本、无 Release。

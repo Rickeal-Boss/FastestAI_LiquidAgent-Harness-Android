@@ -1,0 +1,28 @@
+W185 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w185
+head = cfa3451cfee8f6d8b4c1698d6e0fe1dd37a3d8c28bba716ac25bf39786129092（w55 登记批 = 本波最后代码提交）
+at = 2026-12-26T06:42Z 附近（证据批时点）
+
+说明：批0 首笔 037b0f1（契约㉒补登 W184 tip 双 run）+ 批1 ebc3cce（判据加固）+ 批2 7110b5b +
+批3 c088dd9 + 判据收紧 a293048 共 5 笔一次推送（de3fe5d..a293048）—— GitHub 按 push 的 head
+触发一次双工作流，故 CI 只在 a293048 上产生 run（不逐笔重跑）。
+
+判据收紧 a293048（5 笔合并推送的 head）：
+  Build       51909496289  completed  success  push  2026-12-26T06:30:31Z
+  Secret      51909496487  completed  failure  push  2026-12-26T06:30:31Z
+  红因（如实留史，不销不掩）：Secret scan job 第 9 步「PROBE_FORMS 写点形态同步自检（w55）」
+  失败 —— 本波新增两条 AgentLogStore 诊断日志字面量（ConversationOps「session import dropped:
+  identity switching」/ EndpointOps「endpoint_secret_restore_failed_on_cancel」）未登记进
+  w55 CLAIM_EXEMPT ⇒ 认领逃逸判红。为真实门禁失败（非基础设施抖动），w55 登记批修复。
+
+w55 登记批 cfa3451（本波最后代码提交 = 交付判据锚定）：
+  Build       51910467601  completed  success  push  2026-12-26T06:39:47Z
+  Secret      51910467635  completed  success  push  2026-12-26T06:39:47Z
+  覆盖：Unit tests 1537（EXPECTED_TESTS 对账通过）、Assemble Debug (JDK 21)、
+  Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan（含 w55）全 success。
+
+证据批 / 收尾批 run 见文末更新行（本文件在证据批与收尾批各更新一次，契约㉒：本波 tip 双 run
+由 W186 首笔补登）。
+
+说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

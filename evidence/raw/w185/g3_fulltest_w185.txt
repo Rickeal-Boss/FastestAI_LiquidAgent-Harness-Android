@@ -1,0 +1,25 @@
+W185 g3 — fulltest 21 模块（代码终态干净树）
+====================================
+
+wave = w185
+head = cfa3451cfee8f6d8b4c1698d6e0fe1dd37a3d8c28bba716ac25bf39786129092（w55 登记批 = 本波最后代码提交）
+at = 2026-12-26T06:18:54Z–06:19:08Z（fulltest 实跑时点，设备/本地时区换算）
+dirty = 0（干净树取证；cfa3451）
+
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
+结果：FT_RC=0；tests=1537 failures=0 errors=0 skipped=0（全部用例绿）
+覆盖模块数：21（settings include 条目 = 22）
+已豁免测试模块 1 个（scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+分模块（来自 fulltest 汇总段）：
+  app 46 / core-agent 229 / core-agent-loop 137 / core-chat 43 / core-chat-history 31 /
+  core-chat-state 58 / core-context 63 / core-data 149 / core-design 166 /
+  core-design-liquid 59 / core-engine 112 / core-kernel 4 / core-log 7 / core-mcp 40 /
+  core-model 125 / core-net 51 / core-overlay 21 / core-skills 44 / feature-chat 62 /
+  feature-settings 59 / feature-tools 31
+
+1537 = 1531 + 6（本波新增 @Test，与 EXPECTED_TESTS '1537' 双向对账）：
+  EndpointSecretStoreTest +1（readCiphertext 读失败抛 SECRET_WRITE_FAILED 不折 null）
+  EndpointOpsDeleteAtomicityTest +1（delete 备份读失败中止删除、清单/现场原样）
+  SettingsDeleteGuardTest +2（保存侧 SECRET_RESTORE_FAILED 独立兜底 + deleting 两屏确认键禁用）
+  ChatStatusPriorityTest +1（切换在途三入口传 null 不渲染）
+  NewConversationImportGuardTest +1（importConversation reset 门控）

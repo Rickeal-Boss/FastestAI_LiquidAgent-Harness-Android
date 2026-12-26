@@ -1,0 +1,72 @@
+W185 g2 — 变异测试（11 组；单点注入 → 跑判据 → 还原 → sha256 复核）
+====================================================================================================
+
+wave = w185
+head = cfa3451cfee8f6d8b4c1698d6e0fe1dd37a3d8c28bba716ac25bf39786129092（w55 登记批 = 本波最后代码提交）
+at = 2026-12-26T05:50Z–06:20Z 附近（变异实跑时点；代码树与 head 同）
+dirty = 0（每条变异 apply → 跑判据模块 → restore，script 逐条校验还原 sha256 = 原值）
+
+工具：_scratch_w185_mut.py / _scratch_w185_mut_g.py（工作区根，不入仓）；驱动 = bash scripts/localbuild.sh
+<task> --tests <判据类>；每条 apply 前 count==1 唯一锚校验。
+
+一条行为一条必红：
+
+g1   ConversationOps.kt（autoCompactOnSettled 已压缩态提前退出块）
+  变异：删块内 `return`（保留落账行）
+  结果：RED（rc=1）
+  失败：NewConversationImportGuardTest#autoCompactAlreadyCompressedExitsBeforeLaunchWithLedger
+
+g2   ChatViewModel.kt（newConversation rotate 失败恢复块）
+  变异：`restored.copy(errorMessage = IDENTITY_SAVE_FAILED)` → `it.copy(...)`（restored 计算后丢弃）
+  结果：RED（rc=1）
+  失败：NewConversationImportGuardTest#newConversationRestoreIsGuardedAgainstImportedBubbles
+
+m3   SettingsViewModel.kt（load 悬空活跃 id 自愈）
+  变异：`if (persisted) active = healed` → `active = healed`（落盘失败也改 UI）
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#loadSelfHealsDanglingActiveEndpoint
+
+g4   ChatScreen.kt（状态行）
+  变异：`else state.status` → `else null`
+  结果：RED（rc=1）
+  失败：ChatStatusPriorityTest#statusLinePutsSwitchingFirst
+
+m5   EndpointSecretStore.kt（readCiphertext 读失败分支）
+  变异：catch 内 `throw EndpointSaveException(SECRET_WRITE_FAILED, ...)` → `null`
+  结果：RED（rc=1）
+  失败：EndpointSecretStoreTest#readCiphertextReadFailureThrowsInsteadOfNull
+
+m6   EndpointOps.kt（回写助手）
+  变异：`withContext(NonCancellable + Dispatchers.IO)` → `withContext(Dispatchers.IO)`
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#endpointOpsDeleteRemovesSecretBeforeListAndSurfacesFailure
+
+m7   ConversationOps.kt（importConversation reset 门控）
+  变异：`if (!reset()) {` → `if (false) {` 且其后补旧形态 `reset()`
+  结果：RED（rc=1）
+  失败：NewConversationImportGuardTest#importConversationSkipsBubblesWhenResetSkipped
+
+m8   ChatScreen.kt（切换在途 onBranch 门控）
+  变异：`onBranch = onBranchConversation?.takeIf { !state.identitySwitching },` → `onBranch = onBranchConversation,`
+  结果：RED（rc=1）
+  失败：ChatStatusPriorityTest#switchingGatesBranchReturnAndNewConversationEntries
+
+m9   ChatViewModel.kt（newConversation 切换在途早退返回值）
+  变异：`if (switchGate.isSwitching()) return false` → `return true`
+  结果：先 GREEN-BAD（判据 vm.contains 被 send 路径同名语句满足）→ 判据收窄到 newConversation
+  函数体后重跑 RED（rc=1）
+  失败：NewConversationImportGuardTest#importConversationSkipsBubblesWhenResetSkipped
+
+m10  EndpointEditScreen.kt（保存侧 when）
+  变异：`SECRET_RESTORE_FAILED -> R.string.settings_save_error_restore_failed` → 旧兜底 save_failed
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#saveSideRestoreFailedGetsDedicatedFallback
+
+m11  EndpointListScreen.kt（删除确认键门控）
+  变异：`confirmEnabled = !state.deleting,` → `confirmEnabled = true,`
+  结果：RED（rc=1）
+  失败：SettingsDeleteGuardTest#deletingMustGateConfirmButtonsOnBothScreens
+
+汇总：11/11 必红（其中 m9 经一轮判据收窄后转红，收窄过程留史）；
+每次还原后 sha256 与原值一致（restored-ok）。
+说明：a293048 提交信息里的「12/12」为笔误，实际唯一变异组 = 11 组（g1 g2 m3 g4 m5 m6 m7 m8 m9 m10 m11）。

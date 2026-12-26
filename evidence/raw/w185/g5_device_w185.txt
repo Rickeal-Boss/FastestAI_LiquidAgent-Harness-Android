@@ -1,0 +1,48 @@
+W185 g5 — 真机实测（简化治理：不回灌截图；证据 = journal / run-as 文件回读 / uiautomator 文本）
+====================================
+
+wave = w185
+head = cfa3451cfee8f6d8b4c1698d6e0fe1dd37a3d8c28bba716ac25bf39786129092（w55 登记批 = 最后代码提交）
+at = 2026-12-26T06:24Z 附近（真机时点）
+dirty = 0（debug 包由代码终态构建，装机回读 sha256 一致 = 9b7dae89…）
+设备：<device-serial>（ColorOS；有线 adb；包名 com.rickeal.liquidharness.debug）
+
+【冷启】
+am start -W（force-stop → start）3 样本：
+  WaitTime = 1397 / 1292 / 1286 ms（TotalTime = 1394 / 1289 / 1283 ms）。
+本轮 ROM 回了 TotalTime（与 W183/W184 的「只回 WaitTime、LaunchState=UNKNOWN」口径不同，
+方法差异如实登记；不宣称回归或达标）。
+
+【主链回归】
+- 输入 777*13= → 「10101」上屏（✅；tool 轨迹 calculator）；
+- 点「新对话」清空（10101 不再在屏）→ 输入 88*3= → 「264」上屏（✅；tool 轨迹 calculator 37ms）。
+（`newConversation` 本波改为返回 Boolean，主链正常路径行为不变。）
+
+【端点删除链（带密钥临时端点，列表页）】
+前置：
+  - 设置 → 端点管理 → 添加端点：TempW185 / https://example.com/v1 / test-model / 占位密钥 → 保存；
+  - endpoints.json 回读：TempW185 id=5ff133442f184464bbca2ef1803ee6ef、hasSecret=true；
+    secrets/ 目录出现 5ff133442f184464bbca2ef1803ee6ef.bin（46 B）。
+流程：列表行「删除」chip → 共享确认弹窗（标题「删除端点？」、正文「将删除「TempW185」及其在本机
+保存的 API Key，且无法恢复」、取消 / 删除）→ 点「删除」。
+判定（✅ 通过）：
+  - endpoints.json 回读：TempW185 命中 0 处、临时 id 命中 0 处（仅余原有 4 端点
+    seed-openai / seed-deepseek / seed-ollama / ee2bb81d…）；
+  - secrets/ 目录回读：临时密文 .bin 已消失，仅余 ee2bb81d….bin（98 B）；
+  - UI：列表无 TempW185 行，无删除失败横幅。
+（W185 改动含 readCiphertext 读失败抛错 + 取消窗口 NonCancellable 回写：正常路径读成功 →
+备份 → 删密钥 → 删清单，行为保持；读失败/取消路径真机不可构造，由 JVM 行为测 + 变异承重。）
+
+【journal 与稳定性】
+run-journal.jsonl 196 行；run_started=98 / run_settled=98 配平（98/98）；
+logcat（设备侧落盘 /data/local/tmp/verify_w185.log，43,569 行全程）：
+FATAL EXCEPTION=0、ANR in=0。
+
+【如实登记的未行使面】
+- 备份读失败 / 协程取消窗口（P2-1 收口）真机不可安全构造 ⇒ JVM 行为测
+  （EndpointSecretStoreTest#readCiphertextReadFailureThrowsInsteadOfNull、
+  EndpointOpsDeleteAtomicityTest#deleteAbortsWhenBackupReadFails）+ 变异 m5/m6 承重；
+- 「切换在途三入口不渲染」是 ~ms 窗口，视觉帧未抓拍 ⇒ 源码钉（ChatStatusPriorityTest）
+  + 变异 m8 承重；
+- 保存侧 SECRET_RESTORE_FAILED 兜底文案（保存链到不了的码）无真机路径 ⇒ 源码钉 m10 承重；
+- 本波渲染/输入热路径零改动，未采样打字 gfxinfo（W144-ⓒ-1 打字 p90 预算 20ms 维持挂账不销账）。
