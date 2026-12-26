@@ -28,6 +28,11 @@ GitHub 对每次 push 的 head 各触发一次双工作流（公开 API 实核�
   （exit 22，基础设施下载失败，非代码/密钥命中；日志行 2026-12-26T10:19:55Z）；同 run 经
   rerun-failed-jobs 重跑 attempt 2 success（gitleaks + trufflehog 均通过）。
 
-收尾批 tip 双 run 由 W189 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
+收尾批 tip 双 run 由 W189 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）：
+
+收尾批 bee1095（W188 tip，W189 首笔按契约㉒补登；公开 API 实核）：
+  Build       51934044885  completed  success  push  2026-12-26T10:22:03Z
+  Secret      51934044880  completed  success  push  2026-12-26T10:22:03Z
+  双绿（W188 收尾批 tip）。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
