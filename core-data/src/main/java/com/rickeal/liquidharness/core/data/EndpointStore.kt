@@ -43,6 +43,19 @@ class EndpointStore(
 
     suspend fun get(id: String): RemoteEndpoint? = list().firstOrNull { it.id == id }
 
+    /**
+     * W187（外审 P3-1）：**盘上真值**查询（不经 [loadOrSeed] 的 cache 回退、不补种、不动文件）。
+     *
+     * [get] 在清单存在但解析失败时会回退到内存镜像（取消窗口的旧镜像仍含已删端点 ⇒ 误报「仍在」）；
+     * 真值复核必须直接问盘：可读可解析 ⇒ PRESENT / ABSENT；文件缺失或读/解析失败 ⇒ UNKNOWN（真值不明）。
+     */
+    internal suspend fun diskPresence(id: String): DiskPresence {
+        if (!files.exists(FILE_NAME)) return DiskPresence.UNKNOWN
+        val stored = files.read(FILE_NAME, ListSerializer(RemoteEndpoint.serializer()))
+            ?: return DiskPresence.UNKNOWN
+        return if (stored.any { it.id == id }) DiskPresence.PRESENT else DiskPresence.ABSENT
+    }
+
     /** 同 id 覆盖，否则追加。返回写后的完整清单（按写入顺序）。 */
     suspend fun upsert(endpoint: RemoteEndpoint): List<RemoteEndpoint> = mutex.withLock {
         val current = loadOrSeed()
@@ -208,3 +221,6 @@ class EndpointStore(
         )
     }
 }
+
+/** W187：端点清单的盘上真值三态（见 [EndpointStore.diskPresence]）。UNKNOWN = 清单缺失或读/解析失败。 */
+internal enum class DiskPresence { PRESENT, ABSENT, UNKNOWN }

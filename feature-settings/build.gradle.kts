@@ -46,6 +46,9 @@ dependencies {
     api(project(":core-data"))
     api(project(":core-design"))
 
+    // W187：SettingsViewModel 取消/刷新失败路径落 AgentLogStore warn 账（诊断，不落盘白名单）。
+    implementation(project(":core-log"))
+
     // 本模块自己也要声明 BOM：catalog 里的 compose 坐标不带版本。
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

@@ -30,11 +30,8 @@ object EndpointListRoute {
 }
 
 /**
- * 端点编辑 / 新增（设置子页）。
- *
- * 可选参数用**查询段模式**（`?id={id}`）+ `nullable = true`：新增与编辑共用一条路由，
- * `id` 缺省即「新增」。注册时必须用 [PATTERN]（带 `{id}` 占位），导航时用 [build]
- * —— 两者不同源会让 `id` 参数静默解析不出来，编辑页永远以「新增」打开。
+ * 端点编辑 / 新增（设置子页）。可选参数用**查询段模式**（`?id={id}`）+ `nullable = true`：
+ * 缺省即「新增」；注册必须用 [PATTERN]、导航必须用 [build]（不同源会让 `id` 静默解析不出）。
  */
 object EndpointEditRoute {
     const val ARG_ID = "id"
@@ -68,10 +65,9 @@ object MemoryRoute {
  *
  * ## 「借来的」入口：[onOpenTools] / [onOpenSandbox] / [onOpenDiagnostics] / [onImportSession]
  *
- * 工具/沙箱页 W4 搬去 `:feature-tools`（G10 触顶拆分），其路由常量归它所有——feature ↛ feature
- * 是 G6 硬边，本模块不能引用其符号，入口动作由外壳注入回调（null = 本构建没有该页，不摆假入口）。
- * [onImportSession] 同理：解析器在 `:core-data`（可见），落点 `ChatViewModel`（`:feature-chat`，
- * 不可见）⇒ 由外壳注入「解析好的消息交给谁」；null = 非 debuggable 安装包，不渲染该行。
+ * 工具/沙箱页在 `:feature-tools`（feature ↛ feature 是 G6 硬边）⇒ 入口由外壳注入回调
+ * （null = 本构建没有该页，不摆假入口）；[onImportSession] 同理（解析器在 core-data 可见，
+ * 落点 ChatViewModel 在 core-chat-state 不可见，null = 非 debuggable 不渲染）。
  */
 fun NavGraphBuilder.settingsGraph(
     navController: NavHostController,
@@ -101,20 +97,16 @@ fun NavGraphBuilder.settingsGraph(
             onManageMemory = { navController.navigate(MemoryRoute.ROUTE) },
             onManageTools = onOpenTools,
             onManageSandbox = onOpenSandbox,
-            // 会话导入的落点是对话页的 ChatViewModel，而 feature ↛ feature 是 G6 硬边
-            // ⇒ 与 onOpenTools 同一套做法：由外壳注入「解析好的消息该交给谁」。
+            // 导入落点 ChatViewModel 在 :core-chat-state（feature↛feature 是 G6 硬边）⇒ 由外壳注入落点。
             onImportSession = onImportSession,
-            // 自动压缩开关（W6 调试项）：只在 debuggable 安装包上注入回调，
-            // 非 debug 时 screen 不渲染该行（「回调 null = 不摆假入口」的既有纪律）。
+            // W6 调试项：只在 debuggable 包注入回调，非 debug 不渲染该行（「回调 null = 不摆假入口」）。
             onSetCompressContext = if (debugTools) viewModel::setCompressContext else null,
-            // W8：Markdown 渲染开关。**单一真值源 = DataStore**，这里直接 collect 注入
-            // （不绕 SettingsUiState，避免第二份真值）；开关只调 viewModel.setMarkdownRender 写盘。
+            // W8：Markdown 渲染开关。**单一真值源 = DataStore**，直接 collect（不绕 SettingsUiState）。
             markdownRender = container.settings.markdownRender.collectAsStateWithLifecycle(
                 com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_MARKDOWN_RENDER,
             ).value,
             onSetMarkdownRender = viewModel::setMarkdownRender,
-            // W99：诊断导出入口（页面在 :app，回调由外壳注入）+ 采集开关
-            // （单一真值源 = DataStore，与 markdownRender 同款直接 collect）。
+            // W99：诊断导出入口（页面在 :app）+ 采集开关（单一真值源 = DataStore 直接 collect）。
             onOpenDiagnostics = onOpenDiagnostics,
             diagnosticsCapture = container.settings.diagnosticsCapture.collectAsStateWithLifecycle(
                 com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_DIAGNOSTICS_CAPTURE,
@@ -141,11 +133,7 @@ fun NavGraphBuilder.settingsGraph(
     extrasGraph(navController, container)
 }
 
-/**
- * 端点子图（列表 + 编辑）。
- *
- * 单独成函数是 G11 的要求（方法 ≤120 行），不是分层：它仍挂在同一个 graph 下。
- */
+/** 端点子图（列表 + 编辑）。单独成函数是 G11 要求（方法 ≤120 行），不是分层：仍挂同一 graph 下。 */
 private fun NavGraphBuilder.endpointGraph(
     navController: NavHostController,
     container: AppContainer,

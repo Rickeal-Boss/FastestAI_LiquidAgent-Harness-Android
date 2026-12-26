@@ -211,11 +211,13 @@ internal class EndpointOps(
  * W186（外审 P2-1）：`endpoints.remove` 在取消窗口被断时的密文处置。
  *
  * 取消 ≠ 清单写失败：`JsonFileStore.write` 的 `withContext(Dispatchers.IO)` 可能在 rename
- * 已落盘后才在收口抛 `CancellationException`。故回写前先复核清单真值（`get(id)` 读盘）：
- * - 端点仍在清单 ⇒ 清单写确实未落盘，回写备份密文（`NonCancellable`，已取消 Job 上普通
- *   `withContext` 不执行）；
- * - 端点已不在清单 ⇒ 删除已完成，**不**回写（否则 endpoints 已删而 `secrets/<id>.bin` 复活
- *   = 无主密钥残留）；复核读盘异常按保守方向视为仍在（宁可多留密文，不可丢密钥）。
+ * 已落盘后才在收口抛 `CancellationException`。故回写前先复核**盘上清单真值**
+ * （[EndpointStore.diskPresence]，不经 cache 回退——W187 外审 P3-1：解析失败回退的旧镜像
+ * 仍含已删端点，会误报「仍在」）：
+ * - [DiskPresence.PRESENT] ⇒ 清单写确实未落盘，回写备份密文（`NonCancellable`）；
+ * - [DiskPresence.ABSENT] ⇒ 删除已完成，**不**回写（否则 endpoints 已删而 `secrets/<id>.bin` 复活）；
+ * - [DiskPresence.UNKNOWN]（清单缺失 / 读或解析失败）⇒ 真值不明按保守方向回写（宁可多留密文，
+ *   不可丢密钥）并落 warn 账 `endpoint_list_truth_unknown_on_cancel`。
  *
  * @return false = 端点仍在清单且回写失败（调用方落 warn 账）；true = 已恢复或无需恢复。
  */
@@ -226,13 +228,14 @@ internal suspend fun restoreBackupOnListCancel(
     backup: ByteArray?,
 ): Boolean {
     if (backup == null) return true
-    val stillListed = try {
-        withContext(NonCancellable) { endpoints.get(id) != null }
+    val presence = try {
+        withContext(NonCancellable) { endpoints.diskPresence(id) }
     } catch (c: CancellationException) {
         throw c
     } catch (t: Throwable) {
-        true
+        DiskPresence.UNKNOWN
     }
-    if (!stillListed) return true
+    if (presence == DiskPresence.ABSENT) return true
+    if (presence == DiskPresence.UNKNOWN) AgentLogStore.warn("endpoint_list_truth_unknown_on_cancel")
     return withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }
 }

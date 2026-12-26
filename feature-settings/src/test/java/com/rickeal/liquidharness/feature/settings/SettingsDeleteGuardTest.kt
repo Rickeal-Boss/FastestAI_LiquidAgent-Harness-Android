@@ -34,17 +34,21 @@ class SettingsDeleteGuardTest {
         val successUpdate = body.indexOf("endpoints = remaining,")
         val doneIdx = body.indexOf("onDone()")
         val firstCatch = body.indexOf("} catch (e: EndpointSaveException)")
-        val refreshIdx = body.indexOf("try { load() }")
+        val flat = body.replace(Regex("\\s+"), " ")
+        val refreshIdx = flat.indexOf("try { load() } catch (ce: CancellationException) { throw ce } catch (e: Exception)")
+        val refreshWarn = flat.indexOf("AgentLogStore.warn(\"settings_delete_refresh_failed\")")
+        val doneFlat = flat.indexOf("onDone()")
+        val successFlat = flat.indexOf("endpoints = remaining,")
         assertTrue("delete 必须用 try 包住 container.deleteEndpoint(id)", tryIdx >= 0 && callIdx > tryIdx)
         assertTrue("先把 delete 返回的 remaining 上屏，再 onDone", successUpdate > callIdx && doneIdx > successUpdate)
         assertTrue("onDone 必须恰好一次且在成功段（失败/刷新失败都不得退栈）", countOf(body, "onDone()") == 1)
         assertTrue("onDone 必须在删除失败 catch 之前", firstCatch > 0 && doneIdx < firstCatch)
-        assertTrue("load() 必须在内层 try 里且与删除失败 catch 分离（刷新失败不得误报端点仍保留）", refreshIdx > successUpdate && refreshIdx < doneIdx)
-        // W183（外审 n2）：内层必须是 catch 吞噬形态（finally / 无 catch 都会把 IOException 外泄成误报）。
-        val innerCatch = body.indexOf("try { load() } catch (e: IOException)")
+        assertTrue("load() 必须在内层 try 里且与删除失败 catch 分离（刷新失败不得误报端点仍保留）", refreshIdx > successFlat && refreshIdx < doneFlat)
+        // W183（外审 n2）/ W187：内层必须是吞噬形态且 catch 面扩到非取消 Exception + 落 warn 账
+        //（只 catch IOException = 非 IO 异常穿透外泄成崩溃/误报；finally / 无 catch 同理）。
         assertTrue(
-            "内层刷新必须是 try { load() } catch (e: IOException) 且在成功上屏与 onDone 之间 [$innerCatch,$successUpdate,$doneIdx]",
-            innerCatch > successUpdate && innerCatch < doneIdx,
+            "内层刷新必须是 try { load() } + 取消重抛 + catch (e: Exception) + warn 账，且位于成功上屏与 onDone 之间 [$refreshIdx,$refreshWarn,$successFlat,$doneFlat]",
+            refreshIdx > successFlat && refreshWarn > refreshIdx && refreshWarn < doneFlat,
         )
         assertTrue("EndpointSaveException 必须把错误码写进 deleteError", body.contains("deleteError = e.error"))
         assertTrue("IOException 必须降级成 SAVE_FAILED 上屏", body.contains("EndpointSaveError.SAVE_FAILED"))
@@ -225,7 +229,7 @@ class SettingsDeleteGuardTest {
         )
     }
 
-    /** W186（外审 P3-3）：delete 的取消分支必须按盘上真值回读（NonCancellable）且不调 onDone——取消不是成功终态。 */
+    /** W186（外审 P3-3）/ W187（外审 P3-2、g2）：delete 的取消分支必须按盘上真值回读（NonCancellable 块内）且不调 onDone。 */
     @Test
     fun deleteCancelRefreshesTruthWithoutOnDone() {
         val body = bodyOf(settingsFile("SettingsViewModel.kt"), "fun delete(id: String, onDone: () -> Unit = {})")
@@ -239,11 +243,27 @@ class SettingsDeleteGuardTest {
             "取消分支必须在 IOException catch 之后、finally 之前 [$ioCatch,$cancelIdx,$finallyIdx]",
             ioCatch >= 0 && cancelIdx > ioCatch && finallyIdx > cancelIdx,
         )
+        // W187（外审 g2）：只钉 blk 含 withContext(NonCancellable) 与 load() 不够——load() 必须在
+        // NonCancellable 块**内**（抽空块体把 load() 挪到块外 = 已取消 Job 上首个 IO 切换即抛取消）。
+        val ncOpen = blk.indexOf("withContext(NonCancellable) {")
+        assertTrue("取消分支必须包 withContext(NonCancellable) 块", ncOpen >= 0)
+        val ncBlock = braceBlock(blk, ncOpen)
+        val ncFlat = ncBlock.replace(Regex("\\s+"), " ")
+        val loadIdx = ncFlat.indexOf("try { load() }")
+        val ceIdx = ncFlat.indexOf("catch (ce: CancellationException) { throw ce }")
+        val exIdx = ncFlat.indexOf("catch (e: Exception)")
+        val warnIdx = ncFlat.indexOf("AgentLogStore.warn(\"settings_delete_cancel_reload_failed\")")
         assertTrue(
-            "取消分支必须在 NonCancellable 下回读盘上真值（load）",
-            blk.contains("withContext(NonCancellable)") && blk.contains("load()"),
+            "NonCancellable 块内必须 try { load() } → 取消重抛 → catch (e: Exception) 吞非 IO 异常并落 warn 账" +
+                "（W187 外审 P3-2）[$loadIdx,$ceIdx,$exIdx,$warnIdx]",
+            loadIdx >= 0 && ceIdx > loadIdx && exIdx > ceIdx && warnIdx > exIdx,
         )
-        assertTrue("取消分支必须重抛 CancellationException（不得吞取消）", blk.contains("throw c"))
+        val afterNcBlock = blk.substring(blk.indexOf(ncBlock) + ncBlock.length)
+        assertTrue(
+            "取消分支必须在 NonCancellable 块之后重抛 throw c（块内不得直接 throw c 跳过块体）",
+            afterNcBlock.contains("throw c"),
+        )
+        assertFalse("取消分支不得退回只 catch IOException（非 IO 异常穿透跳过重抛）", blk.contains("catch (e: IOException)"))
         assertFalse("取消分支不得调用 onDone()（未确认成功不退栈）", blk.contains("onDone()"))
     }
 
@@ -350,17 +370,22 @@ class SettingsDeleteGuardTest {
             cancelBlocks[1].contains("restoreBackupOnListCancel(endpoints, secrets, id, backup)"),
         )
         val helper = braceBlock(ops, ops.indexOf("internal suspend fun restoreBackupOnListCancel("))
+        val hFlat = helper.replace(Regex("\\s+"), " ")
+        val checkIdx = hFlat.indexOf("withContext(NonCancellable) { endpoints.diskPresence(id) }")
+        val absentIdx = hFlat.indexOf("if (presence == DiskPresence.ABSENT) return true")
+        val unknownIdx = hFlat.indexOf("if (presence == DiskPresence.UNKNOWN) AgentLogStore.warn(\"endpoint_list_truth_unknown_on_cancel\")")
+        val helperRestore = hFlat.indexOf("withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }")
         assertTrue(
-            "取消回写助手必须先在 NonCancellable 下复核清单仍含端点（读盘真值）",
-            helper.contains("withContext(NonCancellable) { endpoints.get(id) != null }") &&
-                helper.contains("if (!stillListed) return true"),
+            "助手必须经盘上真值 diskPresence（不经 cache 回退）→ ABSENT 不回写 → UNKNOWN 落 warn → 回写包 NonCancellable" +
+                "[$checkIdx,$absentIdx,$unknownIdx,$helperRestore]",
+            checkIdx >= 0 && absentIdx > checkIdx && unknownIdx > absentIdx && helperRestore > unknownIdx,
         )
-        val checkIdx = helper.indexOf("withContext(NonCancellable) { endpoints.get(id) != null }")
-        val helperRestore = helper.indexOf("secrets.restoreCiphertext(id, backup)")
+        // W187（外审 c2）：复核异常必须按保守方向落 UNKNOWN（折成「已删」= 取消窗口读失败时丢密钥）。
         assertTrue(
-            "助手必须先复核清单、仅端点仍在时才回写（回写在复核之后且包 NonCancellable）[$checkIdx,$helperRestore]",
-            checkIdx >= 0 && helperRestore > checkIdx && helper.contains("withContext(NonCancellable + Dispatchers.IO) { secrets.restoreCiphertext(id, backup) }"),
+            "复核异常必须 catch (t: Throwable) { DiskPresence.UNKNOWN } 且取消重抛先于它",
+            hFlat.contains("catch (c: CancellationException) { throw c } catch (t: Throwable) { DiskPresence.UNKNOWN }"),
         )
+        assertFalse("W187（外审 P3-1）：真值复核不得再经 endpoints.get(id) 的 cache 回退", helper.contains("endpoints.get(id)"))
         assertTrue(
             "取消路径回写失败必须落 warn 账（无法上屏）",
             countOf(body, "endpoint_secret_restore_failed_on_cancel") == 2,

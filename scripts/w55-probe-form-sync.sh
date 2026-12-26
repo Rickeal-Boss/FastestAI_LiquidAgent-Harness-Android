@@ -568,6 +568,11 @@ CLAIM_EXEMPT = {
     "endpoint_active_update_failed",
     # W185：删除取消窗口回写密文失败（协程已取消无法上屏，仅诊断落账）
     "endpoint_secret_restore_failed_on_cancel",
+    # W187：取消窗口盘上清单真值不明（缺失/解析失败）按保守方向回写留痕（诊断日志，非取证账行）
+    "endpoint_list_truth_unknown_on_cancel",
+    # W187：SettingsViewModel.delete 成功路径刷新失败 / 取消路径回读失败留痕（诊断日志，非取证账行）
+    "settings_delete_refresh_failed",
+    "settings_delete_cancel_reload_failed",
     # 自由文本诊断日志（动态正文 / 工具名 / 路径，天然不可整行固定形态匹配）
     "first byte timeout: no event within ",
     " (attempt=",

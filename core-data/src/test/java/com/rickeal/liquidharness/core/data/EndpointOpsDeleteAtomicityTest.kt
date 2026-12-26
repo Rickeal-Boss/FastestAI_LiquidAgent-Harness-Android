@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.rickeal.liquidharness.core.agent.AgentRunner
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
@@ -183,6 +184,49 @@ class EndpointOpsDeleteAtomicityTest {
             }
             job.join()
             assertEquals("已取消协程中取消窗口仍须完成密文回写", "sk-cancelled", secrets.read(endpoint.id))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /**
+     * W187（外审 P3-1 / c2）：清单存在但**解析失败**时盘上真值不明——不得经 `EndpointStore.get`
+     * 的 cache 回退把内存旧镜像当盘上真值：
+     * - 形态 A：cache 为空（新 store 未读盘）⇒ 旧 `get()` 路径会误报「已删」跳过回写，密钥丢失；
+     * - 形态 B：cache 仍含端点（取消窗口旧镜像）⇒ 旧路径靠旧镜像「碰巧仍在」且不落账。
+     * 两种形态都必须按保守方向回写（宁可多留密文，不可丢密钥）并落可见 warn 账。
+     */
+    @Test
+    fun listCancelUnknownListRestoresConservativelyAndLogs() = runBlocking {
+        val dir = Files.createTempDirectory("ep-ops-unknown").toFile()
+        try {
+            val endpoint = RemoteEndpoint(id = "ep-unknown")
+            val store = EndpointStore(JsonFileStore(dir), seeds = listOf(endpoint))
+            store.upsert(endpoint)
+            val secrets = EndpointSecretStore(File(dir, "secrets"), XorCipher())
+            assertTrue(secrets.write(endpoint.id, "sk-unknown"))
+            val backup = secrets.readCiphertext(endpoint.id)!!
+            assertTrue(secrets.remove(endpoint.id))
+            // 损坏清单：等价于 rename 已落盘后文件被并发改写 / 截断的现场。
+            File(dir, EndpointStore.FILE_NAME).writeText("{not-a-json-array")
+            // 形态 A：cache 为空的新 store（尚未读过盘）。
+            AgentLogStore.clear()
+            val fresh = EndpointStore(JsonFileStore(dir), seeds = emptyList())
+            assertTrue("真值不明必须保守回写（旧 get() 按空 cache 误判已删会丢密钥）", restoreBackupOnListCancel(fresh, secrets, endpoint.id, backup))
+            assertEquals("sk-unknown", secrets.read(endpoint.id))
+            assertTrue(
+                "真值不明必须落 warn 账（不得静默）",
+                AgentLogStore.recent().any { it.message.contains("endpoint_list_truth_unknown_on_cancel") },
+            )
+            // 形态 B：cache 仍含端点的旧 store（取消窗口旧镜像）——同样必须按 UNKNOWN 落账。
+            assertTrue(secrets.remove(endpoint.id))
+            AgentLogStore.clear()
+            assertTrue(restoreBackupOnListCancel(store, secrets, endpoint.id, backup))
+            assertEquals("sk-unknown", secrets.read(endpoint.id))
+            assertTrue(
+                "损坏清单下即使旧 cache 含端点也必须落 UNKNOWN 账",
+                AgentLogStore.recent().any { it.message.contains("endpoint_list_truth_unknown_on_cancel") },
+            )
         } finally {
             dir.deleteRecursively()
         }

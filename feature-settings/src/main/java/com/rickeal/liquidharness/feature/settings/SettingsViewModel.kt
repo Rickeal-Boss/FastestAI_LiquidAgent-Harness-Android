@@ -12,6 +12,7 @@ import com.rickeal.liquidharness.core.agent.context.blockedEndpointIds
 import com.rickeal.liquidharness.core.agent.context.decideSwitch
 import com.rickeal.liquidharness.core.agent.context.evaluateSwitch
 import com.rickeal.liquidharness.core.agent.context.noticeOf
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.design.GlassMaterialPreset
 import com.rickeal.liquidharness.core.design.GlassBackdropBlurOverride
 import com.rickeal.liquidharness.core.design.GlassPresetOverride
@@ -135,17 +136,30 @@ class SettingsViewModel(
                 _state.update {
                     it.copy(endpoints = remaining, probeResult = null, probeTarget = null)
                 }
-                try { load() } catch (e: IOException) { /* 端点已删；remaining 已上屏 */ }
+                try {
+                    load()
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Exception) {
+                    // W187：端点已删、remaining 已上屏——刷新失败（含非 IO）不得崩 UI 或误报删除失败。
+                    AgentLogStore.warn("settings_delete_refresh_failed")
+                }
                 onDone()
             } catch (e: EndpointSaveException) {
                 _state.update { it.copy(deleteError = e.error) }
             } catch (e: IOException) {
                 _state.update { it.copy(deleteError = EndpointSaveError.SAVE_FAILED) }
             } catch (c: CancellationException) {
-                // W186（外审 P3-3）：取消不是失败终态——rename 可能已落盘（端点已删）。按盘上真值回读
-                // （NonCancellable）避免 state 停在旧清单；不调 onDone（未确认成功）。
+                // W186（外审 P3-3）/ W187（外审 P3-2）：取消不是失败终态——rename 可能已落盘（端点已删）。
+                // NonCancellable 下按盘上真值回读；非取消异常同吞并落 warn 账（不得穿透跳过 throw c）；不调 onDone。
                 withContext(NonCancellable) {
-                    try { load() } catch (e: IOException) { /* 取消路径回读失败不改 state */ }
+                    try {
+                        load()
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (e: Exception) {
+                        AgentLogStore.warn("settings_delete_cancel_reload_failed")
+                    }
                 }
                 throw c
             } finally {
@@ -217,8 +231,7 @@ class SettingsViewModel(
         var active = container.settings.activeEndpointId.first()
         // W183（P3-4）：活跃 id 悬空（指向已删端点）时自愈到首项并 best-effort 落盘（避免「显示 A、请求拿 null」错位）。
         if (active != null && list.none { it.id == active }) {
-            // W185（外审 P3-2）：落盘成功才自愈——写盘失败保持悬空原值（state 与 DataStore
-            // 两处真值一致），不得只改 UI 造成「显示 A、请求拿悬空 id ⇒ NO_ENDPOINT」错位。
+            // W185（外审 P3-2）：落盘成功才自愈（失败保持悬空原值，state 与 DataStore 一致）；
             // W186（外审 P3-4）：catch 面扩到全部非取消异常——非 IO RuntimeException 不得穿透 delete()。
             val healed = list.firstOrNull()?.id
             val persisted = try { container.settings.setActiveEndpointId(healed); true } catch (c: CancellationException) { throw c } catch (e: Exception) { false }
