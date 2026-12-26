@@ -220,8 +220,9 @@ internal class EndpointOps(
  *   不可丢密钥）并落 warn 账 `endpoint_list_truth_unknown_on_cancel`。⚠️ 已裁决代价（W187 外审 P3-2）：
  *   若 rename 已落盘（端点已删）而清单随后损坏/被外部截断，本次回写会留下「清单无该端点、密文仍在」
  *   的孤儿密文；只落 warn 账、无后续清理或上屏提示（凭据资产优先保密钥，方向不改）。
+ *   UNKNOWN 只读真值查询、不保全 `.corrupt` 现场（[EndpointStore.diskPresence] 只读不动文件，W189 注）。
  *
- * @return false = 端点仍在清单且回写失败（调用方落 warn 账）；true = 已恢复或无需恢复。
+ * @return false = 需要回写（PRESENT 或 UNKNOWN）但回写失败（调用方落 warn 账）；true = 已恢复或无需回写（backup 为空 / ABSENT）。
  */
 internal suspend fun restoreBackupOnListCancel(
     endpoints: EndpointStore,

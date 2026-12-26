@@ -50,6 +50,7 @@ class EndpointStore(
      * 真值复核必须直接问盘：可读可解析 ⇒ PRESENT / ABSENT；读/解析失败（含文件缺失）⇒ UNKNOWN
      * （真值不明）。W188（外审 P3-1 p3）：缺失与解析失败在 [JsonFileStore.read] 同为 null，单次读盘
      * 即兜住两态（旧形态先 exists 再 read 多一次 IO 且「文件缺失」分支无判据承重）。
+     * 只读不动文件：UNKNOWN 不像 [loadOrSeed] 那样另存 `.corrupt` 备份 ⇒ 坏清单现场不保全（W189 注，诊断仅 warn 账）。
      */
     internal suspend fun diskPresence(id: String): DiskPresence {
         val stored = files.read(FILE_NAME, ListSerializer(RemoteEndpoint.serializer()))

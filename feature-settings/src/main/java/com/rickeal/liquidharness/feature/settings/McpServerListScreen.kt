@@ -52,12 +52,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * MCP 服务器列表的一行。
- *
- * [status] 用**英文状态码**（`connected` / `error` / `cached` / `disabled`）传进来，
- * 由 UI 映射成中文 —— 状态是契约层的数据，不是文案（见 TextRef 的分工）。
- */
+/** MCP 服务器列表的一行。[status] 用**英文状态码**（`connected` / `error` / `cached` / `disabled`）传进来，由 UI 映射成中文 —— 状态是契约层的数据，不是文案（见 TextRef 的分工）。 */
 data class McpRow(
     val id: String,
     val alias: String,
@@ -66,10 +61,7 @@ data class McpRow(
     val status: String,
     val toolCount: Int,
     val cachedAtMillis: Long = 0L,
-    /**
-     * 必须随列表带出：编辑表单要靠它回填开关。此前不回填 ⇒ 二次编辑保存时
-     * `McpDraft` 默认 false 覆盖持久化的 true，用户「开了又变关」（W63 · P2-1）。
-     */
+    /** 必须随列表带出：编辑表单靠它回填开关（W63 · P2-1：不回填 ⇒ 默认 false 覆盖持久化 true，用户「开了又变关」）。 */
     val allowPrivateNetwork: Boolean = false,
 )
 

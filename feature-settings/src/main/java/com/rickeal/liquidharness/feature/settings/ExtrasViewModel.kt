@@ -17,8 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * MCP / 记忆两个子页的共享 ViewModel（技能页 W101 起迁到 `:feature-skills`）。与 `SettingsViewModel` 分开：那个类已负责端点与密钥，再塞两个领域会变成上帝对象。
- * 失败口径：所有操作**不抛异常** —— 读失败 ⇒ 空列表 + [ExtrasUiState.error]；写失败 ⇒ 保留原状态 + error。W182：UI 不裸显 error 码，统一经 [extrasErrorRes] 映射中文资源。
+ * MCP / 记忆两个子页的共享 ViewModel（技能页 W101 起迁到 `:feature-skills`；与 `SettingsViewModel` 分开：后者已负责端点与密钥）。失败口径：所有操作**不抛异常** —— 读失败 ⇒ 空列表 + [ExtrasUiState.error]；写失败 ⇒ 保留原状态 + error；UI 不裸显 error 码，统一经 [extrasErrorRes] 映射中文资源（W182）。
  */
 class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -82,16 +81,17 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun saveMcp(draft: McpDraft, onDone: () -> Unit) = viewModelScope.launch {
-        // W188（对称收口）：读配置失败不得当「新建」继续落盘（旧形态 getOrNull 吞错 ⇒ 空 headers 覆盖旧 server）。
+        // W188/W189：读失败或读成功但该 id 已不在清单，都不得当「新建」继续落盘（旧形态空 headers 覆盖/同 id 重建无认证 server）。
         val existing = if (draft.id.isBlank()) {
             null
         } else {
             val read = suspendResultOf { container.mcpServers.get(draft.id) }
-            if (read.isFailure) {
+            val found = read.getOrNull()
+            if (found == null) {
                 _state.update { it.copy(error = "read_failed") }
                 return@launch
             }
-            read.getOrNull()
+            found
         }
         val config = McpServerConfig(
             id = draft.id.ifBlank { com.rickeal.liquidharness.core.model.newId() },
@@ -121,7 +121,8 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
         val read = suspendResultOf { container.mcpServers.get(id) }
         val existing = read.getOrNull()
         if (existing == null) {
-            // W182：读配置失败也按失败契约上屏（旧形态 getOrNull 吞错 ⇒ 点了开关静默无反应）；W183：读失败≠保存失败，改走 generic 文案（read_failed 经 else 分支落 extras_error_generic）。
+            // W182/W189：读失败或配置已不在清单都刷新列表并上屏（W183：走 generic 文案）。
+            loadMcp()
             if (read.isFailure) _state.update { it.copy(error = "read_failed") }
             return@launch
         }
@@ -140,18 +141,24 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun refreshMcp(id: String) = viewModelScope.launch {
-        // W188：读失败不得静默返回（与 toggleMcp W183 同口径，落 read_failed 经 generic 文案上屏）。
+        // W188/W189：读失败或配置已不在清单都刷新列表并上屏；刷新失败不得写 {"count":0} 掩盖成「缓存」。
         val read = suspendResultOf { container.mcpServers.get(id) }
         val existing = read.getOrNull()
         if (existing == null) {
+            loadMcp()
             if (read.isFailure) _state.update { it.copy(error = "read_failed") }
             return@launch
         }
-        val count = degradeTo(0) { container.mcpTools.refresh(existing, currentRegistry()) }
-        runIgnoringCancellation {
-            container.mcpServers.recordSync(id, "{\"count\":" + count + "}", System.currentTimeMillis())
+        val sync = suspendResultOf { container.mcpTools.refresh(existing, currentRegistry()) }
+        val count = sync.getOrDefault(0)
+        val failed = sync.isFailure || (count == 0 && container.mcpTools.lastMessage != null)
+        if (!failed) {
+            runIgnoringCancellation {
+                container.mcpServers.recordSync(id, "{\"count\":" + count + "}", System.currentTimeMillis())
+            }
         }
         loadMcp()
+        if (failed) _state.update { it.copy(error = "refresh_failed") }
     }
 
     fun deleteMcp(id: String) = viewModelScope.launch {
@@ -182,9 +189,7 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
         return Regex("\"name\"").findAll(json).count()
     }
 
-    /**
-     * 当前会话工具表。W156（P3，与 `ConversationOps.syncMcpTools` 同型）：首次解析某 sid 会做 `mkdirs()` + `getSystemService()`（阻塞，见 `AppContainer.toolRegistry` 的调用方纪律），而本类操作全在 `viewModelScope`（Main）—— 冷启后直接进设置页操作 MCP 时这两件事落在主线程。取表统一收口到 IO 段。
-     */
+    /** 当前会话工具表。W156（P3）：首次解析某 sid 会做 `mkdirs()` + `getSystemService()`（阻塞，见 `AppContainer.toolRegistry` 调用方纪律），本类操作全在 Main —— 统一收口到 IO 段。 */
     private suspend fun currentRegistry() = withContext(Dispatchers.IO) { container.toolRegistry() }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
