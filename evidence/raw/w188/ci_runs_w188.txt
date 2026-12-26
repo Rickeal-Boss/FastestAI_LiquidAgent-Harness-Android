@@ -20,8 +20,13 @@ GitHub 对每次 push 的 head 各触发一次双工作流（公开 API 实核�
   Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan 全 success。
   首推即绿，无红 run。
 
-证据批（evidence/raw/w188 八件 + handoff + 台账 W188 段 + README）：
-  （推送后由收尾批补登本段四字段）
+证据批 08a621a（evidence/raw/w188 八件 + handoff + 台账 W188 段 + README）：
+  Build       51933771551  completed  success  push  2026-12-26T10:19:39Z
+  Secret      51933771632  completed  success  push  2026-12-26T10:19:39Z（attempt 2）
+  说明（红 run 留史不销不掩）：Secret attempt 1 FAILURE —— job「Secret scan (gitleaks + trufflehog)」
+  step 4「Install trufflehog」curl install.sh 下载 raw.githubusercontent.com 返回 HTTP 503
+  （exit 22，基础设施下载失败，非代码/密钥命中；日志行 2026-12-26T10:19:55Z）；同 run 经
+  rerun-failed-jobs 重跑 attempt 2 success（gitleaks + trufflehog 均通过）。
 
 收尾批 tip 双 run 由 W189 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
 

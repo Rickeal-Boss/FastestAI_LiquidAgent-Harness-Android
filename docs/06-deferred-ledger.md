@@ -2831,7 +2831,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：+1（1543→1544：EndpointOpsDeleteAtomicityTest#listCancelMissingListRestoresConservativelyAndLogs）；全量 **1544/0/0/0**（21 模块 + 1 豁免；203 XML）。变异 **7/7 必红**（m1–m7；两份 W187 外审的 p1/p2/p3/p4 四个绿探针全部转红）。
 > **真机（debug 035ec428…，装机回读 sha256 一致，72,126,244 B）**：冷启 3 COLD 样本 WaitTime 1341/1288/1043ms（TotalTime 1337/1284/1038；1 次 force-stop 未等退出记 WARM 已剔除）；主链 777*13=→10101、新对话→88*3=→calculator 2ms→264；TempW188 端点添加（42 B 密文）→列表页删除→清单 0 命中、密文消失（余 98 B 端点密文）；MCP 页 0 服务器空态正常（toggle 分支真机不可行使，源码钉 + 变异 m5–m7 承重）；journal 210 行 105/105 配平；logcat 36,762 行 FATAL=0/ANR=0/Fatal signal=0；打字 gfxinfo 54 帧 p50 19/p90 29/p99 48ms（GPU p90 9ms）。
 > **契约㉒**：W188 首笔 `1a2a19f` 已补登 W187 收尾批 tip `d36db09` 双 run（Build `51926674684` / Secret `51926674706`，公开 API 实核 success）至 `ci_runs_w187.txt` 并重算 w187 MANIFEST（verify 37 份 300 行 rc=0）；本波 tip run 由 W189 首笔补登。
-> **CI 实况**：见 `ci_runs_w188.txt`。首笔 `1a2a19f`：Build `51930149873` / Secret `51930149813` 双绿（2026-12-26T09:46:02Z）；批1 `c355097`（代码终态交付锚）：Build `51931491561` / Secret `51931491517` 双绿（2026-12-26T09:58:56Z，首推即绿，无红 run）；证据批/收尾批 CI 实况由收尾批补登。本波无 tag 无 Release。
+> **CI 实况**：见 `ci_runs_w188.txt`。首笔 `1a2a19f`：Build `51930149873` / Secret `51930149813` 双绿（2026-12-26T09:46:02Z）；批1 `c355097`（代码终态交付锚）：Build `51931491561` / Secret `51931491517` 双绿（2026-12-26T09:58:56Z，首推即绿，无红 run）；证据批 `08a621a`：Build `51933771551` success、Secret `51933771632` attempt 1 FAILURE → attempt 2 success（失败点 = Install trufflehog 步骤 curl 下载 raw.githubusercontent.com 返回 HTTP 503 / exit 22，基础设施下载失败，非代码/密钥命中；红 run 留史不销不掩，同 run 重跑 attempt 2 通过）；收尾批 CI 实况与收尾批 tip 双 run 由 W189 首笔补登。本波无 tag 无 Release。
 
 ### W187 段（2026-12-26）— 外审 P3-1/P3-2/P3-3 收口 + 判据 g1/g2/g3/c2 补钉（后期阶段第 46 波）
 
