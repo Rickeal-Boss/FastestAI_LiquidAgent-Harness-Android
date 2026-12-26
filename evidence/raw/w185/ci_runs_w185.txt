@@ -22,7 +22,12 @@ w55 登记批 cfa3451（本波最后代码提交 = 交付判据锚定）：
   覆盖：Unit tests 1537（EXPECTED_TESTS 对账通过）、Assemble Debug (JDK 21)、
   Lint (baseline gate)、Arch guard (29 guards + mutation selftest)、Secret scan（含 w55）全 success。
 
-证据批 / 收尾批 run 见文末更新行（本文件在证据批与收尾批各更新一次，契约㉒：本波 tip 双 run
-由 W186 首笔补登）。
+证据批 d701ac9（evidence/raw/w185 九件 + handoff + 台账 W185 段 + README）：
+  Build       51911021817  completed  success  push  2026-12-26T06:45:02Z
+  Secret      51911021927  completed  success  push  2026-12-26T06:45:02Z
+  双绿（含 Unit tests 1537 / Assemble Debug / Lint / Arch guard / Secret scan 五 job）。
+
+收尾批（本文件补登证据批双 run + handoff CI 实况 + MANIFEST 重算）推送触发的 tip 双 run
+由 W186 首笔补登（契约㉒：本文件不硬写未来未产生的 run id）。
 
 说明：本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。

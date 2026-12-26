@@ -2831,7 +2831,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **挂账**：W144-ⓒ-1 维持（打字 p90 预算 20ms，本波零渲染/输入热路径改动未取样）；W136-ⓒ-1 / W137-ⓒ-1 维持待用户销账；ⓓ 全维持不代裁；本波不新增 §一 台账 ID 行；不修项如实登记（备份读失败/取消窗口真机不可构造、切换在途 ~ms 帧未抓拍、deleting 确认键禁用靠源码钉）。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；全仓 **48988/49999（余 1011）**；core-chat-state **1499/1500**；feature-chat **3520/3520**；feature-settings **3497/3500**；`fulltest` **1537/0/0/0**；变异 **11/11 必红**；w46 scanned=1433 rc=0；台账符号自检 refs=81/126 rc=0；scripts 单测 205 OK；w55 OK；lint **59 warnings 2 hints** 无新增；verify-manifests 35 份 284 行 ok=284 rc=0。
 > **契约㉒**：W185 首笔 `037b0f1` 已补登 W184 收尾批 tip `de3fe5d` 双 run（Build `51826952760` / Secret `51826952770`，公开 API 实核 success）至 `ci_runs_w184.txt` 并重算 w184 MANIFEST（verify 34 份 276 行 rc=0）；本波 tip run 由 W186 首笔补登。
-> **CI 实况**：见 `ci_runs_w185.txt`。五笔合并推送 head `a293048`：Build `51909496289` success / Secret `51909496487` **FAILURE**（w55 PROBE_FORMS 自检：两条新诊断日志字面量未登记 CLAIM_EXEMPT——真实门禁失败，如实留史）/ w55 登记批 `cfa3451`：Build `51910467601` / Secret `51910467635` 双绿（交付判据锚定本提交）。本波无 tag 无 Release。
+> **CI 实况**：见 `ci_runs_w185.txt`。五笔合并推送 head `a293048`：Build `51909496289` success / Secret `51909496487` **FAILURE**（w55 PROBE_FORMS 自检：两条新诊断日志字面量未登记 CLAIM_EXEMPT——真实门禁失败，如实留史）/ w55 登记批 `cfa3451`：Build `51910467601` / Secret `51910467635` 双绿（交付判据锚定本提交）/ 证据批 `d701ac9`：Build `51911021817` / Secret `51911021927` 双绿（2026-12-26T06:45:02Z）。本波无 tag 无 Release。
 
 ### W184 段（2026-12-26）— 导入题面防身份落盘失败覆盖 + 自动压缩已压缩态提前退出（后期阶段第 43 波）
 
