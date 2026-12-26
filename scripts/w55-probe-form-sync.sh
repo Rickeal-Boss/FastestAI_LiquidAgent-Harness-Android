@@ -566,6 +566,8 @@ CLAIM_EXEMPT = {
     "context_limit_learned endpoint=",
     # W182：EndpointOps.delete 活跃端点 best-effort 回退失败留痕（诊断日志，非取证账行）
     "endpoint_active_update_failed",
+    # W185：删除取消窗口回写密文失败（协程已取消无法上屏，仅诊断落账）
+    "endpoint_secret_restore_failed_on_cancel",
     # 自由文本诊断日志（动态正文 / 工具名 / 路径，天然不可整行固定形态匹配）
     "first byte timeout: no event within ",
     " (attempt=",
@@ -587,6 +589,8 @@ CLAIM_EXEMPT = {
     "tool output truncated: ",
     "missing tool results patched: ",
     "session import: ",
+    # W185：importConversation 切换在途 reset 未执行（诊断日志，非取证账行；不写气泡）
+    "session import dropped: identity switching",
 }
 
 def candidates_for(tail):
