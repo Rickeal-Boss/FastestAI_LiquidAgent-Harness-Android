@@ -625,10 +625,17 @@ data class AgentPolicy(
 | 31 | 诊断卡 `BottleneckReport` | 原样搬 | 任一熔断路径 | 正常结束 ⇒ null | 单测 | ✅ 已实装（`BottleneckReport`：`RunTermination` 生产 + `EventReducer` 消费 TRUNCATED/FILTERED） |
 | 32 | `StreamAccumulator` | 原样搬 | 每个流 | 空流 ⇒ 空文本 | 单测 | ✅ 已实装（`core-model/StreamAccumulator`） |
 
-> **「现役状态」列机读对账（W194）**：`scripts/verify_contract_status.py` 解析本表并由
-> `scripts/tests/test_verify_contract_status.py` 在 CI 单测链随跑 —— ✅/♻ 行：状态列反引号符号须在
-> `*/src/main` 存在（路径式按模块/文件或符号核，标识符按剥注释后的词边界核）；⛔ 行：机制列反引号
-> 符号须在生产 main 源集**零引用**（模块目录名与无符号行走显式基线白名单）。改表不跑该判据 = 无主真值。
+> **「现役状态」列机读对账（W194 起；W195 加固双载体 + 语义/登记/字面量）**：
+> `scripts/verify_contract_status.py` 解析本表，CI 双载体 —— (a) `secret-scan.yml` 独立 step
+> （不忽略任何路径 ⇒ 纯 docs 改表也执行）；(b) `build.yml` unit-tests step 的
+> `python3 -m unittest discover -s scripts/tests` 随跑 13 条行为测。
+> 判据：✅/♻ 行状态列反引号符号须在 `*/src/main` 存在（路径式按模块/文件或符号核；标识符按剥注释与
+> 字符串后的词边界核；文件名式须出现在**剥注释但保留字符串字面量**的生产源码里）；⛔ 行机制列反引号
+> 符号须在生产 main 源集**零引用**，须在契约表外历史文档（`docs/**/*.md`，本表除外）登记过，且与
+> `DEAD_MECHANISM_BASELINE` 精确一致（换替身符号即红）；32 行状态标记冻结在 `STATUS_MARK_BASELINE`
+> （单行翻标记即红）；无符号行走 `UNVERIFIABLE_BASELINE` 显式白名单（`ok=29` 即 32 行去掉这 3 行
+> 无符号白名单，非漏判）；#19 的「真机退化 no-op / W61 外审 P2 疑难维持」例外语义由
+> `SEMANTIC_EXCEPTION_BASELINE` 钉住（缺短语或出现「已实装」即红）。改表不跑该判据 = 无主真值。
 
 ### 三条「不留白」的具体写法
 

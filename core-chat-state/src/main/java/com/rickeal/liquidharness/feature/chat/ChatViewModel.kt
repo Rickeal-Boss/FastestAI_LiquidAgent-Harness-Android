@@ -60,8 +60,9 @@ class ChatViewModel(
     private val session = SessionIdentityState(container)
     private val identity: ConversationIdentity get() = session.identity
 
-    /** 待刷新的流式文本（只在主线程访问）；[StreamFlushBuffer] 自身不加锁。 */
+    /** 待刷新的流式正文 / 思考（只在主线程访问）；[StreamFlushBuffer] 自身不加锁。 */
     private val flushBuffer = StreamFlushBuffer()
+    private val reasoningBuffer = StreamFlushBuffer()
     private var flushJob: Job? = null
     private val switchGate = IdentitySwitchGate()
 
@@ -199,6 +200,7 @@ class ChatViewModel(
         flushJob?.cancel()
         flushJob = null
         flushBuffer.clear()
+        reasoningBuffer.clear()
         // 旧 run 的审批句柄必须一起取消：只 cancel 协程时内核可能正挂在 await 上，而重置
         // state 已经把卡抹掉了 —— 句柄若还活着，一次迟到点击就会给已作废的 run 回传裁决。
         pendingApprovalDeferred?.cancel()
@@ -439,6 +441,10 @@ class ChatViewModel(
                 flushBuffer.append(event.text)
                 ensureFlushLoop(generation)
             }
+            is AgentEvent.ReasoningDelta -> {
+                reasoningBuffer.append(event.text)
+                ensureFlushLoop(generation)
+            }
             else -> {
                 // 结构事件到达前先排空缓冲：否则 Finished(text) 会把气泡定稿成服务端全文，
                 // 缓冲里还没刷出的增量被下一条覆盖。
@@ -469,11 +475,13 @@ class ChatViewModel(
     private fun flushNow(generation: Int): Boolean {
         if (!runGate.isCurrent(generation)) {
             flushBuffer.clear()
+            reasoningBuffer.clear()
             return false
         }
         val chunk = flushBuffer.drain()
-        if (chunk.isEmpty()) return false
-        _state.update { EventReducer.appendText(it, chunk) }
+        val reasoning = reasoningBuffer.drain()
+        if (chunk.isEmpty() && reasoning.isEmpty()) return false
+        _state.update { EventReducer.appendDeltas(it, chunk, reasoning) }
         return true
     }
 

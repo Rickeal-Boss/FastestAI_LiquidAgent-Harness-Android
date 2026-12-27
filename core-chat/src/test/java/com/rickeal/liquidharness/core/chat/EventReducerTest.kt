@@ -656,4 +656,31 @@ class EventReducerTest {
         assertFalse("切换在途必须禁发", ready.copy(identitySwitching = true).canSend)
         assertTrue("切换收口后恢复可发送", ready.copy(identitySwitching = true).copy(identitySwitching = false).canSend)
     }
+    /** W195：节流窗口内正文与思考合并进一次 state.copy（状态行清除、正文到达才清错误）。 */
+    @Test
+    fun appendDeltasMergesTextAndReasoningInOneStateCopy() {
+        val before = ChatUiState(
+            streaming = StreamingState(text = "A", reasoning = "R"),
+            errorMessage = "old",
+            status = ChatStatus.RETRYING,
+        )
+        val after = EventReducer.appendDeltas(before, "B", "S")
+        assertEquals("AB", after.streaming.text)
+        assertEquals("RS", after.streaming.reasoning)
+        assertTrue(after.streaming.isStreaming)
+        assertTrue(after.isStreaming)
+        assertNull(after.status)
+        assertNull(after.errorMessage)
+    }
+
+    /** W195：仅思考增量与 appendReasoning 语义一致 —— 清状态行但不抹已有错误文案。 */
+    @Test
+    fun appendDeltasReasoningOnlyKeepsErrorMessage() {
+        val before = ChatUiState(errorMessage = "stay", status = ChatStatus.RETRYING)
+        val after = EventReducer.appendDeltas(before, "", "think")
+        assertEquals("think", after.streaming.reasoning)
+        assertEquals("", after.streaming.text)
+        assertNull(after.status)
+        assertEquals("stay", after.errorMessage)
+    }
 }

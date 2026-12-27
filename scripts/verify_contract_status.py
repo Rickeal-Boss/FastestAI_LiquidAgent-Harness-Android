@@ -11,8 +11,17 @@ Agent 内核能力面的真值源，但 W193 外审 P2-2 指出：列本身零�
   - ⛔ 行：机制列里的每个反引号标识符必须在生产 main 源集**零引用**
     （剥注释 / 剥字符串字面量后词边界零命中）；模块目录名（如 `core-model`）不算符号；
   - 行数固定 32 行、编号 1..32 连续；状态列必须以 ✅/♻/⛔ 之一开头；
+  - 每行状态标记（✅/♻/⛔）冻结在 `STATUS_MARK_BASELINE`：单行翻标记（如把 ⛔
+    改回 ✅）即判红；⛔ 行的可检机制符号集冻结在 `DEAD_MECHANISM_BASELINE`：换成
+    另一个在文档登记过的零引用符号同样判红；
   - ⛔ 行里没有可检符号的行（机制名无反引号 / 只有模块名）必须显式登记在
-    `UNVERIFIABLE_BASELINE`（新增未登记 ⇒ FAULT，防「加一行 ⛔ 就免疫检查」）。
+    `UNVERIFIABLE_BASELINE`（新增未登记 ⇒ FAULT，防「加一行 ⛔ 就免疫检查」）；
+  - ⛔ 行的可检机制符号必须在 `docs/**/*.md`（契约表自身除外）登记过（历史裁决纸 /
+    manifest），防把机制名改成任意虚构词绕过零引用检查；
+  - 例外语义基线 `SEMANTIC_EXCEPTION_BASELINE` 钉住 #19 的「真机退化 no-op /
+    W61 疑难维持」文案，改回「已实装」即判红；
+  - 文件名式 token（如 `plan.json`）只在**剥注释但保留字符串字面量**的源码里核对，
+    注释里的同名文字不算存在。
 
 退出码：0 通过；1 判红（存在性 / 零引用不符）；2 工具或格式故障（文档缺失 / 表缺失 /
 行数或状态无法解析）。判据细节与口径见 `scripts/tests/test_verify_contract_status.py`。
@@ -27,6 +36,34 @@ EXPECTED_ROWS = 32
 STATUS_MARKS = ("✅", "♻", "⛔")
 # ⛔ 行中机制列无可检符号的基线（#16 机制名无反引号；#23 无反引号；#28 仅模块目录名）
 UNVERIFIABLE_BASELINE = {"16", "23", "28"}
+# 例外语义基线（W195）：num -> (要求的状态前缀, 必须出现的短语, 禁止出现的短语)。
+# 防 #19 被静默改回「已实装」；禁止词只在当前文本确实不含时启用（#19 现文含「不合并成「已解决」」）。
+SEMANTIC_EXCEPTION_BASELINE = {
+    "19": ("✅", ("真机退化 no-op", "W61 外审 P2 疑难维持"), ("已实装",)),
+}
+# 32 行状态标记冻结基线（W195；防止把 ⛔ 行单点改成 ✅ 后只查符号存在性而变绿）。
+STATUS_MARK_BASELINE = (
+    "✅", "✅", "✅", "✅", "✅", "✅", "✅", "✅", "✅", "♻",
+    "✅", "✅", "✅", "✅", "✅", "⛔", "⛔", "⛔", "✅", "⛔",
+    "✅", "✅", "⛔", "⛔", "⛔", "⛔", "⛔", "⛔", "⛔", "⛔",
+    "✅", "✅",
+)
+# ⛔ 行可检机制符号精确基线（W195；空元组 = 该行无机制符号，走 UNVERIFIABLE_BASELINE）。
+# 冻结后换用另一个「文档里有登记且生产零引用」的符号也能判红，堵虚构/替身符号免疫。
+DEAD_MECHANISM_BASELINE = {
+    "16": (),
+    "17": ("StreamRepetitionDetector",),
+    "18": ("StreamRepetitionDetector",),
+    "20": ("freezeAwareTimeout",),
+    "23": (),
+    "24": ("ToolDisclosure",),
+    "25": ("TextToolProtocol",),
+    "26": ("RunThermalGate", "ThermalGovernor"),
+    "27": ("history_v2",),
+    "28": (),
+    "29": ("AiCapabilityMode",),
+    "30": ("ConversationCache", "ConversationRepository"),
+}
 
 BACKTICK = re.compile(r"`([^`]+)`")
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$")
@@ -105,6 +142,88 @@ def strip_kotlin_comments_and_strings(src):
     return "".join(out)
 
 
+def strip_kotlin_comments(src):
+    """剥离 // 行注释与 /* */ 块注释（Kotlin 可嵌套），保留字符串 / 字符字面量原文。
+
+    文件名式 token（如 plan.json）只在字符串字面量里有意义：注释里的同名文字不能冒充
+    生产字面量；因此本函数不能复用会把字符串整体抹空的 strip_kotlin_comments_and_strings。
+    """
+    out = []
+    i, n = 0, len(src)
+    mode, depth = None, 0
+    while i < n:
+        c = src[i]
+        two = src[i:i + 2]
+        if mode is None:
+            if two == "//":
+                mode, i = "line", i + 2
+                continue
+            if two == "/*":
+                mode, depth, i = "block", 1, i + 2
+                continue
+            if src[i:i + 3] == '"""':
+                out.append('"""')
+                mode, i = "raw", i + 3
+                continue
+            out.append(c)
+            i += 1
+            if c == '"':
+                mode = "str"
+            elif c == "'":
+                mode = "char"
+        elif mode == "line":
+            if c == "\n":
+                out.append("\n")
+                mode = None
+            i += 1
+        elif mode == "block":
+            if two == "/*":
+                depth += 1
+                i += 2
+            elif two == "*/":
+                depth -= 1
+                i += 2
+                if depth == 0:
+                    mode = None
+            else:
+                if c == "\n":
+                    out.append("\n")
+                i += 1
+        elif mode == "raw":
+            if src[i:i + 3] == '"""':
+                out.append('"""')
+                mode = None
+                i += 3
+            else:
+                out.append(c)
+                i += 1
+        else:  # str / char
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(src[i + 1])
+                i += 2
+            else:
+                if (mode == "str" and c == '"') or (mode == "char" and c == "'"):
+                    mode = None
+                i += 1
+    return "".join(out)
+
+
+def load_registration_docs(root):
+    """契约表外的历史纸（docs/**/*.md，排除 03-contracts.md）：用于 ⛔ 机制符号登记核对。"""
+    root = Path(root)
+    docs = {}
+    docs_dir = root / "docs"
+    if not docs_dir.is_dir():
+        return docs
+    for path in sorted(docs_dir.rglob("*.md")):
+        rel = path.relative_to(root).as_posix()
+        if rel == CONTRACTS_REL:
+            continue
+        docs[rel] = path.read_text(encoding="utf-8")
+    return docs
+
+
 def load_main_sources(root):
     """{相对 POSIX 路径: 原始文本}，只收 `*/src/main/**/*.kt`（跳过 build 目录）。"""
     sources = {}
@@ -158,7 +277,7 @@ def _word_hit(seg, stripped):
     return re.search(r"\b" + re.escape(seg) + r"\b", stripped) is not None
 
 
-def _exists_token(token, stripped_map, stripped_text, raw_blob, module_dirs):
+def _exists_token(token, stripped_map, stripped_text, literal_blob, module_dirs):
     """✅/♻ 行状态列的 token 是否存在。返回 (ok, reason)。"""
     if "/" in token:
         parts = [p for p in token.split("/") if p]
@@ -180,7 +299,7 @@ def _exists_token(token, stripped_map, stripped_text, raw_blob, module_dirs):
             return True, ""
         return False, "路径 token 末段 %r 在模块 %s 的 main 源集既无同名 .kt 也非符号" % (last, module)
     if FILENAME.match(token):
-        if token in raw_blob:
+        if token in literal_blob:
             return True, ""
         return False, "文件名式 token 未在 main 源码字面量出现：%s" % token
     if IDENT.match(token):
@@ -191,15 +310,20 @@ def _exists_token(token, stripped_map, stripped_text, raw_blob, module_dirs):
     return False, "无法分类的 token：%s" % token
 
 
-def evaluate(text, main_sources):
-    """纯对账核心。返回 (rc, report_lines)。rc: 0 通过 / 1 判红 / 2 格式故障。"""
+def evaluate(text, main_sources, registration_docs=None):
+    """纯对账核心。返回 (rc, report_lines)。rc: 0 通过 / 1 判红 / 2 格式故障。
+
+    registration_docs: {相对路径: 文本}（load_registration_docs 的产物）；缺省/空 ⇒
+    ⛔ 行机制符号一律判「未登记」（fail-closed，禁止省略该参数伪装通过）。
+    """
     rows, faults = parse_matrix(text)
     if faults:
         return 2, ["FAULT: " + f for f in faults] + ["summary: rc=2 faults=%d" % len(faults)]
     module_dirs = {k.split("/", 1)[0] for k in main_sources}
     stripped = {k: strip_kotlin_comments_and_strings(v) for k, v in main_sources.items()}
     stripped_all = "\n".join(stripped.values())
-    raw_blob = "\n".join(main_sources.values())
+    literal_blob = "\n".join(strip_kotlin_comments(v) for v in main_sources.values())
+    registration_blob = "\n".join((registration_docs or {}).values())
 
     report, bad = [], []
     ok_rows = checked = zero_ref = 0
@@ -207,14 +331,33 @@ def evaluate(text, main_sources):
         num, mark = row["num"], row["status"][0]
         tokens_status = BACKTICK.findall(row["status"])
         tokens_mech = BACKTICK.findall(row["mechanism"])
+        semantic_ok = True
+        idx = int(num) - 1 if num.isdigit() else -1
+        expected_status = STATUS_MARK_BASELINE[idx] if 0 <= idx < len(STATUS_MARK_BASELINE) else None
+        if mark != expected_status:
+            semantic_ok = False
+            bad.append("行 %s 状态标记被改动（基线 %s ≠ 实见 %s）；翻标记必须在判据脚本同步登记" % (num, expected_status, mark))
+        if num in SEMANTIC_EXCEPTION_BASELINE:
+            expected_mark, phrases, forbidden = SEMANTIC_EXCEPTION_BASELINE[num]
+            if not row["status"].startswith(expected_mark):
+                semantic_ok = False
+                bad.append("行 %s 例外语义基线要求状态以 %s 开头：%s" % (num, expected_mark, row["status"][:40]))
+            for phrase in phrases:
+                if phrase not in row["status"]:
+                    semantic_ok = False
+                    bad.append("行 %s 例外语义缺失登记短语 %r（不得改回「已实装」）" % (num, phrase))
+            for phrase in forbidden:
+                if phrase in row["status"]:
+                    semantic_ok = False
+                    bad.append("行 %s 例外语义出现禁用短语 %r（与「真机退化 no-op」冲突）" % (num, phrase))
         if mark in ("✅", "♻"):
             if not tokens_status:
                 bad.append("行 %s（%s）状态列无可检符号" % (num, mark))
                 continue
-            row_ok = True
+            row_ok = semantic_ok
             for token in tokens_status:
                 checked += 1
-                ok, reason = _exists_token(token, stripped, stripped_all, raw_blob, module_dirs)
+                ok, reason = _exists_token(token, stripped, stripped_all, literal_blob, module_dirs)
                 if not ok:
                     row_ok = False
                     bad.append("行 %s（%s）%s" % (num, mark, reason))
@@ -229,13 +372,24 @@ def evaluate(text, main_sources):
                     checkable.append(token)
                 else:
                     bad.append("行 %s（⛔）机制列 token 无法分类：%s" % (num, token))
+            expected_mech = DEAD_MECHANISM_BASELINE.get(num)
+            if expected_mech is None:
+                semantic_ok = False
+                bad.append("行 %s（⛔）未登记在 DEAD_MECHANISM_BASELINE" % num)
+            elif tuple(checkable) != expected_mech:
+                semantic_ok = False
+                bad.append("行 %s（⛔）机制符号与 DEAD_MECHANISM_BASELINE 不一致（基线=%s，实见=%s）" % (num, "/".join(expected_mech), "/".join(checkable)))
             if not checkable:
                 if num not in UNVERIFIABLE_BASELINE:
                     bad.append("行 %s（⛔）无可检符号且未登记在 UNVERIFIABLE_BASELINE" % num)
                 continue
-            row_ok = True
+            row_ok = semantic_ok
             for token in checkable:
                 zero_ref += 1
+                missing_reg = [seg for seg in _segments(token) if not _word_hit(seg, registration_blob)]
+                if missing_reg:
+                    row_ok = False
+                    bad.append("行 %s（⛔）机制符号未在契约表外历史文档登记（疑似虚构/改名免疫）：%s（缺 %s）" % (num, token, "/".join(missing_reg)))
                 hits = [seg for seg in _segments(token) if _word_hit(seg, stripped_all)]
                 if hits:
                     row_ok = False
@@ -261,7 +415,11 @@ def main():
         print("FAULT: 契约文档不存在：%s" % CONTRACTS_REL)
         print("summary: rc=2")
         return 2
-    rc, lines = evaluate(doc.read_text(encoding="utf-8"), load_main_sources(root))
+    rc, lines = evaluate(
+        doc.read_text(encoding="utf-8"),
+        load_main_sources(root),
+        load_registration_docs(root),
+    )
     print("verify_contract_status（docs/03-contracts.md §五 现役状态列机读对账）")
     for line in lines:
         print(line)

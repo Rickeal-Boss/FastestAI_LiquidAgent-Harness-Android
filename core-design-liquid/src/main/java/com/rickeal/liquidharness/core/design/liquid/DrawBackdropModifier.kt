@@ -240,9 +240,12 @@ private class DrawBackdropNode(
     /** W159/W160 冻结窗口：最后一次「布局变化」（位置或尺寸）的时刻（uptimeMillis；0 = 从未变化过）。 */
     private var lastBackdropLayoutAt = 0L
 
-    /** W159：解冻重绘的延迟回调（主线程 Handler；每次布局变化重排）。 */
+    /** W159/W195：解冻重绘的延迟回调（主线程 Handler；单次挂起 + 到期按剩余窗口重排）。 */
     private var unfreezeHandler: Handler? = null
-    private val unfreezeRunnable = Runnable { invalidateDraw() }
+    private val unfreezeRunnable: Runnable = Runnable {
+        val remain = BACKDROP_FREEZE_WINDOW_MS - (SystemClock.uptimeMillis() - lastBackdropLayoutAt)
+        if (remain > 0) unfreezeHandler?.postDelayed(unfreezeRunnable, remain) else invalidateDraw()
+    }
     private val recordBackdropBlock: (DrawScope.() -> Unit) = {
         val canvas = drawContext.canvas
         val padding = padding
@@ -431,8 +434,7 @@ private class DrawBackdropNode(
     /** W159：停止布局变化 [BACKDROP_FREEZE_WINDOW_MS] 后触发一次重绘以解冻重录（静止后没有逐帧回调兜底）。 */
     private fun scheduleBackdropUnfreeze() {
         val handler = unfreezeHandler ?: Handler(Looper.getMainLooper()).also { unfreezeHandler = it }
-        handler.removeCallbacks(unfreezeRunnable)
-        handler.postDelayed(unfreezeRunnable, BACKDROP_FREEZE_WINDOW_MS)
+        if (!handler.hasCallbacks(unfreezeRunnable)) handler.postDelayed(unfreezeRunnable, BACKDROP_FREEZE_WINDOW_MS)
     }
 
     override fun onObservedReadsChanged() {

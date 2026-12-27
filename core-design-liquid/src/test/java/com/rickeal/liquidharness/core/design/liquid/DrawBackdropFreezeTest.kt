@@ -266,4 +266,39 @@ class DrawBackdropFreezeTest {
             "缓存命中且非脏非空必须跳过",
         )
     }
+    /**
+     * W195：解冻调度不得在每次布局回调（滚动/流式逐帧）都 removeCallbacks + postDelayed。
+     * 可见 N 枚玻璃 × 60fps × 2 次 Handler 操作/秒 = 主线程队列无谓翻腾；改为单次挂起
+     * （hasCallbacks 守卫），到期若仍在窗口内只按剩余时长重排一次，满窗才 invalidateDraw。
+     * 变异（恢复 removeCallbacks / 删 hasCallbacks 守卫 / 到期不复核 remain）必红。
+     */
+    @Test
+    fun unfreezeSchedulerIsSinglePendingReArmNotPerFrameRepost() {
+        val source = readSource()
+        val start = source.indexOf("private fun scheduleBackdropUnfreeze()")
+        assertTrue(start >= 0, "找不到 scheduleBackdropUnfreeze（调度被改名或删除）")
+        val end = source.indexOf("private fun observeEffects()", start + 10)
+        val fn = source.substring(start, if (end > start) end else source.length)
+        assertFalse(fn.contains("removeCallbacks"), "调度内不得 removeCallbacks（每帧清队列 = W195 要消除的开销）")
+        assertTrue(
+            fn.contains("if (!handler.hasCallbacks(unfreezeRunnable)) handler.postDelayed(unfreezeRunnable, BACKDROP_FREEZE_WINDOW_MS)"),
+            "必须用 hasCallbacks 守卫单次挂起",
+        )
+        val r0 = source.indexOf("private val unfreezeRunnable: Runnable = Runnable {")
+        assertTrue(r0 >= 0, "找不到 unfreezeRunnable（类型显式声明缺失会编译失败；改名须同步本钉）")
+        val r1 = source.indexOf("private val recordBackdropBlock", r0)
+        val runnable = source.substring(r0, if (r1 > r0) r1 else source.length)
+        assertTrue(
+            runnable.contains("val remain = BACKDROP_FREEZE_WINDOW_MS - (SystemClock.uptimeMillis() - lastBackdropLayoutAt)"),
+            "到期必须复核剩余窗口",
+        )
+        assertTrue(
+            runnable.contains("if (remain > 0) unfreezeHandler?.postDelayed(unfreezeRunnable, remain) else invalidateDraw()"),
+            "窗口未满必须按剩余时长重排（不是整窗重排/立即解冻）",
+        )
+        assertTrue(
+            source.substring(source.indexOf("override fun onDetach()")).contains("unfreezeHandler?.removeCallbacks(unfreezeRunnable)"),
+            "detach 仍须清掉挂起回调",
+        )
+    }
 }

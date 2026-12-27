@@ -100,6 +100,25 @@ object EventReducer {
         )
     }
 
+    /**
+     * 流式双通道一次合并（W195）：节流窗口内同时攒下的正文与思考只做一次 state.copy，
+     * 避免 120ms 窗内两次 StateFlow 发射与两次整页重组。单通道语义与 [appendText] /
+     * [appendReasoning] 逐条一致（只有思考时不清 errorMessage；任一有内容即清 status）。
+     */
+    fun appendDeltas(state: ChatUiState, text: String, reasoning: String): ChatUiState {
+        if (text.isEmpty() && reasoning.isEmpty()) return state
+        return state.copy(
+            streaming = state.streaming.copy(
+                text = if (text.isEmpty()) state.streaming.text else state.streaming.text + text,
+                reasoning = if (reasoning.isEmpty()) state.streaming.reasoning else state.streaming.reasoning + reasoning,
+                isStreaming = true,
+            ),
+            isStreaming = true,
+            errorMessage = if (text.isNotEmpty()) null else state.errorMessage,
+            status = null,
+        )
+    }
+
     /** 追加思考通道内容。与正文分开存，避免 reasoning 被当成回答正文发回模型。 */
     fun appendReasoning(state: ChatUiState, text: String): ChatUiState {
         if (text.isEmpty()) return state
