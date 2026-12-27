@@ -24,6 +24,9 @@ at = 2026-12-26T16:17Z（首笔、批1、批1修正均公开 API 实核 complete
   Secret      51974239132  completed  success  push  2026-12-26T16:18:53Z
   双绿（收尾批经公开 API 补登，status/conclusion 实核 success）。
 
-收尾批 tip 双 run 由 W192 首笔补登（契约㉒：不硬写未来未产生的 run id）。
+收尾批 tip c818b3d（本波 tip；W193 首笔补登 W192 欠账，公开 API 实查）：
+  Build       51974569685  completed  success  push  2026-12-26T16:21:32Z
+  Secret      51974569777  completed  success  push  2026-12-26T16:21:32Z
+  双绿（Build/Secret 均 completed success；W193 首笔补登）。
 
 本波无版本批无 Release（不打 tag、不跑 release.yml、versionCode 15 / 1.0.14 冻结）。
