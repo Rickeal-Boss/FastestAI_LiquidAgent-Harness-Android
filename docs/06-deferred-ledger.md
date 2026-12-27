@@ -2826,7 +2826,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 71244624 B sha256 `3e6b9d2c…`，装机回读同值；冷启主链 `777*13=` → calculator（35ms）→ `10101`（usage 2.4k in / 90 out，94.2%，2352 cached；上下文 2.5K / 27.9K）；设置页冒烟渲染正常（端点管理 / 当前端点）；设备侧 logcat 13,336 行（16 时窗口 8,599 行）本次会话 FATAL/ANR/Fatal signal 0；journal 新 run `0ad30dd0…` 成对（activeMs=7055 tools=1）。未触发面如实申报：FILTER 状态、恢复卡三按钮、MCP 撤销/双键真机未构造（JVM 测 + 变异承重）；本地未重跑全量 arch-guard-selftest（CI Arch guard job 批1 run 内 success）。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；本波不新增台账 ID 行；`Skipped` 上屏反馈与 `allowed-tools` 真执行收窄维持观察（口径：现役 `allowedTools` 仅展示元数据，执行边界由审批闸门 + 模式/策略闸门承担，是否补执行层属用户单点）。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49305/49999（余 694，+30）**；`fulltest` **1594/0/0/0**；APK **71244624** B；`w55` OK 认领 22；`w46` scanned=见 aux rc=0；`verify-manifests` manifests=43 rows=348 ok=348 bad=0 rc=0。
-> **CI 实况**：首笔 `24afcfe` Build `52076281919` success / Secret `52076281903` success；批1 `73115cc` Build `52076309868` success / Secret `52076309818` success（公开 API 实核）；文档批 / 证据批 run 由收尾批补登；本波 tip 双 run 由 W194 首笔按契约㉒补登记。
+> **CI 实况**：首笔 `24afcfe` Build `52076281919` success / Secret `52076281903` success；批1 `73115cc` Build `52076309868` success / Secret `52076309818` success（五 job 全 success，公开 API 实核）；文档批 `8c84709` Secret `52080339304` success（纯 docs 批 Build 按 paths-ignore 跳过）；证据批 `33694a7` Build `52080555532` success / Secret `52080555661` success；本波 tip 双 run 由 W194 首笔按契约㉒补登记。
 
 ### W192 段（2026-12-27）— 压缩语义三探针 + MCP 同源留空撤销 + 记忆/技能/审批/终态/探测/IO 边界 + 文档真值源对齐（后期阶段第 51 波）
 
