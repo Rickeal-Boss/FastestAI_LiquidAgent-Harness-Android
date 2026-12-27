@@ -28,4 +28,9 @@ dirty = 0（干净树；run 前 git status --short 行数 0）
 证据批 55333bf（evidence/raw/w195 九件 + MANIFEST + handoff/台账终值回填）：
   Build       52100645386  completed  success  push  2026-12-27T11:19:19Z
   Secret      52100645297  completed  success  push  2026-12-27T11:19:19Z
-  双绿（Build 五 job 全 success 由 commits check-runs 实核；Secret step 10 契约对账 success）。收尾批 tip 双 run 由 W196 首笔按契约㉒补登。
+  双绿（Build 五 job 全 success 由 commits check-runs 实核；Secret step 10 契约对账 success）。
+
+收尾批 0f97d86（本波 tip；W196 首笔按契约㉒补登，公开 API 实查；step 编号含 Actions 前缀 `Set up job`，仓库内声明 9 个 step）：
+  Build       52100984759  completed  success  push  2026-12-27T11:22:12Z
+  Secret      52100984716  completed  success  push  2026-12-27T11:22:12Z
+  双绿（Build 五 job 全 success / Secret 10 步全 success，公开 API jobs 实核；step 10 契约对账 success）。
