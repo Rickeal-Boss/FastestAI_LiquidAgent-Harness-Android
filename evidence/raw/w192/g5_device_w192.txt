@@ -1,0 +1,27 @@
+W192 g5 — 真机实测（简化治理：不回灌截图入仓；证据 = sha 回读 / uiautomator 文本 / run-as 文件 / logcat 计数）
+============================================================================================================
+
+wave = w192
+head = 1d911b9a800450363ebd78a92bed0cfabd99e57ecdf31bd99103475900ab3f7e
+at = 2026-12-27T06:24Z–06:28Z（UTC；终态包 9a18a50d… 装机回读后实测）
+dirty = 0（终态功能包 = 9a18a50d… 由批1提交代码构建并装机回读一致）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；有线 adb 绝对路径 <workspace>/_j2env/sdk/platform-tools/adb.exe；1080×2400）
+
+【装机身份】✅
+- 终态包本机与装机回读 sha256 均为 `9a18a50d6d9dd7b3895d84ef4b30ea27f5012bfeb966bfbab0fb88af080f7dac`（71346720 B，MATCH=True）。
+
+【主链（终态包）】✅
+- 冷启（force-stop → monkey LAUNCHER）后 uiautomator dump 读到顶栏端点显示标签（<endpoint-label> 已脱敏）与输入区。
+- 动态 dump 取输入框 bounds [473,2137][769,2239] → 点按聚焦（键盘弹起后发送键 bounds 动态读为 [830,1276][992,1438]）。
+- input text `777*13=` → 点发送 → 18s 后 dump：正文 `10101` 上屏，状态行 `2.4k in / 111 out (98.7%, 2464 cached)`，上下文 `2.5K / 27.9K`。
+- 同一设备批量串行文本读证未使用任何截图入仓；ui dump 仅取 text/bounds 字段。
+
+【logcat 与 journal】✅
+- 设备侧 logcat 落盘 /data/local/tmp/w192_verify.log 共 26,064 行；本次会话（12-27 14:2x 窗口）`FATAL EXCEPTION|ANR in|Fatal signal|AndroidRuntime: FATAL` 命中 **0**（仅设备缓冲历史 12-10 两条 init 旧记录，非本包，已排除）。
+- 应用进程存活（pidof 返回非空）；journal run-as 读 `files/harness/run-journal.jsonl` 末两行成对：
+  run_started runId=d5d2b509… inputChars=7 rev=14 mode=AGENT at=1798352603877
+  run_settled runId=d5d2b509… activeMs=7673 frozenMs=0 tools=1 cancelled=false at=1798352611551
+
+【未触发 / 不可构造（如实申报）】⚠️ / ⛔
+- 本波修复大多为内核/持久化/边界语义（探针 A/B/C、MCP 留空撤销、记忆排序、审批指纹、轨迹终态、FILTER 卡、探测代次、runRecovered），JVM 行为测 + 变异 15/15 必红承重；真机仅做终态包主链冒烟与启动/日志回归，不宣称逐条真机可观测。
+- 压缩 L2 真机触发、审批弹卡/拒绝三次节流、MCP 同源留空 token 撤销未在真机重演（无对应远端样本；由 JVM 测试行使）。

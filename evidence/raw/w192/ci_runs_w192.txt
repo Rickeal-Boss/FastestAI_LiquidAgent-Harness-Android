@@ -1,0 +1,10 @@
+W192 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w192
+head = 1d911b9a800450363ebd78a92bed0cfabd99e57ecdf31bd99103475900ab3f7e（批1 = 本波最后代码提交）
+at = 2026-12-27T06:22Z（公开 API 实核 completed/success）
+
+批1 1d911b9（代码终态，唯一代码交付判据锚）：
+  Build       52068278872  completed  success  push  2026-12-27T06:22:00Z
+  Secret      52068278926  completed  success  push  2026-12-27T06:22:00Z
+  双绿；证据批/收尾批 run 号由后续提交补登。

@@ -1,0 +1,14 @@
+W192 g4 — debug 包构建、lint 与装机身份（代码终态 1d911b9）
+====================================
+
+wave = w192
+head = 1d911b9a800450363ebd78a92bed0cfabd99e57ecdf31bd99103475900ab3f7e
+at = 2026-12-27T06:21Z–06:24Z（UTC；终态 assembleDebug + lintDebug + 三步安装回读）
+dirty = 0（代码与测试源码同 HEAD；装机包由批1提交代码构建）
+
+命令：bash scripts/localbuild.sh（:app:assembleDebug）；bash scripts/localbuild.sh :app:lintDebug
+结果：BUILD SUCCESSFUL；lint Lint found 59 warnings, 2 hints（0 errors，与基线 59w2h 一致无新增）
+APK 大小：71346720 B（71,346,720 B）
+本机 APK sha256：9a18a50d6d9dd7b3895d84ef4b30ea27f5012bfeb966bfbab0fb88af080f7dac
+装机回读（pm path + exec-out sha256sum）：9a18a50d6d9dd7b3895d84ef4b30ea27f5012bfeb966bfbab0fb88af080f7dac（MATCH=True）
+安装：push /data/local/tmp/w192.apk → pm install-create -r -t -S 71346720 → install-write → install-commit Success（无 -1 挂起）
