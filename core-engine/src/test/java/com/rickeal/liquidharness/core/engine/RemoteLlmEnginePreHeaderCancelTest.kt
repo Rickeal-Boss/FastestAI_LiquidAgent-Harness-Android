@@ -163,6 +163,17 @@ class RemoteLlmEnginePreHeaderCancelTest {
                 events.none { it is GenerationEvent.Failed },
                 "collect 取消不得污染下一次请求：events=$events",
             )
+            // W196：必须真以 STOP 收尾且收到正文 —— 粘滞的 cancel() 会让第二次请求以 CANCELLED 收尾
+            // （stopSignal 完成 ⇒ 退避立即返回），只判「有 Finished、无 Failed」会把该回归放过去（m08 实证）。
+            assertEquals(
+                FinishReason.STOP,
+                events.filterIsInstance<GenerationEvent.Finished>().single().reason,
+                "第二次请求必须正常完成而不是被粘滞取消：events=$events",
+            )
+            assertTrue(
+                events.any { it is GenerationEvent.TextDelta && it.text == "hi" },
+                "第二次请求必须收到正文：events=$events",
+            )
         }
     }
 
