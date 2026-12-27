@@ -1,0 +1,28 @@
+W193 g5 — 真机实测（简化治理：不回灌截图入仓；证据 = sha 回读 / uiautomator 文本 / run-as 文件 / logcat 计数）
+============================================================================================================
+
+wave = w193
+head = 73115cca346c67603374ce8e0ac8d1b7662ca2d2e1849d14dc42b4f481d354aa
+at = 2026-12-27T08:10Z–08:15Z（UTC；终态包 3e6b9d2c… 装机回读后实测）
+dirty = 0（终态功能包 = 3e6b9d2c… 由批1提交代码构建并装机回读一致）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；有线 adb 绝对路径 <workspace>/_j2env/sdk/platform-tools/adb.exe；1080×2400）
+
+【装机身份】✅
+- 终态包本机与装机回读 sha256 均为 `3e6b9d2c36f1a0d2c4502cc24cc0781d451719de7dca4d10a094fd04addecf7d`（71244624 B，MATCH=True）；dumpsys package versionCode=15 / versionName=1.0.14-debug。
+
+【主链（终态包）】✅
+- 冷启（monkey LAUNCHER）后 uiautomator dump 读到首屏「开始一段对话」与端点显示标签（<endpoint-label> 已脱敏）。
+- 键盘弹起后输入框 ScrollView bounds 动态读为 [284,1276][769,1438] → 点按聚焦 → input text `777*13=` → 发送按钮「发送」bounds [830,1276][992,1438] 点按。
+- 20s 后 dump：正文 `10101` 上屏、工具轨迹 `calculator 35ms`、状态行 `2.4k in / 90 out (94.2%, 2352 cached)`、上下文 `2.5K / 27.9K`、思考过程折叠段可见。
+- 交互冒烟（键盘 BACK 收起后点底部「设置」页签）：设置页渲染正常（端点 / 能力 / 技能 / MCP 服务器 / 长期记忆 / Agent 工具 / 沙箱文件；「端点管理 · 当前：<endpoint-label>」）—— 覆盖 W193 `SettingsViewModel.load` endpoints.list 移 IO 路径；随后应用仍存活（pid 28584）。
+
+【logcat 与 journal】✅
+- 设备侧 logcat 落盘 <workspace>/_scratch/w193_logcat_full2.txt 共 13,336 行；12-27 16 时窗口 8,599 行内 `FATAL EXCEPTION|ANR in|Fatal signal|AndroidRuntime: FATAL` 命中 **0**（设备缓冲历史 12-10 两条 init 旧记录，非本包，已排除）。
+- journal run-as 读 `files/harness/run-journal.jsonl` 末两行成对：
+  run_started runId=0ad30dd06a2d4610aa36196e3ab31dc6 inputChars=7 rev=14 mode=AGENT at=1798359046527
+  run_settled runId=0ad30dd06a2d4610aa36196e3ab31dc6 activeMs=7055 frozenMs=0 tools=1 cancelled=false at=1798359053583
+
+【未触发 / 不可构造（如实申报）】⚠️ / ⛔
+- 本波修复包含 FILTERED 状态消费端、恢复卡 IO、MCP 大小写双键/留空撤销、run 快照硬闸等边界语义，JVM 行为测 + 变异 13/13 必红承重；真机仅做终态包主链冒烟、设置页冒烟与启动/日志回归，不宣称逐条真机可观测。
+- FILTER 状态（无远端内容过滤样本）、恢复卡「继续/丢弃」弹卡（需杀进程留未结算 run）、MCP 撤销/双键（无对应远端样本）未在真机重演，由 JVM 测试承重。
+- 本地未重跑全量 arch-guard-selftest（前波惯例；CI `Arch guard (29 guards + mutation selftest)` job 在批1 run 内 success）。

@@ -1,0 +1,15 @@
+W193 g4 — debug 包构建、lint 与装机身份（代码终态 73115cc）
+====================================
+
+wave = w193
+head = 73115cca346c67603374ce8e0ac8d1b7662ca2d2e1849d14dc42b4f481d354aa
+at = 2026-12-27T08:04Z–08:10Z（UTC；终态 assembleDebug + lintDebug + 三步安装回读）
+dirty = 0（代码与测试源码同 HEAD；装机包由批1提交代码构建）
+
+命令：bash scripts/localbuild.sh :app:assembleDebug :app:lintDebug
+结果：BUILD SUCCESSFUL（2m 37s）；lint Lint found 59 warnings, 2 hints（0 errors，与基线 59w2h 一致无新增）
+APK 大小：71244624 B
+本机 APK sha256：3e6b9d2c36f1a0d2c4502cc24cc0781d451719de7dca4d10a094fd04addecf7d
+装机回读（pm path + exec-out sha256sum）：3e6b9d2c36f1a0d2c4502cc24cc0781d451719de7dca4d10a094fd04addecf7d（MATCH=True）
+版本：versionCode 15 / versionName 1.0.14-debug（未 bump）
+安装：push /data/local/tmp/w193.apk → pm install-create -r -t -S 71244624 → install-write → install-commit Success（无 -1 挂起）

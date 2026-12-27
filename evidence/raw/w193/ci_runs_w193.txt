@@ -1,0 +1,19 @@
+W193 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w193
+head = 73115cca346c67603374ce8e0ac8d1b7662ca2d2e1849d14dc42b4f481d354aa（批1 = 本波最后代码提交）
+at = 2026-12-27T08:17Z（公开 API 实核 completed/success；文档批/证据批按节点补登）
+
+首笔 24afcfe（契约㉒补登 W192 收尾批 tip 6a1eb22 双 run + 清偿 W191 收尾批 tip c818b3d 欠账 + 重算 w191/w192 MANIFEST）：
+  Build       52076281919  completed  success  push  2026-12-27T07:39:22Z
+  Secret      52076281903  completed  success  push  2026-12-27T07:39:22Z
+  双绿。
+
+批1 73115cc（代码终态，唯一代码交付判据锚）：
+  Build       52076309868  completed  success  push  2026-12-27T07:39:40Z
+  Secret      52076309818  completed  success  push  2026-12-27T07:39:39Z
+  双绿（Build/Secret 均 completed success）。
+
+文档批 8c84709（handoff W193 + 台账 W193 段；纯 docs 批 ⇒ Build 被 paths-ignore 跳过，Secret scan 照跑）：
+  Secret      52080339304  completed  success  push  2026-12-27T08:17:57Z
+  单绿（纯 docs 批无 Build run 属既定口径）。
