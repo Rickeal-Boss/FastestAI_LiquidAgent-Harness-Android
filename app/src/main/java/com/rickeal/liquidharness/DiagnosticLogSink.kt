@@ -219,7 +219,7 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             FAILURE_DIGEST,
             // context compressed 双写点（ContextCompressor 带 tokens/dropped 尾巴、ContextBudget 无）。
             Regex("""^context compressed: \d+ -> \d+ messages \(budget=\d+ target=\d+(?: tokens, dropped=\d+)?\)$"""),
-            Regex("""^context compressed before round \d+: \d+ -> \d+ messages \(estimated \d+ > budget \d+\)$"""),
+            Regex("""^context compressed before round \d+: \d+ -> \d+ messages \(estimated \d+ > budget \d+, mode=[A-Z0-9_]+, summaryTokens=\d+, dropped=\d+\)$"""),
             // W55 回补：`ContextCompressor:135-141` 新版五字段形态（chars/dropped/char_budget/
             //   char_target/budget/target）；token 与等号间留空格规避 gitleaks generic-api-key。
             Regex("""^context compressed: \d+ -> \d+ messages \(chars=\d+, dropped=\d+, char_budget=\d+, char_target=\d+, budget=\d+, target=\d+ tokens\)$"""),

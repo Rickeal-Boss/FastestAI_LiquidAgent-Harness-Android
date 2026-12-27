@@ -63,7 +63,7 @@ class SettingsViewModel(
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
-    /** W192 · P3-2：探测代次；delete / clearProbe 复位 probing 并作废旧在途结果。 */
+    /** W192 · P3-2：探测代次；delete 复位 probing 并作废旧在途结果（W193：零调用点的 clearProbe 已删）。 */
     private var probeSeq = 0L
 
     init {
@@ -218,16 +218,12 @@ class SettingsViewModel(
         }
     }
 
-    fun clearProbe() {
-        probeSeq++
-        _state.update { it.copy(probeResult = null, probeTarget = null, probing = false) }
-    }
-
     /** 「这个端点存过密钥吗」——只判**文件存在**（不解密，R11）；「能不能用」由 `hasUsable` 判并落进 `RemoteEndpoint.hasSecret`。 */
     fun secretFor(id: String): Boolean = container.secrets.hasFile(id)
 
     private suspend fun load() {
-        val list = container.endpoints.list()
+        // W193：端点清单是阻塞读盘（JsonFileStore + 解密），移 IO；此前在 Main 协程直接调。
+        val list = withContext(Dispatchers.IO) { container.endpoints.list() }
         var active = container.settings.activeEndpointId.first()
         // W183（P3-4）：活跃 id 悬空（指向已删端点）时自愈到首项并 best-effort 落盘（避免「显示 A、请求拿 null」错位）。
         if (active != null && list.none { it.id == active }) {

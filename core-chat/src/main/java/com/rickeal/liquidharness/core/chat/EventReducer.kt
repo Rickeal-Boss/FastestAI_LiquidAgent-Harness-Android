@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.chat
 
+import com.rickeal.liquidharness.core.agent.loop.FILTERED_KIND
 import com.rickeal.liquidharness.core.agent.loop.TRUNCATED_KIND
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.PromptCacheStatus
@@ -225,7 +226,9 @@ object EventReducer {
             // 有内容时不提示：气泡本身就是落点。
             // W24-02：截断诊断卡 ⇒ 状态行提示「回答可能不完整」（气泡照常生成，内容不丢）。
             // 正常结束必须**回落 null**，否则提示会永久挂着。
+            // W193 · P2-1：FILTER 排在最前（过滤常无正文，不能落成「已停止（本轮无产出）」）。
             status = when {
+                reportKind == FILTERED_KIND -> ChatStatus.FILTERED
                 text.isBlank() && reasoning.isBlank() && traces.isEmpty() -> ChatStatus.CANCELLED_EMPTY
                 reportKind == TRUNCATED_KIND -> ChatStatus.TRUNCATED
                 else -> null

@@ -209,10 +209,7 @@ class ContextBudget(
         // 压缩改写了历史前半段 ⇒ 估算锚点（上次真值 + 其后增量）的下标失去意义。
         // 不置 0 会把「压缩后重排的整段历史」当成增量，估算暴涨到误熔断。
         ctx.state.invalidatePromptAnchor()
-        AgentLogStore.info(
-            "context compressed before round " + ctx.state.round + ": " + body.size + " -> " +
-                keptBody.size + " messages (estimated " + estimated + " > budget " + budget + ")"
-        )
+        AgentLogStore.info("context compressed before round " + ctx.state.round + ": " + body.size + " -> " + keptBody.size + " messages (estimated " + estimated + " > budget " + budget + ", mode=" + outcome.mode + ", summaryTokens=" + outcome.summaryTokens + ", dropped=" + outcome.droppedMessages + ")")
         if (force) AgentLogStore.warn("overflow_forced_compress messages=" + body.size + "->" + keptBody.size + " target=" + forcedBudget)
         val keptFull = sanitizeForProvider(listOf(system) + keptBody)
         // 压缩本身就是一次前缀失效事件：立刻用**压缩后**的指纹覆盖账本，

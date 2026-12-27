@@ -391,6 +391,11 @@ class SettingsDeleteGuardTest {
             "自愈落盘不得只 catch IOException（非 IO 异常会穿透删除协程）",
             body.contains("catch (e: IOException) { false }"),
         )
+        // W193：端点清单是阻塞读盘（JsonFileStore + 解密），load() 在 Main 协程里跑 ⇒ 必须包 IO。
+        assertTrue(
+            "load() 的 endpoints.list() 必须包 withContext(Dispatchers.IO)",
+            body.contains("withContext(Dispatchers.IO) { container.endpoints.list() }"),
+        )
     }
 
     /** W186（外审 P3-3）/ W187（外审 P3-2、g2）：delete 的取消分支必须按盘上真值回读（NonCancellable 块内）且不调 onDone。 */
@@ -649,17 +654,16 @@ class SettingsDeleteGuardTest {
         return read(rel, "feature-settings/$rel")
     }
 
-    /** W192 · P3-2：探测代次 + clearProbe/delete 复位 probing（旧实现只在成功回调内复位）。 */
+    /** W192 · P3-2 + W193：探测代次与 delete 复位 probing；零调用点的 clearProbe 已删除（复用时须递增 probeSeq）。 */
     @Test
-    fun w192ProbeGuardsResetOnClearAndDelete() {
+    fun w192ProbeGuardsResetOnDelete() {
         val svm = settingsFile("SettingsViewModel.kt")
         assertTrue(svm.contains("private var probeSeq = 0L"))
         val testFn = bodyOf(svm, "fun test(endpoint: RemoteEndpoint, apiKey: String?)")
         assertTrue(testFn.contains("val seq = ++probeSeq"))
         assertTrue(testFn.contains("seq == probeSeq"))
-        val clearFn = bodyOf(svm, "fun clearProbe()")
-        assertTrue(clearFn.contains("probeSeq++") && clearFn.contains("probing = false"))
         assertTrue(svm.contains("probing = if (it.probeTarget == id) false else it.probing"))
+        assertTrue("零调用点的 clearProbe 已删除（W193）", !svm.contains("fun clearProbe()"))
     }
 
     private fun designFile(name: String): String {

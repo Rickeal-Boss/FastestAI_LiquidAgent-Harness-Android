@@ -3,6 +3,10 @@ package com.rickeal.liquidharness.feature.chat
 import android.util.Log
 import com.rickeal.liquidharness.core.agent.skill.SkillMention
 import com.rickeal.liquidharness.core.data.AppContainer
+import com.rickeal.liquidharness.core.data.degradeTo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -25,10 +29,16 @@ object ChatSkillInput {
      * 加载可被 `@`/`/` 引用的 skill 名。`SkillCatalog.list()` 是 suspend（磁盘读取）：
      * 必须先捕 `CancellationException` 原样重抛（照 `:core-data` 的 `contextWindowCap` 正例），再兜其他异常
      * —— 吞掉 CE 会让 Job 从 cancelled 变 completed。
+     *
+     * W193 · P3-1(b)：停用技能不进引用白名单（与 `skill_list` / 提示词段同一真值源）；
+     * 目录读盘移 `Dispatchers.IO`（`viewModelScope` 在 Main，冷启不再主线程读盘）；读停用集失败 fail-open 空集。
      */
     suspend fun loadSkillNames(container: AppContainer): List<String> =
         try {
-            container.skills.list().map { it.name }
+            val disabled = degradeTo(emptySet()) { container.settings.disabledSkills.first() }
+            withContext(Dispatchers.IO) { container.skills.list() }
+                .map { it.name }
+                .filterNot { it in disabled }
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {

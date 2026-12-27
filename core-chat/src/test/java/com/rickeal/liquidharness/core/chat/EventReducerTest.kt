@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.chat
 
+import com.rickeal.liquidharness.core.agent.loop.FILTERED_KIND
 import com.rickeal.liquidharness.core.agent.loop.TRUNCATED_KIND
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.BottleneckReport
@@ -573,6 +574,41 @@ class EventReducerTest {
 
         state = EventReducer.reduce(state, AgentEvent.Finished(text = "b", rounds = 2))
         assertNull("正常结束必须清掉截断提示", state.status)
+    }
+
+    /**
+     * W193 · P2-1：`Finished` 带内容过滤诊断卡（`FILTERED_KIND`）⇒ 状态行必须是 FILTERED。
+     * 过滤通常没有任何正文，旧实现落成 `CANCELLED_EMPTY`（与用户点停止不可区分）。
+     */
+    @Test
+    fun finishedWithFilterReportSurfacesFilteredStatusEvenWithoutText() {
+        val state = EventReducer.reduce(
+            ChatUiState(),
+            AgentEvent.Finished(
+                text = "",
+                rounds = 1,
+                terminatedBy = TerminationReason.ModelStopped,
+                report = BottleneckReport(kind = FILTERED_KIND, detail = "finish reason FILTER"),
+            ),
+        )
+        assertEquals(ChatStatus.FILTERED, state.status)
+        assertEquals("过滤不是新的终止原因", TerminationReason.ModelStopped, state.terminatedBy)
+        assertFalse(state.isStreaming)
+        assertTrue("过滤无正文时不伪造空气泡", state.bubbles.isEmpty())
+    }
+
+    @Test
+    fun finishedWithFilterReportKeepsPartialTextAndStillShowsFiltered() {
+        val state = EventReducer.reduce(
+            ChatUiState(),
+            AgentEvent.Finished(
+                text = "partial",
+                rounds = 1,
+                report = BottleneckReport(kind = FILTERED_KIND),
+            ),
+        )
+        assertEquals(ChatStatus.FILTERED, state.status)
+        assertEquals("partial", state.bubbles.single().text)
     }
 
     private fun readCall(): ToolCall =

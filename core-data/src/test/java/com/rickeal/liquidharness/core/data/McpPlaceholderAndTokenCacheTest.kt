@@ -209,6 +209,56 @@ class McpPlaceholderAndTokenCacheTest {
         }
     }
 
+    /**
+     * W193 · P3-2 p6：撤销时 config 仍带**非敏感头**（Accept）也必须生效 ——
+     * 回填只在同名敏感键仍为 `***` 占位时发生；旧用例把 headers 置空抓不到「任意非空头即回填」的放宽。
+     */
+    @Test
+    fun blankTokenSaveWithOtherHeaderPresentStillRevokes() {
+        runBlocking {
+            val store = McpServerStore(JsonFileStore(Files.createTempDirectory("w193-mcp-revoke-hdr").toFile()))
+            val realCfg = config("srv-revoke-hdr", mapOf("Authorization" to "Bearer tok-live-9", "Accept" to "application/json"))
+            store.upsert(realCfg)
+            val tr = RecordingAuthTransport(toolCount = 1, requireAuth = true)
+            val sources = McpToolSources(tr, store)
+            assertEquals(McpRefreshOutcome.Ok(1), sources.refresh(realCfg, ToolRegistry()))
+            assertEquals("前置正控：缓存令牌出站", "Bearer tok-live-9", tr.seenHeaders.last()["Authorization"])
+
+            // 编辑页留空 token 保存但保留非敏感 Accept 头 ⇒ 仍不得回填旧 Authorization。
+            val revoked = realCfg.copy(headers = mapOf("Accept" to "application/json"))
+            val outcome = sources.refresh(revoked, ToolRegistry())
+            val seen = tr.seenHeaders.last()
+            assertTrue("保留非敏感头时也不得回填旧 Authorization（实测 ${seen["Authorization"]}）",
+                seen["Authorization"].isNullOrEmpty())
+            assertEquals("非敏感头原样出站", "application/json", seen["Accept"])
+            assertTrue("无凭据 ⇒ 401 Failed（实测 $outcome）", outcome is McpRefreshOutcome.Failed)
+        }
+    }
+
+    /**
+     * W193 · P3-6：同名不同大小写的真实新值已存在时，不得再从缓存回填旧键（否则出站双键，服务端读哪个不确定）。
+     */
+    @Test
+    fun cachedTokenNotBackfilledWhenRealValueUsesDifferentCase() {
+        runBlocking {
+            val store = McpServerStore(JsonFileStore(Files.createTempDirectory("w193-mcp-case").toFile()))
+            val realCfg = config("srv-case", mapOf("Authorization" to "Bearer tok-live-9"))
+            store.upsert(realCfg)
+            val tr = RecordingAuthTransport(toolCount = 1, requireAuth = false)
+            val sources = McpToolSources(tr, store)
+            assertEquals(McpRefreshOutcome.Ok(1), sources.refresh(realCfg, ToolRegistry()))
+
+            val mixed = realCfg.copy(
+                headers = mapOf("Authorization" to McpServerStore.REDACTED, "authorization" to "Bearer tok-new"),
+            )
+            sources.refresh(mixed, ToolRegistry())
+            val seen = tr.seenHeaders.last()
+            val authKeys = seen.keys.filter { it.equals("Authorization", ignoreCase = true) }
+            assertEquals("出站不得出现同名双键（实测 $authKeys）", 1, authKeys.size)
+            assertEquals("保留真实新值而非缓存旧值", "Bearer tok-new", seen[authKeys.single()])
+        }
+    }
+
     private fun config(id: String, headers: Map<String, String>) = McpServerConfig(
         id = id,
         alias = id,

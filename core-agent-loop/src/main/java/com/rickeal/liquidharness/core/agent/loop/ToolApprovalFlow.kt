@@ -28,7 +28,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  *    范围**只到危险工具**：判据 #3 的原文是「`approvalHandler == null` + 危险工具 ⇒ 拒绝」，
  *    把它扩到全部工具会让无宿主的 run 连只读工具都调不动（实测被 3 条单测抓到）。
  * 3. 需要审批但 [ToolApprovalCache] 命中 ⇒ 放行、**不弹卡**（用户点过「本会话不再询问」）。
- * 4. 同一工具**被拒满 [MAX_DENIALS_BEFORE_SILENT] 次** ⇒ 后续直接拒、不弹卡。
+ * 4. 同一**调用指纹**（工具名 + 规范化参数，与 [ToolApprovalCache.fingerprint] 同口径）被拒满
+ *    [MAX_DENIALS_BEFORE_SILENT] 次 ⇒ 后续直接拒、不弹卡（只按工具名会让换参调用被连坐静默拒绝）。
  *    这不是缓存（[ToolApprovalCache] 明确「拒绝永不缓存」），而是**弹卡节流**：
  *    模型在死循环里重发同一个调用时，反复弹卡等于训练用户无脑点同意。
  * 5. 其余 ⇒ 发 `ApprovalRequested` 并等待裁决。

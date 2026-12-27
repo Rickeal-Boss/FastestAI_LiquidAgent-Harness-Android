@@ -7,6 +7,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -256,7 +257,7 @@ class DiagnosticLogSinkTest {
         )
         assertTrue(
             DiagnosticLogSink.isProbeLine(
-                "context compressed before round 3: 30 -> 12 messages (estimated 40000 > budget 20928)",
+                "context compressed before round 3: 30 -> 12 messages (estimated 40000 > budget 20928, mode=L2, summaryTokens=180, dropped=18)",
             ),
         )
         assertTrue(DiagnosticLogSink.isProbeLine("compress_align=skipped extra=2 cap=450 budget=400"))
@@ -292,6 +293,26 @@ class DiagnosticLogSinkTest {
                 "context compressed: 264 -> 77 messages (chars=35338, dropped=70, char_budget=2147483647, char_target=2147483647, budget=128000, target=76800 tokens)",
             ),
             "char_budget/char_target=2147483647（10 位）必须落盘",
+        )
+    }
+
+    /**
+     * W193 · P3-1(c)：ContextBudget 的压缩账行必须带 `mode` / `summaryTokens` / `dropped`
+     * （L2 摘要子请求的 token 进 run 级诊断账，不再只在 LayeredContextCompressor 内部一行）。
+     */
+    @Test
+    fun contextBudgetCompressedLogCarriesModeAndSummaryTokens() {
+        val rel = "core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/ContextBudget.kt"
+        val src = listOf(java.io.File(rel), java.io.File("../$rel"), java.io.File("core-agent-loop/$rel"))
+            .firstOrNull { it.isFile }?.readText()
+        assertNotNull(src, "ContextBudget.kt 不可达（本钉子不得静默跳过）")
+        val start = src!!.indexOf("\"context compressed before round \"")
+        assertTrue(start >= 0, "找不到压缩账行写点")
+        val seg = src.substring(start, minOf(src.length, start + 420))
+        assertTrue(
+            seg.contains("\", mode=\" + outcome.mode + \", summaryTokens=\" + outcome.summaryTokens +") &&
+                seg.contains("\", dropped=\" + outcome.droppedMessages + \")\""),
+            "账行必须带 mode / summaryTokens / dropped（实际：${seg.replace('\n', ' ').take(260)}）",
         )
     }
 

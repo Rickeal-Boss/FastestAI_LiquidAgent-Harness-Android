@@ -112,6 +112,10 @@ object HardBudgetShrinker {
     /**
      * 工具声明的字符当量（W192 · H-6）：name / description / 参数名 / 参数描述 / 枚举值。
      * 线上 `body.tools` 同样吃窗口 —— L3 字符硬闸漏掉它等于「用有偏的尺子证明没超」。
+     *
+     * W193 · P3-4：这是**下界近似**（只计可见文本，不含 JSON Schema 骨架键 / 引号括号 / 每工具包装开销，
+     * 与 `TokenEstimator.estimateToolSpecs` 的 `PER_TOOL_OVERHEAD` 不同口径）；安全性由 floor 1.8 的余量买来。
+     * 把 `policy.hardCharsPerToken` 调到接近 1.0 前，须先给每工具补骨架当量（同 `PreStepBudget` 类头耦合）。
      */
     fun specChars(specs: List<ToolSpec>): Int {
         var total = 0

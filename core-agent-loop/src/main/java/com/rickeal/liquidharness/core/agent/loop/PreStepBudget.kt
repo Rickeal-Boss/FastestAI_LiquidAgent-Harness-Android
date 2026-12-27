@@ -83,8 +83,12 @@ class PreStepBudget(
      * 判一次。返回 `true` = 已熔断（**已 emit 终态事件**），调用方必须立刻终止循环。
      *
      * 返回 `false` = 可以发请求（可能已经原地收缩过工作副本）。
+     *
+     * [specs] **必须**由调用方传 run 内工具面快照（`GenerationRound.toolSpecsFor(ctx)`）：
+     * W193 删掉了默认读活 `ctx.allowedSpecs()` 的退化参数 —— 工具面份额进 L3 硬闸后，
+     * 读活注册表会与 `ContextBudget` 的 run 快照分叉；删默认值 = 类型层强制传参。
      */
-    suspend fun enforce(ctx: TurnContext, specs: List<ToolSpec> = ctx.allowedSpecs()): Boolean {
+    suspend fun enforce(ctx: TurnContext, specs: List<ToolSpec>): Boolean {
         val endpoint = ctx.request.endpoint
         val policy = ctx.policy
         val hard = hardContextBudgetTokens(endpoint, policy)

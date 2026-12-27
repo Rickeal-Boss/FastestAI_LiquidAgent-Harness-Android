@@ -77,6 +77,15 @@ enum class ChatStatus {
     TRUNCATED,
 
     /**
+     * W193 · P2-1：回答被供应商内容过滤扣留（`Finished.report?.kind == FILTERED_KIND`）。
+     *
+     * 与 [TRUNCATED] 分开：过滤不是「已达输出上限」，且过滤时通常**没有任何正文**——
+     * 旧实现只看 `TRUNCATED_KIND`，FILTER 会落成 `CANCELLED_EMPTY`/`null`，与正常结束不可区分。
+     * 同样**不改** `terminatedBy`（自动压缩闸门仍只看 `ModelStopped`）。
+     */
+    FILTERED,
+
+    /**
      * W182：身份切换（新对话 / 分支 / 回到父对话）落盘在途。由 UI 从
      * [ChatUiState.identitySwitching] 派生、不经归约器写入：发送键据此禁用并给出可见提示，
      * 避免窗口内点击被静默吞掉。

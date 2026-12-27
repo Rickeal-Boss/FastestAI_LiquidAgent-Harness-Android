@@ -1,5 +1,8 @@
 # 01 — 架构
 
+> ⚠️ 本文为 W1 开荒时点快照；现役真值源 = 现役源码 + `docs/06-deferred-ledger.md` + 各波 `handoff-*.md`（W193）。
+> 文内「待实现 / 16 文件拆分表 / 子代理 / ToolDisclosure / RunTokenLedger」等条目为开荒规划态，现役状态逐条见 `03-contracts.md` §五「现役状态」列。
+
 > 配套：`00-brief.md`（裁决）、`03-contracts.md`（数据契约）、`02-roadmap.md`（波次）。
 > 旧仓引用格式 `文件:行号`，路径相对 `Android-Agent/`。
 

@@ -92,10 +92,12 @@ class McpToolSources(
         val real = McpServerStore.stripRedactedPlaceholders(config.headers)
         val backfill = if (cached != null && cached.url == config.url) {
             cached.headers.filterKeys { key ->
-                config.headers.any { (name, value) ->
-                    name.equals(key, ignoreCase = true) && value == McpServerStore.REDACTED &&
-                        McpServerStore.isSensitiveHeaderName(name)
-                }
+                // W193 · P3-6：同名不同大小写的真实新值已存在时不得回填（否则双键出站，服务端读哪个不确定）。
+                real.keys.none { it.equals(key, ignoreCase = true) } &&
+                    config.headers.any { (name, value) ->
+                        name.equals(key, ignoreCase = true) && value == McpServerStore.REDACTED &&
+                            McpServerStore.isSensitiveHeaderName(name)
+                    }
             }
         } else {
             emptyMap()

@@ -71,7 +71,7 @@ internal fun AppNavHost(
     val pendingImport = remember { mutableStateOf<List<ChatMessage>?>(null) }
     // W61/R5 恢复卡：读落盘 journal 找未结算 run；「继续」只清标记，不冒充还原。
     val pendingRecovery = remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { pendingRecovery.value = container.runRecovery.findUnsettled() }
+    LaunchedEffect(Unit) { pendingRecovery.value = kotlinx.coroutines.withContext(Dispatchers.IO) { container.runRecovery.findUnsettled() } } // W193：读盘移 IO
     val importEnabled = remember(context) { isDebuggable(context) }
 
     NavHost(
@@ -146,8 +146,8 @@ internal fun AppNavHost(
                 TextButton(onClick = {
                     val id = pendingRecovery.value
                     pendingRecovery.value = null
-                    // W192 · M-4：journal 落盘是阻塞 IO，不得在 Main 直接调。
-                    if (id != null) recoveryScope.launch(Dispatchers.IO) { container.runRecovery.continueRun(id) }
+                    // W192·M-4/W193：阻塞 IO 不得在 Main；+NonCancellable 防派发前取消 ⇒ 没落盘、卡复弹。
+                    if (id != null) recoveryScope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { container.runRecovery.continueRun(id) }
                 }) {
                     Text(stringResource(R.string.recovery_continue))
                 }
@@ -155,7 +155,7 @@ internal fun AppNavHost(
             dismissButton = {
                 TextButton(onClick = {
                     pendingRecovery.value = null
-                    recoveryScope.launch(Dispatchers.IO) { container.runRecovery.discard() }
+                    recoveryScope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { container.runRecovery.discard() }
                 }) { Text(stringResource(R.string.recovery_discard)) }
             },
         )

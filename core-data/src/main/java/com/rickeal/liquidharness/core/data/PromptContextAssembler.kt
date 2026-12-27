@@ -80,6 +80,8 @@ data class PromptContext(
 /**
  * W192 · H-5：停用技能对工具面同样不可见（`skill_list` / `skill_load` 与提示词段同一真值源）。
  * 每次调用现读停用集合：技能页切换开关后无需重建会话工具表。
+ * 读取失败两侧同用 `degradeTo(emptySet())` ⇒ **fail-open**（停用技能暂恢复可见）；显式停用属安全面，
+ * 取舍是「读失败不误伤全部技能」而非静默全禁（W193 口径登记）。
  */
 internal class DisabledFilteringCatalog(
     private val delegate: com.rickeal.liquidharness.core.agent.skill.SkillCatalog,

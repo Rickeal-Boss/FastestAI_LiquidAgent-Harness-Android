@@ -346,9 +346,10 @@ class AppContainer(context: Context) {
         }
     }
 
-    suspend fun activeEndpoint(): RemoteEndpoint? {
-        val id = settings.activeEndpointId.first() ?: return null
-        return endpoints.get(id)
+    /** 活跃端点。W193：端点清单读盘走 IO（`endpoints.get` 是阻塞文件读，调用方多在 Main 协程）。 */
+    suspend fun activeEndpoint(): RemoteEndpoint? = withContext(Dispatchers.IO) {
+        val id = settings.activeEndpointId.first() ?: return@withContext null
+        endpoints.get(id)
     }
 
     /**

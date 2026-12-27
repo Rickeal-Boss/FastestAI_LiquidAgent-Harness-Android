@@ -75,9 +75,9 @@ enum class CompressionMode {
 /**
  * 一次压缩的完整结果。
  *
- * 为什么不只返回 `List<ChatMessage>`：`ContextBudget` 要 emit `AgentEvent.ContextCompressed`
- * 与写 WARN 日志，需要 mode / 丢弃量 / 摘要 token。让调用方自己去反推这些量
- * 只能靠再扫一遍历史 —— 那是同一份计算做两次。
+ * 为什么不只返回 `List<ChatMessage>`：`ContextBudget` 要用 mode 判真动作，并需要丢弃量 / 摘要 token
+ * 写诊断账（W193 订正：本仓无 `AgentEvent.ContextCompressed` 事件，诊断只走 `AgentLogStore`）。
+ * 让调用方自己去反推这些量只能靠再扫一遍历史 —— 那是同一份计算做两次。
  */
 data class CompressionOutcome(
     val messages: List<ChatMessage>,
@@ -148,7 +148,7 @@ class LayeredContextCompressor(
     ): List<ChatMessage> = compressDetailed(messages, budgetTokens, charBudget).messages
 
     /**
-     * 带诊断信息的压缩。`ContextBudget` 用这个（要 emit `ContextCompressed` 与写 WARN）。
+     * 带诊断信息的压缩。`ContextBudget` 用这个（取 mode 判真动作 + `summaryTokens`/`droppedTokens` 进账行）。
      *
      * @param charBudget 字符维上限，透传给 L1（切点权威）。L2 只追加一条摘要，
      *   其体积由 `summarizeMaxTokens` 兜住，且 L1 已按水位线留出余量。

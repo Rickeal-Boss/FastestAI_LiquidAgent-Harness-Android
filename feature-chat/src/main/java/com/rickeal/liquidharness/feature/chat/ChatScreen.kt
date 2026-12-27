@@ -359,6 +359,7 @@ private fun StatusLine(status: ChatStatus) {
                 ChatStatus.WAITING_FIRST_BYTE -> waitingStatusText()
                 ChatStatus.CANCELLED_EMPTY -> stringResource(R.string.chat_status_cancelled)
                 ChatStatus.TRUNCATED -> stringResource(R.string.chat_status_truncated)
+                ChatStatus.FILTERED -> stringResource(R.string.chat_status_filtered)
                 ChatStatus.SWITCHING_IDENTITY -> stringResource(R.string.chat_status_switching)
             },
             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),

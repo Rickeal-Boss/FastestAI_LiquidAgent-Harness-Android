@@ -185,6 +185,72 @@ class PreStepBudgetTest {
         assertEquals(TerminationReason.BreakerTripped, failed.terminatedBy)
     }
 
+    /**
+     * W193 · P3-2 p1：run 内动态注册（MCP 语义）不得改写本轮硬闸工具面 —— `TurnLoop` 必须传
+     * `generation.toolSpecsFor(ctx)` 的 run 快照，而不是每一步读活 `ctx.allowedSpecs()`。
+     */
+    @Test
+    fun midRunToolRegistrationDoesNotChangeHardGateSnapshot() {
+        val events = mutableListOf<AgentEvent>()
+        lateinit var ctxRef: TurnContext
+        val registrar = FakeTool(spec = fakeSpec(name = "file_read")) {
+            // 第一轮工具执行中注册一个超大声明工具（模拟 MCP 动态注册 / 外部 register）。
+            ctxRef.tools.register(FakeTool(spec = fakeSpec(name = "mcp_late").copy(description = "d".repeat(60_000))))
+            ToolResult(name = "file_read", ok = true, output = "ok")
+        }
+        val engine = FakeEngine(
+            scripts = listOf(
+                listOf(
+                    GenerationEvent.ToolCallDelta(0, "call-0", "file_read", """{"path":"/f0"}"""),
+                    GenerationEvent.Finished(FinishReason.TOOL_CALLS),
+                ),
+                FakeEngine.textOnly("done"),
+            ),
+        )
+        val request = AgentRequest(endpoint = endpoint, userInput = "hi")
+        val ctx = testContext(
+            events = events,
+            registered = listOf(registrar),
+            engine = engine,
+            request = request,
+            policy = policy,
+            state = RunState.forRequest(request),
+        )
+        ctxRef = ctx
+
+        val step = runBlocking { loop().run(ctx) }
+
+        assertEquals(Step.Done, step)
+        assertTrue(events.filterIsInstance<AgentEvent.Failed>().isEmpty(), "不得因 run 内新增工具而误熔断")
+        assertTrue(engine.generateCount == 2, "第二轮仍必须发出（活注册表含超大工具时会误熔断），实际 ${engine.generateCount}")
+    }
+
+    /**
+     * W193 · P3-2 p1 / P3-5：`enforce` 只认调用方传入的 run 工具面快照（不读活注册表）。
+     * 传入一份超大工具声明：即使 ctx 注册表里只有小工具，也必须按传入快照熔断。
+     */
+    @Test
+    fun enforceUsesPassedToolSpecSnapshotNotLiveRegistry() {
+        val events = mutableListOf<AgentEvent>()
+        val request = AgentRequest(endpoint = endpoint, userInput = "hi")
+        val ctx = testContext(
+            events = events,
+            registered = listOf(bigReader()),
+            request = request,
+            policy = policy,
+            state = RunState.forRequest(request),
+        )
+        val huge = fakeSpec(name = "mcp_dynamic").copy(description = "d".repeat(60_000))
+
+        val tripped = runBlocking { PreStepBudget().enforce(ctx, listOf(huge)) }
+
+        assertTrue(tripped, "传入快照超 specChars 上限必须熔断（读活注册表则放行）")
+        assertTrue(
+            events.filterIsInstance<AgentEvent.Failed>().any { it.terminatedBy == TerminationReason.BreakerTripped },
+            "熔断必须走唯一终态出口（BreakerTripped）",
+        )
+    }
+
     @Test
     fun oversizedUserInputIsPreventedBeforeAnyRequestIsSent() {
         val events = mutableListOf<AgentEvent>()
