@@ -21,4 +21,9 @@ at = 2026-12-27T09:13Z（公开 API 实核 completed/success；文档批/证据�
 证据批 b22ff31（evidence/raw/w194 九件 + MANIFEST + 校验）：
   Build       52088130174  completed  success  push  2026-12-27T09:28:05Z
   Secret      52088130160  completed  success  push  2026-12-27T09:28:05Z
-  双绿（Build 五 job 全 success 公开 API jobs 实核）。收尾批 tip 双 run 由 W195 首笔按契约㉒补登。
+  双绿（Build 五 job 全 success 公开 API jobs 实核）。
+
+收尾批 23eb64d（本波 tip；W195 首笔按契约㉒补登，公开 API 实查）：
+  Build       52088516449  completed  success  push  2026-12-27T09:31:28Z
+  Secret      52088516465  completed  success  push  2026-12-27T09:31:28Z
+  双绿（Build/Secret 均 completed success；W195 首笔补登）。
