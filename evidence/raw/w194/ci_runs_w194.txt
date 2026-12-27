@@ -13,3 +13,12 @@ at = 2026-12-27T09:13Z（公开 API 实核 completed/success；文档批/证据�
   Build       52086034907  completed  success  push  2026-12-27T09:09:49Z
   Secret      52086034923  completed  success  push  2026-12-27T09:09:49Z
   双绿（Build 五 job 全 success 由公开 API jobs 实核）。
+
+文档批 4812611（handoff W194 + 台账 W194 段；纯 docs 批 ⇒ Build 被 paths-ignore 跳过，Secret scan 照跑）：
+  Secret      52088024212  completed  success  push  2026-12-27T09:27:06Z
+  单绿（纯 docs 批无 Build run 属既定口径）。
+
+证据批 b22ff31（evidence/raw/w194 九件 + MANIFEST + 校验）：
+  Build       52088130174  completed  success  push  2026-12-27T09:28:05Z
+  Secret      52088130160  completed  success  push  2026-12-27T09:28:05Z
+  双绿（Build 五 job 全 success 公开 API jobs 实核）。收尾批 tip 双 run 由 W195 首笔按契约㉒补登。
