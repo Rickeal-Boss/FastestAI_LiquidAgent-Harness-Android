@@ -7,7 +7,8 @@
 > 纪律：本文件只写「能指到仓内既有机制」的规则。写不出出处的规则不写 —— 无出处的规则
 > 会变成「看起来像规矩、实际无人执行」的装饰。
 >
-> `Verified as of 2026-10-29`（W1 开荒波）。**日期戳过期即视为可疑**：先复核再引用。
+> `Verified as of 2026-12-27`（对照 W195 tip `0f97d86` 全量复核；上一版戳 2026-10-29，W1 开荒波）。
+> **日期戳过期即视为可疑**：先复核再引用。
 
 ---
 
@@ -20,6 +21,8 @@
 - **与旧仓的关系**：旧仓 `LiquidAgent`（`com.rickeal.agent`，Apache-2.0，同作者）是**来源**，不是依赖。
   可以搬代码（同许可），但**搬之前必须问「这条判据在 API 路径下还触发吗」** —— 不触发的就删，
   不要留成装饰。
+- **历史起点**：本仓自 W152 起是 SHA-256 对象格式的全新历史；旧仓的 commit sha 在本仓不可寻，
+  任何指路只能指本仓对象。
 
 ---
 
@@ -31,6 +34,7 @@
    全是「报告查的是它那一版的树」）。
 3. **「未触发」≠「已验证通过」**：没跑到的判据写「未走 / vacuous」，不能写成通过。
    「测试全绿」也不等于「口径被验证」—— 5 个纯函数单测对「谁来行使判据」是 vacuous 的。
+4. **判定四态**：`✅ 通过` / `⚠️ 部分` / `⛔ 不适用` / `⛔vacuous`（判据没被行使）。结论必须落在其中一态。
 
 ---
 
@@ -42,21 +46,43 @@
 ./scripts/localbuild.sh test            # 全量 JVM 单测
 ./scripts/localbuild.sh :app:lintDebug  # lint
 ./scripts/fulltest.sh                   # 单测 + 解析 TEST-*.xml 汇总
+                                        # （先 eval "$(bash scripts/localbuild.sh --env | grep '^export ')"）
 
-# 收尾/提交前另两条（W98 补入本地链；此前只列了上面四条，w55 与 3b-ext 反复漏到 CI）
+# 本地闸门链（提交前全绿；与 CI 各 job 同口径）
+bash scripts/arch-guard.sh              # 架构守卫（编号以脚本 id= 为准），必须在仓库根跑
+bash scripts/arch-guard-selftest.sh     # 守卫自测：数十分钟，后台跑，终态看文件尾 selftest: <N>/<N> PASS
 bash scripts/w55-probe-form-sync.sh     # 生产写点形态 ↔ PROBE_FORMS 认领自检（认领数波动即红）
-bash scripts/w46-local-secret-gate.sh   # 3b-ext：路径/设备标识/PAT/端点名 三路自扫（含双分隔符转义形）
-python3 scripts/verify-manifests.py     # 证据清单逐件复算（文本 LF 归一 / 二进制原始字节）
+bash scripts/w46-local-secret-gate.sh   # 3b-ext：路径/设备标识/PAT/端点名 自扫（含双分隔符转义形）
+python3 scripts/verify_contract_status.py  # docs/03-contracts §五「现役状态」列机读对账
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'   # scripts 单测
+
+# 证据链（每波；N = 波次号）
+python3 scripts/gen-manifest.py <N>         # 生成 evidence/raw/w<N>/MANIFEST_w<N>.txt
+python3 scripts/verify-manifests.py         # 证据清单逐件复算（文本 LF 归一 / 二进制原始字节）
+bash scripts/check-row-annotations.sh <N>   # 台账行注记核对（参数是波次号）
 ```
 
 - **裸 `./gradlew` 会失败**（JAVA_HOME 缺失）。必须走 `scripts/localbuild.sh` 或显式注入环境。
-- 🔴 **凡 prose / commit message 出现的闸门数字，必须有对应证据件可寻**（W96/W97 两次外审点名）：写了「verify-manifests 39/550」就要有 `verify_manifests_w*_final.txt` 入仓；写了「arch-guard PASS 27/1/0/0」就要有 `g*_archguard_w*.txt`。数字无件 = 欠账。
-- 🔴 **四闸门证据件必须带身份句**：`head = <sha40>` + `dirty = yes|no`（W78 起）。代码批提交后要在**干净树**重跑另存纸，不得拿提交前的 dirty 工作树纸冒充终态（W92–W97 第六次同型）。
-- 本地环境：JDK 21（`_j2env/jdk/`）、Android SDK（`_j2env/sdk`）、Gradle 缓存（`_j2env/gradle-home`）。
+- 🔴 **凡 prose / commit message 出现的闸门数字，必须有对应证据件可寻**（W96/W97 两次外审点名）：写了
+  「verify-manifests N 份 M 行」就要有 `verify_manifests_w*_final.txt` 入仓；写了「arch-guard PASS」就要有
+  `g*_guard_w*.txt`。数字无件 = 欠账。
+- 🔴 **证据件必须带身份句**：`wave = w<N>` / `head = <完整 sha>`（本仓 SHA-256，64 位）/ `at = <UTC>` /
+  `dirty = yes|no`（W78 起）。代码批提交后要在**干净树**重跑另存纸，不得拿提交前的 dirty 工作树纸冒充终态。
+- 🔴 **证据链**：每波产物进 `evidence/raw/w<N>/`（`g1_guard` / `g2_mutations` / `g3_fulltest` / `g4_apk` /
+  `g5_device` / `aux_gates` / `ci_runs_w<N>` / `index.md` / `MANIFEST_w<N>.txt`），一律 `.txt`（`.gitignore`
+  静默排除 `*.log`）。顺序固定「最后一改 → `gen-manifest` → `verify-manifests`」；CI 的
+  `Verify evidence manifests` 差集非空即红。
+- 🔴 **契约㉒（tip 补登）**：每次推送后，为**上一次 tip** 在 `ci_runs` 补登 Build 与 Secret scan 两个 run 的
+  id / 结论 / head / 时间；本波 tip 由下一波首笔补。漏登即上述差集判红。
+- 🔴 **测试基线同提交对账**：`.github/workflows/build.yml` 的 `EXPECTED_TESTS` 必须与严格行首 `@Test` 实数相等
+  —— 新增 / 删除测试必须在**同一次提交**里改常量（现值以 `build.yml` 为准，不抄进文档）。
+- **`CURRENT_WAVE`**（`build.yml`）：须 ≥ `evidence/raw/` 下最大波号，否则 fail-closed。
+- **本地环境**：JDK 21（`_j2env/jdk/`）、Android SDK（`_j2env/sdk/`）、Gradle 缓存（`_j2env/gradle-home`）。
 - **沙箱出网走 MITM 代理**：JVM 需 `-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=<port>`，
   否则 PKIX 证书错误。`localbuild.sh` 已处理。
-- 真机：`_j2env/sdk/platform-tools/adb.exe`（PATH 里没有 adb）。设备 某 OPPO 机型 / Android 13（SDK 33）。
-  `adb install` 必须 `MSYS_NO_PATHCONV=1` 且源路径用 `<Windows 形态源路径>`；读设备二进制用 `adb exec-out`。
+- **真机**：`_j2env/sdk/platform-tools/adb.exe`（PATH 里没有 adb）。设备 某 OPPO 机型 / Android 13（SDK 33）。
+  含设备路径的 adb 命令（`push` / `pm install` / `dump /sdcard/…`）必须 `MSYS_NO_PATHCONV=1` 前置，源路径用
+  Windows 盘符形态；该变量不得留在同 shell 再跑 gradle。读设备二进制用 `adb exec-out`。
 
 ### 🔴 安装前必须唤醒设备（2026-10-29 实测）
 
@@ -90,36 +116,50 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 
 ## 四、模块边界（编译能过 ≠ 架构没坏）
 
+模块清单以 `settings.gradle.kts` 的 `include` 为准（G9：include 条目数 == `arch-guard.sh` 的 `MODULES` ==
+实际目录数）；职责与行数预算的权威表在 `docs/01-architecture.md` §二。
+
 | 模块 | 职责 | 禁止 |
 |---|---|---|
 | `:core-model` | 纯数据契约 | 依赖 Android API、依赖任何其他本仓模块 |
-| `:core-kernel` | 策略基座（AgentPolicy；W87 拆出 `:core-log` 后仅存策略） | 依赖 `:core-model` 以外的任何模块 |
-| `:core-net` | HTTP/SSE、供应商适配 | 依赖 `core-agent` |
+| `:core-kernel` | 策略基座（AgentPolicy） | 依赖 `:core-model` 以外的任何模块 |
+| `:core-context` | 会话上下文策略：SwitchGuard / SettledCompressPolicy | 只许依赖 `:core-kernel` / `:core-log` / `:core-model` |
+| `:core-log` | 诊断日志环形缓冲 | 依赖 `:core-model` 以外的任何模块 |
+| `:core-net` | HTTP 传输、SSE 字节级分帧、JSON-RPC 编解码、URL 校验 | 依赖 `core-agent` |
+| `:core-engine` | 多供应商 adapter、请求构造、流解码、工具增量装配、重试与取消 | 依赖 `core-agent`、持久化、设计系统、`feature-*` |
 | `:core-agent` | 内核：工具契约/审批/prompt/记忆与技能工具 | 依赖 `core-data`、依赖 `feature-*`、依赖 UI、回指 `:core-agent-loop` |
-| `:core-agent-loop` | 运行编排：TurnLoop/GenerationRound/上下文预算/400 自愈/AgentRunner 门面（W95 从 `:core-agent` 拆出） | 依赖网络/引擎实现/持久化/UI |
-| `:core-chat-state` | 会话运行状态：ChatViewModel/ConversationOps（W95 从 `:feature-chat` 拆出；W107 再拆出手动压缩/历史映射/流缓冲） | 依赖网络/引擎实现/设计系统/其它 feature |
-| `:core-chat-history` | 对话历史装配：手动压缩/气泡↔history 映射/流缓冲（W107 从 `:core-chat-state` 拆出；零 Android/零 ViewModel/零 IO） | 依赖网络/引擎实现/持久化/UI（只许 model/chat/context/kernel） |
+| `:core-agent-loop` | 运行编排：TurnLoop/GenerationRound/上下文预算/400 自愈/AgentRunner 门面 | 依赖网络/引擎实现/持久化/UI |
+| `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述 | 直连网络 / 持久化 / 设计系统 / `feature-*` / `app`（只许 `:core-model`、`:core-agent`、`:core-agent-loop`） |
+| `:core-chat-state` | 会话运行状态：ChatViewModel/ConversationOps | 依赖网络/引擎实现/设计系统/其它 feature |
+| `:core-chat-history` | 对话历史装配：手动压缩/气泡↔history 映射/流缓冲（零 Android/零 ViewModel/零 IO） | 依赖网络/引擎实现/持久化/UI（只许 model/chat/context/kernel） |
 | `:core-skills` | SKILL.md 解析与目录 | 反向被 `core-agent` 依赖实现（只经接口） |
 | `:core-mcp` | MCP Client | 同上 |
 | `:core-data` | 持久化（端点/密钥/会话） | 依赖 `feature-*` |
 | `:core-design` | 设计系统（Glass 组件层） | 依赖业务模块 |
-| `:core-design-liquid` | 渲染内核（liquid/ + motion/，W87 从 `:core-design` 拆出） | 依赖任何模块（零 project 依赖） |
-| `:core-log` | 诊断日志环形缓冲（W87 从 `:core-kernel` 拆出） | 依赖 `:core-model` 以外的任何模块 |
-| `:feature-*` | 界面 + ViewModel | 互相依赖 |
+| `:core-design-liquid` | 渲染内核（liquid/ + motion/） | 依赖任何模块（零 project 依赖） |
+| `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条 | 只许依赖 `:core-design` / `:core-design-liquid`（唯一消费者 = `:app`） |
+| `:feature-chat` | 会话 UI + ViewModel | 依赖其它 `feature-*`、`app` |
+| `:feature-settings` | 端点/MCP/审批/诊断 管理 UI | 依赖其它 `feature-*`、`app` |
+| `:feature-tools` | 文件浏览页 + 工具页 | 依赖其它 `feature-*`、`app`、`core-data` |
+| `:feature-skills` | 技能管理页 + 新建技能 | 依赖其它 `feature-*`、`app` |
 | `:app` | 壳、DI 装配 | 承载业务逻辑 |
 
+- **禁边的唯一出处 = `scripts/arch-guard.sh` 的 `FORBIDDEN_EDGES`**；本表「禁止」列是人读摘要，与脚本冲突时以脚本为准。
 - **DI 只走 `AppContainer`**（手写），不引入 Hilt/Dagger/Koin。
 - **禁止依赖**：KSP / Room / Retrofit / Coil / 任何注解处理器 / 任何 JitPack 库。
   （OkHttp 允许；JSON 用 kotlinx.serialization。）
 - 模块级 `repositories {}` 一律禁止（`FAIL_ON_PROJECT_REPOS`）。
+- **新增 Gradle 模块**：`MODULES` / `LINE_CAPS` / `MAIN_PATHS` / `CJK_SCAN_PATHS` / `FORBIDDEN_EDGES` /
+  selftest `preflight()` 六处必改 + `settings.gradle.kts` include + `docs/01-architecture.md` 两张表。
 
 ---
 
 ## 五、内核纪律
 
-1. **单文件行数预算**：`core-agent` 下单文件 **≤600 行**（旧仓 `AgentRunner` 长到 2838 行、
-   守卫上限 2900、余量 62 —— 接一个新能力就踩线，这是新仓从第一天就要避免的死结）。
-   超了就拆，不要调上限。
+1. **行数预算**：单文件上限与模块总量上限以 `scripts/arch-guard.sh` 的 `FILE_CAP` / `LINE_CAPS` 为准
+   （G10，按模块不同），全仓硬顶 = `TOTAL_LINE_CAP`（扩容须经用户字面批准）。超了就拆，**不要调上限**；
+   拆分是把行从原模块「搬」走，不给新模块加预算。（旧仓 `AgentRunner` 长到 2838 行、守卫余量 62 ——
+   接一个新能力就踩线，这是本仓从第一天就要避免的死结。）
 2. **新增能力前先问落点**：循环 / 工具执行 / 提示词组装 / 事件发射 / 压缩，各有归属文件。
    往 `AgentRunner` 里加分支是最贵的写法。
 3. **事件序列改动必须先枚举路径矩阵**：`ToolResultReceived` / `ToolSkipped` 在 UI 侧
@@ -130,6 +170,8 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
    否则 `readLine()` 会阻塞到 readTimeout，用户点停止毫无反应。
 6. **「有内容但无 finish_reason」= 被截断**，不是正常结束。必须补终帧并留证据，
    否则半截回答会被当完整回答落库。
+7. **契约状态列是机读契约**：`docs/03-contracts.md` §五的 `✅`/`♻`/`⛔` 由 `scripts/verify_contract_status.py`
+   对账（✅/♻ 符号须存在、⛔ 零引用、冻结基线不漂）。改机制先改状态列；⛔ 机制不得无登记复活。
 
 ---
 
@@ -147,13 +189,17 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 
 ## 七、测试与门禁
 
-- **JUnit4**：测试方法返回 `Unit`（Kotlin 里写 `fun x()`），**不要**写表达式体返回非 Unit。
+- **测试框架 = `kotlin-test-junit` 跑在 JUnit4 上**（`gradle/libs.versions.toml`）：测试方法返回 `Unit`
+  （Kotlin 里写 `fun x()`），**不要**写表达式体返回非 Unit。
+  ⚠️ `kotlin.test` 的 `assertTrue` / `assertFalse` 参数序是 `(actual, message)`，与 `org.junit` 相反。
 - 裸 `assertFailsWith {}` 收尾会让整个类 initializationError、全部用例不跑 —— 必须放在 `@Test` 内且断言其后无裸调用。
 - **空跑不算通过**：`tests=0` 必须判红。`fulltest` 报「test-results 清不掉」是 Windows 句柄锁，
   拒绝判绿是正确行为。
 - 纯逻辑（解析器 / 评分 / 压缩阈值 / SSE 帧）必须放可 JVM 单测的位置，不要埋进 Android 类。
 - 静态守卫判据必须钉**行首代码形态**（`^[[:space:]]*fn\(`），裸子串匹配会被自家注释判成违规。
 - **告警的量级本身就是判据**：全仓逐条告警 = 没有告警。已知例外显式登记带理由，只让**新**异常判红。
+- **变异必红**：每个新行为配一条必红变异；注入后目标文件 sha256 必须变化，还原用备份原字节写回。
+  没有独立变异的判据如实写「仅正控」，不得写成通过。
 
 ### 取证瑕疵类受控回改的准入（W74 起）
 
@@ -166,17 +212,24 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 
 **适用范围（W75 订正，报告① P2-4）**：文档口径订正（措辞失实 / 算式 / 缺对照值）同属本准入 ——
 「不改判定与计数」约束的是结论数字，措辞订正允许；但必须给出可复算根因、同提交订正记录与
-**原件 git 历史指路**（如 W74 订正 W73 三处句须指 `68692387`/`dcbe61d5`，W75 订正 W74 绿纸
-措辞须指 `cb789653`），否则按篡改处理。
+**原件 git 历史指路**（指到本仓内可寻的提交，`git cat-file -t` 能验），否则按篡改处理。
 
 ---
 
 ## 八、CI
 
-- 双工作流：`build.yml`（零密钥，push main + PR 通配 + dispatch）、`release.yml`（tag `v*` + dispatch，带签名）。
+- 三个工作流文件（`.github/workflows/`，以现役内容为准）：
+  - `build.yml`：零密钥，push main + PR 通配 + dispatch；job = assemble-debug / unit-tests / arch-guard /
+    secret-scan / lint。unit-tests 跑 scripts 单测、`EXPECTED_TESTS` 对账、`verify-manifests.py`。
+  - `release.yml`：tag `v*` + dispatch，带签名。
+  - `secret-scan.yml`：**独立，对每个 push 都跑（含纯文档）** —— gitleaks + trufflehog 全历史、
+    `check_endpoint_names.py`、`w55-probe-form-sync.sh`、`verify_contract_status.py`。
 - **新建/切换分支第一件事 = 核对 `build.yml` 的 `on.push.branches`**。不在列表 ⇒ 推送 **0 run**，
   而 0 run 看起来和「构建通过」一模一样（旧仓有两个波次因此从未触发 CI）。
-- 纯文档提交被 `paths-ignore` 挡住 = 既定口径，不是绕过门禁。
+- **纯文档提交**：Build 按 `paths-ignore` 跳过（0 run，不算绿也不算红）；Secret scan 仍必跑 ⇒
+  文档批也要看 Secret run。这是既定口径，不是绕过门禁。
+- secret-scan 不 ignore 任何路径、禁止 `continue-on-error` / `|| true`。
+- **Actions 默认 `bash -e`**：脚本里裸 `grep` rc=1 会直接终止步骤 ⇒ grep / 函数调用一律落在 `if` 条件内。
 - 发布链只在 tag 上硬要求签名；分支/dispatch 缺 secret 时降级 debug 包并显式 `::notice::`。
 
 ---
@@ -186,10 +239,12 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 - 身份：`-c user.name="Rickeal-Boss" -c user.email="263587600+Rickeal-Boss@users.noreply.github.com"`。
 - **凭据推送首选 `gh auth` / Git credential helper**（隐私扫描报告 Risk 8）：
   `gh auth login` 后 `git push` 自动用 token，不进命令行、不进 reflog、不留 shell history。
-  **PAT inline URL 是兜底手段**：仅一次性使用、绝不落盘；push 后 `git remote set-url` 回干净 URL。
-  ⚠️ inline token 仍可能残留在 shell history / 进程列表 / reflog 中，用完即轮换。
+  **PAT inline URL 是兜底手段**：直接 `git push "https://<user>:<PAT>@github.com/<owner>/<repo>.git" <分支>`，
+  不改 remote（remote 保持干净 URL）；仅一次性使用、绝不落盘，用完即轮换。
+  ⚠️ inline token 仍可能残留在 shell history / 进程列表 中。
 - push 真判据 = `git push --dry-run` 成功，不是 `git remote -v` 看起来对。
 - 中文长 commit message 用 `git commit -F <file>`，不要塞进 `-m`。
+- 推送后按 §三 契约㉒ 为上一次 tip 补登双 run。
 
 ---
 
