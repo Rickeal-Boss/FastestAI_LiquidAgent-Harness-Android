@@ -208,7 +208,7 @@ data class AccumulatedGeneration(
  * 流式事件累积器。
  *
  * 职责单一：把一串 [GenerationEvent] 折成 [AccumulatedGeneration]。
- * **不做**重复检测（那是 `core-agent` 的 `StreamRepetitionDetector`）、
+ * **不做**重复检测（现役无独立重复检测器，STOP CONDITIONS 为提示词约束）、
  * **不做**重试判定（那是 `core-engine` 的 `RetryPolicy`）。
  *
  * 空命中语义：空流 ⇒ 全空结果（text 空串、toolCalls 空列表、finishReason null）。

@@ -24,6 +24,20 @@ interface ContextCompressor {
         budgetTokens: Int,
         charBudget: Int = Int.MAX_VALUE,
     ): List<ChatMessage>
+
+    /**
+     * 带诊断结果的压缩（W192）。默认把 [compress] 包装成「变了 = L1 / 没变 = NONE」；
+     * 分层实现重写以保留 L2 / 回落 / 丢弃量。`ContextBudget` 用它判真动作与诊断。
+     */
+    suspend fun compressDetailed(
+        messages: List<ChatMessage>,
+        budgetTokens: Int,
+        charBudget: Int = Int.MAX_VALUE,
+    ): CompressionOutcome {
+        val out = compress(messages, budgetTokens, charBudget)
+        val mode = if (out === messages || out == messages) CompressionMode.NONE else CompressionMode.L1
+        return CompressionOutcome(messages = out, mode = mode)
+    }
 }
 
 // 预算算式（软 / 硬两条）已搬到 `BudgetFormula.kt`：本文件已触 G10 单文件上限，
@@ -91,8 +105,9 @@ class WindowContextCompressor(
         val overChars = charBudget != Int.MAX_VALUE && HardBudgetShrinker.promptChars(messages) > charBudget
         if (!overTokens && !overChars) return messages
 
-        val system = messages.filter { it.role == Role.SYSTEM }
-        val rest = messages.filter { it.role != Role.SYSTEM }
+        // W192：只把**首部连续** SYSTEM 当系统前缀；尾部 SYSTEM（手动压缩摘要）随 rest 保序。
+        val system = messages.takeWhile { it.role == Role.SYSTEM }
+        val rest = messages.drop(system.size)
         if (rest.isEmpty()) return messages
 
         // 1) 从最新往回贪心，求「不超预算的最长后缀」的起点下标。

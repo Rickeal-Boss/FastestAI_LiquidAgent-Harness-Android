@@ -138,6 +138,32 @@ class ToolApprovalFlowTest {
         assertTrue(events.none { it is AgentEvent.ToolSkipped }, "放行不是 skip：它必须走到执行")
     }
 
+    /** W192 · H-8：弹卡节流按参数指纹 —— 同参被拒两次后静默，换参仍须弹卡。 */
+    @Test
+    fun denialThrottleIsPerArgumentFingerprint() = runBlocking {
+        val events = mutableListOf<AgentEvent>()
+        var asked = 0
+        val handler = ToolApprovalHandler { _, _ ->
+            asked += 1
+            ToolApprovalDecision.Deny
+        }
+        val tool = FakeTool(fakeSpec(name = "danger", dangerous = true))
+        val ctx = testContext(events, approval = handler, registered = listOf(tool))
+        val flow = ToolApprovalFlow()
+        val a1 = ToolCall(id = "c1", name = "danger", argumentsJson = "{\"a\":1}")
+        val a2 = ToolCall(id = "c2", name = "danger", argumentsJson = "{\"a\":2}")
+
+        flow.decide(ctx, a1, tool)
+        flow.decide(ctx, a1.copy(id = "c1b"), tool)
+        assertEquals(2, asked)
+        val third = flow.decide(ctx, a1.copy(id = "c1c"), tool) as ToolApprovalFlow.Decision.Denied
+        assertEquals("denied by user (repeated)", third.reason)
+
+        val other = flow.decide(ctx, a2, tool) as ToolApprovalFlow.Decision.Denied
+        assertEquals(3, asked)
+        assertEquals("denied by user", other.reason)
+    }
+
     /**
      * W99 叠加序：**模式压过放行**。
      *

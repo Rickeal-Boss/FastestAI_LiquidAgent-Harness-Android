@@ -15,8 +15,8 @@ class RunRecoveryStore(
     /** 返回最新未结算 runId；无则 null。落盘是合流主战场，委托内核纯函数双侧共用判据（P3-1）。 */
     suspend fun findUnsettled(): String? = AgentRunJournal.findUnsettledIn(files.readAll())
 
-    /** 「继续」：补 settled 标记消除未结算（不还原正文 —— 会话本就不落盘）。 */
-    fun continueRun(runId: String) = journal.runSettled(runId, 0L, 0, false)
+    /** 「继续」：补 settled 标记消除未结算（不还原正文 —— 会话本就不落盘；W192 不伪造统计）。 */
+    fun continueRun(runId: String) = journal.runRecovered(runId)
 
     /** 「丢弃」：清内存 + 清落盘，下次启动不再弹卡。 */
     fun discard() {

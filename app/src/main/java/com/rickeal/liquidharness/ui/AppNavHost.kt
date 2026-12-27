@@ -20,7 +20,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -66,8 +69,7 @@ internal fun AppNavHost(
     val appVersion = rememberAppVersion(context)
     // 会话导入一次性信箱（W6）：UI 载荷不放容器（否则 8 MiB 挂到进程结束）；提升到 NavHost 之上。
     val pendingImport = remember { mutableStateOf<List<ChatMessage>?>(null) }
-    // W61/R5 恢复卡：读落盘 journal 找未结算 run（内存 buffer 重启即空）；正文不落盘，
-    // 「继续」只清标记，不冒充还原（诚实四态）。
+    // W61/R5 恢复卡：读落盘 journal 找未结算 run；「继续」只清标记，不冒充还原。
     val pendingRecovery = remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { pendingRecovery.value = container.runRecovery.findUnsettled() }
     val importEnabled = remember(context) { isDebuggable(context) }
@@ -125,7 +127,6 @@ internal fun AppNavHost(
             workspaceFullAccess = container.settings.workspaceFullAccess,
             onSetWorkspaceFullAccess = { container.settings.setWorkspaceFullAccess(it) },
         )
-        // 技能页（:feature-skills，W101 从设置拆出）。
         skillsGraph(
             navController = navController,
             container = container,
@@ -136,22 +137,25 @@ internal fun AppNavHost(
         }
     }
     if (pendingRecovery.value != null) {
+        val recoveryScope = rememberCoroutineScope()
         AlertDialog(
             onDismissRequest = { pendingRecovery.value = null },
             title = { Text(stringResource(R.string.recovery_title)) },
             text = { Text(stringResource(R.string.recovery_body)) },
             confirmButton = {
                 TextButton(onClick = {
-                    pendingRecovery.value?.let { container.runRecovery.continueRun(it) }
+                    val id = pendingRecovery.value
                     pendingRecovery.value = null
+                    // W192 · M-4：journal 落盘是阻塞 IO，不得在 Main 直接调。
+                    if (id != null) recoveryScope.launch(Dispatchers.IO) { container.runRecovery.continueRun(id) }
                 }) {
                     Text(stringResource(R.string.recovery_continue))
                 }
             },
             dismissButton = {
                 TextButton(onClick = {
-                    container.runRecovery.discard()
                     pendingRecovery.value = null
+                    recoveryScope.launch(Dispatchers.IO) { container.runRecovery.discard() }
                 }) { Text(stringResource(R.string.recovery_discard)) }
             },
         )

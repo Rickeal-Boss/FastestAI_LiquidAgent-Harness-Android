@@ -134,8 +134,21 @@ class MemoryToolsTest {
         }
         val rendered = renderMemoryForPrompt(entries)
         assertTrue(rendered.length <= MemoryStore.MAX_PROMPT_CHARS)
-        // 从新到旧装填：第一条必须在，最后一条必然装不下。
-        assertTrue(rendered.startsWith("- t1:"))
+        // W192 · H-16：显式按 updatedAt 降序（最新 t200 必须优先），最旧 t1 被容量截掉。
+        assertTrue(rendered.startsWith("- t200:"))
+        assertFalse(rendered.contains("- t1:"))
+    }
+
+    @Test
+    fun writeTitleIsSingleLineAndCapped() = runBlocking {
+        val longTitle = "a".repeat(MemoryStore.MAX_TITLE_CHARS + 10)
+        assertFalse(write.invoke("""{"title":"$longTitle","content":"x"}""").ok)
+        val res = write.invoke("""{"title":"line1\nline2","content":"body\ntext"}""")
+        assertTrue(res.ok)
+        val saved = store.entries.values.single()
+        assertFalse(saved.title.contains('\n'))
+        // M-1：渲染时正文/标题换行也折叠，不能伪造段头注入。
+        assertFalse(renderMemoryForPrompt(listOf(saved)).contains('\n'))
     }
 
     @Test

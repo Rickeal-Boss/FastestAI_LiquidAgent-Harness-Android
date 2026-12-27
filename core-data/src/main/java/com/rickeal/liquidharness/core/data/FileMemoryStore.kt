@@ -49,19 +49,21 @@ class FileMemoryStore(
     private val mutex: Mutex = Mutex(),
 ) : MemoryStore {
 
-    override suspend fun all(): List<MemoryEntry> = mutex.withLock { load() }
+    override suspend fun all(): List<MemoryEntry> =
+        mutex.withLock { load().sortedByDescending { it.updatedAtMillis } }
 
     override suspend fun upsert(
         title: String,
         content: String,
         conversationId: String,
     ): MemoryEntry = mutex.withLock {
-        val key = MemoryStore.normalizeTitle(title)
+        val cleanTitle = title.replace('\n', ' ').replace('\r', ' ').trim().take(MemoryStore.MAX_TITLE_CHARS)
+        val key = MemoryStore.normalizeTitle(cleanTitle)
         val current = load()
         val existing = current.firstOrNull { MemoryStore.normalizeTitle(it.title) == key }
         val entry = MemoryEntry(
             id = existing?.id ?: newId(),
-            title = title.trim(),
+            title = cleanTitle,
             content = content.trim(),
             updatedAtMillis = nowMillis(),
             conversationId = conversationId,

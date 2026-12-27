@@ -332,4 +332,21 @@ class AgentRunJournalTest {
 
         assertEquals(2, journal.recent().count { it.startsWith("run_started ") })
     }
+
+    /** W192 · M-2：恢复「继续」补标记不得伪造 0ms 正常完成（cancelled=true + recovered=true）。 */
+    @Test
+    fun recoveredRunSettlesWithCancelledMarker() {
+        val journal = AgentRunJournal(nowMillis = { 1000L })
+        journal.runStarted(runA, 12, 0, mode = "AGENT")
+        assertEquals(runA, journal.findUnsettled())
+
+        journal.runRecovered(runA)
+
+        assertEquals(null, journal.findUnsettled())
+        val line = journal.recent().last()
+        assertTrue(line.startsWith("run_settled "), line)
+        assertTrue(line.contains("cancelled=true"), line)
+        assertTrue(line.contains("recovered=true"), line)
+        assertTrue(AgentRunJournal.wellFormed(line, "run_settled"), line)
+    }
 }

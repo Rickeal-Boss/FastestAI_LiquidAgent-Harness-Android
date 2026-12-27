@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.agent.loop
 
+import com.rickeal.liquidharness.core.agent.context.CompressionMode
 import com.rickeal.liquidharness.core.agent.context.ContextCompressor
 import com.rickeal.liquidharness.core.agent.context.ContextSummarizer
 import com.rickeal.liquidharness.core.agent.context.CutPolicy
@@ -173,19 +174,19 @@ class ContextBudget(
         val charCap = promptCharCap(ctx.request.endpoint, ctx.policy, ctx.state.measuredCharsPerToken)
         // W93：400 已证明估算偏乐观 ⇒ 相对**这份请求的实际大小**砍 0.6（相对预算砍在低估时一条都丢不掉）。
         val forcedBudget = (minOf(messageBudget, estimated) * FORCED_COMPRESS_TARGET_RATIO).toInt().coerceAtLeast(1)
-        // W95（外审 P1-2）/ W96（报告①P1-1 订正）：两个消费者的 char 口径相反，必须拆两个量各走各的——
-        // `ContextCompressor.compress(charBudget)` 是**整请求口径**：overChars 对含 system 的 messages
-        // 求 promptChars，targetChars 还有 `systemChars + newestChars` 的 floor ⇒ 标尺就是 0.6×含 system 的 full；
-        // `HardBudgetShrinker.shrinkToCharCap(cap)` 是**body 口径**（keptBody 不含 system）⇒ 从同一份额里
-        // 再减 systemChars 才是留给工作副本的那一份。早先两者共用一个减了 system 的 forcedCap：
-        // 对 shrinker 对，对 compress 则双扣偏紧（char 维退化，但 floor 兜底、token 维照常收敛，并非恒放弃）。
+        // W95/W96：compress 是整请求口径、shrinker 是 body 口径，同一份额各走各的（双扣会偏紧）。
         val systemChars = HardBudgetShrinker.promptChars(listOf(system))
         val compressCharCap = (minOf(charCap, HardBudgetShrinker.promptChars(full)) * FORCED_COMPRESS_TARGET_RATIO)
             .toInt().coerceAtLeast(1)
         val shrinkCharCap = (compressCharCap - systemChars).coerceAtLeast(1)
-        val compressed = activeCompressor(ctx).compress(listOf(system) + body, if (force) forcedBudget else messageBudget, if (force) compressCharCap else charCap)
-        val keptBody = compressed.filter { it.role != Role.SYSTEM }
-        if (keptBody.size >= body.size) {
+        val outcome = activeCompressor(ctx).compressDetailed(
+            full,
+            if (force) forcedBudget else messageBudget,
+            if (force) compressCharCap else charCap,
+        )
+        // W192：只剥首部 system；真动作判 mode（L2 可能 L1 丢 1 条 + 摘要 1 条 = 条数不变，旧 size 判据会误杀）。
+        val keptBody = outcome.messages.dropWhile { it.role == Role.SYSTEM }
+        if (outcome.mode == CompressionMode.NONE || keptBody == body) {
             // 无损放弃：压缩器没能安全丢掉任何一条 ⇒ 不改写历史（见类头最后一段）。
             // 措辞必须**可机读**（`compress_skipped=not_compressible`）：旧文案
             // `context over budget but not compressible` 在 W5 排障时被误读成「没有压缩逻辑」，
@@ -193,7 +194,7 @@ class ContextBudget(
             // W9-08 缺口 B：force 时换维度再试一次 —— 一条不删，只把最旧的工具结果正文换占位
             // （`HardBudgetShrinker`；「单轮 + 一大批工具」是 400 最常见形态，`shrunk > 0` 才算真动作）。
             if (force) {
-                val shrunk = HardBudgetShrinker.shrinkToCharCap(keptBody, shrinkCharCap)
+                val shrunk = HardBudgetShrinker.shrinkToCharCap(body, shrinkCharCap)
                 if (shrunk.shrunk > 0) {
                     ctx.state.replaceWorking(shrunk.messages)
                     ctx.state.invalidatePromptAnchor()

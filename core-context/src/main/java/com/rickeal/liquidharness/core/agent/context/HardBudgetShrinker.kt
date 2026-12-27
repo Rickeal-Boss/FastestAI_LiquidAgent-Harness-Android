@@ -5,6 +5,7 @@ import com.rickeal.liquidharness.core.model.AttachmentKind
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.TokenEstimator
+import com.rickeal.liquidharness.core.model.ToolSpec
 
 /**
  * 硬预算兜底动作：**原地收缩**工具结果正文，不删消息、不动 `callId`。
@@ -107,6 +108,22 @@ object HardBudgetShrinker {
      * `output` 为空时线上发的是 `errorMessage`，所以两者取长。
      */
     fun promptChars(messages: List<ChatMessage>): Int = textChars(messages) + attachmentChars(messages)
+
+    /**
+     * 工具声明的字符当量（W192 · H-6）：name / description / 参数名 / 参数描述 / 枚举值。
+     * 线上 `body.tools` 同样吃窗口 —— L3 字符硬闸漏掉它等于「用有偏的尺子证明没超」。
+     */
+    fun specChars(specs: List<ToolSpec>): Int {
+        var total = 0
+        for (spec in specs) {
+            total += spec.name.length + spec.description.length
+            for (parameter in spec.parameters) {
+                total += parameter.name.length + parameter.description.length
+                for (value in parameter.enumValues) total += value.length
+            }
+        }
+        return total
+    }
 
     /**
      * **标定专用**：只算文本 / 工具名 / 参数 / 结果正文的字符，**不含图片当量**。

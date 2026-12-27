@@ -25,8 +25,10 @@ data class MemoryEntry(
     /** 来源会话 id，便于「这条记忆是哪次对话写的」追溯。空 = 未知。 */
     val conversationId: String = "",
 ) {
-    /** 渲染进 system 的一行。ASCII 分隔符，标题与正文都可能含任意字符。 */
-    fun toPromptLine(): String = "- " + title + ": " + content
+    /** 渲染进 system 的一行。换行折叠为空格（W192 · M-1：防标题/正文伪造新段头注入）。 */
+    fun toPromptLine(): String = "- " + oneLine(title) + ": " + oneLine(content)
+
+    private fun oneLine(text: String): String = text.replace('\n', ' ').replace('\r', ' ')
 }
 
 /**
@@ -60,6 +62,9 @@ interface MemoryStore {
         /** 单条记忆正文上限（字符）。超出截断 —— 防止一次写入把 system 撑爆。 */
         const val MAX_CONTENT_CHARS: Int = 2_000
 
+        /** 单条记忆标题上限（字符，W192 · M-1）：超长单行标题会把整段记忆挤空。 */
+        const val MAX_TITLE_CHARS: Int = 120
+
         /** 记忆段总预算（字符）。超出时按「最新优先」截断，见 [renderForPrompt]。 */
         const val MAX_PROMPT_CHARS: Int = 6_000
 
@@ -75,13 +80,13 @@ interface MemoryStore {
  * 纯函数，放这里而不是 `AgentPromptComposer`：渲染规则与存储上限是同一件事，
  * 分两处写必然漂移（改了一处忘另一处，表现为「记忆被静默截断」）。
  *
- * 截断策略：按传入顺序（调用方按更新时间降序传）**从新到旧**装填，装不下就停。
+ * 截断策略：**显式按 `updatedAtMillis` 降序**（不信任调用方顺序，W192 · H-16）**从新到旧**装填，装不下就停。
  * 不按比例截断单条 —— 半条记忆比没有更危险（模型会当作完整事实引用）。
  */
 fun renderMemoryForPrompt(entries: List<MemoryEntry>): String {
     if (entries.isEmpty()) return ""
     val out = StringBuilder()
-    for (entry in entries) {
+    for (entry in entries.sortedByDescending { it.updatedAtMillis }) {
         val line = entry.toPromptLine()
         if (out.length + line.length + 1 > MemoryStore.MAX_PROMPT_CHARS) break
         if (out.isNotEmpty()) out.append('\n')

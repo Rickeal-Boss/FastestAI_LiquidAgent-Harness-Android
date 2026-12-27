@@ -341,6 +341,42 @@ class ContextBudgetTest {
         assertEquals(1, prepared.count { LayeredContextCompressor.isSummaryMessage(it) })
     }
 
+    /** W192 探针 A：手动压缩摘要（尾部 SYSTEM）在自动压缩后必须保留且不被搬到前缀。 */
+    @Test
+    fun manualTailSummarySurvivesAutoCompression() {
+        val summaryText = "[context summary] 12 earlier bubbles compressed. Conversation continues below."
+        val summary = ChatMessage(id = "manual-summary", role = Role.SYSTEM, text = summaryText)
+        val messages = body() + summary
+        val ctx = context(messages)
+
+        val prepared = runBlocking { ContextBudget().prepare(ctx, "s".repeat(32_000)) }
+
+        assertEquals(summaryText, prepared.last().text, "tail manual summary must stay at the end")
+        assertEquals(summaryText, ctx.state.working().last().text, "working copy keeps the summary")
+        assertTrue(prepared.count { it.text == summaryText } == 1, "summary must not be duplicated or hoisted")
+    }
+
+    /** W192 探针 B：L1 恰丢 1 条 + L2 摘要 1 条（条数不变）时不得被旧 size 判据误杀。 */
+    @Test
+    fun l2SummarySurvivesWhenMessageCountIsUnchanged() {
+        // 切点本身必须是 turn 边界（rest[1]=USER，TURN_ALIGNED 不再回溯到 0 ⇒ L1 恰丢 1 条）。
+        val messages = listOf(
+            ChatMessage(id = "m0", role = Role.MODEL, text = "x".repeat(8_800)),
+            ChatMessage(id = "u1", role = Role.USER, text = "ok"),
+        )
+        val ctx = context(messages)
+        val budget = ContextBudget(summarizerFactory = { _, _ -> FixedSummarizer(SAMPLE_SUMMARY) })
+
+        val prepared = runBlocking { budget.prepare(ctx, "s".repeat(34_000)) }
+
+        assertTrue(
+            prepared.any { LayeredContextCompressor.isSummaryMessage(it) },
+            "L2 summary missing (old size>= check kills it): " + prepared.map { it.id },
+        )
+        assertTrue(ctx.state.working().first().id.startsWith(LayeredContextCompressor.SUMMARY_ID_PREFIX))
+        assertEquals("u1", ctx.state.working().last().id)
+    }
+
     /** 固定返回一段合法结构化摘要的假实现：本测试只验证接线，不验证摘要质量。 */
     private class FixedSummarizer(private val text: String) : ContextSummarizer {
         override suspend fun summarize(messages: List<ChatMessage>, targetTokens: Int): SummaryResult =

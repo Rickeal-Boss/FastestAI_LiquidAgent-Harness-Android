@@ -1,5 +1,7 @@
 # 03 — 核心数据契约（Kotlin 草案）
 
+> ⚠️ 本文为 W1 开荒时点快照；现役真值源 = 现役源码 + `docs/06-deferred-ledger.md` + 各波 `handoff-*.md`（W192）。
+
 > 这些是**草案**：W1 落地时以编译通过为准，字段可增不可改语义。
 > 所有 `@Serializable` 类的字段**必须带默认值**（旧仓纪律：`ignoreUnknownKeys=true` + `explicitNulls=false` ⇒ 旧 JSON 前后兼容）。
 > 所有 `data class` 字段一律可空或带默认值 —— 服务端响应解析不得因缺字段崩。

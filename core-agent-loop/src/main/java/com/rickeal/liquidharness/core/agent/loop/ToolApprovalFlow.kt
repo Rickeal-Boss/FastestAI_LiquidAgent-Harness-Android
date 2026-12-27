@@ -133,7 +133,10 @@ class ToolApprovalFlow(
             AgentLogStore.info("approval satisfied by session cache: " + call.name)
             return Decision.Allowed
         }
-        val deniedSoFar = denials[call.name] ?: 0
+        // W192 · H-8：弹卡节流按「工具名 + 规范化参数」指纹，与 ToolApprovalCache 同口径；
+        // 只按 name 会让换参调用被静默拒绝，也会让被拒一次的不同调用互相连坐。
+        val denialKey = ToolApprovalCache.fingerprint(call)
+        val deniedSoFar = denials[denialKey] ?: 0
         if (deniedSoFar >= MAX_DENIALS_BEFORE_SILENT) {
             AgentLogStore.warn("approval card suppressed after " + deniedSoFar + " denials: " + call.name)
             return Decision.Denied(REPEATED_DENY)
@@ -150,7 +153,7 @@ class ToolApprovalFlow(
             }
 
             ToolApprovalDecision.Deny -> {
-                denials[call.name] = deniedSoFar + 1
+                denials[denialKey] = deniedSoFar + 1
                 Decision.Denied(DENIED_BY_USER)
             }
 

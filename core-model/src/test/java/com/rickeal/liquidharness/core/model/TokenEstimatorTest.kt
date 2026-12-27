@@ -146,6 +146,17 @@ class TokenEstimatorTest {
         assertEquals(100, delta)
     }
 
+    /** W192 探针 C：output 为空时线上发 errorMessage，估算口径必须同 wire（否则系统性低估）。 */
+    @Test
+    fun toolErrorBodyCountsWhenOutputIsBlank() {
+        val base = ChatMessage(role = Role.TOOL, toolResults = listOf(ToolResult(callId = "c1", name = "t")))
+        val failed = ChatMessage(
+            role = Role.TOOL,
+            toolResults = listOf(ToolResult(callId = "c1", name = "t", ok = false, errorMessage = "e".repeat(400))),
+        )
+        assertEquals(100, TokenEstimator.estimateMessages(listOf(failed)) - TokenEstimator.estimateMessages(listOf(base)))
+    }
+
     /** W10/S4：空字节图片（不可发送）与 MODEL 消息的附件（编程错误）都不计入。 */
     @Test
     fun unsendableAndModelAttachmentsDoNotCount() {

@@ -180,6 +180,35 @@ class McpPlaceholderAndTokenCacheTest {
         }
     }
 
+    /** W192 · P2-1：同源留空 token 保存必须能撤销凭据；unregister 同步清缓存不复活。 */
+    @Test
+    fun blankTokenSaveRevokesCachedCredential() {
+        runBlocking {
+            val store = McpServerStore(JsonFileStore(Files.createTempDirectory("w192-mcp-revoke").toFile()))
+            val realCfg = config("srv-revoke", mapOf("Authorization" to "Bearer tok-live-9"))
+            store.upsert(realCfg)
+            val tr = RecordingAuthTransport(toolCount = 1, requireAuth = true)
+            val sources = McpToolSources(tr, store)
+            assertEquals(McpRefreshOutcome.Ok(1), sources.refresh(realCfg, ToolRegistry()))
+            assertEquals("前置正控：缓存令牌出站", "Bearer tok-live-9", tr.seenHeaders.last()["Authorization"])
+
+            // 编辑页留空 token 保存 ⇒ headers 无 Authorization 键；同源也不得从缓存回填。
+            val revoked = realCfg.copy(headers = emptyMap())
+            val revokedOutcome = sources.refresh(revoked, ToolRegistry())
+            val lastAuth = tr.seenHeaders.last()["Authorization"]
+            assertTrue("留空 token 保存后出站不得带 Authorization（实测 $lastAuth）", lastAuth.isNullOrEmpty())
+            assertTrue("正控：无凭据请求被 401 拒绝 ⇒ Failed（实测 $revokedOutcome）", revokedOutcome is McpRefreshOutcome.Failed)
+
+            // 重建缓存后：unregister（删除/禁用）必须清缓存，之后同 id 从盘刷新不得复活旧令牌。
+            assertEquals(McpRefreshOutcome.Ok(1), sources.refresh(realCfg, ToolRegistry()))
+            sources.unregister("srv-revoke", ToolRegistry())
+            val afterUnregister = sources.refresh(realCfg.copy(headers = mapOf("Authorization" to McpServerStore.REDACTED)), ToolRegistry())
+            assertTrue("unregister 后旧令牌不得复活（实测 ${tr.seenHeaders.last()["Authorization"]}）",
+                tr.seenHeaders.last()["Authorization"].isNullOrEmpty())
+            assertTrue(afterUnregister is McpRefreshOutcome.Failed)
+        }
+    }
+
     private fun config(id: String, headers: Map<String, String>) = McpServerConfig(
         id = id,
         alias = id,

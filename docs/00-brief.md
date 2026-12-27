@@ -1,5 +1,7 @@
 # 00 — 项目定位与裁决清单
 
+> ⚠️ 本文为 W1 开荒时点快照；现役真值源 = 现役源码 + `docs/06-deferred-ledger.md` + 各波 `handoff-*.md`（W192）。
+
 > 仓库：`Rickeal-Boss/FastestAI-LiquidAgent-harness-for-Android`（新仓，空仓起步）
 > 旧仓基线：`<workspace>/Android-Agent`（分支 `final-cut`）
 > 外审输入：`<外审报告（本地路径已隐去）>`（下称「报告」）

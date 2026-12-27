@@ -143,4 +143,18 @@ class FileMemoryStoreTest {
         // 默认不写 md（向后兼容）：目录里不该凭空出现 memory.md。
         assertFalse(java.io.File(dir, "memory.md").exists())
     }
+
+    /** W192 · H-16：all() 必须按 updatedAtMillis 降序（最新在前），否则提示词保留最旧。 */
+    @Test
+    fun allReturnsNewestFirst() = runBlocking {
+        var clock = 100L
+        val s = FileMemoryStore(
+            JsonFileStore(Files.createTempDirectory("mem-order").toFile()),
+            nowMillis = { clock += 10; clock },
+        )
+        s.upsert("old", "a")
+        s.upsert("mid", "b")
+        s.upsert("new", "c")
+        assertEquals(listOf("new", "mid", "old"), s.all().map { it.title })
+    }
 }

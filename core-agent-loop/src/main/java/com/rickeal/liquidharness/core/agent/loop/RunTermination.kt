@@ -26,20 +26,26 @@ class RunTermination {
      * 「答到一半突然结束」而没有任何提示。
      */
     suspend fun emitFinished(ctx: TurnContext, finishReason: FinishReason?) {
+        // W192 · H-14：CANCELLED 不得当正常结束；FILTER 必须落诊断卡（不是「模型自己停了」）。
+        if (finishReason == FinishReason.CANCELLED) {
+            emitCancelled(ctx)
+            return
+        }
         if (!ctx.state.tryMarkTerminalEmitted()) return
         val state = ctx.state
         val text = state.partialText()
-        val report = if (finishReason == FinishReason.LENGTH) {
-            val detail = "finish reason LENGTH: output may be truncated (chars=" + text.length + ")"
-            AgentLogStore.warn(detail)
-            BottleneckReport(
-                kind = TRUNCATED_KIND,
-                detail = detail,
-                round = state.round,
-                elapsedMillis = state.elapsedMillis(),
-            )
-        } else {
-            null
+        val report = when (finishReason) {
+            FinishReason.LENGTH -> {
+                val detail = "finish reason LENGTH: output may be truncated (chars=" + text.length + ")"
+                AgentLogStore.warn(detail)
+                BottleneckReport(TRUNCATED_KIND, detail, state.round, state.elapsedMillis())
+            }
+            FinishReason.FILTER -> {
+                val detail = "finish reason FILTER: response withheld by provider content filter"
+                AgentLogStore.warn(detail)
+                BottleneckReport(FILTERED_KIND, detail, state.round, state.elapsedMillis())
+            }
+            else -> null
         }
         emitTerminalEvent(ctx,
             AgentEvent.Finished(
@@ -104,19 +110,7 @@ class RunTermination {
 
     /**
      * 不可恢复的失败（协议错误 / 鉴权 / 配置错误 / 未知异常）。
-     *
-     * `contextLimitHint` 从 [RunState.contextLimitHint] 透传（W5-02 的学习式写回通道）：
-     * 值由 `GenerationRound` 从 `GenerationEvent.Failed` 抄进 RunState，这里只负责让它
-     * 走出内核。宿主的 run 收尾读这个字段写回端点 —— 内核不判断它、不改写它。
-     *
-     * W48 判序范式：`evidenceTag` 同一口径透传，并附在 `run failed:` 行尾
-     * （` [http:rate]` 形态，固定诊断码、白名单 FAILURE_DIGEST 允许的可选后缀）——
-     * 落盘后真机 `run-as` 可直接读出「这次失败命中了哪条判据」，不用回放词表推理。
-     *
-     * W49 P1-4：`evidenceTag` 由调用点显式传入（看门狗 / 重试放弃 / 兜底路径不经过
-     * `GenerationEvent.Failed` 的 state 写入）；为空时回落 `state.evidenceTag`。
-     * [digest] 是落盘摘要：动态异常 / provider 正文只进 ring，落盘只写固定模板，
-     * 否则 `FAILURE_DIGEST` 白名单必然拦掉整行、标签也就读不到。
+     * `contextLimitHint` / `evidenceTag` 透传；[digest] 是落盘摘要（固定模板，白名单可过）。
      */
     suspend fun emitFailed(
         ctx: TurnContext,
@@ -173,11 +167,9 @@ class RunTermination {
 }
 
 /**
- * 截断诊断卡的 `kind` 常量（`BottleneckReport.kind`）。
- *
- * W24-02 起**生产端与消费端共用这一个常量**：`RunTermination.emitFinished` 写它，
- * `feature-chat/EventReducer`（读 `Finished.report?.kind`）按它置 `ChatStatus.TRUNCATED`。
- * 原先它是 `RunTermination` 的 private 常量 —— 消费端只能自己拼字面量，两处必然漂移。
- * 公开成**顶层常量**而不是公开整个 companion：只暴露这一个契约面。
+ * 截断 / 内容过滤诊断卡的 `kind` 常量（`BottleneckReport.kind`；生产端与消费端共用）。
  */
 const val TRUNCATED_KIND = "Truncated"
+
+/** 供应商内容过滤诊断卡的 `kind` 常量（W192 · H-14）。 */
+const val FILTERED_KIND = "ContentFiltered"

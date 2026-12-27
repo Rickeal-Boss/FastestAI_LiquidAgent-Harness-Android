@@ -76,3 +76,25 @@ data class PromptContext(
     val memoryText: String = "",
     val skillsSection: String = "",
 )
+
+/**
+ * W192 · H-5：停用技能对工具面同样不可见（`skill_list` / `skill_load` 与提示词段同一真值源）。
+ * 每次调用现读停用集合：技能页切换开关后无需重建会话工具表。
+ */
+internal class DisabledFilteringCatalog(
+    private val delegate: com.rickeal.liquidharness.core.agent.skill.SkillCatalog,
+    private val disabled: suspend () -> Set<String>,
+) : com.rickeal.liquidharness.core.agent.skill.SkillCatalog {
+    override suspend fun list(): List<com.rickeal.liquidharness.core.agent.skill.SkillMeta> {
+        val excluded = disabled()
+        return delegate.list().filterNot { it.name in excluded }
+    }
+
+    override suspend fun load(name: String): com.rickeal.liquidharness.core.agent.skill.SkillBody? =
+        if (name in disabled()) null else delegate.load(name)
+
+    override suspend fun search(query: String): List<com.rickeal.liquidharness.core.agent.skill.SkillMeta> {
+        val excluded = disabled()
+        return delegate.search(query).filterNot { it.name in excluded }
+    }
+}

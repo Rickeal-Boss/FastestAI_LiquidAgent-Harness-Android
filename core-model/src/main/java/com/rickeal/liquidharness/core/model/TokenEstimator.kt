@@ -93,7 +93,8 @@ object TokenEstimator {
                 total += estimate(call.argumentsJson)
             }
             for (result in message.toolResults) {
-                total += estimate(result.output)
+                // 线上口径同 OpenAiCompatibleAdapter.contentText：output 为空时发 errorMessage。
+                total += estimate(result.output.ifBlank { result.errorMessage.orEmpty() })
             }
             for (attachment in message.sendableAttachments) {
                 total += when (attachment.kind) {

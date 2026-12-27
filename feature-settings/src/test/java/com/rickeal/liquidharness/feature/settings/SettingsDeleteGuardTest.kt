@@ -649,6 +649,19 @@ class SettingsDeleteGuardTest {
         return read(rel, "feature-settings/$rel")
     }
 
+    /** W192 · P3-2：探测代次 + clearProbe/delete 复位 probing（旧实现只在成功回调内复位）。 */
+    @Test
+    fun w192ProbeGuardsResetOnClearAndDelete() {
+        val svm = settingsFile("SettingsViewModel.kt")
+        assertTrue(svm.contains("private var probeSeq = 0L"))
+        val testFn = bodyOf(svm, "fun test(endpoint: RemoteEndpoint, apiKey: String?)")
+        assertTrue(testFn.contains("val seq = ++probeSeq"))
+        assertTrue(testFn.contains("seq == probeSeq"))
+        val clearFn = bodyOf(svm, "fun clearProbe()")
+        assertTrue(clearFn.contains("probeSeq++") && clearFn.contains("probing = false"))
+        assertTrue(svm.contains("probing = if (it.probeTarget == id) false else it.probing"))
+    }
+
     private fun designFile(name: String): String {
         val rel = "src/main/java/com/rickeal/liquidharness/core/design/$name"
         return read("../core-design/$rel", "core-design/$rel")

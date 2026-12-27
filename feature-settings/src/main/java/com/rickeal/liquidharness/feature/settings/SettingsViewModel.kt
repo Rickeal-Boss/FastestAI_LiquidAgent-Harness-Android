@@ -39,25 +39,18 @@ import java.io.IOException
 data class SettingsUiState(
     val endpoints: List<RemoteEndpoint> = emptyList(),
     val activeId: String? = null,
-    /** 单次请求窗口上限（token）。见 `SettingsRepository.maxContextTokens`。 */
     val maxContextTokens: Int = SettingsRepository.DEFAULT_MAX_CONTEXT_TOKENS,
-    /** 是否允许内核自动压缩上下文（W6 调试项）。仅 debug 变体可见（宿主注入回调是否为 null 决定）。 */
     val compressContext: Boolean = SettingsRepository.DEFAULT_COMPRESS_CONTEXT,
     val probing: Boolean = false,
     val probeTarget: String? = null,
     val probeResult: ProbeOutcome? = null,
     val loaded: Boolean = false,
-    /** 最近一次保存失败原因（**错误码不是文案**，UI 按 `settings_save_error_<code>` 映射；G16 禁中文字面量）。null = 无。 */
     val saveError: EndpointSaveError? = null,
-    /** 一次保存**成功**的完成信号。退栈必须由保存结果驱动，不能由点击驱动（先退栈再失败 = 错误没人看见）。 */
     val saveCompleted: Boolean = false,
-    /** W181：最近一次删除失败的错误码（**错误码不是文案**，UI 经 [deleteErrorRes] 按失败类别分三句）。 */
     val deleteError: EndpointSaveError? = null,
     /** W182：删除在途（防连点/重入导致双退栈；一次只删一个端点）。 */
     val deleting: Boolean = false,
-    /** W7 切换守卫：BLOCKED（当前会话装不进目标生效窗口）原因卡；消费方调 [SettingsViewModel.consumeSwitchNotice]。 */
     val switchNotice: SwitchNotice? = null,
-    /** W7 切换守卫：放行（含 VACUOUS）后的二次确认待办；不含 SAVE_ENDPOINT（明文 key 不进 state）。 */
     val pendingSwitch: PendingSwitch? = null,
     /** W7 切换守卫：按当前会话字符数现算的「装不下」端点 id 集合（[blockedEndpointIds]，不持久化）。 */
     val blockedIds: Set<String> = emptySet(),
@@ -70,6 +63,8 @@ class SettingsViewModel(
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
+    /** W192 · P3-2：探测代次；delete / clearProbe 复位 probing 并作废旧在途结果。 */
+    private var probeSeq = 0L
 
     init {
         viewModelScope.launch { load() }
@@ -134,7 +129,8 @@ class SettingsViewModel(
             try {
                 val remaining = container.deleteEndpoint(id)
                 _state.update {
-                    it.copy(endpoints = remaining, probeResult = null, probeTarget = null)
+                    it.copy(endpoints = remaining, probeResult = null, probeTarget = null,
+                        probing = if (it.probeTarget == id) false else it.probing)
                 }
                 try {
                     load()
@@ -212,15 +208,19 @@ class SettingsViewModel(
     /** 测试连接。`apiKey = null` 用已存密钥（编辑页不必重填）。W157：取钥是阻塞 Keystore 解密（R11），必须包 IO。 */
     fun test(endpoint: RemoteEndpoint, apiKey: String?) {
         viewModelScope.launch {
+            val seq = ++probeSeq
             _state.update { it.copy(probing = true, probeTarget = endpoint.id, probeResult = null) }
             val key = apiKey ?: withContext(Dispatchers.IO) { container.secrets.read(endpoint.id) }
             val outcome = container.probe.test(endpoint, key)
-            _state.update { if (it.probeTarget == endpoint.id && it.probing) it.copy(probing = false, probeResult = outcome) else it }
+            _state.update {
+                if (it.probeTarget == endpoint.id && it.probing) { if (seq == probeSeq) it.copy(probing = false, probeResult = outcome) else it } else it
+            }
         }
     }
 
     fun clearProbe() {
-        _state.update { it.copy(probeResult = null, probeTarget = null) }
+        probeSeq++
+        _state.update { it.copy(probeResult = null, probeTarget = null, probing = false) }
     }
 
     /** 「这个端点存过密钥吗」——只判**文件存在**（不解密，R11）；「能不能用」由 `hasUsable` 判并落进 `RemoteEndpoint.hasSecret`。 */

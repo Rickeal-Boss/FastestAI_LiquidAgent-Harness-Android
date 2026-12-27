@@ -205,7 +205,7 @@ object EventReducer {
     ): ChatUiState {
         val text = finalText.ifEmpty { state.streaming.text }
         val reasoning = state.streaming.reasoning
-        val traces = state.toolTraces
+        val traces = settledTraces(state.toolTraces)
         val bubbles = if (text.isBlank() && reasoning.isBlank() && traces.isEmpty()) {
             state.bubbles
         } else {
@@ -249,7 +249,7 @@ object EventReducer {
     ): ChatUiState {
         val text = state.streaming.text
         val reasoning = state.streaming.reasoning
-        val traces = state.toolTraces
+        val traces = settledTraces(state.toolTraces)
         val bubbles = if (text.isBlank() && reasoning.isBlank() && traces.isEmpty()) {
             state.bubbles
         } else {
@@ -310,6 +310,17 @@ object EventReducer {
         }
         return compact(prompt) + " in / " + compact(completion) + " out" + cachePart
     }
+
+    private fun settledTraces(traces: List<ToolTrace>): List<ToolTrace> =
+        if (traces.none { it.status == ToolTraceStatus.RUNNING }) traces
+        else traces.map {
+            if (it.status == ToolTraceStatus.RUNNING) {
+                // W192 · H-13：取消 / 失败时在途轨迹必须落终态，否则气泡里永久转圈。
+                it.copy(status = ToolTraceStatus.FAILED, result = it.result ?: "interrupted")
+            } else {
+                it
+            }
+        }
 
     private fun compact(value: Int): String = when {
         value >= 1000 -> ((value / 100) / 10.0).toString() + "k"

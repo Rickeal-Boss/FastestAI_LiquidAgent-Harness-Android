@@ -50,8 +50,10 @@ class MemoryWriteTool(private val store: MemoryStore) : Tool {
     )
 
     override suspend fun invoke(argumentsJson: String): ToolResult {
-        val title = stringArg(argumentsJson, "title").trim()
+        // W192 · M-1：标题单行化 + 限长（换行/超长标题曾可伪造段头或挤空整段记忆）。
+        val title = stringArg(argumentsJson, "title").replace('\n', ' ').replace('\r', ' ').trim()
         if (title.isEmpty()) return failure("title is required")
+        if (title.length > MemoryStore.MAX_TITLE_CHARS) return failure("title too long")
         val content = stringArg(argumentsJson, "content").trim()
         if (content.isEmpty()) return failure("content is required")
         val capped = if (content.length > MemoryStore.MAX_CONTENT_CHARS) {

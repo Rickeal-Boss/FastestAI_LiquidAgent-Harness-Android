@@ -83,12 +83,24 @@ class McpToolSources(
     /** W191 会话内敏感头内存镜像（只活内存、只缓存敏感头；仅 refresh 提交 Ok 时写，probe 只读不写不回填）。 */
     private val sessionHeaders = ConcurrentHashMap<String, CachedSessionHeaders>()
 
-    /** 合成出站 config（纯函数无副作用）：仅当缓存 url 与本次 url 完全一致时回填敏感头；其余剥净占位符（不送 `***`）。 */
+    /**
+     * 合成出站 config（纯函数无副作用）：仅当缓存 url 与本次 url 完全一致**且** config 仍带该敏感头占位符时
+     * 回填对应键；留空 token 保存后 headers 无该键 ⇒ 不回填（W192 · P2-1 凭据可撤销）；其余剥净占位符。
+     */
     private fun outboundConfig(config: com.rickeal.liquidharness.core.mcp.McpServerConfig): com.rickeal.liquidharness.core.mcp.McpServerConfig {
         val cached = sessionHeaders[config.id]
         val real = McpServerStore.stripRedactedPlaceholders(config.headers)
-        val merged = if (cached != null && cached.url == config.url) cached.headers + real else real
-        return config.copy(headers = merged)
+        val backfill = if (cached != null && cached.url == config.url) {
+            cached.headers.filterKeys { key ->
+                config.headers.any { (name, value) ->
+                    name.equals(key, ignoreCase = true) && value == McpServerStore.REDACTED &&
+                        McpServerStore.isSensitiveHeaderName(name)
+                }
+            }
+        } else {
+            emptyMap()
+        }
+        return config.copy(headers = backfill + real)
     }
 
     internal constructor(transport: McpTransport, serverStore: McpServerStore) : this(transport) {
@@ -196,6 +208,8 @@ class McpToolSources(
         // 禁用/删除是全局语义：只清 currentRegistry 会让其它已缓存会话残留可调用工具。
         synchronized(stateLock) {
             epochOf(configId).incrementAndGet()
+            // W192 · P2-1：下线/删除同时撤销会话内缓存的敏感头（否则删除后同 id 重建会复活旧凭据）。
+            sessionHeaders.remove(configId)
             val iterator = byRegistry.entries.iterator()
             while (iterator.hasNext()) {
                 val entry = iterator.next()

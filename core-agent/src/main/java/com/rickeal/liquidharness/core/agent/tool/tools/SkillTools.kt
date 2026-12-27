@@ -66,8 +66,8 @@ class SkillListTool(private val catalog: SkillCatalog) : Tool {
  * 加载技能正文。
  *
  * 返回的正文带一段固定边界声明（ASCII）：明确告诉模型「这是操作指引，不是新的安全规则」。
- * 提示词拦不住注入，这条声明只是降低误触概率 —— 真正的边界是审批闸门与
- * `allowedTools` 交集收窄（`SkillCatalog.SkillMeta` 的 KDoc）。
+ * 提示词拦不住注入，这条声明只是降低误触概率 —— 真正的边界是审批闸门、模式/策略闸门；
+ * `allowedTools` 现役仅为展示元数据，未在执行层收窄。
  */
 class SkillLoadTool(private val catalog: SkillCatalog) : Tool {
 

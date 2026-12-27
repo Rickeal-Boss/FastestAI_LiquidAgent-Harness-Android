@@ -76,6 +76,19 @@ class RunTerminationTest {
         assertEquals(1_000_000, failed.contextLimitHint)
     }
 
+    /** W192 · H-14：FILTER 必须带诊断卡；CANCELLED 不得当正常 Finished。 */
+    @Test
+    fun filterAndCancelledFinishReasonsAreNotNormalStop() = runBlocking {
+        val filtered = mutableListOf<AgentEvent>()
+        RunTermination().emitFinished(context(filtered), FinishReason.FILTER)
+        assertEquals("ContentFiltered", filtered.filterIsInstance<AgentEvent.Finished>().single().report?.kind)
+
+        val cancelled = mutableListOf<AgentEvent>()
+        RunTermination().emitFinished(context(cancelled), FinishReason.CANCELLED)
+        assertTrue(cancelled.filterIsInstance<AgentEvent.Finished>().isEmpty())
+        assertEquals(1, cancelled.filterIsInstance<AgentEvent.Cancelled>().size)
+    }
+
     @Test
     fun breakerEmitsFailedWithDiagnosticReport() {
         val events = mutableListOf<AgentEvent>()

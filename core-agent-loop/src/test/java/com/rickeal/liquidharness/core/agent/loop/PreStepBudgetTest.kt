@@ -161,6 +161,30 @@ class PreStepBudgetTest {
      * 断言 `generateCount == 0` 是关键：只断言「有失败事件」的话，路径可能来自别的熔断，
      * 而真正的缺陷（发一个注定 400 的请求、白花一次往返与一次计费）依然存在。
      */
+    /** W192 · H-6：L3 字符硬闸必须计入工具声明（60k 描述符直接熔断，一个请求都不发）。 */
+    @Test
+    fun toolSchemaCharsCountTowardTheHardCharCap() {
+        val events = mutableListOf<AgentEvent>()
+        val engine = FakeEngine(scripts = listOf(FakeEngine.textOnly("never")))
+        val request = AgentRequest(endpoint = endpoint, userInput = "hi")
+        val hugeSpec = fakeSpec(name = "huge").copy(description = "d".repeat(60_000))
+        val ctx = testContext(
+            events = events,
+            registered = listOf(FakeTool(spec = hugeSpec)),
+            engine = engine,
+            request = request,
+            policy = policy,
+            state = RunState.forRequest(request),
+        )
+
+        val step = runBlocking { loop().run(ctx) }
+
+        assertEquals(Step.Terminated, step)
+        assertEquals(0, engine.generateCount, "oversized tool schema must trip before any request")
+        val failed = events.filterIsInstance<AgentEvent.Failed>().single()
+        assertEquals(TerminationReason.BreakerTripped, failed.terminatedBy)
+    }
+
     @Test
     fun oversizedUserInputIsPreventedBeforeAnyRequestIsSent() {
         val events = mutableListOf<AgentEvent>()

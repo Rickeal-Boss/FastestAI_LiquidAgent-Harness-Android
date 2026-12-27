@@ -147,6 +147,8 @@ class GenerationRound(
      */
     private suspend fun buildMessages(ctx: TurnContext, systemText: String): List<ChatMessage> =
         budget.prepare(ctx, systemText)
+    /** W192 · H-7：硬预算与 wire/指纹共用同一份 run 内工具快照（不读活注册表）。 */
+    fun toolSpecsFor(ctx: TurnContext) = budget.toolSpecsFor(ctx)
 
     /**
      * 单次尝试。**所有流式事件在这里转发**，事件顺序即 provider 的到达顺序。

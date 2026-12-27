@@ -8,6 +8,7 @@ import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.TokenEstimator
+import com.rickeal.liquidharness.core.model.ToolSpec
 
 /**
  * 每一步生成之前的**硬预算**判定：原地收缩 + 熔断。
@@ -83,7 +84,7 @@ class PreStepBudget(
      *
      * 返回 `false` = 可以发请求（可能已经原地收缩过工作副本）。
      */
-    suspend fun enforce(ctx: TurnContext): Boolean {
+    suspend fun enforce(ctx: TurnContext, specs: List<ToolSpec> = ctx.allowedSpecs()): Boolean {
         val endpoint = ctx.request.endpoint
         val policy = ctx.policy
         val hard = hardContextBudgetTokens(endpoint, policy)
@@ -93,8 +94,10 @@ class PreStepBudget(
 
         val body = ctx.state.working().filterNot { it.isEmpty }
         val systemChars = ctx.state.systemText?.length ?: 0
-        val toolTokens = TokenEstimator.estimateToolSpecs(ctx.allowedSpecs())
-        val chars = systemChars + HardBudgetShrinker.promptChars(body)
+        val toolTokens = TokenEstimator.estimateToolSpecs(specs)
+        // W192：L3 字符硬闸同时覆盖工具声明（H-6）；specs 由调用方传 run 内快照（H-7）。
+        val specChars = HardBudgetShrinker.specChars(specs)
+        val chars = systemChars + HardBudgetShrinker.promptChars(body) + specChars
         val estimated = estimate(ctx, body) + toolTokens
         // 每轮一行：真机排障时「这一轮按什么量纲判了多少」是第一手数据。
         // 判据 T7 也读这一行（`cap=` 是否已被标定值抬高）。
@@ -104,12 +107,11 @@ class PreStepBudget(
         )
         if (chars <= charCap && estimated <= hard) return false
 
-        // 第一刀：字符量纲（权威判据）。目标只给工作副本，system 不可收缩。
+        // 第一刀：字符量纲（权威判据）。目标只给工作副本，system 与工具声明不可收缩。
         var kept = body
-        kept = shrink(ctx, body, (charCap - systemChars).coerceAtLeast(0), "chars", chars)
-        if (systemChars + HardBudgetShrinker.promptChars(kept) > charCap) {
-            return trip(ctx, systemChars + HardBudgetShrinker.promptChars(kept), charCap)
-        }
+        kept = shrink(ctx, body, (charCap - systemChars - specChars).coerceAtLeast(0), "chars", chars)
+        val usedChars = systemChars + specChars + HardBudgetShrinker.promptChars(kept)
+        if (usedChars > charCap) return trip(ctx, usedChars, charCap)
 
         // 第二刀（token 维度）：把 token 预算换算成字符目标，只在**没有真值**时收紧。
         //   有真值 ⇒ 目标 = `hard × measured` = 与 charCap 相同 ⇒ 这一步不动作（L3 主导）；
@@ -118,10 +120,9 @@ class PreStepBudget(
         if (estimate(ctx, kept) + toolTokens > hard) {
             val worstCaseCpt = if (measured > 0f) cpt else 1.0f
             val tokenTarget = charCapOf(hard, worstCaseCpt)
-            kept = shrink(ctx, kept, (tokenTarget - systemChars).coerceAtLeast(0), "tokens", chars)
-            if (systemChars + HardBudgetShrinker.promptChars(kept) > tokenTarget) {
-                return trip(ctx, systemChars + HardBudgetShrinker.promptChars(kept), tokenTarget)
-            }
+            kept = shrink(ctx, kept, (tokenTarget - systemChars - specChars).coerceAtLeast(0), "tokens", chars)
+            val usedTokensChars = systemChars + specChars + HardBudgetShrinker.promptChars(kept)
+            if (usedTokensChars > tokenTarget) return trip(ctx, usedTokensChars, tokenTarget)
         }
         return false
     }

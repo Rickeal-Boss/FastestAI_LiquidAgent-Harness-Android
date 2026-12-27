@@ -35,9 +35,7 @@ data class PromptSection(val kind: PrefixSegmentKind, val text: String)
 object AgentPromptComposer {
 
     /**
-     * 停止条件段：6 条全保留（远程大模型不需要「别复述」的概率远低于端侧小模型，但代价只是
-     * 1 行 token）。`StreamRepetitionDetector` 的句级检测需要「提示词明文禁止复述」作判定前提：
-     * 模型违反了明文禁令才截断，否则截断就是误伤。
+     * 停止条件段：6 条全保留。第 4 / 6 条由提示词明文约束（现役无独立重复检测器）。
      */
     val STOP_CONDITIONS: String = """
         [STOP CONDITIONS] Finish and stop as soon as possible; do not keep working for its own sake:
@@ -90,8 +88,7 @@ object AgentPromptComposer {
      * 技能段前缀（一级披露：只有 name + description）。
      *
      * ⚠️ 末尾那句边界声明**不是安全边界**（提示词拦不住注入），只是降低误触概率。
-     * 真正的边界是审批闸门与 `allowedTools` 交集收窄。写在这里是为了防止后人误以为
-     * 「加了这句话就安全了」（`01-architecture.md` §八 的同一段告诫）。
+     * 真正的边界是审批闸门与策略闸门；`allowedTools` 目前仅为展示元数据，未在执行层收窄。
      */
     const val SKILLS_SECTION_PREFIX: String =
         "[AVAILABLE SKILLS] Metadata only: call skill_load to load a skill body when a task matches. " +

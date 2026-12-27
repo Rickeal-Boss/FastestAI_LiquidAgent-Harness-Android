@@ -73,6 +73,15 @@ class AgentRunJournal(
     }
 
     /**
+     * W192 · M-2：恢复卡「继续」补标记。事实是「上次运行被中断、用户选择继续」——
+     * 不伪造 0ms / 正常完成的统计：`cancelled=true` 且带固定枚举 `recovered=true`。
+     */
+    fun runRecovered(runId: String) {
+        synchronized(lock) { lastStartedRunId = null }
+        record("run_settled", "runId=$runId activeMs=0 frozenMs=0 tools=0 cancelled=true recovered=true")
+    }
+
+    /**
      * 找一个**未结算**的 run（有 `run_started` 无 `run_settled`），返回最新的一条。
      *
      * 「最新」按事件顺序反查：进程被杀前的最后一次 run 才是需要恢复的那次；更早的

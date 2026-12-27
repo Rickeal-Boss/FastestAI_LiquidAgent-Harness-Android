@@ -153,10 +153,10 @@ class LayeredContextCompressor(
      * @param charBudget 字符维上限，透传给 L1（切点权威）。L2 只追加一条摘要，
      *   其体积由 `summarizeMaxTokens` 兜住，且 L1 已按水位线留出余量。
      */
-    suspend fun compressDetailed(
+    override suspend fun compressDetailed(
         messages: List<ChatMessage>,
         budgetTokens: Int,
-        charBudget: Int = Int.MAX_VALUE,
+        charBudget: Int,
     ): CompressionOutcome {
         if (messages.isEmpty()) return CompressionOutcome(messages, CompressionMode.NONE)
 

@@ -602,6 +602,16 @@ class EventReducerTest {
         assertEquals(1, replaced.plan.size)
     }
 
+    /** W192 · H-13：取消 / 失败时在途轨迹必须落终态（不再 RUNNING，气泡不永久转圈）。 */
+    @Test
+    fun cancelledRunSettlesInFlightTrace() {
+        var state = EventReducer.reduce(initial, AgentEvent.ToolCallStarted(call = readCall(), spec = readSpec()))
+        state = EventReducer.reduce(state, AgentEvent.Cancelled(partialText = "half"))
+        assertEquals(1, state.bubbles.size)
+        assertEquals(1, state.bubbles[0].traces.size)
+        assertEquals(ToolTraceStatus.FAILED, state.bubbles[0].traces[0].status)
+    }
+
     /** W182：身份切换在途禁发（按钮禁用 + 可见提示，不静默吞点击），收口后恢复。 */
     @Test
     fun canSendBlockedWhileIdentitySwitching() {

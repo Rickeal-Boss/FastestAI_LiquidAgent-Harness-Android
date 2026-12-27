@@ -189,7 +189,14 @@ internal class ConversationOps(
                 AgentLogStore.warn(line)
                 return@launch
             }
-            val endpoint = container.activeEndpoint() ?: return@launch
+            val endpoint = container.activeEndpoint()
+            if (endpoint == null) {
+                // W192 · M-3：窗口内端点被删/切换时也必须有可见账（noop 必落的纪律）。
+                val line = "auto_compact=noop reason=no_endpoint"
+                if (state.value.bubbles !== snapshot.bubbles) return@launch
+                AgentLogStore.warn(line)
+                return@launch
+            }
             val windowCap = contextWindowCap(container)
             val policy = AgentPolicy(maxContextTokens = windowCap)
             // W54 · P0-2：token 软预算 + 字符硬上限同车给（与内核 PreStepBudget 同尺）。

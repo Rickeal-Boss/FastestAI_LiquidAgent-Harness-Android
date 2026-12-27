@@ -8,7 +8,7 @@
 - **模型**：任意 OpenAI 兼容端点（OpenAI / DeepSeek / Ollama / vLLM / SiliconFlow / 自建等）；
   Anthropic / Gemini 原生协议在 `ProviderAdapter` 中预留了扩展位，目前仅实现 OpenAI 兼容族
 - **不含**：本地推理引擎、模型权重、模型下载器。本仓不跑模型，只驱动模型
-- **现状**：v1.0.14（W191），22 个 Gradle 模块，1567 条 JVM 单测，29 条架构守卫，三套 GitHub Actions 流水线
+- **现状**：v1.0.14（W191；W192 自审修复波不发版），22 个 Gradle 模块，1580 条 JVM 单测，29 条架构守卫，三套 GitHub Actions 流水线
 
 ## 为什么另起一个仓
 
@@ -32,7 +32,7 @@
 - **Skill 系统**：`SKILL.md` 解析、三级渐进披露、`@` / `/` 引用面板、用户技能导入与校验
 - **MCP Client**：Streamable HTTP、双 era 握手、`tools/list` / `tools/call`、命名空间桥接
 - **上下文压缩**：手动压缩（可撤销）/ 自动压缩 / 分层结构化摘要 / 上下文预算三把尺
-- **会话管理**：落盘与恢复、分支 / 回到父对话、JSONL / Markdown 会话导入、诊断日志导出与系统分享
+- **会话管理**：会话身份落盘 + 崩溃恢复卡（仅补标记，正文不落盘）、分支 / 回到父对话、JSONL / Markdown 会话导入、诊断日志导出与系统分享
 - **多模态输入**：图片（需端点声明支持视觉，32MB 源图上限 + 重编码到 1.5MB）与文本 / Markdown 附件
 - **液态玻璃设计系统**：效果合成缓存、打字层隔离、帧耗时优化、三档玻璃材质预设、自定义壁纸（EXIF 方向感知）
 - **沙箱与工具页**：会话沙箱文件浏览 / 分享（FileProvider 只暴露 workspace 与 diagnostics 两棵子树）

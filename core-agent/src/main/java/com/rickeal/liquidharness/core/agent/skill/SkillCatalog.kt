@@ -18,8 +18,8 @@ data class SkillMeta(
     /**
      * 该技能允许使用的工具名（frontmatter `allowed-tools`）。空 = 不限制。
      *
-     * ⚠️ 语义是**交集收窄**，不是「新增工具」：技能只能把本轮工具面变小。
-     * 反向（技能声明新工具）等于把 Skill 从纯文本升级成插件，已判死。
+     * ⚠️ 现役**仅为展示元数据**（`skill_list` 与技能页展示）：执行层尚未收窄工具面，
+     * 真正的边界是审批闸门与模式/策略闸门（W192 文档对齐，不假装已强制）。
      */
     val allowedTools: List<String> = emptyList(),
     /** 来源标识（内置 asset / 用户导入），仅用于 UI 分组与诊断。 */

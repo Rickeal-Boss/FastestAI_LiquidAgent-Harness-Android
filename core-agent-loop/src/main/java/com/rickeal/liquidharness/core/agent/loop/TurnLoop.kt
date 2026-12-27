@@ -57,7 +57,7 @@ class TurnLoop(
         val executor = ToolCallExecutor(ToolApprovalFlow(ctx.approvalCache ?: ToolApprovalCache()))
         while (true) {
             ctx.checkActive()
-            if (preStep.enforce(ctx)) return Step.Terminated
+            if (preStep.enforce(ctx, generation.toolSpecsFor(ctx))) return Step.Terminated
 
             when (val verdict = gate.check(ctx)) {
                 is GateVerdict.Trip -> {

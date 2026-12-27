@@ -231,7 +231,7 @@ class AppContainer(context: Context) {
             com.rickeal.liquidharness.core.agent.tool.tools.memoryTools(sessionMemory)
                 .forEach { registry.register(it) }
             com.rickeal.liquidharness.core.agent.tool.tools.skillTools(
-                skills,
+                DisabledFilteringCatalog(skills) { degradeTo(emptySet()) { settings.disabledSkills.first() } },
                 writer = { name, description, body ->
                     when (val r = skillWriter.create(name, description, body)) {
                         is com.rickeal.liquidharness.core.skills.SkillWriter.Result.Ok ->
