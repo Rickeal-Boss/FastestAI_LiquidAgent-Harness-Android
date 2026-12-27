@@ -399,6 +399,7 @@ fun Modifier.overlayBackdropBlur(
     // 的 rememberLayerBackdrop 默认参数用法）。
     val thumbLayer = rememberGraphicsLayer()
     val cache = remember { ThumbPipelineCache() }
+    val bandMask = remember { BandMaskCache() }
     // W132 / D 线：组合期取抽屉消隐 provider 引用（被 remember 在 state 上，非逐帧值 ⇒
     // 读引用不重组外壳）；真正的进度在 draw 阶段现读。顶栏条带高度同为静态量，组合期
     // 现算一次，不在 draw 阶段反复求。状态栏高用 WindowInsets 现算，勿硬编码 px。
@@ -494,7 +495,7 @@ fun Modifier.overlayBackdropBlur(
         val reveal = revealProvider?.invoke() ?: 0f
         if (foregroundRepaintEnabled(hasDrawerReveal, reveal, cover)) {
             val fadePx = with(density) { TOP_BAR_BAND_FADE_DP.dp.toPx() }
-            repaintTopBarBand(topBarBandPx, fadePx)
+            repaintTopBarBand(bandMask, topBarBandPx, fadePx)
         }
     }
 }
@@ -508,31 +509,41 @@ fun Modifier.overlayBackdropBlur(
  * （带 @DrawScopeMarker），隐式访问外层 ContentDrawScope 成员会编译失败（同
  * recordLayer 处口径）。
  */
-private fun ContentDrawScope.repaintTopBarBand(topBarBandPx: Float, fadePx: Float) {
+/**
+ * W196：顶栏条带渐隐掩码的复用槽 —— `Paint` + `LinearGradientShader` + 3 个色标此前每帧重建
+ *（抽屉跟手 / 对话框弹簧期间逐帧 drawWithContent）。键 =（条带高, 渐隐高），命中即复用同一掩码与
+ * saveLayer 空 Paint；未命中才新建（尺寸变化 / 首次）。
+ */
+private class BandMaskCache {
+    var key: Pair<Float, Float>? = null
+    var mask: Paint? = null
+    val layerPaint: Paint = Paint()
+}
+
+private fun ContentDrawScope.repaintTopBarBand(cache: BandMaskCache, topBarBandPx: Float, fadePx: Float) {
     val fadeTop = (topBarBandPx - fadePx).coerceAtLeast(0f)
-    // W135 P2-2：色标/色阶全由同源纯函数生成 —— 改渐隐实现（色序 / DstIn / 色标）
-    // 必先改 bandFadeAlpha·bandFadeStops（OverlayBlurMathTest 钉住本区间形态）。
-    val stops = bandFadeStops(fadeTop, topBarBandPx)
-    val colors = listOf(
-        Color.Black.copy(alpha = bandFadeAlpha(0f, fadeTop, topBarBandPx)),
-        Color.Black.copy(alpha = bandFadeAlpha(fadeTop, fadeTop, topBarBandPx)),
-        Color.Black.copy(alpha = bandFadeAlpha(topBarBandPx, fadeTop, topBarBandPx)),
-    )
+    val key = topBarBandPx to fadePx
+    val mask = cache.mask?.takeIf { cache.key == key } ?: Paint().apply {
+        // W135 P2-2：色标/色阶全由同源纯函数生成 —— 改渐隐实现（色序 / DstIn / 色标）
+        // 必先改 bandFadeAlpha·bandFadeStops（OverlayBlurMathTest 钉住本区间形态）。
+        shader = LinearGradientShader(
+            from = Offset(0f, 0f),
+            to = Offset(0f, topBarBandPx),
+            colors = listOf(
+                Color.Black.copy(alpha = bandFadeAlpha(0f, fadeTop, topBarBandPx)),
+                Color.Black.copy(alpha = bandFadeAlpha(fadeTop, fadeTop, topBarBandPx)),
+                Color.Black.copy(alpha = bandFadeAlpha(topBarBandPx, fadeTop, topBarBandPx)),
+            ),
+            colorStops = bandFadeStops(fadeTop, topBarBandPx),
+            tileMode = TileMode.Clamp,
+        )
+        blendMode = BlendMode.DstIn
+    }.also { cache.key = key; cache.mask = it }
     drawIntoCanvas { canvas ->
         val bounds = Rect(0f, 0f, size.width, topBarBandPx)
-        canvas.saveLayer(bounds, Paint())
+        canvas.saveLayer(bounds, cache.layerPaint)
         clipRect(left = 0f, top = 0f, right = size.width, bottom = topBarBandPx) {
             this@repaintTopBarBand.drawContent()
-        }
-        val mask = Paint().apply {
-            shader = LinearGradientShader(
-                from = Offset(0f, 0f),
-                to = Offset(0f, topBarBandPx),
-                colors = colors,
-                colorStops = stops,
-                tileMode = TileMode.Clamp,
-            )
-            blendMode = BlendMode.DstIn
         }
         canvas.drawRect(bounds, mask)
         canvas.restore()

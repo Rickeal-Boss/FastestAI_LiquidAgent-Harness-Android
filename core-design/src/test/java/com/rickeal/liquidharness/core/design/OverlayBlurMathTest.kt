@@ -196,7 +196,9 @@ class OverlayBlurMathTest {
         )
         assertTrue(region.contains("saveLayer("), "条带重绘必须走 saveLayer 离屏合成")
         assertTrue(region.contains("BlendMode.DstIn"), "渐隐必须走 DstIn 遮罩")
-        val call = source.indexOf("repaintTopBarBand(topBarBandPx, fadePx)")
-        assertTrue(call > 0 && call != fn, "drawWithContent 覆盖分支必须调用 repaintTopBarBand(topBarBandPx, fadePx)")
+        val call = source.indexOf("repaintTopBarBand(bandMask, topBarBandPx, fadePx)")
+        assertTrue(call > 0 && call != fn, "drawWithContent 覆盖分支必须调用 repaintTopBarBand(bandMask, topBarBandPx, fadePx)")
+        // W196：掩码 / saveLayer 空 Paint 必须复用（逐帧重建被 BandMaskCache 取代）
+        assertTrue(region.contains("BandMaskCache"), "repaintTopBarBand 必须走 BandMaskCache 复用掩码")
     }
 }

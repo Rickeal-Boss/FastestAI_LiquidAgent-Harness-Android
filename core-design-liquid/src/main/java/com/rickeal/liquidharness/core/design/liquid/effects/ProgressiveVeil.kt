@@ -79,11 +79,12 @@ fun ProgressiveVeil(
 ) {
     if (!enabled) return
     val blurLayer = rememberGraphicsLayer()
+    // W196：saveLayer 空 Paint 复用（此前每帧新建；drawWithCache 的 onDrawBehind 逐帧执行）。
+    val layerPaint = remember { Paint() }
     // 刻意用 AtomicReference 而不是 snapshot 状态：只在绘制阶段读写，状态写入会每次触发重绘失效。
     val recorded = remember { AtomicReference(IntSize.Zero) }
-    // W172：coordinates 只在 draw 阶段读取 —— 用普通 AtomicReference + 自定义节点显式
-    // invalidateDraw（W163/W171 同款纪律），避免 IME / 页签坞 / insets 位置变化时
-    // 写组合态触发重组与 drawWithCache 重建（9 采样 + 3 套 Brush + BlurEffect）。
+    // W172：coordinates 只在 draw 阶段读取 —— 用普通 AtomicReference + 自定义节点显式 invalidateDraw（W163/W171 同款纪律），
+    // 避免 IME / 页签坞 / insets 位置变化时写组合态触发重组与 drawWithCache 重建（9 采样 + 3 套 Brush + BlurEffect）。
     val coordinates = remember { AtomicReference<LayoutCoordinates?>(null) }
     Spacer(
         modifier = modifier
@@ -107,9 +108,8 @@ fun ProgressiveVeil(
                         }
                         recorded.set(size.toIntSize())
                     }
-                    // W125 真机黑带根因：DstIn 必须画进**真离屏层**（saveLayer）。画进第二张
-                    // GraphicsLayer 的录制时 alpha 在合成阶段丢失 ⇒ 预乘色当不透明色上屏 = 黑带。
-                    drawContext.canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint())
+                    // W125 真机黑带根因：DstIn 必须画进**真离屏层**（saveLayer）—— 画进第二张 GraphicsLayer 的录制时 alpha 会丢。
+                    drawContext.canvas.saveLayer(Rect(0f, 0f, size.width, size.height), layerPaint)
                     drawLayer(blurLayer)
                     drawRect(maskBrush, blendMode = BlendMode.DstIn)
                     drawContext.canvas.restore()

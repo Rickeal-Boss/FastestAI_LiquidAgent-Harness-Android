@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,6 +47,13 @@ import com.rickeal.liquidharness.core.design.asOverlayColors
  * ⚠️ 不要改成 fillMaxWidth()（抽屉会占满整屏）。
  */
 val DRAWER_WIDTH: Dp = 300.dp
+
+/**
+ * 抽屉「新建对话」信号（W196 接线）：抽屉与 ChatViewModel 分属外壳 / NavHost 两棵子树，
+ * 由外壳（AppScaffold）以 Int 计数下发、对话页对计数变化触发 `newConversation()`
+ * （仿 core-design 的 `LocalDrawerRevealProgress` 下发通道惯例；0 = 从未触发）。
+ */
+val LocalDrawerNewConversationTick = compositionLocalOf { 0 }
 
 /** 抽屉里的会话条目（W3 待接线：当前为明确标注的内存列表，不伪造历史记录）。 */
 private data class DrawerEntry(

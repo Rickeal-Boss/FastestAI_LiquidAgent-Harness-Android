@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,16 +64,14 @@ import com.rickeal.liquidharness.core.overlay.GlassNavBar
 import com.rickeal.liquidharness.core.overlay.GlassNavRail
 import com.rickeal.liquidharness.core.overlay.LiquidDrawerShell
 import com.rickeal.liquidharness.core.overlay.LiquidDrawerState
+import com.rickeal.liquidharness.core.overlay.LocalDrawerNewConversationTick
 import com.rickeal.liquidharness.core.overlay.rememberLiquidDrawerState
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 // 抽屉宽度（DRAWER_WIDTH）单一定义在 :core-overlay 的 ConversationDrawer.kt（同源共用）。
-/**
- * 主界面外壳：自适应一级导航（Bottom/Rail/Top，纯函数 tabBarPlacement）+ NavHost + 抽屉 +
- * 覆盖层背景模糊；导航注册在 [AppNavHost]、页签形态在 [GlassNavBar] / [GlassNavRail]。
- */
+/** 主界面外壳：自适应一级导航（Bottom/Rail/Top，纯函数 tabBarPlacement）+ NavHost + 抽屉 + 覆盖层背景模糊；导航注册在 [AppNavHost]、页签形态在 [GlassNavBar] / [GlassNavRail]。 */
 @Composable
 internal fun AppScaffold(container: AppContainer) {
     val windowSize = rememberWindowSizeClass()
@@ -110,6 +109,9 @@ internal fun AppScaffold(container: AppContainer) {
     val contentBackdrop = rememberLayerBackdrop()
     val navBarBackdrop = if (recordContent) contentBackdrop else LocalBackdrop.current
 
+    // W196（C2）：抽屉「新建对话」此前只关抽屉（W3 遗留空动作）；计数信号下发给对话页的 ChatViewModel。
+    var drawerNewConversationTick by remember { mutableIntStateOf(0) }
+    CompositionLocalProvider(LocalDrawerNewConversationTick provides drawerNewConversationTick) {
     // W126 批C：M3 ModalNavigationDrawer → 自绘 LiquidDrawerShell（0.2-0.24s 平滑 ease + 跟手拖拽）。
     LiquidDrawerShell(
         state = drawerState,
@@ -117,10 +119,12 @@ internal fun AppScaffold(container: AppContainer) {
         gesturesEnabled = tabPlacement != TabBarPlacement.Rail &&
             selected == TopDestination.CHAT,
         drawerContent = {
-            // 宽屏也照常 compose（只是永远关着、且禁用侧滑）：壳内要 measure 它，
-            // 给空内容会在取首个子项时炸。
+            // 宽屏也照常 compose（只是永远关着、且禁用侧滑）：壳内要 measure 它，给空内容会在取首个子项时炸。
             ConversationDrawer(
-                onNewConversation = { drawerScope.launch { drawerState.close() } },
+                onNewConversation = {
+                    drawerNewConversationTick++
+                    drawerScope.launch { drawerState.close() }
+                },
                 onOpenCurrentConversation = { drawerScope.launch { drawerState.close() } },
             )
         },
@@ -148,14 +152,14 @@ internal fun AppScaffold(container: AppContainer) {
                 modifier = Modifier
                     .fillMaxSize()
                     .overlayBackdropBlur(
-                        // 抽屉跟手、对话框走弹簧：两者同时只可能是「抽屉开着时又弹了个对话框」。
-                        // 进度只在 draw 阶段读 ⇒ 逐帧变化只失效绘制，不会重组外壳。
+                        // 抽屉跟手、对话框走弹簧：两者同时只可能是「抽屉开着时又弹了个对话框」。进度只在 draw 阶段读 ⇒ 逐帧变化只失效绘制，不会重组外壳。
                         progress = { max(drawerBlurProgress(), shellBlurProgress()) },
                         radius = glassCfg.overlayBlurRadius.dp,
                         enabled = overlayBlurEnabled,
                     ),
             )
         }
+    }
     }
 
     DrawerBackHandler(
@@ -173,13 +177,7 @@ internal fun AppScaffold(container: AppContainer) {
     }
 }
 
-/**
- * 外壳正文：竖栏（Rail 形态）+ NavHost + 悬浮页签条。
- *
- * 拆出来只为守住「单方法 ≤120 行」—— 它没有任何独立状态，参数全部由 [AppScaffold] 传入。
- * 页签条与 NavHost 是**同一层 Box 的兄弟**（不是独立布局槽）：内容与壁纸从玻璃页签
- * 底下穿过，refraction 实时跟随（2026-09-26「Tab 悬浮叠层」需求）。
- */
+/** 外壳正文：竖栏（Rail 形态）+ NavHost + 悬浮页签条。拆出来只为守住「单方法 ≤120 行」；页签条与 NavHost 是**同一层 Box 的兄弟**（不是独立布局槽）：内容与壁纸从玻璃页签底下穿过，refraction 实时跟随（2026-09-26「Tab 悬浮叠层」需求）。 */
 @Composable
 private fun ShellContent(
     navController: NavHostController,
