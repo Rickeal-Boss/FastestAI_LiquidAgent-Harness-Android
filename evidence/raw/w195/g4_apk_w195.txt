@@ -1,0 +1,15 @@
+W195 g4 — debug 包构建、lint 与装机身份（代码终态 c1a5819）
+============================================
+
+wave = w195
+head = c1a581947df506822bdd8f2cc10a41b439bf86c61a8c2ab23a15f9c7593f75c9（批1修正 = 本波最后代码提交；批1 = 8b83f7f658b5c62830dd3c2dd8a0e5b95e5673fb138676cdca55fdf6ab60f3d3，代码树同）
+at = 2026-12-27T11:03Z–11:05Z
+dirty = 0（干净树；run 前 git status --short 行数 0）
+
+终态 debug 包：app/build/outputs/apk/debug/app-debug.apk
+  bytes = 71999912
+  sha256 = 0ae9dba6158f5ca95a8ba655d845c7c635cc6d5c013594ee83f0fd30750244d1
+装机三步/回读：pm install -r -t Success；pm path → base.apk；exec-out sha256sum 装机 base.apk 与本地包逐字节一致（0ae9dba6…）。
+版本：versionCode=15 / versionName=1.0.14-debug（minSdk=31 targetSdk=36）；不发正式版（无 tag / 无 Release）。
+lint：CI Build 52097798230 的 Lint (baseline gate) job success（与 W194 59w2h 基线持平，无新增告警）。
+G10：全仓 49346/49999（余 653，较 W194 +29；core-chat 614/680、core-chat-state 1497/1500、core-design-liquid 4500/4500 顶格）；arch-guard PASS ok=28 vacuous=1 violation=0 fault=0。

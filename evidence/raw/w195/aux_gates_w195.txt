@@ -1,0 +1,44 @@
+W195 aux — 轻量门禁终值（代码终态批1修正 c1a5819 + 本波文档/证据定型）
+====================================================================
+
+wave = w195
+head = c1a581947df506822bdd8f2cc10a41b439bf86c61a8c2ab23a15f9c7593f75c9（批1修正 = 本波最后代码提交）
+at = 2026-12-27T11:17Z 前后（终态实跑）
+dirty = yes（仅本波文档与证据文件未提交；生产与测试代码与批1修正 HEAD 零 diff）
+
+w46（3b-ext 本地三路自扫，全部证据文件与 MANIFEST 落盘后实跑）：
+  summary: scanned=1551 legacy_exempt=796 unregistered=0 rc=0
+  （证据纸端点显示名一律 <endpoint-label>、本机路径 <workspace>、serial <device-serial>；无新增命中）
+
+w55（PROBE_FORMS 认领自检，rc=0）：
+  [w59-sync] PROBE_FORMS 区域提取 25 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+  [w59-sync] OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下
+
+verify_contract_status（双载体：secret-scan 独立 step + unit-tests discover，rc=0）：
+  verify_contract_status（docs/03-contracts.md §五 现役状态列机读对账）
+  rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+  summary: rc=0
+  （ok=29 = 32 行去掉 UNVERIFIABLE_BASELINE 的 3 行无符号登记 {16,23,28}，非漏判）
+
+台账符号自检（w46-ledger-symbol-check，rc=0）：
+  w46-ledger-symbol-check: test-class refs=98 test-method refs=132 kt-files=505
+  OK all backticked test symbols (with test context) resolvable in *.kt
+
+行注记自检（check-row-annotations.sh 195，rc=0）：
+  OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+  OK NO_IDS: W195 段未提及任何挂账 ID（纯裁决段，合法；常驻载体已单独校验）
+
+严格 @Test 实算（grep -rnE '^\s*@Test\b' --include=*.kt */src/test/）：
+  1601 == build.yml EXPECTED_TESTS '1601'（CURRENT_WAVE '195'；217 测试文件 == G13）
+
+scripts 单测（rc=0）：
+  Ran 221 tests in 28.841s / OK（W194 214 + W195 verify_contract_status 7 条新增必红样本，9→16）
+
+lint（CI :app:lintDebug，rc=0）：
+  Lint (baseline gate) 在 Build 52097798230 内 success；与基线 59w2h 持平无新增；arch-guard G14 OK。
+
+selftest：本地未重跑全量 selftest（前波惯例；本波未改 scripts/arch-guard*.sh 守卫脚本）；
+  CI `Arch guard (29 guards + mutation selftest)` job 在批1修正 run `52097798230` 内 success（jobs API 实核）。
+
+verify-manifests（w195 MANIFEST 入链后全仓复算）：
+  summary: manifests=45 rows=364 ok=364 bad=0 selfref=0 faults=0 backslash=0  rc=0

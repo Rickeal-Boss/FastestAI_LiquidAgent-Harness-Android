@@ -1,0 +1,26 @@
+W195 g5 — 真机实测（简化治理：不回灌截图入仓；证据 = sha 回读 / uiautomator 文本 / run-as 文件 / logcat 计数 / gfxinfo）
+===========================================================================================
+
+wave = w195
+head = c1a581947df506822bdd8f2cc10a41b439bf86c61a8c2ab23a15f9c7593f75c9（批1修正 = 本波最后代码提交；批1 = 8b83f7f658b5c62830dd3c2dd8a0e5b95e5673fb138676cdca55fdf6ab60f3d3，代码树同）
+at = 2026-12-27T11:05Z–11:11Z（UTC；终态包 0ae9dba6… 装机回读后实测）
+dirty = 0（终态功能包 = 0ae9dba6… 由批1修正提交代码构建并装机回读一致）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；有线 adb 绝对路径 <workspace>/_j2env/sdk/platform-tools/adb.exe；1080×2400）
+装机身份：本地包 71999912 B / sha256 0ae9dba6158f5ca95a8ba655d845c7c635cc6d5c013594ee83f0fd30750244d1，装机 base.apk exec-out sha256sum 回读一致；versionCode 15 / 1.0.14-debug。
+
+主链（冷启）：
+  777*13= → calculator 36ms → 10101（4.5s；usage 2.4k in / 189 out，94.2%，2352 cached；上下文 2.5K / 27.9K）；
+  思考块实际产出（reasoning 通道文本可见）⇒ W195 思考增量同窗节流在真机主链真实行使，无丢字/重复/崩溃。
+多轮补测（同包）：
+  datetime / calculator 12*12= → 144 / datetime / calculator 7*8= → 56 全数收敛；usage 2.7k in / 185 out（96.5%，2688 cached），上下文 2.8K / 27.9K。
+设置页冒烟（展开页签坞 → 设置）：
+  端点管理 / 当前：<endpoint-label> / 能力 / 技能 / MCP 服务器 / 长期记忆 / Agent 工具 / 沙箱文件 全项渲染正常。
+  视觉核对（截图仅落工作区 <workspace>/_scratch，不回灌入仓）：键盘收起/展开、页签坞折叠/展开、设置页与对话页层级正常；未发现错位或黑块。
+流畅度 gfxinfo 信息样本（非 W144-ⓒ-1 销账依据）：
+  滚动（多轮列表 668 帧 / 7.9s）：Janky 13 (1.95%)，p50 9 / p90 14 / p99 24ms，Missed Vsync 0；W195 玻璃解冻调度单挂起真机行使，无回归信号。
+  打字（412 帧 / 48.4s）：Janky 34 (8.25%)，p50 22 / p90 32 / p99 46ms，Missed Vsync 0；与 W194 411 帧 p50 20 / p90 32 / p99 38ms 同带；W144-ⓒ-1 维持挂账不宣称达标。
+日志与账本：
+  设备侧 logcat 38,072 行，FATAL EXCEPTION / ANR in / Fatal signal 命中 0；
+  run-journal.jsonl 238 行，run_started 119 / run_settled 119 配平（尾行 activeMs=9343 tools=1 cancelled=false）。
+未触发 / 不可构造面如实申报：
+  secret-scan 纯 docs CI 路径与契约对账由 CI run + docs-only 推送实证（见 ci_runs）；FILTER 状态、恢复卡弹卡、MCP 撤销/双键、宿进程 cgroup 冻结本波未在真机重演（JVM 1601 + 变异 9/9 承重）。

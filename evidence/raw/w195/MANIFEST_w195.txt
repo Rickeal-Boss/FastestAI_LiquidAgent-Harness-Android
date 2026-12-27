@@ -1,0 +1,12 @@
+# MANIFEST W195 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+e28c2ec4be63b08ba1730d454959142b0f6a43512e724a9fa3627965ed0e69fd  2692  evidence/raw/w195/aux_gates_w195.txt
+3e187f4c3669bdb64d66b0f9411285d6fe7c3564b4e4baf8280e87e17a4dca9a  1807  evidence/raw/w195/ci_runs_w195.txt
+715fec59ed113e258755d81e18a9906064eb97732e6286c30eedf41b2b3a9a4e  2683  evidence/raw/w195/g1_guard_w195.txt
+c575a6b115bdbb645c7e70ef3864fe0027f81ed940f68e97f00231c77e9dffc4  5028  evidence/raw/w195/g2_mutations_w195.txt
+d30a86f3a296baae7b4a349aa7f1d624d4dd8cb84338ea2c57adf058b0d2dee7  2512  evidence/raw/w195/g3_fulltest_w195.txt
+410b15f81498b0ff701c83172bf746f39dd8babc1bd48f42953d5be5dc8de125  1188  evidence/raw/w195/g4_apk_w195.txt
+c8b640449c0af6409c1996f866fcb68dc89048e11ed2ddde50433353216e14cd  2810  evidence/raw/w195/g5_device_w195.txt
+f23e6930416ea781e8d8e766dd86dbb80f8f61616035652f7996216c39ec6cbc  1665  evidence/raw/w195/index.md

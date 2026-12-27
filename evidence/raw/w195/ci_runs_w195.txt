@@ -1,0 +1,26 @@
+W195 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w195
+head = c1a581947df506822bdd8f2cc10a41b439bf86c61a8c2ab23a15f9c7593f75c9（批1修正 = 本波最后代码提交；批1 = 8b83f7f658b5c62830dd3c2dd8a0e5b95e5673fb138676cdca55fdf6ab60f3d3，代码树同）
+at = 2026-12-27T11:11Z（文档批 / 证据批 / 收尾批按节点补登）
+dirty = 0（干净树；run 前 git status --short 行数 0）
+
+首笔 10e9973（契约㉒补登 W194 收尾批 tip 23eb64d 双 run + 重算 w194 MANIFEST）：
+  Build       52096580645  completed  success  push  2026-12-27T10:42:46Z
+  Secret      52096580579  completed  success  push  2026-12-27T10:42:46Z
+  双绿。
+
+批1 8b83f7f（代码初版）：
+  Build       52096682283  completed  success  push  2026-12-27T10:43:41Z（五 job 全 success）
+  Secret      52096682389  completed  failure  push  2026-12-27T10:43:41Z（3b-ext 步骤在 Actions `bash -e` 下裸 grep rc=1 误退出；不销不掩，见批1修正）
+
+批1修正 c1a5819（本波最后代码提交，代码终态交付判据锚）：
+  Build       52097798230  completed  success  push  2026-12-27T10:53:49Z（五 job 全 success 公开 API jobs 实核）
+  Secret      52097798224  completed  success  push  2026-12-27T10:53:49Z（10 步全 success，含新增 step 10「契约矩阵现役状态列机读对账」success）
+  双绿。
+
+文档批 68e6cd3（handoff W195 + 台账 W195 段；纯 docs 批 ⇒ Build 按 paths-ignore 跳过 0 run，Secret scan 照跑；实证 P2-1 双载体）：
+  Build       0 run（paths-ignore 既定口径）
+  Secret      52100357371  completed  success  push  2026-12-27T11:16:45Z
+  单绿（step 10「契约矩阵现役状态列机读对账」success；改表路径对账真执行）。
