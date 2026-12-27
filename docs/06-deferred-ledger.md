@@ -2826,7 +2826,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 71346720 B sha256 `9a18a50d…`，装机回读同值；冷启后主链 `777*13=` → calculator → `10101`（usage 2.4k in / 111 out，98.7%，2464 cached；上下文 2.5K / 27.9K）；设备侧 logcat 26,064 行，本次会话 FATAL/ANR/Fatal signal 0；journal `run_started`/`run_settled` 成对（tools=1）。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；本波不新增台账 ID 行；`Skipped` 上屏反馈与 `allowed-tools` 真执行收窄维持观察。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49275/49999（余 724，+104）**；`fulltest` **1580/0/0/0**；APK **71346720** B；`w55` OK 认领 22；`w46` scanned=1513 unregistered=0 rc=0；`verify-manifests` manifests=42 rows=340 ok=340 bad=0 rc=0。
-> **CI 实况**：批1 `1d911b9` Build `52068278872` success / Secret `52068278926` success；证据批/收尾批 run 号见 `evidence/raw/w192/ci_runs_w192.txt`；本波 tip 双 run 由 W193 首笔按契约㉒补登记。
+> **CI 实况**：批1 `1d911b9` Build `52068278872` success / Secret `52068278926` success；证据批 `91275d7` Build `52069956672` success / Secret `52069956668` success（公开 API 实核）；本波 tip 双 run 由 W193 首笔按契约㉒补登记。
 
 ### W191 段（2026-12-26）— 自主深审与两外审辅助收口：玻璃 innerShape 真守卫 + 压缩账去双写 + MCP 令牌缓存同源绑定/占位卫生/取消链 + 调度与重试收口（后期阶段第 50 波）
 
