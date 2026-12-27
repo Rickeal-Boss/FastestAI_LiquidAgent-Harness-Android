@@ -156,6 +156,9 @@ object EventReducer {
                 errorMessage = null,
                 terminatedBy = null,
                 toolTraces = emptyList(),
+                // W196：流式残段一并清 —— run 未经终态事件结束时 `finally` 的兜底刷新会把半截正文留在
+                // `streaming`，下一轮增量接在残段后面（Cancelled / Failed 读 `streaming.text` 定稿 ⇒ 串台）。
+                streaming = StreamingState(),
             )
         }
 

@@ -162,6 +162,24 @@ class UrlGuardTest {
         assertEquals(UrlRejectReason.PRIVATE_NETWORK, (verdict as UrlVerdict.Rejected).reason)
     }
 
+    /**
+     * W196（F-A7）：NAT64 `64:ff9b::/96`（RFC 6052）末 4 字节是内嵌 IPv4，必须按 IPv4 判据裁决 ——
+     * 此前落 PUBLIC，`[64:ff9b::a9fe:a9fe]`（= 169.254.169.254）在默认策略下被放行；
+     * 本地用途前缀 `64:ff9b:1::/48`（RFC 8215）保守按私网处理；公网内嵌地址仍是放行（方向对照）。
+     * 必红变异：删掉 `isNat64WellKnown` / `isNat64LocalUse` 两个分支 ⇒ 前三条断言红。
+     */
+    @Test
+    fun nat64EmbeddedIpv4FollowsIpv4Verdict() {
+        val metadata = UrlGuard.check("https://[64:ff9b::a9fe:a9fe]/")
+        assertTrue(metadata is UrlVerdict.Rejected, "embedded 169.254.169.254 must not be public: $metadata")
+        assertTrue(UrlGuard.checkResolvedIp("64:ff9b:0:0:0:0:c0a8:101", allowPrivateNetwork = false) is UrlVerdict.Rejected)
+        assertTrue(UrlGuard.checkResolvedIp("64:ff9b:1:0:0:0:876a:1c2b", allowPrivateNetwork = false) is UrlVerdict.Rejected)
+        assertTrue(
+            UrlGuard.checkResolvedIp("64:ff9b:0:0:0:0:876a:1c2b", allowPrivateNetwork = false) is UrlVerdict.Allowed,
+            "公网内嵌地址不得被误伤",
+        )
+    }
+
     /** `0.0.0.0` / `::`：通配地址按内网处理（连它等于连本机所有接口）。 */
     @Test
     fun wildcardAddressesArePrivate() {

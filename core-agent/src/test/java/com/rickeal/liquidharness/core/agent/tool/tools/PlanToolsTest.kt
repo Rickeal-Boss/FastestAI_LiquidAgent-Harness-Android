@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.agent.tool.tools
 
+import com.rickeal.liquidharness.core.agent.tool.ParamGatedTool
 import com.rickeal.liquidharness.core.model.PlanStepStatus
 import com.rickeal.liquidharness.core.model.ToolEffect
 import kotlinx.coroutines.runBlocking
@@ -148,7 +149,7 @@ class PlanToolsTest {
         assertTrue(beyond.errorMessage!!.contains("plan_set"))
     }
 
-    /** 两个计划工具都是 WRITE（ASK 模式下不下发），且只有 plan_set 弹审批卡。 */
+    /** 两个计划工具都是 WRITE（ASK 模式下不下发）；`plan_set` 静态弹卡，`plan_update` 静态不弹（改标题走参数级闸，见下）。 */
     @Test
     fun planToolsDeclareWriteEffectAndOnlySetRequiresConfirmation() {
         val holder = PlanStateHolder()
@@ -157,6 +158,25 @@ class PlanToolsTest {
         assertTrue(tools.all { it.spec.effect == ToolEffect.WRITE })
         assertTrue(tools.first { it.spec.name == "plan_set" }.spec.requiresConfirmation)
         assertFalse(tools.first { it.spec.name == "plan_update" }.spec.requiresConfirmation)
+    }
+
+    /**
+     * W196（F-B2）：`plan_update` **改标题**走参数级审批 —— 标题经 `renderPlanSection` 进 SYSTEM 段，
+     * 是模型可写、跨 run 持续的 system 级内容，不能成为绕过 `plan_set` 确认点的通道；
+     * 只改状态不弹卡（审批疲劳）；解析失败按要弹（fail-closed）。
+     *
+     * 必红变异：`requiresConfirmationFor` 改回恒 `false`（或删掉 `ParamGatedTool`）⇒ 后四条断言红。
+     */
+    @Test
+    fun planUpdateTitleChangeRequiresConfirmation() {
+        val update = PlanUpdateTool(PlanStateHolder()) as ParamGatedTool
+
+        assertFalse(update.requiresConfirmationFor("{\"index\":1,\"status\":\"done\"}"))
+        assertFalse(update.requiresConfirmationFor("{\"index\":1,\"status\":\"done\",\"title\":\"  \"}"))
+        assertTrue(update.requiresConfirmationFor("{\"index\":1,\"status\":\"done\",\"title\":\"new\"}"))
+        assertTrue(update.requiresConfirmationFor("{\"title\":\"new\"}"))
+        assertTrue(update.requiresConfirmationFor("{not json"), "解析失败必须按要弹（fail-closed）")
+        assertTrue(update.requiresConfirmationFor("{\"index\":1,\"title\":{\"nested\":1}}"), "非原始类型与 invoke 同口径：算改标题")
     }
 }
 

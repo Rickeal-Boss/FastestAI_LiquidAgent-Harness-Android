@@ -86,6 +86,22 @@ class ToolExecutionGuard(
     /** 指定工具的当前失败连击数（0 = 无连击）。诊断用。 */
     fun failureStreak(tool: String): Int = failureStreaks[tool] ?: 0
 
+    /**
+     * **未执行出口**的护栏判定（W196）：未知工具 / 模式拦截 / 无审批通道这三条出口不回结果，
+     * 此前也不经 [beforeCall] ⇒ 模型原样重发既不计同参也不进振荡历史，每轮各烧一次满上下文
+     * 请求，唯一上界是 `maxRounds`。这里补登记签名并只判同参与振荡 —— 没执行就没有成败，
+     * 不计失败连击。被拒（用户点了拒绝）的出口有返回值通道与拒绝节流，不走本方法。
+     *
+     * @return 熔断证据（ASCII，进日志与诊断卡）；null = 放行。
+     */
+    fun skippedEvidence(tool: String, argumentsJson: String): String? =
+        when (val verdict = beforeCall(tool, argumentsJson)) {
+            is Verdict.BreakerTripped -> verdict.evidence
+            is Verdict.RepeatedCall ->
+                "tool " + tool + " blocked " + verdict.streak + "x same arguments; change the approach or try another tool"
+            Verdict.Proceed -> null
+        }
+
     /** 清空全部状态（新 run 复用同一个实例时调用）。 */
     fun reset() {
         history.clear()

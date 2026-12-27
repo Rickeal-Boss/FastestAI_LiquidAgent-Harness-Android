@@ -60,11 +60,12 @@ object SkillParser {
     /**
      * 解析一份 SKILL.md 全文。
      *
-     * @param raw 文件原文（CRLF 会被归一化）。
+     * @param raw 文件原文（CRLF 会被归一化；首部 UTF-8 BOM 被剥除）。
      * @param source 来源标识，原样写进 [SkillMeta.source]，仅供 UI 分组与诊断。
      */
     fun parse(raw: String, source: String = ""): ParseResult {
-        val text = raw.replace("\r\n", "\n").replace('\r', '\n')
+        // W196：先剥 BOM —— `trim()` 不认 U+FEFF，带 BOM 的文件首行是 `\uFEFF---`，此前被判缺 frontmatter 且来源层吞成 null。
+        val text = raw.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
         val lines = text.split('\n')
 
         if (lines.firstOrNull()?.trim() != DELIMITER) {

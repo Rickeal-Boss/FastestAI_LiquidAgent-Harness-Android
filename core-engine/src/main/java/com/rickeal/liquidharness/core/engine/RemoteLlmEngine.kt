@@ -235,13 +235,14 @@ class RemoteLlmEngine(
         // collect 取消也要打断「响应头还没到」的阻塞 execute；只在 post 期间登记，
         // 拿到响应头后由 activeStream.close() 接管。用父 Job 的子 watcher 而非
         // Job.invokeOnCompletion（后者是 InternalCoroutinesApi）。
+        // W196：只取消在途 Call、不置粘滞停止态 —— 摘要超时等「collect 取消而 run 继续」不得毒化后续请求。
         val parent = currentCoroutineContext()[Job]
         val cancelOnCompletion = parent?.let { owner ->
             CoroutineScope(owner).launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
                     awaitCancellation()
                 } finally {
-                    if (!owner.isActive) attemptCancel.cancel()
+                    if (owner.isCancelled) attemptCancel.cancelInFlight()
                 }
             }
         }
@@ -406,8 +407,8 @@ class RemoteLlmEngine(
                 retryAfterMillis = mergeRetryMillis(headerRetryMillis, streamRetryMillis),
             )
         } finally {
-            // watcher 覆盖「建连 + 整段读流」；正常返回时父 Job 仍 active ⇒ 不会误取消，
-            // 只清理监听。collect 取消时由 watcher 主动 cancel 在途 Call。
+            // watcher 覆盖「建连 + 整段读流」；正常返回时父 Job 未被取消 ⇒ 不会误取消，
+            // 只清理监听。collect 取消时由 watcher 取消在途 Call（不置粘滞停止态，见登记处注释）。
             cancelOnCompletion?.cancel()
             // 只清理自己这一个句柄：避免并发两条流时误清新流的引用。
             if (activeStream === stream) activeStream = null

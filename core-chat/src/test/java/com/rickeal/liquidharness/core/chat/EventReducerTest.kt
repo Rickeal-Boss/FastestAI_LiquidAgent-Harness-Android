@@ -143,6 +143,21 @@ class EventReducerTest {
         assertEquals("你好", state.bubbles[0].text)
     }
 
+    /**
+     * W196（F-C4）：新发送一并清 `streaming` 残段。run 未经终态事件结束时 `finally` 的兜底刷新会把半截
+     * 正文留在 `streaming`；下一轮增量接在残段后面，`Cancelled` / `Failed` 读 `streaming.text` 定稿 ⇒ 串台。
+     * 必红变异：删掉 `appendUser` 里的 `streaming = StreamingState(),` ⇒ 本用例红。
+     */
+    @Test
+    fun appendUserClearsStreamingResidue() {
+        val residue = initial.copy(streaming = StreamingState(text = "old", reasoning = "old-r", isStreaming = true))
+
+        val next = EventReducer.appendUser(residue, "next")
+
+        assertEquals(StreamingState(), next.streaming)
+        assertEquals(1, next.bubbles.size)
+    }
+
     @Test
     fun blankInputIsIgnored() {
         val state = EventReducer.appendUser(initial, "   ")

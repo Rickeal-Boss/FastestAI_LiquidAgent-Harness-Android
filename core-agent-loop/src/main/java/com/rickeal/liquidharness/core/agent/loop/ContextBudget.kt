@@ -179,9 +179,11 @@ class ContextBudget(
         val compressCharCap = (minOf(charCap, HardBudgetShrinker.promptChars(full)) * FORCED_COMPRESS_TARGET_RATIO)
             .toInt().coerceAtLeast(1)
         val shrinkCharCap = (compressCharCap - systemChars).coerceAtLeast(1)
+        // W196：软预算再钳到内层启发式读数之下 —— 压缩器按 4 字符/token 判「没超」会提前返回 NONE，密实内容（实测 ≈2）下锚点判超也被否决。
+        val softBudget = minOf(messageBudget, TokenEstimator.estimateMessages(full) - 1).coerceAtLeast(1)
         val outcome = activeCompressor(ctx).compressDetailed(
             full,
-            if (force) forcedBudget else messageBudget,
+            if (force) forcedBudget else softBudget,
             if (force) compressCharCap else charCap,
         )
         // W192：只剥首部 system；真动作判 mode（L2 可能 L1 丢 1 条 + 摘要 1 条 = 条数不变，旧 size 判据会误杀）。
@@ -329,14 +331,7 @@ class ContextBudget(
     ): PrefixFingerprint {
         val typed = AgentPromptComposer.sectionsTyped(ctx.request, specs)
         val skills = typed.filter { it.kind == PrefixSegmentKind.SKILLS }.joinToString("\n\n") { it.text }
-        return fingerprintOf(
-            listOf(
-                systemSegment(systemText),
-                skillsSegment(skills),
-                toolSchemaSegment(specs),
-                historySegment(full.drop(1)),
-            )
-        )
+        return fingerprintOf(listOf(systemSegment(systemText), skillsSegment(skills), toolSchemaSegment(specs), historySegment(full.drop(1))))
     }
 
     private fun warnPrefixChanged(

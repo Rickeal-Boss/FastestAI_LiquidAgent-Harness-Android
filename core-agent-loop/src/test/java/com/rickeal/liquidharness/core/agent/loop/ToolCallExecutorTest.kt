@@ -295,4 +295,54 @@ class ToolCallExecutorTest {
         assertEquals(1, tool.invocations)
         assertEquals(1, events.count { it is AgentEvent.ToolCallStarted })
     }
+
+    /**
+     * W196（F-B3）：被模式拦截的调用**不回结果**，模型原样重发时此前既不计同参也不进振荡历史 ——
+     * 每轮各烧一次满上下文请求，唯一上界是 `maxRounds`。现在第 3 次同参未执行即熔断。
+     *
+     * 必红变异：删掉模式拦截分支里的 `skippedEvidence` 两行 ⇒ 三次都 Continue、本用例红。
+     */
+    @Test
+    fun thirdIdenticalModeBlockedCallTripsTheBreaker() {
+        val events = mutableListOf<AgentEvent>()
+        val tool = FakeTool(fakeSpec(name = "file_write", effect = ToolEffect.WRITE))
+        val ctx = testContext(
+            events = events,
+            registered = listOf(tool),
+            request = testRequest(mode = AgentMode.ASK),
+        )
+        val executor = ToolCallExecutor()
+        val call = ToolCall(id = "w1", name = "file_write", argumentsJson = "{}")
+
+        val outcomes = runBlocking { (1..3).map { executor.execute(ctx, listOf(call)) } }
+
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcomes[0])
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcomes[1])
+        assertTrue(outcomes[2] is ToolCallExecutor.Outcome.Tripped, "outcomes=$outcomes")
+        assertEquals(0, tool.invocations)
+        // 三次都是「跳过」而不是「拒绝」：不建轨迹、不回结果。
+        assertEquals(3, events.count { it is AgentEvent.ToolSkipped })
+        assertTrue(events.none { it is AgentEvent.ToolCallStarted })
+    }
+
+    /** F-B3 的第二条出口：未知工具同样计数；换参即清零（同参计数不跨参数连坐）。 */
+    @Test
+    fun thirdIdenticalUnknownToolCallTripsButDifferentArgsReset() {
+        val events = mutableListOf<AgentEvent>()
+        val ctx = testContext(events)
+        val executor = ToolCallExecutor()
+        val same = ToolCall(id = "u1", name = "ghost", argumentsJson = "{}")
+        val other = ToolCall(id = "u2", name = "ghost", argumentsJson = "{\"n\":1}")
+
+        val outcomes = runBlocking {
+            listOf(same, same, other, other, other).map { executor.execute(ctx, listOf(it)) }
+        }
+
+        // 第 3 次换参仍放行：同参计数不跨参数连坐；换参后的第 3 次才熔断。
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcomes[0])
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcomes[1])
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcomes[2])
+        assertEquals(ToolCallExecutor.Outcome.Continue, outcomes[3])
+        assertTrue(outcomes[4] is ToolCallExecutor.Outcome.Tripped, "outcomes=$outcomes")
+    }
 }

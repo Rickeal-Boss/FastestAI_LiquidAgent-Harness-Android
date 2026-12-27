@@ -81,6 +81,17 @@ internal class AttemptCancellation {
     }
 
     /**
+     * 只取消在途 Call：**不置 [stopped]、不触发 [stopSignal]**（W196）。collect 被取消而 run 仍在继续时
+     * （摘要超时回落 L1、首字节看门狗后的内核级重试）走这里 —— 此前走 [cancel]，粘滞的停止态让本 run
+     * 后续请求在 [register] 时即被取消，误报 `network error`（[resetForNewRun] 每 run 只调一次）。
+     * 用户停止仍只走 [cancel]：跨重试粘滞是「停止」的语义，不是「取消一次 collect」的语义。
+     */
+    fun cancelInFlight() {
+        val action = synchronized(lock) { cancelAction.also { cancelAction = null } }
+        action?.invoke()
+    }
+
+    /**
      * 退避等待：返回 true = 本 run 已被 stop（含等待前就已停止）。
      *
      * `timeoutMillis <= 0` 时**不**依赖 `withTimeoutOrNull(0)` 的实现细节（它可能不执行 block），

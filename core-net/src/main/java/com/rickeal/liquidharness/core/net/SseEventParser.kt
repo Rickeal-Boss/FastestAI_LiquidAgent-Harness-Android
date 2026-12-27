@@ -168,7 +168,8 @@ class SseEventParser(
     private fun decodeFrame(frame: ByteArray): SseEvent? {
         if (frame.isEmpty()) return null
         // 🔴 整帧齐全之后才解码 —— 这是跨 chunk UTF-8 不被截断的唯一保证点。
-        val text = String(frame, Charsets.UTF_8)
+        // W196：剥流首 UTF-8 BOM —— Java 解码器不剥，首帧字段名会变成 `\uFEFFdata` ⇒ 无 data ⇒ 首帧被静默丢弃。
+        val text = String(frame, Charsets.UTF_8).removePrefix("\uFEFF")
         var eventName: String? = null
         var id: String? = null
         var retryMillis: Long? = null

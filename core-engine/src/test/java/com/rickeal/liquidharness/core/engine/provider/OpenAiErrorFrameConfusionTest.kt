@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -132,5 +133,17 @@ class OpenAiErrorFrameConfusionTest {
             ) { null }
             assertEquals(expected, result?.kind, "W46 边界必红：$message")
         }
+    }
+
+    /**
+     * W196（F-A3）：正常 chunk 夹带 `"error": null`（部分网关对空错误的序列化形态）**不是错误帧**。
+     * 此前 `JsonNull` 被当成「有 error 键」⇒ 落 `frame:protocol-fallback` ⇒ 整个 run 以 PROTOCOL 失败，
+     * 该端点 100% 不可用。必红变异：`(errorValue == null || errorValue is JsonNull)` 改回 `errorValue == null` ⇒ 红。
+     */
+    @Test
+    fun nullErrorFieldInNormalChunkIsNotFailure() {
+        val payload = """{"error":null,"choices":[{"delta":{"content":"hi"},"index":0}]}"""
+
+        assertNull(decodeOpenAiErrorFrame(SseEvent(data = payload)) { null })
     }
 }

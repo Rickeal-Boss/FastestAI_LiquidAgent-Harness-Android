@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.core.agent.tool
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -67,6 +68,36 @@ class ToolExecutionGuardTest {
             val verdict = guard.beforeCall("datetime", "{}")
             assertTrue(verdict is ToolExecutionGuard.Verdict.RepeatedCall, "call " + i + " should be ignored")
         }
+    }
+
+    // ── W196（F-B3）：未执行出口 ──────────────────────────────────────────────
+
+    /**
+     * 未执行出口（未知工具 / 模式拦截 / 无审批通道）只判同参与振荡，**不计失败连击**：
+     * 前两次放行（与执行路径同阈值），第 3 次同参给出熔断证据；换参即清零。
+     *
+     * 必红变异：`skippedEvidence` 里的 `RepeatedCall` 分支改回 `null` ⇒ 第 3 次仍放行、本用例红。
+     */
+    @Test
+    fun skippedEvidenceTripsOnThirdIdenticalCallOnly() {
+        val guard = ToolExecutionGuard()
+        assertNull(guard.skippedEvidence("file_write", readArgs))
+        assertNull(guard.skippedEvidence("file_write", readArgs))
+        val third = guard.skippedEvidence("file_write", readArgs)
+        assertTrue(third != null && third.contains("3x same arguments"), "evidence=" + third)
+        // 没执行就没有成败：失败连击不被未执行出口推进。
+        assertEquals(0, guard.failureStreak("file_write"))
+        // 换参 ⇒ 同参计数清零。
+        assertNull(guard.skippedEvidence("file_write", otherArgs))
+    }
+
+    /** 未执行出口与执行路径共用同一份签名历史：两边交替计入同参连击。 */
+    @Test
+    fun skippedEvidenceSharesSignatureHistoryWithExecutedCalls() {
+        val guard = ToolExecutionGuard()
+        assertNull(guard.skippedEvidence("file_read", readArgs))
+        assertEquals(ToolExecutionGuard.Verdict.Proceed, guard.beforeCall("file_read", readArgs))
+        assertTrue(guard.skippedEvidence("file_read", readArgs) != null, "第 3 次同参必须熔断")
     }
 
     // ── 失败连击 ─────────────────────────────────────────────────────────────

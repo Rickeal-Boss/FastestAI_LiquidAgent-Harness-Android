@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -313,6 +314,22 @@ class EndpointCapabilitiesTest {
                 RemoteEndpoint(customProtocol = CustomProtocol(enabled = true, extraBody = mapOf("seed" to "7"))),
             ).isEmpty(),
         )
+    }
+
+    /**
+     * W196（F-A8）：`sk-` 只在词边界之后才算凭据形态。此前用裸子串，自由文本键填 `task-list` /
+     * `risk-free` / `desk-...` 都会被判成凭据而拒绝保存（与 `SecretRedactor` 的 `\bsk-` 口径漂移）。
+     * 必红变异：`SK_KEY_PREFIX` 判断改回 `v.contains("sk-")` ⇒ 前三条断言红。
+     */
+    @Test
+    fun credentialishSkPrefixRequiresWordBoundary() {
+        fun note(value: String) = credentialishExtraBodyViolation("note", value)
+
+        assertNull(note("task-list enabled"))
+        assertNull(note("risk-free mode"))
+        assertNull(note("desk- setup"))
+        assertNotNull(credentialishExtraBodyViolation("note", "use sk-live-xxxx"))
+        assertNotNull(credentialishExtraBodyViolation("note", "key:sk-live-xxxx"), "标点之后的 sk- 仍算凭据形态")
     }
 
     @Test

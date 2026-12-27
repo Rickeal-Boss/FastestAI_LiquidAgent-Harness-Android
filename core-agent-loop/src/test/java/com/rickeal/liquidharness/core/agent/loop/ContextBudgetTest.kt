@@ -450,6 +450,40 @@ class ContextBudgetTest {
     }
 
     /**
+     * W196（F-B1）：锚点判超、启发式判没超 ⇒ **必须压缩**。
+     *
+     * 密实内容（代码 / JSON，实测 ≈2 字符/token）下 `TokenEstimator` 的 4 字符/token 低估一半：
+     * 外层按「provider 真值 + 增量」判超软预算（10 500），内层 `WindowContextCompressor` /
+     * `LayeredContextCompressor` 却按启发式判没超而提前返回 NONE ⇒ run 内软压缩对这类内容
+     * 结构性不可达，只剩 L3 字符熔断。修法 = 把 L1 预算钳到内层自身读数之下。
+     *
+     * 场景：provider 回报 prompt = 25 000（> 软预算），锚点条数 = 本次请求条数（增量为 0）；
+     * 历史 12 × 200 字符 ≈ 655 token（启发式远低于预算）。字符维不触发：`measured = 0`
+     * ⇒ charCap = 14 000 × 1.8 = 25 200 ≫ 2 400。
+     *
+     * 必红变异：`softBudget` 改回 `messageBudget` ⇒ 内层提前返回 NONE ⇒ 历史一条不少、本用例红。
+     */
+    @Test
+    fun anchorOverBudgetCompressesEvenWhenHeuristicDisagrees() {
+        AgentLogStore.clear()
+        val messages = history(12)
+        val ctx = context(messages)
+        ctx.state.recordReportedPrompt(prompt = 25_000, messageCount = messages.size + 1)
+
+        runBlocking { ContextBudget().prepare(ctx, "short system") }
+
+        assertTrue(
+            ctx.state.working().size < messages.size,
+            "history must shrink, kept=" + ctx.state.working().size,
+        )
+        assertTrue(ctx.state.working().isNotEmpty())
+        assertTrue(
+            AgentLogStore.recent().none { it.message.contains("compress_skipped=not_compressible") },
+            AgentLogStore.recent().joinToString("\n") { it.message },
+        )
+    }
+
+    /**
      * M2 可观测性：压缩器「无损放弃」必须留下**可机读**的计数。
      *
      * 旧文案 `context over budget but not compressible` 在 W5 排障时被误读成

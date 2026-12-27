@@ -16,6 +16,8 @@ import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.agent.tool.Tool
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
 import com.rickeal.liquidharness.core.agent.tool.tools.ClipboardTool
+import com.rickeal.liquidharness.core.agent.tool.tools.PlanStateHolder
+import com.rickeal.liquidharness.core.agent.tool.tools.PlanUpdateTool
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.FinishReason
 import com.rickeal.liquidharness.core.model.GenerationEvent
@@ -99,8 +101,9 @@ class ApprovalChokepointAuditTest {
      * | `contributed-mcp` | `ToolRegistry.registerContributed` 强制 `requiresConfirmation=true` | 不可信来源 |
      * | `session-cache-miss` | `ToolApprovalFlow.decide` 的 `cache.isAllowed` 分支（**未命中**） | 指纹不同 ⇒ 仍要问 |
      * | `denial-throttle-below-limit` | 同函数的 `denials` 计数（**未达阈值**） | 第 2 次拒绝前仍要问 |
+     * | `plan-update-title` | `needsApproval` 的 `ParamGatedTool` 分支 + `PlanUpdateTool.requiresConfirmationFor`（W196） | 改标题 = 写 SYSTEM 段 |
      *
-     * 后两行不是「新的 ask 源」，而是两条**会抑制弹卡**的路径。把它们放进表里，
+     * `session-cache-miss` / `denial-throttle-below-limit` 两行不是「新的 ask 源」，而是两条**会抑制弹卡**的路径。把它们放进表里，
      * 是因为「抑制」最容易被写成「绕过」：缓存按 `name + 参数指纹` 命中、拒绝节流
      * 按次数命中，任何一处判定写松，卡就静默消失。断言它们在**不该命中时仍然弹卡**，
      * 等价于给这两条捷径钉上边界。
@@ -154,6 +157,12 @@ class ApprovalChokepointAuditTest {
                 tool = FakeTool(fakeSpec(name = "confirm", requiresConfirmation = true)),
                 call = ToolCall(id = "c7", name = "confirm", argumentsJson = "{}"),
                 prep = { flow, ctx -> flow.decide(ctx, ToolCall(id = "c7a", name = "confirm", argumentsJson = "{}"), FakeTool(fakeSpec(name = "confirm", requiresConfirmation = true))) },
+            ),
+            // W196（F-B2）：`plan_update` 改标题 —— 静态 `requiresConfirmation=false`，靠参数级闸门弹卡。
+            AskRow(
+                id = "plan-update-title",
+                tool = PlanUpdateTool(PlanStateHolder()),
+                call = ToolCall(id = "c8", name = "plan_update", argumentsJson = "{\"index\":1,\"status\":\"done\",\"title\":\"x\"}"),
             ),
         )
     }

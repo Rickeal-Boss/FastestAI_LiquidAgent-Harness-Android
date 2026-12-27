@@ -209,7 +209,8 @@ class LayeredContextCompressor(
             ?: return fallback(l1, dropped, droppedTokens, parsed.rejectReason ?: "rejected")
 
         // 用解析结果重新渲染：把模型输出里的空白 / 折行归一，保证同一摘要逐字节稳定。
-        val rendered = summary.render()
+        // W196：丢弃条数取真值 —— 此前取模型输出，而摘要指令不要求回填该行 ⇒ 生产恒 `[dropped 0 messages]`。
+        val rendered = summary.copy(droppedMessageCount = dropped.size).render()
         val summaryTokens = TokenEstimator.estimate(rendered)
         val summaryMessage = ChatMessage(
             id = summaryIdOf(dropped),

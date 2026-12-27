@@ -4,6 +4,7 @@ import com.rickeal.liquidharness.core.model.AgentJson
 import com.rickeal.liquidharness.core.model.EngineErrorKind
 import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.net.SseEvent
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -149,7 +150,9 @@ internal fun decodeOpenAiErrorFrame(
     val obj = AgentJson.decodeObjectOrNull(payload)
     val errorValue = obj?.get("error")
     val isErrorEvent = event.event.equals("error", ignoreCase = true)
-    if (!isErrorEvent && errorValue == null) return null
+    // W196：`"error": null` 是部分网关对空错误的序列化形态（JsonNull 非 Kotlin null），不是错误帧；
+    // 此前落到 `frame:protocol-fallback` ⇒ 整个 run 以 PROTOCOL 失败、该端点 100% 不可用。
+    if (!isErrorEvent && (errorValue == null || errorValue is JsonNull)) return null
 
     val errorObj = errorValue as? JsonObject
     val errorText = (errorValue as? JsonPrimitive)?.takeIf { it.isString }?.content

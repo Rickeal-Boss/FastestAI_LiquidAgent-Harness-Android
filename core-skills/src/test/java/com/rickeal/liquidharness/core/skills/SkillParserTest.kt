@@ -60,6 +60,19 @@ class SkillParserTest {
         assertEquals(SkillParser.REASON_MISSING_FRONTMATTER, invalid(result))
     }
 
+    /**
+     * W196（F-B5）：UTF-8 BOM。PowerShell 5 / 旧编辑器默认带 BOM；`trim()` 不认 U+FEFF，
+     * 首行 `\uFEFF---` 此前被判缺 frontmatter，来源层又把 Invalid 吞成 null ⇒ 技能静默消失。
+     * 必红变异：删掉 `removePrefix("\uFEFF")` ⇒ 本用例红。
+     */
+    @Test
+    fun leadingUtf8BomIsStrippedBeforeFrontmatterCheck() {
+        val body = ok(SkillParser.parse("\uFEFF---\nname: a-bom\ndescription: d\n---\nbody"))
+
+        assertEquals("a-bom", body.meta.name)
+        assertEquals("body", body.body)
+    }
+
     @Test
     fun rejectsMissingName() {
         val result = SkillParser.parse("---\ndescription: d\n---\nbody")

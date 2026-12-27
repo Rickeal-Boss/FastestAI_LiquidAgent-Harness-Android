@@ -32,6 +32,21 @@ class SseEventParserTest {
     }
 
     /**
+     * W196（F-A6）：流首 UTF-8 BOM。Java 解码器不剥 BOM，首帧字段名会变成 `\uFEFFdata` ⇒ 无 data ⇒
+     * 首帧被静默丢弃（短回答只剩 `[DONE]` ⇒ `engine:no-events`）。
+     * 必红变异：`decodeFrame` 里的 `.removePrefix("\uFEFF")` 删掉 ⇒ 本用例红。
+     */
+    @Test
+    fun leadingUtf8BomDoesNotDropTheFirstFrame() {
+        val parser = SseEventParser()
+        val bom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
+
+        val events = parser.feed(bom + "data: ok\n\n".toByteArray(Charsets.UTF_8))
+
+        assertEquals("ok", events.single().data)
+    }
+
+    /**
      * 上限是**单帧**字节数，不是单次 feed 的字节数（W78 外审 P2-2）。
      *
      * 一个 chunk 里两帧的字节总和超过上限、但任一单帧都在上限内 ⇒ 必须两帧都产出、

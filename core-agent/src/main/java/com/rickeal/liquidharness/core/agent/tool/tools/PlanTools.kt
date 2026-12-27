@@ -1,6 +1,8 @@
 package com.rickeal.liquidharness.core.agent.tool.tools
 
+import com.rickeal.liquidharness.core.agent.tool.ParamGatedTool
 import com.rickeal.liquidharness.core.agent.tool.Tool
+import com.rickeal.liquidharness.core.model.AgentJson
 import com.rickeal.liquidharness.core.model.PlanStep
 import com.rickeal.liquidharness.core.model.PlanStepStatus
 import com.rickeal.liquidharness.core.model.ToolEffect
@@ -9,6 +11,7 @@ import com.rickeal.liquidharness.core.model.ToolParamType
 import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.ToolSpec
 import com.rickeal.liquidharness.core.model.safeCutChars
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * 会话级计划状态（批 E 的生产者）。
@@ -115,7 +118,7 @@ interface PlanEmittingTool {
  * `plan_set`：把计划整体摆出来（全量替换）。
  *
  * 参数用「一行一步」文本（线上 schema 无 `items`，发 `{"type":"array"}` 会被部分端点拒绝）。
- * 审批：`plan_set` 弹卡（一次性承诺），`plan_update` 不弹（见其 KDoc）。
+ * 审批：`plan_set` 弹卡（一次性承诺）；`plan_update` 只改状态不弹、改标题走参数级闸（W196，见其 KDoc）。
  */
 class PlanSetTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTool {
 
@@ -175,11 +178,13 @@ class PlanSetTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTool 
 /**
  * `plan_update`：单步改状态 / 改标题。
  *
- * 不弹审批卡：它只改本会话计划块的状态标记，不碰文件 / 记忆 / 剪贴板；逐步弹卡会在一次
- * 任务里堆出十几张必须点的卡（审批疲劳比不弹卡更危险）。`plan_set` 才是确认点 ——
- * 这是与审查线「两个计划工具都走审批」建议的**有意分歧**。
+ * 审批（W196 订正）：**只改状态不弹卡** —— 逐步弹卡会在一次任务里堆出十几张必须点的卡
+ * （审批疲劳比不弹卡更危险）；**改标题走参数级闸门**（[ParamGatedTool]）—— 计划段自 W110 批2
+ * 起经 `renderPlanSection` 进 SYSTEM 段，标题是模型可写、跨 run 持续的 system 级内容，
+ * 与 `memory_write` 强制审批同一理由，不能成为绕过 `plan_set` 确认点的通道。
+ * 这是与审查线「两个计划工具都走审批」建议的**有意分歧**（分歧只剩状态标记）。
  */
-class PlanUpdateTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTool {
+class PlanUpdateTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTool, ParamGatedTool {
 
     override val spec: ToolSpec = ToolSpec(
         name = "plan_update",
@@ -197,6 +202,13 @@ class PlanUpdateTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTo
         category = "plan",
         effect = ToolEffect.WRITE,
     )
+
+    /** 改标题才弹卡；判定与 [invoke] 的取值同口径（非原始类型按 `toString` 写入 ⇒ 也算改标题）；解析失败按要弹（fail-closed）。 */
+    override fun requiresConfirmationFor(argumentsJson: String): Boolean {
+        val args = AgentJson.decodeObjectOrNull(argumentsJson) ?: return true
+        val title = args["title"] ?: return false
+        return if (title is JsonPrimitive) title.content.isNotBlank() else true
+    }
 
     override suspend fun invoke(argumentsJson: String): ToolResult {
         val index = intArg(argumentsJson, "index", 0) - 1

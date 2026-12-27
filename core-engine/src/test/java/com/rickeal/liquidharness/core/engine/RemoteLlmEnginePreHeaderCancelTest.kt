@@ -132,6 +132,40 @@ class RemoteLlmEnginePreHeaderCancelTest {
         }
     }
 
+    /**
+     * W196（F-A1）：collect 取消**不得污染同一引擎的下一次请求**。
+     *
+     * 摘要器与本 run 主生成共用同一个 `RemoteLlmEngine`；摘要 `withTimeoutOrNull` 超时取消的是 collect，
+     * watcher 此前据此走粘滞的 `attemptCancel.cancel()` ⇒ 本 run 后续请求在 `register` 时即被取消，
+     * 误报 `network error`（`beginRun()` 每 run 只调一次，粘滞态无人复位）。
+     *
+     * 服务端脚本：第 1 条连接只读请求头、不回响应头（直到客户端取消），第 2 条连接回一段正常 SSE。
+     *
+     * 必红变异：watcher 的 `cancelInFlight()` 改回 `cancel()` ⇒ 第 2 段收到 `Failed(NETWORK)`、本用例红。
+     */
+    @Test
+    fun collectCancellationDoesNotPoisonTheNextRequestOnTheSameEngine() = runBlocking {
+        withHangThenSseServer { port, accepted ->
+            val engine = engineFor(port)
+            val first = launch(Dispatchers.IO) { engine.generate(requestFor(port)).collect() }
+
+            assertTrue(accepted.await(2, TimeUnit.SECONDS), "server did not accept the first connection")
+            withTimeout(2_000) {
+                first.cancel()
+                first.join()
+            }
+
+            val events = CopyOnWriteArrayList<GenerationEvent>()
+            engine.generate(requestFor(port)).collect { events += it }
+
+            assertTrue(events.any { it is GenerationEvent.Finished }, "second request must complete: events=$events")
+            assertTrue(
+                events.none { it is GenerationEvent.Failed },
+                "collect 取消不得污染下一次请求：events=$events",
+            )
+        }
+    }
+
     private fun engineFor(port: Int): RemoteLlmEngine = RemoteLlmEngine(
         endpoint = endpointFor(port),
         adapter = OpenAiCompatibleAdapter(),
@@ -192,6 +226,56 @@ class RemoteLlmEnginePreHeaderCancelTest {
             release.countDown()
             runCatching { server.close() }
             worker.join(2_000)
+        }
+    }
+
+    private companion object {
+        /** 一段完整的最小 SSE：正文增量 → `finish_reason: stop` → `[DONE]`。 */
+        val SSE_BODY: String = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n" +
+            "data: {\"choices\":[{\"delta\":{\"content\":\"hi\"},\"index\":0}]}\n\n" +
+            "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"},\"index\":0}]}\n\n" +
+            "data: [DONE]\n\n"
+    }
+
+    /**
+     * 脚本服务端：第 1 条连接挂住（只读请求头、不回响应头，直到客户端取消），第 2 条连接回 [SSE_BODY]。
+     *
+     * @param block 收到端口与「第 1 条连接已 accept」latch 后执行测试体。
+     */
+    private suspend fun withHangThenSseServer(block: suspend (port: Int, accepted: CountDownLatch) -> Unit) {
+        val server = ServerSocket(0)
+        val accepted = CountDownLatch(1)
+        val worker = thread(isDaemon = true, name = "hang-then-sse-server") {
+            runCatching {
+                server.accept().use { hanging ->
+                    drainHeaders(hanging)
+                    accepted.countDown()
+                    // 等客户端取消（`call.cancel()` 关闭 socket ⇒ read 返回 -1）；10s 兜底防挂死。
+                    runCatching { hanging.getInputStream().read() }
+                }
+                server.accept().use { second ->
+                    drainHeaders(second)
+                    second.getOutputStream().apply {
+                        write(SSE_BODY.toByteArray(Charsets.US_ASCII))
+                        flush()
+                    }
+                }
+            }
+        }
+        try {
+            block(server.localPort, accepted)
+        } finally {
+            runCatching { server.close() }
+            worker.join(2_000)
+        }
+    }
+
+    /** 读完请求头（到空行为止）；其后的 body 留在连接里不读。 */
+    private fun drainHeaders(socket: java.net.Socket) {
+        val reader = socket.getInputStream().bufferedReader()
+        while (true) {
+            val line = reader.readLine() ?: break
+            if (line.isEmpty()) break
         }
     }
 }

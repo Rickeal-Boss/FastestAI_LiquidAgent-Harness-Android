@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.core.engine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
 
 /**
  * 响应头到达前的取消闸：三个窗口各一条行为判据。
@@ -76,5 +77,29 @@ class AttemptCancellationTest {
         var nextRunCancels = 0
         gate.register { nextRunCancels += 1 }
         assertEquals(0, nextRunCancels, "beginRun 复位后新 run 不得继承上一 run 的停止态")
+    }
+
+    /**
+     * W196（F-A1）：`cancelInFlight` 只取消在途 Call，**不置粘滞停止态**。collect 被取消而 run 仍在
+     * 继续时（摘要超时回落 L1、首字节看门狗后的内核级重试）走这里 —— 此前 watcher 走 `cancel()`，
+     * 粘滞的停止态让本 run 后续请求在登记时即被取消，误报 `network error`。
+     *
+     * 必红变异：`cancelInFlight` 里补回 `stopped = true` ⇒ 后续登记被立即取消、本用例红；
+     * 删掉 `action?.invoke()` ⇒ 在途 Call 没被取消、第一条断言红。
+     */
+    @Test
+    fun cancelInFlightCancelsTheCurrentCallWithoutStickyStop() {
+        val gate = AttemptCancellation()
+        var firstCancels = 0
+        var laterCancels = 0
+        gate.register { firstCancels += 1 }
+
+        gate.cancelInFlight()
+
+        assertEquals(1, firstCancels)
+        gate.register { laterCancels += 1 }
+        assertEquals(0, laterCancels, "cancelInFlight 不得粘滞：后续登记必须照常放行")
+        // 停止信号同样不被触发：退避等待不会把它当成「用户已停止」。
+        assertEquals(false, runBlocking { gate.awaitStopDuringBackoff(0) })
     }
 }

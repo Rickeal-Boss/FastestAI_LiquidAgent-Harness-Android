@@ -317,6 +317,11 @@ object UrlGuard {
         val bytes = address.address
         // IPv4-mapped（`::ffff:192.168.1.1`）在 JVM 上就是 Inet4Address，直接复用 IPv4 判据。
         if (bytes.size == 4) return classifyIpv4(toIpv4Value(bytes))
+        // W196：NAT64 已知前缀 `64:ff9b::/96`（RFC 6052）末 4 字节就是内嵌 IPv4，按 IPv4 判据裁决 ——
+        // 此前落 PUBLIC，内嵌的私网 / 元数据地址在 `allowPrivateNetwork=false` 下也被放行。
+        if (isNat64WellKnown(bytes)) return classifyIpv4(toIpv4Value(bytes.copyOfRange(12, 16)))
+        // NAT64 本地用途前缀 `64:ff9b:1::/48`（RFC 8215）：IPv4 不保证落在末 4 字节，保守按非公网处理。
+        if (isNat64LocalUse(bytes)) return HostKind.PRIVATE
         return when {
             address.isAnyLocalAddress -> HostKind.PRIVATE // ::
             address.isLoopbackAddress -> HostKind.LOOPBACK
@@ -335,4 +340,18 @@ object UrlGuard {
 
     private fun isUniqueLocal(bytes: ByteArray): Boolean =
         bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC
+
+    /** NAT64 前缀 `64:ff9b::/32`：前 4 字节 = `00 64 ff 9b`。 */
+    private fun hasNat64Prefix(bytes: ByteArray): Boolean =
+        bytes.size == 16 &&
+            (bytes[0].toInt() and 0xFF) == 0x00 && (bytes[1].toInt() and 0xFF) == 0x64 &&
+            (bytes[2].toInt() and 0xFF) == 0xFF && (bytes[3].toInt() and 0xFF) == 0x9B
+
+    /** RFC 6052 已知前缀 `64:ff9b::/96`：前缀之后 8 字节全 0，末 4 字节 = 内嵌 IPv4。 */
+    private fun isNat64WellKnown(bytes: ByteArray): Boolean =
+        hasNat64Prefix(bytes) && (4 until 12).all { bytes[it].toInt() == 0 }
+
+    /** RFC 8215 本地用途前缀 `64:ff9b:1::/48`：第 5–6 字节 = `00 01`。 */
+    private fun isNat64LocalUse(bytes: ByteArray): Boolean =
+        hasNat64Prefix(bytes) && (bytes[4].toInt() and 0xFF) == 0x00 && (bytes[5].toInt() and 0xFF) == 0x01
 }

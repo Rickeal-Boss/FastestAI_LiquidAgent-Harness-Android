@@ -39,9 +39,8 @@ private val CREDENTIALISH_KEY_FRAGMENTS: List<String> = listOf(
     "token",
 )
 
-/** 值里的凭据形态标记：只认固定前缀 / 已知令牌族，不猜任意串（F-1 含值扫描）。 */
+/** 值里的凭据形态标记：只认固定前缀 / 已知令牌族，不猜任意串（F-1 含值扫描）。`sk-` 单列见 [SK_KEY_PREFIX]。 */
 private val CREDENTIALISH_VALUE_MARKERS: List<String> = listOf(
-    "sk-",
     "bearer ",
     "ghp_",
     "gho_",
@@ -49,6 +48,12 @@ private val CREDENTIALISH_VALUE_MARKERS: List<String> = listOf(
     "akia",
     "-----begin ",
 )
+
+/**
+ * W196：`sk-` 必须在词边界之后。此前用裸子串，自由文本键（`note` / `flag`）填 `task-list` /
+ * `risk-free` / `desk-...` 都会被判成凭据而拒绝保存；与 `SecretRedactor` 的 `\bsk-` 同口径。
+ */
+private val SK_KEY_PREFIX = Regex("\\bsk-")
 
 /**
  * 允许覆写的 body 键白名单（保存链排他）。未列入的键不许写进 `endpoints.json`：
@@ -86,7 +91,7 @@ fun credentialishExtraBodyViolation(key: String, value: String): String? {
         return "extraBody: key '" + k + "' looks like a credential"
     }
     val v = value.trim().lowercase()
-    if (CREDENTIALISH_VALUE_MARKERS.any { v.contains(it) }) {
+    if (CREDENTIALISH_VALUE_MARKERS.any { v.contains(it) } || SK_KEY_PREFIX.containsMatchIn(v)) {
         return "extraBody: value of '" + k + "' looks like a credential"
     }
     return null

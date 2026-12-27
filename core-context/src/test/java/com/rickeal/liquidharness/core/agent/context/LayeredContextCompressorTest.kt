@@ -112,6 +112,27 @@ class LayeredContextCompressorTest {
         assertTrue(outcome.droppedMessages > 0)
     }
 
+    /**
+     * W196（F-B6）：摘要末行 `[dropped N messages]` 取**真值**。此前取模型输出里的该行，而摘要指令
+     * 不要求回填 ⇒ 生产恒 `[dropped 0 messages]`，模型与 UI 都被告知「一条没丢」。
+     * 必红变异：`.copy(droppedMessageCount = dropped.size)` 改回 `summary.render()` ⇒ 末行回到 0、本用例红。
+     */
+    @Test
+    fun summaryReportsTheRealDroppedMessageCount() {
+        val system = ChatMessage(role = Role.SYSTEM, text = "sys")
+        val messages = listOf(system, user(huge), user(huge), user("tail"))
+        val summarizer = ScriptedSummarizer(SummaryResult.Ok(summaryText(), 50, 1L))
+
+        val outcome = runBlocking { compressor(summarizer).compressDetailed(messages, 6_000) }
+
+        assertEquals(CompressionMode.L2, outcome.mode)
+        assertTrue(outcome.droppedMessages > 0)
+        assertTrue(
+            outcome.messages[1].text.endsWith("[dropped " + outcome.droppedMessages + " messages]"),
+            outcome.messages[1].text,
+        )
+    }
+
     @Test
     fun keptRegionIsSuffixOfInput() {
         val messages = listOf(user(huge), user(huge), user("tail"))

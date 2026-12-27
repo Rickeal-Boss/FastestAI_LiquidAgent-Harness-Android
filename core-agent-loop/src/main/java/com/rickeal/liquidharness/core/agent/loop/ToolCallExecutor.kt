@@ -97,6 +97,9 @@ class ToolCallExecutor(
             if (tool == null) {
                 AgentLogStore.error("unknown tool requested: " + call.name)
                 ctx.emit(AgentEvent.ToolSkipped(call, UNKNOWN_TOOL))
+                // W196：三条未执行出口也过护栏（同参 / 振荡）—— 不回结果的调用被原样重发时，此前每轮各烧一次满上下文请求。
+                guardFor(ctx).skippedEvidence(call.name, call.argumentsJson)?.let { trip = it }
+                if (trip != null) break
                 continue
             }
             // W99 模式闸门：工具面上没有的调用一律不执行。
@@ -107,12 +110,18 @@ class ToolCallExecutor(
             // EXPECTED_CLAIMS（契约⑰），而本判定的用户可见证据已经是 `ToolSkipped` 事件。
             if (!ctx.request.mode.allows(tool.spec)) {
                 ctx.emit(AgentEvent.ToolSkipped(call, MODE_BLOCKED))
+                guardFor(ctx).skippedEvidence(call.name, call.argumentsJson)?.let { trip = it }
+                if (trip != null) break
                 continue
             }
             ctx.emit(AgentEvent.ToolCallStarted(call, tool.spec))
 
             val decision = approvalFlow.decide(ctx, call, tool)
-            if (decision is ToolApprovalFlow.Decision.Skipped) continue
+            if (decision is ToolApprovalFlow.Decision.Skipped) {
+                guardFor(ctx).skippedEvidence(call.name, call.argumentsJson)?.let { trip = it }
+                if (trip != null) break
+                continue
+            }
             if (decision is ToolApprovalFlow.Decision.Aborted) {
                 // 陷阱 3：只有「停止」走异常通道，且保留已收正文（AgentRunner 补 Cancelled）。
                 throw CancellationException(ABORTED_BY_USER)
@@ -184,8 +193,9 @@ class ToolCallExecutor(
      * 执行 + 超时。超时结果标 `indeterminate`：工具可能已经在后台产生了副作用。
      *
      * **阻塞 IO 跑在 [ioDispatcher] 上**（见构造参数 KDoc）。这里有一条不可修的语义缺口，
-     * 如实写明：阻塞 IO **不可被协程取消打断** —— `withTimeoutOrNull` 到点只是让调用方
-     * 先返回，工具线程会把 `writeText` / `delete` 做完。所以超时结果的
+     * 如实写明：阻塞 IO **不可被协程取消打断** —— `withTimeoutOrNull` 到点后 `withContext` 仍等
+     * 工具体返回（W196 订正：旧文案「让调用方先返回」与协程语义相反），「timed out」结果在工具
+     * 跑完之后才产出；取舍 = 等阻塞体返回，换 run 之间工具副作用不重叠。超时结果的
      * `indeterminate=true` 不是保守修辞，而是**唯一正确的描述**：副作用可能已经落地。
      * 真要能中断，得让工具体自己在 IO 之间查 `ensureActive()`，那是工具实现的事。
      */
