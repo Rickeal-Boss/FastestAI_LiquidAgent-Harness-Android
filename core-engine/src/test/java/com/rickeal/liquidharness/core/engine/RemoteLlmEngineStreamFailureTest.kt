@@ -494,8 +494,10 @@ class RemoteLlmEngineStreamFailureTest {
         }
         val rel = "src/main/java/com/rickeal/liquidharness/core/engine/RemoteLlmEngine.kt"
         val src = listOf(File(rel), File("core-engine/$rel")).firstOrNull { it.isFile }?.readText()
-        assertTrue(src!!.contains("emit(outcome.failure.copy(retryAfterMillis = outcome.retryAfterMillis))"),
-            "引擎交回内核的 Retryable Failed 必须透传 Retry-After/SSE retry 毫秒值")
+        // W196：两处 emit 仍必须透传 Retry-After/SSE retry 毫秒值，且进 UI 前按已知密钥脱敏（.redacted(secret) 保留 copy 的全部字段）。
+        assertTrue(src!!.contains("emit(outcome.failure.copy(retryAfterMillis = outcome.retryAfterMillis).redacted(secret))"),
+            "引擎交回内核的 Retryable Failed 必须透传 Retry-After/SSE retry 毫秒值（W196 起再经 redacted，字段不丢）")
+        assertTrue(src.contains("emit(outcome.failure.redacted(secret))"), "Fatal Failed 进 UI 前同样必须经已知密钥脱敏")
     }
 
     // ------------------------------------------------------------------ E8

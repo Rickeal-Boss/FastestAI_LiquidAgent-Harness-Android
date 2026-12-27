@@ -188,6 +188,23 @@ class McpClientTest {
         assertEquals(McpProtocol.MAX_PAGES, transport.count("tools/list"))
     }
 
+    /**
+     * W196（F-A2）：工具总数上限。此前只有页数上限 —— 单页 2 MiB × 10 页的声明全部注册进工具面、
+     * 每轮随请求体发出。超限按 `tool_limit_exceeded` 诚实失败（与页上限同口径，不静默截断）。
+     * 必红变异：删掉 `descriptors.size > McpProtocol.MAX_TOOLS` 早退 ⇒ 本用例红。
+     */
+    @Test
+    fun toolCountOverLimitFailsHonestly() = runBlocking {
+        val tools = (1..(McpProtocol.MAX_TOOLS + 1)).joinToString(",") { """{"name":"t$it","inputSchema":{}}""" }
+        val transport = FakeTransport(happyRoute("""{"tools":[$tools]}"""))
+
+        val snapshot = McpClient(config(), transport).load()
+
+        assertFalse(snapshot.ok)
+        assertEquals("tool_limit_exceeded", snapshot.message)
+        assertTrue(snapshot.tools.isEmpty())
+    }
+
     @Test
     fun toolNamesAreNamespacedAndSanitized() = runBlocking {
         val transport = FakeTransport(

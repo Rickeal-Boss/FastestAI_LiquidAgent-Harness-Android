@@ -73,7 +73,9 @@ class McpServerStore(private val files: JsonFileStore) {
             // A2（W57）：脱敏面单调收窄。原仅 Authorization / 含 key；补 Cookie、
             // X-Auth-Token 两个具名头与含 token/secret/cookie 的头名（ignoreCase）。
             // 只扩大脱敏面、不放宽：任何命中一律 REDACTED，不改常量、不动 upsert/list。
-            val sensitive = name.equals("Authorization", ignoreCase = true) ||
+            // W196：Authorization 改按子串判 —— Proxy-Authorization / X-Authorization 此前明文落盘
+            //（SecretRedactor 的头名表早已收了 proxy-authorization，两处口径漂移）。
+            val sensitive = name.contains("authorization", ignoreCase = true) ||
                 name.equals("Cookie", ignoreCase = true) ||
                 name.equals("X-Auth-Token", ignoreCase = true) ||
                 name.contains("key", ignoreCase = true) ||
@@ -97,7 +99,7 @@ class McpServerStore(private val files: JsonFileStore) {
             headers.filterNot { (name, value) -> value == REDACTED && isSensitiveHeaderName(name) }
 
         internal fun isSensitiveHeaderName(name: String): Boolean =
-            name.equals("Authorization", ignoreCase = true) ||
+            name.contains("authorization", ignoreCase = true) ||
                 name.equals("Cookie", ignoreCase = true) ||
                 name.equals("X-Auth-Token", ignoreCase = true) ||
                 name.contains("key", ignoreCase = true) ||

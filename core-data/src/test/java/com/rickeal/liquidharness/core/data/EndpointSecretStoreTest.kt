@@ -27,6 +27,21 @@ import kotlin.test.fail
 class EndpointSecretStoreTest {
 
     /**
+     * W196（F-A4）：保存链在落盘前 trim 密钥（源码钉）。粘贴带尾随空白的 key 此前原样加密落盘，
+     * 适配器发 `Bearer <key>␠` ⇒ 必 401，密码框里还看不见。Keystore 依赖 Android，JVM 只能钉接线。
+     * 必红变异：`apiKey.trim()` 改回 `apiKey` ⇒ 本用例红。
+     */
+    @Test
+    fun endpointOpsTrimsApiKeyBeforePersisting() {
+        val source = listOf(
+            File("EndpointOps.kt"),
+            File("src/main/java/com/rickeal/liquidharness/core/data/EndpointOps.kt"),
+            File("core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointOps.kt"),
+        ).firstOrNull { it.isFile }?.readText() ?: fail("EndpointOps.kt 不可达（源码钉不得静默跳过）")
+        assertTrue(source.contains("secrets.write(normalized.id, apiKey.trim())"), "落盘前必须 trim")
+    }
+
+    /**
      * IV 长度与真实现保持一致（12 字节），让「前置 IV」的偏移逻辑同构。
      *
      * [failOnDecrypt] 模拟**换机 / 恢复备份**后 `AndroidKeyStoreCipher` 的必然结局：

@@ -146,4 +146,17 @@ class OpenAiErrorFrameConfusionTest {
 
         assertNull(decodeOpenAiErrorFrame(SseEvent(data = payload)) { null })
     }
+
+    /**
+     * W196（F-A5）：错误帧 `message` 是供应商任意文本（≤ 单帧上限）且会原样进 UI 错误条 —— 必须裁长。
+     * 必红变异：`safeCutChars(..., MAX_MESSAGE_CHARS)` 改回原文 ⇒ 第一条断言红。
+     */
+    @Test
+    fun errorMessageIsClampedBeforeItReachesTheUi() {
+        val longMessage = "x".repeat(5_000)
+        val clamped = decodeOpenAiErrorFrame(SseEvent(data = """{"error":{"message":"$longMessage"}}""")) { null }
+        assertEquals(512, clamped?.message?.length, "message 必须裁到 512 字符")
+        val short = decodeOpenAiErrorFrame(SseEvent(data = """{"error":{"message":"quota exceeded"}}""")) { null }
+        assertEquals("quota exceeded", short?.message, "短文案原样保留")
+    }
 }

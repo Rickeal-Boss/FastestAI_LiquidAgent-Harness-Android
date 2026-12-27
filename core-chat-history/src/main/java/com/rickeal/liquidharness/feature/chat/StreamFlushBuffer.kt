@@ -49,4 +49,20 @@ class StreamFlushBuffer {
 
     val length: Int
         get() = pending.length
+
+    companion object {
+        const val BASE_INTERVAL_MS = 120L
+        const val ADAPT_LONG_CHARS = 20_000
+
+        /**
+         * 自适应刷新间隔（W196）：流式气泡每窗整段重排版（成本随已上屏长度线性涨），长回答下
+         * 120ms 一窗会把主线程压满。已上屏正文 ≤ [ADAPT_LONG_CHARS] 保持基线；其后每翻一档
+         * 翻倍，上限 4 窗。终帧由结构事件立即排空，不受本间隔影响。纯函数供 JVM 判据与调用方共用。
+         */
+        fun nextDelayMillis(streamedChars: Int): Long {
+            if (streamedChars <= ADAPT_LONG_CHARS) return BASE_INTERVAL_MS
+            val steps = minOf(2, (streamedChars - 1) / ADAPT_LONG_CHARS)
+            return BASE_INTERVAL_MS shl steps
+        }
+    }
 }

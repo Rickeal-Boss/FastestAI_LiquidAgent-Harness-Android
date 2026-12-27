@@ -13,10 +13,13 @@ import com.rickeal.liquidharness.core.model.newId
 import com.rickeal.liquidharness.core.net.HttpTransport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 「测试连接」的落地实现。
@@ -36,6 +39,8 @@ import kotlinx.coroutines.withContext
  */
 class EndpointProbe(
     private val transport: HttpTransport = HttpTransport(),
+    /** W196：探针总时限 —— 慢滴流下 readTimeout 永不触发，此前只能等 256 帧攒满（可达数小时）；测试可注入短时限。 */
+    private val deadlineMillis: Long = PROBE_DEADLINE_MS,
 ) {
 
     /**
@@ -67,7 +72,25 @@ class EndpointProbe(
                 // `TextDelta`）一并收进来 —— 旧实现 `takeWhile` 在终帧后仍放行 Usage / TextDelta，
                 // 异常流会拖垮探针（token / 延迟回归）。Q15 口径不变：ReasoningDelta **不算**
                 // 内容证据（思考吃满预算时不得假绿）。
-                val events = collectProbeEvents(engine.generate(request))
+                // W196：引擎把「collect 被取消」译成普通 CancellationException 上抛（语义正确），
+                // `withTimeoutOrNull` 只认自家的 TimeoutCE ⇒ 时限到点在这里以普通 CE 冒出。
+                // 分流：外层 Job 仍活 = 是本探针的时限到了；外层已取消 = 调用方真取消，原样上抛。
+                val events = try {
+                    withTimeoutOrNull(deadlineMillis) { collectProbeEvents(engine.generate(request)) }
+                } catch (c: CancellationException) {
+                    if (currentCoroutineContext()[Job]?.isActive == true) {
+                        return@withContext ProbeOutcome(
+                            ok = false,
+                            detail = "timeout: probe exceeded ${deadlineMillis}ms",
+                            latencyMillis = System.currentTimeMillis() - startedAt,
+                        )
+                    }
+                    throw c
+                } ?: return@withContext ProbeOutcome(
+                    ok = false,
+                    detail = "timeout: probe exceeded ${deadlineMillis}ms",
+                    latencyMillis = System.currentTimeMillis() - startedAt,
+                )
                 val detail = judgeProbeSequence(events)
                 ProbeOutcome(
                     ok = detail == null,
@@ -136,6 +159,12 @@ internal fun judgeProbeSequence(events: List<GenerationEvent>): String? {
 /** 「测试连接」事件流的安全上限（W9-01 P1-2）。探针是极短的 ping，远不需要更多帧；
  *  异常流（终帧后不收敛）靠它兜底熔断，不靠等完整流。 */
 private const val MAX_PROBE_EVENTS: Int = 256
+
+/**
+ * W196：探针默认总时限。放宽到 120s 是给冷启动的 Serverless 端点留首字节时间 ——
+ * connectTimeout 15s / readTimeout 60s 只约束单次读，约束不了「每 59s 滴一帧、永不收敛」。
+ */
+internal const val PROBE_DEADLINE_MS: Long = 120_000L
 
 /**
  * 收束「测试连接」的事件流（纯函数，JVM 单测直接驱动，不需要真 HTTP）。

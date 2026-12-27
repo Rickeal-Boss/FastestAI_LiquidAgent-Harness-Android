@@ -34,8 +34,8 @@ import java.io.ByteArrayOutputStream
  *
  * ## 不做的事
  *
- * 不读 EXIF（GPS / 设备型号是隐私面，且模型用不到）；不写磁盘（历史在内存里，
- * 落盘是会话持久化的职责，W3 不做）。
+ * 不解析 EXIF 的 GPS / 设备型号（隐私面，模型用不到；W196 起只读方向 tag 用于摆正竖拍照片）；
+ * base64 不落盘（历史在内存里，落盘是会话持久化的职责），只有缩略图副本落缓存目录（见 [cacheCopy]）。
  */
 class AttachmentImporter(private val appContext: Context) {
 
@@ -62,7 +62,11 @@ class AttachmentImporter(private val appContext: Context) {
 
             val bounds = measure(bytes) ?: return@withContext Result.Failed("decode_failed")
             val sample = sampleSize(bounds.first, bounds.second)
-            val bitmap = decode(bytes, sample) ?: return@withContext Result.Failed("decode_failed")
+            val decoded = decode(bytes, sample) ?: return@withContext Result.Failed("decode_failed")
+            // W196：竖拍照片按 EXIF 方向旋转（与 WallpaperDecoder 同一解析器，只读方向 tag —— GPS / 机型不碰）。
+            // 重编码会丢 EXIF：此前竖图横着发给模型、缩略图也是横的（壁纸路径 W143 已修，附件路径漏了）。
+            val bitmap = WallpaperDecoder.applyOrientation(decoded, WallpaperDecoder.parseJpegExifOrientation(bytes))
+            if (bitmap !== decoded) decoded.recycle()
             try {
                 val encoded = encodeJpeg(bitmap)
                 if (encoded == null || encoded.size > Attachment.MAX_IMAGE_BYTES) {

@@ -3,10 +3,14 @@ package com.rickeal.liquidharness.core.engine.provider
 import com.rickeal.liquidharness.core.model.AgentJson
 import com.rickeal.liquidharness.core.model.EngineErrorKind
 import com.rickeal.liquidharness.core.model.GenerationEvent
+import com.rickeal.liquidharness.core.model.safeCutChars
 import com.rickeal.liquidharness.core.net.SseEvent
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+
+/** W196：错误帧 `message` 上屏前的裁长上限（字符）。 */
+private const val MAX_MESSAGE_CHARS = 512
 
 /**
  * OpenAI 兼容族的**流内错误帧** → [GenerationEvent.Failed]（W24-02）。
@@ -177,9 +181,11 @@ internal fun decodeOpenAiErrorFrame(
         errorText,
     ).joinToString(" ").lowercase()
 
-    val message = AgentJson.stringOrNull(errorObj, "message")
-        ?: errorText
-        ?: "provider error frame"
+    // W196：message 是供应商任意文本（≤ 单帧上限）且会原样进 UI 错误条 —— 先裁长（HTTP 路径的错误体同有截断）。
+    val message = safeCutChars(
+        AgentJson.stringOrNull(errorObj, "message") ?: errorText ?: "provider error frame",
+        MAX_MESSAGE_CHARS,
+    )
 
     // 结构化优先：type/code 直判限流 / 服务端（不可被 message 措辞改判）。
     if (typeAndCode.contains("rate") || typeAndCode.contains("429") || typeAndCode.contains("quota")) {

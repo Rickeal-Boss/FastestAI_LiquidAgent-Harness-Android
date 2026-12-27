@@ -166,12 +166,12 @@ class RemoteLlmEngine(
             when (outcome) {
                 is AttemptOutcome.Completed -> return@flow
                 is AttemptOutcome.Fatal -> {
-                    emit(outcome.failure)
+                    emit(outcome.failure.redacted(secret))
                     return@flow
                 }
                 is AttemptOutcome.Retryable -> {
                     if (!retryPolicy.shouldRetry(attempt, outcome.failure.kind, emittedContent)) {
-                        emit(outcome.failure.copy(retryAfterMillis = outcome.retryAfterMillis))
+                        emit(outcome.failure.copy(retryAfterMillis = outcome.retryAfterMillis).redacted(secret))
                         return@flow
                     }
                     val waitMillis = retryPolicy.backoffMillis(attempt, outcome.retryAfterMillis)
@@ -430,6 +430,10 @@ class RemoteLlmEngine(
             emit(event)
         }
     }
+
+    /** W196：失败文案进 UI 前按**本次实际发出的密钥**精确脱敏（形态表认不出无前缀 / 小众前缀的 key）。 */
+    private fun GenerationEvent.Failed.redacted(secret: String?): GenerationEvent.Failed =
+        copy(message = SecretRedactor.redact(message, listOfNotNull(secret)))
 
     /**
      * 把事件回填进流状态。

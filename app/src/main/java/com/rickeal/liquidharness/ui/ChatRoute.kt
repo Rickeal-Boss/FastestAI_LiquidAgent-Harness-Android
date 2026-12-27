@@ -36,8 +36,8 @@ internal fun ChatRoute(
     // W123：存在可回退父对话才出「回到父对话」菜单项（null = 不渲染，见 ChatTopBar 纪律）。
     val canReturnToParent by viewModel.canReturnToParent.collectAsStateWithLifecycle()
 
-    // 从设置页返回时端点可能变了，必须重读 —— 否则顶栏显示旧模型而请求已用新端点发出。
-    LaunchedEffect(Unit) { viewModel.refreshEndpoint() }
+    // 从设置页返回时端点可能变了，必须重读 —— 否则顶栏显示旧模型而请求已用新端点发出。W196：技能名同理（技能页新建 / 停用后 `/`、`@` 白名单跟着更新）。
+    LaunchedEffect(Unit) { viewModel.refreshEndpoint(); viewModel.refreshSkillNames() }
 
     // 消费会话导入。**先取快照再清空**：`importConversation` 会重置整个 state，
     // 若先清信箱再读，遇到重组时序问题就会导入一份空列表（= 清空当前对话）。

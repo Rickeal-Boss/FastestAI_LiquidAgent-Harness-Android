@@ -50,6 +50,21 @@ class SecretRedactorTest {
         )
     }
 
+    /**
+     * W196（F-A5）：已知密钥按原文精确打码 —— 形态表只认固定前缀，服务端在错误文案里回显
+     * 无前缀 / 小众前缀的 key 时此前原样上屏。短串（< 8 字符）不启用，避免把普通词打码。
+     * 必红变异：去掉 `out.replace(secret, MASK)` ⇒ 第一条断言红；去掉长度下限 ⇒ 第三条断言红。
+     */
+    @Test
+    fun knownSecretIsMaskedEvenWithoutRecognizablePrefix() {
+        val known = "gsk_" + "9f8e7d6c" + "5b4a3921"
+        val text = "Incorrect API key provided: $known. Visit https://example.com"
+        assertEquals("Incorrect API key provided: ***. Visit https://example.com", SecretRedactor.redact(text, listOf(known)))
+        assertEquals("Incorrect API key provided: $known.", SecretRedactor.redact("Incorrect API key provided: $known.", emptyList()), "前提自证：形态表认不出该 key")
+        assertEquals(SecretRedactor.redact("plain text"), SecretRedactor.redact("plain text", listOf(known)), "不含已知密钥 ⇒ 与形态脱敏同结果")
+        assertEquals("to be or not", SecretRedactor.redact("to be or not", listOf("be or")), "短串不启用")
+    }
+
     /** 类 3：`Authorization: Bearer xxx`。 */
     @Test
     fun bearerTokenIsRedacted() {

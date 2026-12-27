@@ -104,8 +104,12 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 # ---------------------------------------------------------------------------
 # 2. 沙箱 MITM 代理（见文件头坑 1 / 坑 2）
+#    W196：显式给出的 *_proxy 一律信任；只有「回落到写死的 127.0.0.1:1799」时才探测端口存活 ——
+#    探测失败（本会话实例：代理已撤、端口无监听）⇒ 改直连并打警告，不再让构建死在
+#    「Connection refused」上（镜像直连在严格 TLS 下实测可用时才走这条路）。
 # ---------------------------------------------------------------------------
 PROXY_URL="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-http://127.0.0.1:1799}}}}"
+PROXY_URL_EXPLICIT="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
 PROXY_HOSTPORT="${PROXY_URL#*://}"       # 去 scheme
 PROXY_HOSTPORT="${PROXY_HOSTPORT%%/*}"   # 去 path
 PROXY_HOST="${PROXY_HOSTPORT%%:*}"
@@ -115,10 +119,26 @@ case "$PROXY_PORT" in
 esac
 [ -z "$PROXY_HOST" ] && PROXY_HOST="127.0.0.1"
 
-PROXY_OPTS="-Dhttp.proxyHost=$PROXY_HOST -Dhttp.proxyPort=$PROXY_PORT"
-PROXY_OPTS="$PROXY_OPTS -Dhttps.proxyHost=$PROXY_HOST -Dhttps.proxyPort=$PROXY_PORT"
-# 本地回环不走代理，否则 gradle 连自己的 daemon / 本地镜像会被代理搅乱
-PROXY_OPTS="$PROXY_OPTS -Dhttp.nonProxyHosts=localhost|127.0.0.1"
+PROXY_MODE="env-given"
+if [ -z "$PROXY_URL_EXPLICIT" ]; then
+  # 回落代理：探测端口是否在听（bash 内建 /dev/tcp，无 curl 依赖；1s 超时）。
+  if (exec 3<>"/dev/tcp/$PROXY_HOST/$PROXY_PORT") 2>/dev/null; then
+    PROXY_MODE="fallback-alive"
+    exec 3>&- 3<&- || true
+  else
+    PROXY_MODE="fallback-dead"
+  fi
+fi
+
+if [ "$PROXY_MODE" = "fallback-dead" ]; then
+  PROXY_OPTS=""
+  echo "[localbuild] WARN  回落代理 $PROXY_HOST:$PROXY_PORT 无监听且未显式给 *_proxy ⇒ 本次直连（网络不可达时请自行 export https_proxy）"
+else
+  PROXY_OPTS="-Dhttp.proxyHost=$PROXY_HOST -Dhttp.proxyPort=$PROXY_PORT"
+  PROXY_OPTS="$PROXY_OPTS -Dhttps.proxyHost=$PROXY_HOST -Dhttps.proxyPort=$PROXY_PORT"
+  # 本地回环不走代理，否则 gradle 连自己的 daemon / 本地镜像会被代理搅乱
+  PROXY_OPTS="$PROXY_OPTS -Dhttp.nonProxyHosts=localhost|127.0.0.1"
+fi
 
 export GRADLE_OPTS="$PROXY_OPTS ${GRADLE_OPTS:-}"
 
@@ -129,7 +149,11 @@ echo "[localbuild] repo            = $REPO"
 echo "[localbuild] JAVA_HOME       = $JAVA_HOME"
 echo "[localbuild] ANDROID_HOME    = $ANDROID_HOME"
 echo "[localbuild] GRADLE_USER_HOME= $GRADLE_USER_HOME"
-echo "[localbuild] proxy           = $PROXY_HOST:$PROXY_PORT (from https_proxy)"
+if [ -n "$PROXY_OPTS" ]; then
+  echo "[localbuild] proxy           = $PROXY_HOST:$PROXY_PORT ($PROXY_MODE)"
+else
+  echo "[localbuild] proxy           = direct（回落代理无监听，未挂代理参数）"
+fi
 echo "[localbuild] java -version   = $(java -version 2>&1 | head -n 1)"
 
 # --env：只打印 export 行，供 `eval "$(bash scripts/localbuild.sh --env)"` 使用

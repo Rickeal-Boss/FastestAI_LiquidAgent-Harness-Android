@@ -64,6 +64,9 @@ internal fun cleanText(raw: String, limit: Int): String {
         when {
             ch == '\n' || ch == '\r' || ch == '\t' -> out.append(' ')
             ch.code < 0x20 || ch.code == 0x7F || ch.code in 0x80..0x9F -> Unit
+            // W196：零宽 / 双向控制 / BOM 同剥 —— 远端 description 进审批卡与工具轨迹，
+            // RLO 等可做视觉伪装（把 "deny" 显示成 "yend"）。
+            ch.code in 0x200B..0x200F || ch.code in 0x202A..0x202E || ch.code in 0x2060..0x2069 || ch.code == 0xFEFF -> Unit
             else -> out.append(ch)
         }
     }
@@ -112,7 +115,8 @@ internal fun parseParameters(inputSchemaJson: String): List<ToolParameter> {
         ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         ?.toSet()
         .orEmpty()
-    return properties.map { (name, element) ->
+    // W196：参数数封顶（见 McpProtocol.MAX_PARAMS）。
+    return properties.entries.take(McpProtocol.MAX_PARAMS).map { (name, element) ->
         val obj = element as? JsonObject ?: JsonObject(emptyMap())
         ToolParameter(
             name = name,
@@ -183,7 +187,8 @@ private fun paramType(obj: JsonObject): ToolParamType {
 
 private fun enumValues(obj: JsonObject): List<String> {
     val raw = obj["enum"] as? JsonArray ?: return emptyList()
-    return raw.mapNotNull { element ->
-        (element as? JsonPrimitive)?.contentOrNull ?: element.toString()
+    // W196：枚举个数与单值长度双封顶（见 McpProtocol.MAX_ENUM_VALUES / MAX_ENUM_VALUE_CHARS）。
+    return raw.take(McpProtocol.MAX_ENUM_VALUES).mapNotNull { element ->
+        safeCutChars((element as? JsonPrimitive)?.contentOrNull ?: element.toString(), McpProtocol.MAX_ENUM_VALUE_CHARS)
     }
 }

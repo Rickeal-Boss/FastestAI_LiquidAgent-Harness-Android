@@ -55,6 +55,21 @@ class StreamFlushBufferTest {
     }
 
     /**
+     * W196：自适应刷新间隔 —— 流式气泡每窗整段重排版，长回答下 120ms 一窗会把主线程压满。
+     * 已上屏正文 ≤ 2 万字符保持 120ms，其后 240ms，> 4 万 480ms 封顶（再长也不许无限放宽）。
+     * 必红变异：`nextDelayMillis` 改回恒 120 ⇒ 第 3、5 条断言红；去掉 `minOf(2, …)` 封顶 ⇒ 第 6 条红。
+     */
+    @Test
+    fun nextDelayAdaptsToStreamedLength() {
+        assertEquals(120L, StreamFlushBuffer.nextDelayMillis(0))
+        assertEquals(120L, StreamFlushBuffer.nextDelayMillis(20_000))
+        assertEquals(240L, StreamFlushBuffer.nextDelayMillis(20_001))
+        assertEquals(240L, StreamFlushBuffer.nextDelayMillis(40_000))
+        assertEquals(480L, StreamFlushBuffer.nextDelayMillis(40_001))
+        assertEquals(480L, StreamFlushBuffer.nextDelayMillis(400_000))
+    }
+
+    /**
      * 模拟 120ms 窗口：中途 drain 一次之后，下一次 drain 只应包含**新**增量，
      * 不能把已经刷出去的前半段再带一遍。
      */

@@ -156,6 +156,43 @@ class EndpointProbeTest {
         }
     }
 
+    /**
+     * W196（F-C6）：探针必须有**总时限**。慢滴流（每 30–59s 一帧、永不收敛）下 readTimeout 永不触发，
+     * 此前只能等 256 帧攒满（可达数小时），UI 一直「测试中」。这里用挂起流的极限形态 + 可注入短时限。
+     * 必红变异：去掉 `withTimeoutOrNull(deadlineMillis)` 包裹 ⇒ 本用例挂到 readTimeout、远超 5s 判红。
+     */
+    @Test
+    fun hangingStreamIsCutByTheProbeDeadline() {
+        withHangingServer { port ->
+            val outcome = runBlocking { EndpointProbe(HttpTransport(), deadlineMillis = 400).test(endpointFor(port), null) }
+
+            assertFalse(outcome.ok)
+            assertTrue(outcome.detail.startsWith("timeout:"), "detail=" + outcome.detail)
+            assertTrue(outcome.latencyMillis < 5_000, "必须在时限附近返回，latency=" + outcome.latencyMillis)
+        }
+    }
+
+    /** 起一个「只回 SSE 响应头、正文永不结束」的本地服务（慢滴流的极限形态），用完即停。 */
+    private fun withHangingServer(block: (Int) -> Unit) {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val release = java.util.concurrent.CountDownLatch(1)
+        server.createContext("/") { exchange ->
+            exchange.responseHeaders.add("Content-Type", "text/event-stream; charset=utf-8")
+            // 长度 0 = chunked：响应头已到（readTimeout 计时被重置），正文一直不收尾，直到客户端 cancel。
+            exchange.sendResponseHeaders(200, 0)
+            exchange.responseBody.flush()
+            runCatching { release.await(10, java.util.concurrent.TimeUnit.SECONDS) }
+            runCatching { exchange.close() }
+        }
+        server.start()
+        try {
+            block(server.address.port)
+        } finally {
+            release.countDown()
+            server.stop(0)
+        }
+    }
+
     private fun endpointFor(port: Int): RemoteEndpoint = RemoteEndpoint(
         id = "probe-test",
         name = "probe",

@@ -33,4 +33,29 @@ class McpSchemaTest {
         assertEquals(McpProtocol.MAX_DESCRIPTION - 1, out.length)
         assertEquals("a".repeat(McpProtocol.MAX_DESCRIPTION - 1), out)
     }
+
+    /**
+     * W196（F-A2）：参数数与枚举封顶 —— 枚举全文进工具声明、每轮都发，病态 schema 不得无界。
+     * 必红变异：去掉 `take(McpProtocol.MAX_ENUM_VALUES)` 或 `safeCutChars(..., MAX_ENUM_VALUE_CHARS)` ⇒ 对应断言红。
+     */
+    @Test
+    fun paramsAndEnumValuesAreCapped() {
+        val params = (1..(McpProtocol.MAX_PARAMS + 3)).joinToString(",") { "\"p$it\":{\"type\":\"string\"}" }
+        assertEquals(McpProtocol.MAX_PARAMS, parseParameters("{\"type\":\"object\",\"properties\":{$params}}").size)
+
+        val longValue = "x".repeat(McpProtocol.MAX_ENUM_VALUE_CHARS + 40)
+        val enums = (1..(McpProtocol.MAX_ENUM_VALUES + 5)).joinToString(",") { "\"v$it\"" } + ",\"$longValue\""
+        val mode = parseParameters("{\"type\":\"object\",\"properties\":{\"mode\":{\"type\":\"string\",\"enum\":[$enums]}}}").single()
+        assertEquals(McpProtocol.MAX_ENUM_VALUES, mode.enumValues.size)
+        assertTrue(mode.enumValues.all { it.length <= McpProtocol.MAX_ENUM_VALUE_CHARS }, "超长枚举值必须裁到上限内")
+        assertEquals("v1", mode.enumValues.first())
+    }
+
+    /** W196（F-A2 附带）：零宽 / 双向控制 / BOM 同剥 —— 远端 description 进审批卡与工具轨迹，RLO 可做视觉伪装。 */
+    @Test
+    fun cleanTextStripsBidiAndZeroWidthControls() {
+        val raw = "ab\u202Acd\u200Bef\uFEFFgh\u2066ij\u202Ckl"
+        assertEquals("abcdefghijkl", cleanText(raw, 512))
+        assertEquals("abcd", cleanText("ab\u0000cd\r\n", 512), "C0 控制剥除；换行折空格后经 trim（原口径）")
+    }
 }

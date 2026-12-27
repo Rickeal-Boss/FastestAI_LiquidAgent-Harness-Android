@@ -183,6 +183,8 @@ class McpClient(
             when (val call = invoke("tools/list", params)) {
                 is Call.Ok -> {
                     descriptors += parseToolList(call.resultJson)
+                    // W196：工具总数超限 ⇒ 诚实失败（见 McpProtocol.MAX_TOOLS），不把 10 页声明全塞进每次请求体。
+                    if (descriptors.size > McpProtocol.MAX_TOOLS) return failure("tool_limit_exceeded")
                     cursor = parseNextCursor(call.resultJson)
                     if (cursor == null) break
                 }

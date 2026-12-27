@@ -294,6 +294,12 @@ class OpenAiCompatibleAdapterTest {
         assertNull(withoutSecret["Authorization"])
     }
 
+    /** W196（F-A4）：粘贴带首尾空白的 key 不得把空白带进 `Bearer`（必 401，且密码框里看不见）。 */
+    @Test
+    fun headersTrimBearerWhitespace() {
+        assertEquals("Bearer k-123", adapter.headers(endpoint(), "  k-123 \t")["Authorization"])
+    }
+
     /** extraHeaders 覆盖内建头（自建网关常用 X-Api-Key 而不是 Bearer）。 */
     @Test
     fun extraHeadersOverrideBuiltInHeaders() {

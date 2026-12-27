@@ -3,6 +3,7 @@ package com.rickeal.liquidharness.core.data
 import com.rickeal.liquidharness.core.model.Attachment
 import com.rickeal.liquidharness.core.net.BoundedRead
 import java.io.ByteArrayInputStream
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,5 +48,25 @@ class AttachmentImporterTest {
         val rejected = BoundedRead.bytes(ByteArrayInputStream(tooBig), sourceCap)
         assertTrue(rejected.truncated, "超过源上限必须被截断")
         assertEquals(sourceCap, rejected.size, "截断后可见区恒 = 上限")
+    }
+
+    /**
+     * W196（F-C1）：图片附件按 EXIF 方向摆正（源码钉）。
+     *
+     * 竖拍照片以 orientation=6 存储；`BitmapFactory` 不应用 EXIF，重编码又丢 EXIF ⇒ 此前竖图横着
+     * 发给模型、缩略图也是横的。壁纸路径 W143 已修（`WallpaperDecoderTest` 钉住解析与几何变换的
+     * 纯函数），附件路径漏了。`AttachmentImporter` 依赖 Android `BitmapFactory`，JVM 只能钉接线。
+     * 必红变异：删掉 `applyOrientation(...)` 一行 ⇒ 本用例红。
+     */
+    @Test
+    fun importImageAppliesExifOrientation() {
+        val source = sequenceOf("AttachmentImporter.kt", "src/main/java/com/rickeal/liquidharness/core/data/AttachmentImporter.kt")
+            .map { File(it) }.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("AttachmentImporter.kt 不可达（源码钉不得静默跳过）")
+        val start = source.indexOf("suspend fun importImage(")
+        assertTrue(start >= 0, "找不到 importImage")
+        val body = source.substring(start, source.indexOf("suspend fun importText(").takeIf { it > start } ?: source.length)
+        assertTrue(body.contains("WallpaperDecoder.applyOrientation(decoded, WallpaperDecoder.parseJpegExifOrientation(bytes))"),
+            "解码后必须按 EXIF 方向旋转（方向取自同一份源字节）")
     }
 }

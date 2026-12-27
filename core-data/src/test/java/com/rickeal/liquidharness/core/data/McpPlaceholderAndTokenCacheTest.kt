@@ -30,6 +30,9 @@ class McpPlaceholderAndTokenCacheTest {
         val input = linkedMapOf(
             "Authorization" to "***",
             "authorization" to "***",
+            // W196：Authorization 族按子串判 —— 这两个头名此前不含 key/token/secret/cookie ⇒ 明文落盘。
+            "Proxy-Authorization" to "***",
+            "X-Authorization" to "***",
             "Cookie" to "***",
             "X-Auth-Token" to "***",
             "X-Api-Key" to "***",
@@ -38,7 +41,7 @@ class McpPlaceholderAndTokenCacheTest {
             "Accept" to "application/json",
         )
         val out = McpServerStore.stripRedactedPlaceholders(input)
-        for (key in listOf("Authorization", "authorization", "Cookie", "X-Auth-Token", "X-Api-Key", "monkey")) {
+        for (key in listOf("Authorization", "authorization", "Proxy-Authorization", "X-Authorization", "Cookie", "X-Auth-Token", "X-Api-Key", "monkey")) {
             assertTrue("敏感头 $key 的占位符必须剥除（实测结果 $out）", key !in out)
         }
         assertEquals("非敏感自定义头的 *** 值不得被误删", "***", out["X-Custom-Tag"])
@@ -50,8 +53,9 @@ class McpPlaceholderAndTokenCacheTest {
         runBlocking {
             val store = McpServerStore(JsonFileStore(Files.createTempDirectory("w191-strip").toFile()))
             val names = listOf(
-                "Authorization", "cookie", "Set-Cookie", "X-Auth-Token", "X-Api-Key", "monkey",
-                "Api-Key-Id", "MY-TOKEN", "Client-Secret", "Accept", "Content-Type", "X-Trace-Id",
+                "Authorization", "Proxy-Authorization", "X-Authorization", "cookie", "Set-Cookie",
+                "X-Auth-Token", "X-Api-Key", "monkey", "Api-Key-Id", "MY-TOKEN", "Client-Secret",
+                "Accept", "Content-Type", "X-Trace-Id",
             )
             val raw = names.associateWith { "plain-value-42" }
             store.upsert(config(id = "cross-check", headers = raw))

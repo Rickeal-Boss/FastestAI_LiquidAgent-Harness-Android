@@ -44,6 +44,24 @@ class ReasoningFlushThrottleTest {
         assertTrue("失代路径必须清 reasoningBuffer", flush.contains("reasoningBuffer.clear()"))
     }
 
+    /**
+     * W196：① 刷新间隔走 `StreamFlushBuffer.nextDelayMillis`（长回答自适应；固定 120ms 常量下线）；
+     * ② 技能名有重读口 —— init 与 run 收尾都调 `refreshSkillNames`（对话页重入由 ChatRoute 调），
+     *    新建 / 停用技能后 `/`、`@` 白名单不再等到进程重启才更新。
+     * 必红变异：`delay(...)` 改回固定常量 / 删掉收尾处的 `refreshSkillNames()` ⇒ 对应断言红。
+     */
+    @Test
+    fun adaptiveFlushIntervalAndSkillNameRefreshAreWired() {
+        val loop = functionBody("private fun ensureFlushLoop(generation: Int)")
+        assertTrue("刷新间隔必须走自适应函数", loop.contains("delay(StreamFlushBuffer.nextDelayMillis("))
+        assertTrue("固定 120ms 常量必须下线", !source.contains("FLUSH_INTERVAL_MS"))
+
+        val refresh = functionBody("suspend fun refreshSkillNames()")
+        assertTrue("重读口必须经唯一加载函数", refresh.contains("ChatSkillInput.loadSkillNames(container)"))
+        val callSites = Regex("viewModelScope.launch \\{ refreshSkillNames\\(\\) \\}").findAll(source).count()
+        assertTrue("init 与 run 收尾都必须重读技能名，实际调用点=$callSites", callSites >= 2)
+    }
+
     private fun functionBody(header: String): String {
         val start = source.indexOf(header)
         assertNotNull("找不到「$header」（源码不可达或被改名）", start.takeIf { it >= 0 })

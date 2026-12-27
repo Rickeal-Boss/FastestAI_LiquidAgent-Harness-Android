@@ -6,7 +6,8 @@ package com.rickeal.liquidharness.core.model
  * ## 已接线面（生产调用点）
  * - 工具结果上屏：`ToolResultCommit.truncate` 填 `displayOutput`（`output` 原文保留供回灌/执行）；
  * - 审批卡与工具轨迹参数上屏：`EventReducer.startTrace` / `ChatViewModel` 审批卡；
- * - HTTP 头：`redactHeaders`；URL 查询参数：`redactUrl`。
+ * - HTTP 头：`redactHeaders`；URL 查询参数：`redactUrl`（W196 核实：现役零生产调用点、也无 URL 出口在
+ *   落日志 / 上屏；新增 URL 出口时必须接线，不得再凭本行声称已覆盖）。
  *
  * ## 待裁决面（本仓未接线）
  * 模型正文 / 用户输入上屏脱敏需产品裁决（改写用户可见文本是对话本体信任问题），KDoc 不再
@@ -115,6 +116,21 @@ object SecretRedactor {
 
     /** 只用于「日志出口先脱敏再判 400」这类分支判断，不要用它替代 [redact]。 */
     fun containsSecret(text: String): Boolean = text.isNotEmpty() && redact(text) != text
+
+    /**
+     * 带**已知密钥**的脱敏（W196）：[redact] 只认固定前缀，无前缀 / 小众前缀（`gsk_` / `xai-` / 裸 32 位）的 key
+     * 被服务端在错误文案里回显时会漏网上屏。这里把本次请求实际发出的密钥按原文精确替换；
+     * 长度 < [KNOWN_SECRET_MIN_CHARS] 的短串不启用（避免把普通词打码）。幂等。
+     */
+    fun redact(text: String, knownSecrets: Collection<String>): String {
+        var out = redact(text)
+        for (secret in knownSecrets) {
+            if (secret.length >= KNOWN_SECRET_MIN_CHARS && out.contains(secret)) out = out.replace(secret, MASK)
+        }
+        return out
+    }
+
+    private const val KNOWN_SECRET_MIN_CHARS = 8
 
     /**
      * URL 脱敏：`?k=x` → `?k=***`，**保留参数名**（否则排查时不知道是哪个参数）。

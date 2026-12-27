@@ -60,7 +60,8 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
         val out = LinkedHashMap<String, String>(4 + endpoint.extraHeaders.size)
         out["Content-Type"] = "application/json; charset=utf-8"
         out["Accept"] = "text/event-stream"
-        if (!secret.isNullOrBlank()) out["Authorization"] = "Bearer $secret"
+        // W196：trim 是线上的兜底 —— 粘贴带首尾空白的 key 此前原样进 `Bearer`（必 401，密码框里还看不见）。
+        if (!secret.isNullOrBlank()) out["Authorization"] = "Bearer " + secret.trim()
         // extraHeaders 放最后：允许用户覆盖上面三条（部分自建网关用 X-Api-Key 而不是 Bearer）。
         for ((name, value) in endpoint.extraHeaders) {
             if (name.isNotBlank()) out[name] = value

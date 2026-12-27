@@ -72,4 +72,17 @@ object McpProtocol {
 
     /** `tools/list` 分页上限，防止恶意 server 用无限 cursor 拖死一轮同步。 */
     const val MAX_PAGES: Int = 10
+
+    /**
+     * W196：单服务器工具数上限。此前只有页数上限 —— 2 MiB × 10 页的声明全部注册进工具面、
+     * 每轮随请求体发出；超限按 `tool_limit_exceeded` **诚实失败**（与页上限同口径，不静默截断）。
+     */
+    const val MAX_TOOLS: Int = 256
+
+    /** W196：单工具参数数上限（超出部分丢弃：病态 schema 不该让整个服务器不可用）。 */
+    const val MAX_PARAMS: Int = 64
+
+    /** W196：枚举值个数 / 单值长度上限（枚举全文进工具声明，每轮都发）。 */
+    const val MAX_ENUM_VALUES: Int = 128
+    const val MAX_ENUM_VALUE_CHARS: Int = 256
 }

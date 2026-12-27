@@ -60,7 +60,8 @@ internal class EndpointOps(
         val normalized = endpoint.copy(baseUrl = safeUrl)
 
         val hasSecret = withContext(Dispatchers.IO) {
-            if (apiKey != null && !secrets.write(normalized.id, apiKey)) {
+            // W196：密钥 trim 后再加密落盘 —— 与 name / baseUrl / modelId 同口径（粘贴带尾随空白的 key 必 401）。
+            if (apiKey != null && !secrets.write(normalized.id, apiKey.trim())) {
                 throw EndpointSaveException(
                     EndpointSaveError.SECRET_WRITE_FAILED,
                     "failed to persist api key",

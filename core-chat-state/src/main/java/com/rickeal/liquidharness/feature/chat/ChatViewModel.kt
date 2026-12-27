@@ -69,7 +69,7 @@ class ChatViewModel(
     /** run 代次与审批归属：换上下文 / stop 后旧 run 的迟到事件与迟到审批回调全部失效。 */
     private val runGate = ApprovalGenerationGate()
 
-    /** 可被 `@`/`/` 引用的 skill 名；目录只读，加载一次（装饰/剥引导见 [ChatSkillInput]）。 */
+    /** 可被 `@`/`/` 引用的 skill 名（装饰/剥引导见 [ChatSkillInput]）；init 读一次，对话页重入与 run 收尾经 [refreshSkillNames] 重读（W196）。 */
     private val _skillNames = MutableStateFlow<List<String>>(emptyList())
     val skillNames: StateFlow<List<String>> = _skillNames.asStateFlow()
 
@@ -94,7 +94,7 @@ class ChatViewModel(
 
     init {
         observeSessionFootprint(state, container, viewModelScope)
-        viewModelScope.launch { _skillNames.value = ChatSkillInput.loadSkillNames(container) }
+        viewModelScope.launch { refreshSkillNames() }
         viewModelScope.launch { refreshEndpoint() }
         // 顺序有意义：先读设置 + 恢复会话身份（首次启动即落盘），再同步 MCP —— 否则重启后
         // syncMcpTools 会用构造期的新 sid 建 registry，MCP 工具注册进「错的沙箱」。
@@ -113,6 +113,9 @@ class ChatViewModel(
 
     /** 端点 / 输入 / 附件 / 错误条的写入点（W39 外提）；调用点与签名零改动。 */
     suspend fun refreshEndpoint() = ops.refreshEndpoint()
+
+    /** W196：技能名重读 —— 新建 / 停用技能后，`@`/`/` 面板与发送装饰的白名单此前要到进程重启才更新。 */
+    suspend fun refreshSkillNames() { _skillNames.value = ChatSkillInput.loadSkillNames(container) }
 
     fun onInputChange(text: String) = ops.onInputChange(text)
     fun attachImage(uri: String, name: String) = ops.attachImage(uri, name)
@@ -391,6 +394,7 @@ class ChatViewModel(
             if (runGate.isCurrent(generation)) {
                 activeRunner = null
                 _state.update { it.copy(isStreaming = false) }
+                viewModelScope.launch { refreshSkillNames() } // W196：run 内可能经 skill_create 落了新技能，收尾即重读白名单。
             }
         }
     }
@@ -461,7 +465,8 @@ class ChatViewModel(
         if (flushJob?.isActive == true) return
         flushJob = viewModelScope.launch {
             while (isActive) {
-                delay(FLUSH_INTERVAL_MS)
+                // W196：间隔随已上屏正文长度放宽（长回答每窗整段重排版；终帧由结构事件立即排空，不受此影响）。
+                delay(StreamFlushBuffer.nextDelayMillis(_state.value.streaming.text.length))
                 if (!flushNow(generation)) break
             }
         }
@@ -490,9 +495,5 @@ class ChatViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             ChatViewModel(container) as T
-    }
-
-    private companion object {
-        const val FLUSH_INTERVAL_MS = 120L
     }
 }
