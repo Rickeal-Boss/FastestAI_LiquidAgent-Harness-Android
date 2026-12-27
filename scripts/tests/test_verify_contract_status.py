@@ -151,6 +151,40 @@ class RealRepoTests(unittest.TestCase):
         self.assertEqual(1, rc, "\n".join(out))
         self.assertTrue(any("行 22" in line and "文件名式" in line for line in out), out)
 
+    # ---- W196（P2-1）：✅/♻ 侧符号集基线 / 机制列基线 / checked_symbols 断言值 ----
+
+    def test_live_status_token_swap_to_real_symbol_is_red(self):
+        # #2 状态列换成另一个「生产里真实存在」的符号 —— 修前 rc=0（W195 P2-1 实证 E1）。
+        mutated = self.text.replace(
+            "✅ 已实装（`ToolArgsValidator`）", "✅ 已实装（`ToolSpec`）", 1
+        )
+        self.assertNotEqual(self.text, mutated)
+        rc, out = CS.evaluate(mutated, self.sources, self.docs)
+        self.assertEqual(1, rc, "\n".join(out))
+        self.assertTrue(any("行 2" in line and "LIVE_STATUS_TOKEN_BASELINE" in line for line in out), out)
+
+    def test_live_status_token_drop_is_red(self):
+        # #1 状态列删掉一个反引号符号（5→4）—— 修前只影响报告值、rc=0（实证 E2）。
+        lines = self.text.splitlines()
+        idx = next(i for i, line in enumerate(lines) if line.startswith("| 1 |"))
+        cells = lines[idx].split("|")
+        cells[7] = cells[7].replace("`EffectAwareTool` 在 ", "在 ", 1)
+        self.assertNotEqual(lines[idx], "|".join(cells))
+        mutated = "\n".join(lines[:idx] + ["|".join(cells)] + lines[idx + 1:])
+        rc, out = CS.evaluate(mutated, self.sources, self.docs)
+        self.assertEqual(1, rc, "\n".join(out))
+        self.assertTrue(any("LIVE_STATUS_TOKEN_BASELINE" in line or "checked_symbols" in line for line in out), out)
+
+    def test_mechanism_column_edit_is_red(self):
+        # #2 机制列 ToolArgsValidator → ToolSpec（状态列不动）—— 修前 rc=0（实证 E3）。
+        mutated = self.text.replace(
+            "| 2 | `ToolArgsValidator` | 原样搬 |", "| 2 | `ToolSpec` | 原样搬 |", 1
+        )
+        self.assertNotEqual(self.text, mutated)
+        rc, out = CS.evaluate(mutated, self.sources, self.docs)
+        self.assertEqual(1, rc, "\n".join(out))
+        self.assertTrue(any("行 2" in line and "MECHANISM_BASELINE" in line for line in out), out)
+
 
 class StripAndTokenTests(unittest.TestCase):
     def test_comment_and_string_are_stripped_but_code_kept(self):

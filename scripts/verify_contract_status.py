@@ -65,6 +65,68 @@ DEAD_MECHANISM_BASELINE = {
     "30": ("ConversationCache", "ConversationRepository"),
 }
 
+# W196：✅/♻ 行状态列反引号符号集冻结基线（对称性补齐 W195 P2-1：此前基线与冻结只覆盖「标记」与
+# ⛔ 侧，✅/♻ 侧换成任意真实存在的符号、删一个符号都 rc=0）。
+LIVE_STATUS_TOKEN_BASELINE = {
+    "1": ("Tool", "ParamGatedTool", "EffectAwareTool", "core-agent/.../tool/", "ToolSpec", "ToolEffect", "core-model/ToolSpec"),
+    "2": ("ToolArgsValidator",),
+    "3": ("core-context/WindowContextCompressor",),
+    "4": ("core-context/sanitizeForProvider",),
+    "5": ("core-model/TokenEstimator",),
+    "6": ("core-model/StreamAccumulator", "DeltaTracker"),
+    "7": ("core-agent/approval/ToolApprovalCache",),
+    "8": ("ToolApprovalHandler", "core-agent-loop/ToolApprovalFlow"),
+    "9": ("AgentRunJournal", "FileRunJournalStore", "RunTermination"),
+    "10": ("RunState", "RoundHeadGate", "maxRunPromptTokens"),
+    "11": ("core-agent-loop/RoundHeadGate", "wallClockSoftMillis"),
+    "12": ("RoundHeadGate", "wallClockHardMillis"),
+    "13": ("core-agent/tool/ToolExecutionGuard",),
+    "14": ("ToolExecutionGuard",),
+    "15": ("core-agent/tool/ToolOscillation", "ToolExecutionGuard"),
+    "19": ("core-agent/journal/FreezeClock", "nanoTime", "RunState", "elapsedMillis"),
+    "21": ("memoryTools",),
+    "22": ("planTools", "PlanStateHolder", "plan.json"),
+    "31": ("BottleneckReport", "RunTermination", "EventReducer"),
+    "32": ("core-model/StreamAccumulator",),
+}
+# W196：32 行机制列反引号符号集冻结基线（改错列 / 删符号同样判红；⛔ 侧另有 DEAD_MECHANISM_BASELINE 精确比对）。
+MECHANISM_BASELINE = {
+    "1": ("Tool", "ToolSpec", "ToolEffect", "ParamGatedTool", "EffectAwareTool"),
+    "2": ("ToolArgsValidator",),
+    "3": ("WindowContextCompressor",),
+    "4": ("sanitizeForProvider",),
+    "5": ("TokenEstimator",),
+    "6": ("DeltaTracker",),
+    "7": ("ToolApprovalCache",),
+    "8": ("ToolApprovalHandler",),
+    "9": ("AgentRunJournal",),
+    "10": ("RunTokenLedger",),
+    "11": (),
+    "12": (),
+    "13": (),
+    "14": (),
+    "15": (),
+    "16": (),
+    "17": ("StreamRepetitionDetector",),
+    "18": ("StreamRepetitionDetector",),
+    "19": ("FreezeClock",),
+    "20": ("freezeAwareTimeout",),
+    "21": ("memory",),
+    "22": ("plan",),
+    "23": (),
+    "24": ("ToolDisclosure",),
+    "25": ("TextToolProtocol",),
+    "26": ("RunThermalGate", "ThermalGovernor"),
+    "27": ("history_v2",),
+    "28": ("core-model",),
+    "29": ("AiCapabilityMode",),
+    "30": ("ConversationCache", "ConversationRepository"),
+    "31": ("BottleneckReport",),
+    "32": ("StreamAccumulator",),
+}
+# W196：checked_symbols 从报告值升为断言值（✅/♻ 侧符号总数钉死；改错 / 删符号即计数不符）。
+EXPECTED_CHECKED_SYMBOLS = 42
+
 BACKTICK = re.compile(r"`([^`]+)`")
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$")
 FILENAME = re.compile(r"^[A-Za-z0-9_./-]+\.(?:json|txt|md|kt)$")
@@ -350,10 +412,28 @@ def evaluate(text, main_sources, registration_docs=None):
                 if phrase in row["status"]:
                     semantic_ok = False
                     bad.append("行 %s 例外语义出现禁用短语 %r（与「真机退化 no-op」冲突）" % (num, phrase))
+        # W196：机制列符号集对全部 32 行精确比对（✅/♻ 侧改机制列此前改错不红）。
+        expected_mech_all = MECHANISM_BASELINE.get(num)
+        if expected_mech_all is None:
+            semantic_ok = False
+            bad.append("行 %s 未登记在 MECHANISM_BASELINE" % num)
+        elif tuple(tokens_mech) != expected_mech_all:
+            semantic_ok = False
+            bad.append("行 %s 机制列符号与 MECHANISM_BASELINE 不一致（基线=%s，实见=%s）" % (
+                num, "/".join(expected_mech_all), "/".join(tokens_mech)))
         if mark in ("✅", "♻"):
             if not tokens_status:
                 bad.append("行 %s（%s）状态列无可检符号" % (num, mark))
                 continue
+            # W196：✅/♻ 侧符号集精确基线（W195 P2-1）—— 换真实符号 / 删符号都判红。
+            expected_live = LIVE_STATUS_TOKEN_BASELINE.get(num)
+            if expected_live is None:
+                semantic_ok = False
+                bad.append("行 %s（%s）未登记在 LIVE_STATUS_TOKEN_BASELINE" % (num, mark))
+            elif tuple(tokens_status) != expected_live:
+                semantic_ok = False
+                bad.append("行 %s（%s）状态列符号与 LIVE_STATUS_TOKEN_BASELINE 不一致（基线=%s，实见=%s）" % (
+                    num, mark, "/".join(expected_live), "/".join(tokens_status)))
             row_ok = semantic_ok
             for token in tokens_status:
                 checked += 1
@@ -397,6 +477,10 @@ def evaluate(text, main_sources, registration_docs=None):
             if row_ok:
                 ok_rows += 1
 
+    # W196：checked_symbols 从报告值升成断言值（✅/♻ 侧符号总数钉死；改错 / 删符号即计数不符）。
+    if checked != EXPECTED_CHECKED_SYMBOLS:
+        bad.append("checked_symbols=%d 与 EXPECTED_CHECKED_SYMBOLS=%d 不符（✅/♻ 侧符号被改错或增删）"
+                   % (checked, EXPECTED_CHECKED_SYMBOLS))
     report.append("rows=%d ok=%d checked_symbols=%d zero_ref_symbols=%d bad=%d"
                   % (len(rows), ok_rows, checked, zero_ref, len(bad)))
     report.extend("FAIL: " + b for b in bad)
