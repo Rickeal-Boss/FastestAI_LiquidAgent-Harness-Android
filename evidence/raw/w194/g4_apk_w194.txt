@@ -1,0 +1,17 @@
+W194 g4 — debug 包构建、lint 与装机身份（代码终态 b0ff365）
+====================================
+
+wave = w194
+head = b0ff3650743bf582f5d231e361e61f30c516be9ba41d975962f86bd38d786b66
+at = 2026-12-27T09:18:15Z–09:19:50Z（UTC；终态 assembleDebug + lintDebug + 三步安装回读）
+dirty = 0（代码与测试源码同 HEAD；run 前 git status --short 行数 0；装机包由批1提交代码构建）
+
+命令：bash scripts/localbuild.sh :app:assembleDebug :app:lintDebug --console=plain
+结果：BUILD SUCCESSFUL in 1m 23s；:app:compileDebugKotlin 与 :app:assembleDebug 实执行（非 UP-TO-DATE）；
+      lint Lint found 59 warnings, 2 hints（0 errors，与基线 59w2h 一致无新增）
+APK 大小：71244624 B
+本机 APK sha256：37822fc05e41480748fdee4f681e190fca15d325e91432468d7758fde5206bba
+装机回读（pm path + exec-out sha256sum）：37822fc05e41480748fdee4f681e190fca15d325e91432468d7758fde5206bba（MATCH=True）
+新包内容核验：zip 内 classes11.dex / classes14.dex 含 `disabledSkillSet` 新符号（APK 大小与 W193 同为 71244624 B 属 zipalign 填充巧合，sha 不同）
+版本：versionCode 15 / versionName 1.0.14-debug（未 bump；不发正式签名版）
+安装：push /data/local/tmp/w194.apk → pm install-create -r -t -S 71244624 → install-write → install-commit Success

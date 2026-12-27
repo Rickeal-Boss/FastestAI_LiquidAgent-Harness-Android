@@ -1,0 +1,15 @@
+W194 CI run 登记（GitHub Actions 公开 API 实查四字段）
+================================================================================
+wave = w194
+head = b0ff3650743bf582f5d231e361e61f30c516be9ba41d975962f86bd38d786b66（批1 = 本波最后代码提交）
+at = 2026-12-27T09:13Z（公开 API 实核 completed/success；文档批/证据批按节点补登）
+
+首笔 96ce72b（契约㉒补登 W193 收尾批 tip a4ab940 双 run + 重算 w193 MANIFEST）：
+  Build       52083441846  completed  success  push  2026-12-27T08:46:18Z
+  Secret      52083441889  completed  success  push  2026-12-27T08:46:18Z
+  双绿。
+
+批1 b0ff365（代码终态，唯一代码交付判据锚）：
+  Build       52086034907  completed  success  push  2026-12-27T09:09:49Z
+  Secret      52086034923  completed  success  push  2026-12-27T09:09:49Z
+  双绿（Build 五 job 全 success 由公开 API jobs 实核）。

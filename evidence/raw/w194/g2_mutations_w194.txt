@@ -1,0 +1,24 @@
+W194 g2 — 变异测试（7 组；单点注入 → 清旧 XML → 跑目标判据 → 字节备份还原 → sha256 复核）
+============================================================================================
+
+wave = w194
+head = b0ff3650743bf582f5d231e361e61f30c516be9ba41d975962f86bd38d786b66（终态代码树实跑；脚本 <workspace>/mut_w194.py + run_mut_w194.sh 在仓外不入仓）
+at = 2026-12-27T09:16:40Z–09:18:10Z（UTC；7 组串行一轮跑完）
+dirty = 0（每条 apply 前原字节备份、restore 按备份原字节写回；driver 校验 before sha256 == after sha256；7/7 sha 一致）
+
+工具：Kotlin 组 gradlew :<module>:testDebugUnitTest --tests "<target>" --continue --console=plain -q（清受控模块 test-results）；
+      python-contract 组 python -m unittest scripts.tests.test_verify_contract_status（文档矩阵变异后跑 scripts 单测）
+判据自证：每条变异前 old 锚点 count==1（7 组预检全通过）；有效 RED 必须 rc≠0 且拿到真实失败 testcase 名（Kotlin XML / unittest FAIL 行）；无 GREEN。
+统计：RED=7 / GREEN=0 / 总计 7；还原 sha256 全一致。
+说明：m-w194-04 首轮曾 GREEN —— 消费点断言按 `disabledSkillSet()` 子串匹配被 helper 定义行
+（`fun SettingsRepository.disabledSkillSet()`）冒充；W194 自查后改为按调用形态钉住
+（`settings.disabledSkillSet()` / `container.settings.disabledSkillSet()`），二轮转 RED，最终结果见下。
+
+明细（id|verdict|rc|失败用例|before_sha|mutated_sha|after_sha）：
+m-w194-01|RED|rc=1|core-agent-loop:PreStepBudgetTest#enforceSignatureHasNoDefaultToolSpecs|d24c4f943bce75fe30a037f0ce680efa947f508044673adef852d0749d650312|e62d43122217e2ca6d3ead49b7bde1230e1bb0472755c77a2f690a75dec0448d|d24c4f943bce75fe30a037f0ce680efa947f508044673adef852d0749d650312
+m-w194-02|RED|rc=1|core-data:W193IoBoundaryTest#activeEndpointReadsEndpointStoreOnIoDispatcher|496b3b4f99eedbdfcf5a1deeb3a79fef4e3d404717468dcfb260d826389106ae|3ea3cc83152a7aa21acafb92d6f9763c684edfa95ecadbaff9d4c643ef9dd73b|496b3b4f99eedbdfcf5a1deeb3a79fef4e3d404717468dcfb260d826389106ae
+m-w194-03|RED|rc=1|app:DiagnosticLogSinkTest#contextBudgetCompressedLogAtMaxDigitWidthStaysWithinDigestCap|71b70807eed16be2f7e74005e169ac78d71086126dd2957a02c7db717deb15f1|231b89b8355c03a5f9206e0e0501242808d3398801c631efd72d369b93d87f62|71b70807eed16be2f7e74005e169ac78d71086126dd2957a02c7db717deb15f1
+m-w194-04|RED|rc=1|core-data:SkillDisabledToolFaceTest#disabledSkillSetIsSingleSourceForAllConsumers|7216693f219fc43174d2263f3810b062c1d8c065dfcc7e3d218776cac77e856c|6b43bbba37b27f72784ceb6e1d5747b364eea710aa08435ef2574f2883f248bf|7216693f219fc43174d2263f3810b062c1d8c065dfcc7e3d218776cac77e856c
+m-w194-05|RED|rc=1|core-chat-state:ChatSkillInputDisabledFilterTest#loadSkillNamesReadsDisabledSetAndFiltersIt|1c05a44eabb30b7c4a0f2e4be6655b1fc3f69d7ab05107e968ddd4ff66207c29|cae73d45117fa29209482bef4c132f64ee8fc80c23481f70865f28ced2e85a42|1c05a44eabb30b7c4a0f2e4be6655b1fc3f69d7ab05107e968ddd4ff66207c29
+m-w194-06|RED|rc=1|test_verify_contract_status.py#test_ok_row_missing_symbol_is_red;test_verify_contract_status.py#test_real_matrix_passes|a7c34376443aa1735366309a1061b33f503b79b44e50ce5df39616030b4bcfad|5f5999cd42b3de3af82ff6bc708486714d634fbc3bc3f32c5c62b0fcbd24bfff|a7c34376443aa1735366309a1061b33f503b79b44e50ce5df39616030b4bcfad
+m-w194-07|RED|rc=1|test_verify_contract_status.py#test_dead_row_with_real_symbol_is_red;test_verify_contract_status.py#test_real_matrix_passes;test_verify_contract_status.py#test_unregistered_symbol_less_dead_row_is_red|a7c34376443aa1735366309a1061b33f503b79b44e50ce5df39616030b4bcfad|89d785971ec939a26a314e740f50f4e32e0688effb5d869ceea8aafb6bf9ada9|a7c34376443aa1735366309a1061b33f503b79b44e50ce5df39616030b4bcfad

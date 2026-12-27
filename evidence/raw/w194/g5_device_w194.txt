@@ -1,0 +1,39 @@
+W194 g5 — 真机实测（简化治理：不回灌截图入仓；证据 = sha 回读 / uiautomator 文本 / run-as 文件 / logcat 计数 / gfxinfo）
+==========================================================================================================================
+
+wave = w194
+head = b0ff3650743bf582f5d231e361e61f30c516be9ba41d975962f86bd38d786b66
+at = 2026-12-27T09:19:50Z–09:23:00Z（UTC；终态包 37822fc0… 装机回读后实测）
+dirty = 0（终态功能包 = 37822fc0… 由批1提交代码构建并装机回读一致）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；有线 adb 绝对路径 <workspace>/_j2env/sdk/platform-tools/adb.exe；1080×2400）
+
+【装机身份】✅
+- 终态包本机与装机回读 sha256 均为 `37822fc05e41480748fdee4f681e190fca15d325e91432468d7758fde5206bba`（71244624 B，MATCH=True）；dumpsys package versionCode=15 / versionName=1.0.14-debug。
+
+【主链（终态包）】✅
+- 冷启（monkey LAUNCHER）首屏 dump：LiquidHarness / <endpoint-label> / 开始一段对话。
+- 输入框 ScrollView bounds (473,2137,769,2239) → 点按聚焦 → input text `777*13=` → 发送键「发送」点按。
+- 90s 轮询内 9.0s 即见正文 `10101`：轨迹行 `calculator` / `34ms` / `{"expression":"777*13"}`；
+  用量 `2.4k in / 192 out (94.2%, 2352 cached)`；上下文 `2.5K / 27.9K`（首帧工具尚未回填时曾显示 155 out / 0.0%）。
+
+【设置页冒烟】✅
+- 主链后收键盘 → 点「切换页签」→ 点「设置」：渲染 `端点管理 / 当前：<endpoint-label> / 能力 / 技能 / MCP 服务器 / 长期记忆 / Agent 工具 / 沙箱文件 / 设置`；
+  覆盖 SettingsViewModel.load 路径（W194 仅改其注释归因，行为零变更）；返回「对话」页后发送键在位。
+
+【打字帧耗时信息样本（非 W144-ⓒ-1 销账依据）】ℹ️
+- 新对话清空草稿 → 点输入框（等 2.5s 键盘静止）→ 预热 20 键 → `dumpsys gfxinfo reset` → 200 键（间隔 0.12s）→ 窗口 48.4s：
+  Total frames rendered 411；Janky 26 (6.33%)；p50 20ms / p90 32ms / p99 38ms；GPU p50 8ms / p90 11ms / p99 12ms；Number Missed Vsync 0。
+- 与 W191 同类样本（811 帧 p90 32 / GPU p90 11ms）同带；W144-ⓒ-1（打字 p90 20ms 预算）维持挂账，本波无热路径改动、不宣称达标/不销账。
+
+【logcat 与 journal】✅
+- 会话开始前 `logcat -c` + 清设备侧文件，设备侧落盘 `/data/local/tmp/w194_verify.log` 后 pull 至仓外：
+  25,402 行（含设置页往返与打字样本窗口）；`FATAL EXCEPTION|ANR in |Fatal signal|AndroidRuntime: FATAL` 命中 **0**。
+- journal `run-as` 读 `files/harness/run-journal.jsonl`：总 228 行，started=114 / settled=114 配平；末两行成对：
+  run_started runId=5bb193f56f0849c3af9c992882f58817 inputChars=7 rev=14 mode=AGENT at=1798363232928
+  run_settled runId=5bb193f56f0849c3af9c992882f58817 activeMs=8249 frozenMs=0 tools=1 cancelled=false at=1798363241178
+
+【未触发 / 不可构造（如实申报）】⚠️ / ⛔
+- 本波无运行期行为改动（契约文档/判据/注释归因/Kotlin 侧唯一口径重构等价）：JVM 1597 与变异 7/7 必红承重；
+  真机仅做终态包主链冒烟、设置页冒烟、打字信息样本与启动/日志回归，不宣称逐条真机可观测。
+- FILTER 状态、恢复卡「继续/丢弃」弹卡、MCP 撤销/双键、宿进程冻结仍有 JVM/源码钉承重面，本波未在真机重演。
+- 本地未重跑全量 arch-guard-selftest（前波惯例）；CI `Arch guard (29 guards + mutation selftest)` job 在批1 run 内 success（jobs API 实核）。
