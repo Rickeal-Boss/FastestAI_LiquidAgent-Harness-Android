@@ -18,7 +18,7 @@ internal suspend fun AppContainer.assemblePromptContext(): PromptContext {
         com.rickeal.liquidharness.core.agent.memory.renderMemoryForPrompt(memory.all())
     }
     // 停用技能既不进一级披露，也不能被 skill_load 加载（工具层查同一个目录）。
-    val disabled = degradeTo(emptySet()) { settings.disabledSkills.first() }
+    val disabled = settings.disabledSkillSet()
     val skillsSection = degradeTo("") {
         com.rickeal.liquidharness.core.agent.skill.renderSkillsSection(
             skills.list().filterNot { it.name in disabled }
@@ -41,6 +41,13 @@ public suspend fun <T> degradeTo(fallback: T, block: suspend () -> T): T = try {
 } catch (_: Exception) {
     fallback
 }
+
+/**
+ * 停用技能集合的**唯一读取口径**（W194）：提示词段 / 工具层目录包装 / `@`·`/` 引用白名单 / 技能页四处消费点共用。
+ * 读 `disabledSkills` 失败 `degradeTo(emptySet())` fail-open；取消原样透传（同 [degradeTo]）。
+ */
+public suspend fun SettingsRepository.disabledSkillSet(): Set<String> =
+    degradeTo(emptySet()) { disabledSkills.first() }
 
 /**
  * suspend 写路径：普通异常吞掉、取消重抛 —— 供 ViewModel 内 `viewModelScope.launch` 的

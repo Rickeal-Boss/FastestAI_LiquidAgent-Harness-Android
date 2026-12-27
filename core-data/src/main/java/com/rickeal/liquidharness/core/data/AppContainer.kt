@@ -231,7 +231,7 @@ class AppContainer(context: Context) {
             com.rickeal.liquidharness.core.agent.tool.tools.memoryTools(sessionMemory)
                 .forEach { registry.register(it) }
             com.rickeal.liquidharness.core.agent.tool.tools.skillTools(
-                DisabledFilteringCatalog(skills) { degradeTo(emptySet()) { settings.disabledSkills.first() } },
+                DisabledFilteringCatalog(skills) { settings.disabledSkillSet() },
                 writer = { name, description, body ->
                     when (val r = skillWriter.create(name, description, body)) {
                         is com.rickeal.liquidharness.core.skills.SkillWriter.Result.Ok ->
@@ -346,7 +346,10 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** 活跃端点。W193：端点清单读盘走 IO（`endpoints.get` 是阻塞文件读，调用方多在 Main 协程）。 */
+    /**
+     * 活跃端点。W193 起调用层显式 `withContext(Dispatchers.IO)` 统一 IO 边界；底层 `endpoints.get` →
+     * `JsonFileStore.read` 本已自带 `withContext(IO)`（W194 归因订正：这是防御性对齐，不是修复主线程阻塞）。
+     */
     suspend fun activeEndpoint(): RemoteEndpoint? = withContext(Dispatchers.IO) {
         val id = settings.activeEndpointId.first() ?: return@withContext null
         endpoints.get(id)

@@ -6,12 +6,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.data.degradeTo
+import com.rickeal.liquidharness.core.data.disabledSkillSet
 import com.rickeal.liquidharness.core.data.runIgnoringCancellation
 import com.rickeal.liquidharness.core.skills.SkillWriter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -37,7 +37,7 @@ class SkillViewModel(private val container: AppContainer) : ViewModel() {
     fun load(refreshFirst: Boolean = false) = viewModelScope.launch {
         _state.update { it.copy(loading = true) }
         if (refreshFirst) runIgnoringCancellation { container.skills.refresh() }
-        val disabled = degradeTo(emptySet()) { container.settings.disabledSkills.first() }
+        val disabled = container.settings.disabledSkillSet()
         val rows = degradeTo(emptyList()) {
             container.skills.list().map {
                 SkillRow(it.name, it.description, it.allowedTools, it.source, enabled = it.name !in disabled)

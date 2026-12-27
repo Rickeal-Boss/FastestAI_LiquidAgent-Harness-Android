@@ -4,7 +4,7 @@
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
 13634d5871d0361e404471062dad32dbc0eba5806b0410167aeac89655638b3e  2008  evidence/raw/w193/aux_gates_w193.txt
 e80a888cebbfd43cf58ffcce4d62b20c20081acf843dde4213760081834d4a6c  1800  evidence/raw/w193/ci_runs_w193.txt
-0f4c5cf846cbc6e063be86fce8eaf51bc27db5a0adb0e7dfb3f50b8130f0b812  5843  evidence/raw/w193/g1_guard_w193.txt
+968fa08a0095284f7e2c8c27152032cd130c9c2203256136696b64b6ac8d89bc  5786  evidence/raw/w193/g1_guard_w193.txt
 138ed6b03e4a89bb359f1e8e107ee2e83386575dde961721d65013c669ac4519  5150  evidence/raw/w193/g2_mutations_w193.txt
 59b119940b824cf6e079739e11beb5f41064c2d94780f9b87f4da019c5361cea  34319  evidence/raw/w193/g3_fulltest_w193.txt
 77a1d762284eeed2df11ebbea328bfdd897a38a9667d966da47d8d1786b333e6  1021  evidence/raw/w193/g4_apk_w193.txt

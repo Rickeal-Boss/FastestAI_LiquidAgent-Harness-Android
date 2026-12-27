@@ -592,7 +592,7 @@ data class AgentPolicy(
 
 | # | 机制 | 裁决 | 触发条件（可判定） | 空命中语义 | 验证方式 | 现役状态 |
 |---|---|---|---|---|---|---|
-| 1 | `Tool` / `ToolSpec` / `ToolEffect` / `ParamGatedTool` / `EffectAwareTool` | 原样搬 | 每次工具调用 | ⛔ 不适用（无条件执行） | 单测 + 真机 | ✅ 已实装（`core-agent/.../tool/`：`Tool` `ToolSpec` `ToolEffect` `ParamGatedTool` `EffectAwareTool`） |
+| 1 | `Tool` / `ToolSpec` / `ToolEffect` / `ParamGatedTool` / `EffectAwareTool` | 原样搬 | 每次工具调用 | ⛔ 不适用（无条件执行） | 单测 + 真机 | ✅ 已实装（`Tool`/`ParamGatedTool`/`EffectAwareTool` 在 `core-agent/.../tool/`；`ToolSpec`/`ToolEffect` 在 `core-model/ToolSpec`） |
 | 2 | `ToolArgsValidator` | 原样搬 | 模型产出参数与 spec 不符 | 参数合法时零日志 | 单测（4 类坏参数） | ✅ 已实装（`ToolArgsValidator`） |
 | 3 | `WindowContextCompressor` | 原样搬 | `estTokens(working) > budget` | 未超预算 ⇒ 原样返回（无损） | 单测（3 种切点） | ✅ 已实装（`core-context/WindowContextCompressor`，W192 起只剥首部连续 SYSTEM） |
 | 4 | `sanitizeForProvider` | 原样搬 | 每次发请求前 | 已配对 ⇒ 返回同一对象（`changed=false`） | 单测（3 种不配对） | ✅ 已实装（`core-context/sanitizeForProvider`） |
@@ -601,16 +601,16 @@ data class AgentPolicy(
 | 7 | `ToolApprovalCache` | 原样搬 | 用户点「本会话相同调用不再询问」 | 未授权 ⇒ `peek` 返 null ⇒ 走人在回路 | 单测（TTL/档位隔离/拒绝不缓存） | ✅ 已实装（`core-agent/approval/ToolApprovalCache`，W192 起按工具名+参数指纹） |
 | 8 | `ToolApprovalHandler` | 原样搬 | `spec.dangerous ∨ requiresConfirmation ∨ effectFor==WRITE∧READ_ONLY ∧ ParamGated` | `handler==null` ⇒ **拒绝** | 单测 | ✅ 已实装（`ToolApprovalHandler` + `core-agent-loop/ToolApprovalFlow`） |
 | 9 | `AgentRunJournal` | 原样搬 | 每次 run 开始 / 每轮 / 每条消息 / settled | 写失败 ⇒ 吞异常 + warn，主流程不受影响 | 真机（杀进程） | ✅ 已实装（`AgentRunJournal` + `FileRunJournalStore`；`RunTermination` 为唯一终态出口，W191 起写盘走 IO+锁） |
-| 10 | `RunTokenLedger` | **改造后搬** | 发送侧每次记账 + 收到 usage；门控：`cumulativePrompt > maxRunPromptTokens` | usage 缺失 ⇒ 用 `TokenEstimator` 估算并标注 `estimated=true` | 单测 + 真机 | ♻ 由 `RunState` 累计 usage + `RoundHeadGate` `maxRunPromptTokens` 门控承担（无独立 `RunTokenLedger` 类） |
+| 10 | `RunTokenLedger` | **改造后搬** | 发送侧每次记账 + 收到 usage；门控：`cumulativePrompt > maxRunPromptTokens` | usage 缺失 ⇒ 用 `TokenEstimator` 估算并标注 `estimated=true` | 单测 + 真机 | ♻ 由 `RunState` 累计 usage + `RoundHeadGate` `maxRunPromptTokens` 门控承担（无独立 RunTokenLedger 类） |
 | 11 | 墙钟 SOFT (180s) | 改造后搬 | `runnableElapsed > soft && !tripped` | 未到 ⇒ 不 trip，无日志 | 单测（冻结时钟） | ✅ 已实装（`core-agent-loop/RoundHeadGate`：`wallClockSoftMillis` 只记 WARN 不打断） |
 | 12 | 墙钟 HARD (600s) | 改造后搬 | `runnableElapsed > hard` | 未到 ⇒ 继续 | 单测 | ✅ 已实装（`RoundHeadGate`：`wallClockHardMillis` 熔断） |
 | 13 | 同参重复调用 | 原样搬 | 同一 `(name, canonicalArgs)` 第 N 次 | 首次 ⇒ 放行 | 单测 | ✅ 已实装（`core-agent/tool/ToolExecutionGuard` 同参护栏） |
 | 14 | 工具失败连击 (4) | 原样搬 | 同一工具连续失败 4 次（含换参） | <4 ⇒ 回灌错误让模型重试 | 单测 | ✅ 已实装（`ToolExecutionGuard` 失败连击） |
 | 15 | 振荡检测 | 原样搬 | 工具序列出现 A→B→A→B 循环 | 无循环 ⇒ 零开销 | 单测 | ✅ 已实装（`core-agent/tool/ToolOscillation`，由 `ToolExecutionGuard` 调用） |
-| 16 | 空输出 nudge (3) | 原样搬 | 连续 3 轮零工具调用且零文本 | 有文本 ⇒ 正常收尾 | 单测 | ⛔ 未实装（无生产消费；仅 `AgentEvent.StreamReset` KDoc 提及） |
+| 16 | 空输出 nudge (3) | 原样搬 | 连续 3 轮零工具调用且零文本 | 有文本 ⇒ 正常收尾 | 单测 | ⛔ 未实装（无生产消费；`StreamReset` 现役由 `GenerationRound` 重试路径发射、`EventReducer` 消费，与「空输出 nudge」无关） |
 | 17 | `StreamRepetitionDetector`（句级） | 改造后搬 | 同一句连续出现 2 次 | 无重复 ⇒ 零截断 | 单测 | ⛔ 未实装（现役无独立句级重复检测器；W192 已订正悬空 KDoc） |
 | 18 | `StreamRepetitionDetector`（prompt-echo 指纹） | ⛔ **删** | 无（端侧 0.5B–4B 病理） | — | — | ⛔ 判死（既有裁决） |
-| 19 | `FreezeClock` | 改造后搬 | 灭屏 ≥ 1s（`ScreenStateMonitor`） | 不灭屏 ⇒ 与 `System.nanoTime()` 等价 | ⚠️ **W3 真机待验证**（本地路径已验证，远程路径未验证） | ✅ 已实装（`core-agent/journal/FreezeClock`，`RunState`/`RunTermination` 已接；首字节看门狗刻意不接） |
+| 19 | `FreezeClock` | 改造后搬 | 灭屏 ≥ 1s（`ScreenStateMonitor`） | 不灭屏 ⇒ 与 `System.nanoTime()` 等价 | ⚠️ **W3 真机待验证**（本地路径已验证，远程路径未验证） | ✅ 代码已落地但**真机退化 no-op**（`core-agent/journal/FreezeClock`；注入源只测系统 suspend，suspend 下 `nanoTime` 本就不走 ⇒ cgroup 冻结无覆盖，W61 外审 P2 疑难维持、不合并成「已解决」；`RunState` 经 `elapsedMillis` 间接取值；首字节看门狗刻意不接） |
 | 20 | `freezeAwareTimeout` | 改造后搬 | 单轮生成超 `generationTimeoutMillis` 的可运行时长 | 未超 ⇒ 正常 | ⚠️ 同上 | ⛔ 判死（首字节看门狗 `generationTimeoutMillis` 刻意不接冻结时钟，`GenerationRound` 直读墙钟） |
 | 21 | `memory`（write/read/search/delete） | 原样搬 | 模型调用记忆工具 | 未配置 ⇒ 工具不注册（提示词段随之消失） | 单测 + 真机 | ✅ 已实装（`memoryTools`：write/read/search/delete） |
 | 22 | `plan`（set/update） | 原样搬 | 模型调用计划工具 | 未配置 ⇒ 不注册 | 单测 | ✅ 已实装（`planTools` + `PlanStateHolder`，每沙箱落盘 `plan.json`） |
@@ -624,6 +624,11 @@ data class AgentPolicy(
 | 30 | `ConversationCache` / `ConversationRepository` | 原样搬 | 会话切换 | 无缓存 ⇒ 直接读盘 | 单测 | ⛔ 未判死但未实装（`ConversationCache`/`ConversationRepository` 零引用；会话身份走 `SessionStore`，正文在 `ChatUiState`） |
 | 31 | 诊断卡 `BottleneckReport` | 原样搬 | 任一熔断路径 | 正常结束 ⇒ null | 单测 | ✅ 已实装（`BottleneckReport`：`RunTermination` 生产 + `EventReducer` 消费 TRUNCATED/FILTERED） |
 | 32 | `StreamAccumulator` | 原样搬 | 每个流 | 空流 ⇒ 空文本 | 单测 | ✅ 已实装（`core-model/StreamAccumulator`） |
+
+> **「现役状态」列机读对账（W194）**：`scripts/verify_contract_status.py` 解析本表并由
+> `scripts/tests/test_verify_contract_status.py` 在 CI 单测链随跑 —— ✅/♻ 行：状态列反引号符号须在
+> `*/src/main` 存在（路径式按模块/文件或符号核，标识符按剥注释后的词边界核）；⛔ 行：机制列反引号
+> 符号须在生产 main 源集**零引用**（模块目录名与无符号行走显式基线白名单）。改表不跑该判据 = 无主真值。
 
 ### 三条「不留白」的具体写法
 

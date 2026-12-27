@@ -49,4 +49,34 @@ class SkillDisabledToolFaceTest {
             "skillTools 首参必须是 DisabledFilteringCatalog(skills)（停用技能不进工具面），实际：${arg.take(70)}",
         )
     }
+
+    /**
+     * W194：停用集合的读取口径唯一化 —— 四处消费点（提示词段 / 工具面装配 / `@`·`/` 引用白名单 /
+     * 技能页列表）必须同走 `disabledSkillSet()`，全仓 main 源集只允许 helper 自身出现一次
+     * `disabledSkills.first()`（W193 报「两处实现」，W194 实测四处，feature-skills 也直读）。
+     */
+    @Test
+    fun disabledSkillSetIsSingleSourceForAllConsumers() {
+        var dir: java.io.File? = java.io.File("").absoluteFile
+        while (dir != null && !java.io.File(dir, "settings.gradle.kts").isFile) dir = dir.parentFile
+        val root = dir ?: throw AssertionError("找不到仓库根（settings.gradle.kts 不可达）")
+        val consumers = listOf(
+            "core-data/src/main/java/com/rickeal/liquidharness/core/data/PromptContextAssembler.kt" to "settings.disabledSkillSet()",
+            "core-data/src/main/java/com/rickeal/liquidharness/core/data/AppContainer.kt" to "settings.disabledSkillSet()",
+            "core-chat-state/src/main/java/com/rickeal/liquidharness/feature/chat/ChatSkillInput.kt" to "container.settings.disabledSkillSet()",
+            "feature-skills/src/main/java/com/rickeal/liquidharness/feature/skills/SkillViewModel.kt" to "container.settings.disabledSkillSet()",
+        )
+        consumers.forEach { (rel, call) ->
+            val text = java.io.File(root, rel).takeIf { it.isFile }?.readText()
+                ?: throw AssertionError("$rel 不可达")
+            // 钉调用形态（不是桶名字串）：helper 定义行 `fun SettingsRepository.disabledSkillSet()` 不得冒充消费点。
+            assertTrue(text.contains(call), "$rel 必须经 $call 读停用集合")
+        }
+        var directReads = 0
+        root.listFiles { f -> f.isDirectory && java.io.File(f, "build.gradle.kts").isFile }
+            ?.asSequence()
+            ?.flatMap { m -> m.walkTopDown().onEnter { sub -> sub.name != "build" && sub.name != ".gradle" }.filter { f -> f.isFile && f.extension == "kt" && f.invariantSeparatorsPath.contains("/src/main/") } }
+            ?.forEach { f -> directReads += Regex("""disabledSkills\.first\(\)""").findAll(f.readText()).count() }
+        assertEquals(1, directReads, "disabledSkills.first() 只允许 helper 定义处出现一次（其余一律走 disabledSkillSet()）")
+    }
 }

@@ -71,7 +71,7 @@ internal fun AppNavHost(
     val pendingImport = remember { mutableStateOf<List<ChatMessage>?>(null) }
     // W61/R5 恢复卡：读落盘 journal 找未结算 run；「继续」只清标记，不冒充还原。
     val pendingRecovery = remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { pendingRecovery.value = kotlinx.coroutines.withContext(Dispatchers.IO) { container.runRecovery.findUnsettled() } } // W193：读盘移 IO
+    LaunchedEffect(Unit) { pendingRecovery.value = kotlinx.coroutines.withContext(Dispatchers.IO) { container.runRecovery.findUnsettled() } } // W194：调用层 IO 边界对齐（readAll 底层已自带 IO）
     val importEnabled = remember(context) { isDebuggable(context) }
 
     NavHost(

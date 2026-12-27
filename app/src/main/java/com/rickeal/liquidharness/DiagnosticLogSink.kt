@@ -217,7 +217,7 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             Regex("""^run cancelled: chars=\d+ rounds=\d+$"""),
             // run failed 固定摘要（动态正文不落盘）。
             FAILURE_DIGEST,
-            // context compressed 双写点（ContextCompressor 带 tokens/dropped 尾巴、ContextBudget 无）。
+            // context compressed 双写点（ContextCompressor 带 tokens/dropped 尾巴；ContextBudget 走下行带 mode/summaryTokens/dropped）。
             Regex("""^context compressed: \d+ -> \d+ messages \(budget=\d+ target=\d+(?: tokens, dropped=\d+)?\)$"""),
             Regex("""^context compressed before round \d+: \d+ -> \d+ messages \(estimated \d+ > budget \d+, mode=[A-Z0-9_]+, summaryTokens=\d+, dropped=\d+\)$"""),
             // W55 回补：`ContextCompressor:135-141` 新版五字段形态（chars/dropped/char_budget/

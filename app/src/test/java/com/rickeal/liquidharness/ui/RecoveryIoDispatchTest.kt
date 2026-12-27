@@ -8,7 +8,9 @@ import org.junit.Test
 /**
  * W193：恢复卡的三条 journal IO 硬约束（源码钉，同 `ChatStatusPriorityTest` 口径）。
  *
- * 1. 启动探测 `findUnsettled()` 读盘/解密必须在 `Dispatchers.IO`（旧形态在组合期 `LaunchedEffect` 主线程直接读）；
+ * W194 归因订正（W193 外审 P2-1）：`FileRunJournalStore.readAll` 底层已自带 `withContext(IO)`，
+ * 第 1 条是调用层显式 IO 边界对齐，不是修复主线程阻塞。
+ * 1. 启动探测 `findUnsettled()` 调用层显式 `Dispatchers.IO`；
  * 2. 「继续」/「丢弃」写盘必须 `launch(Dispatchers.IO + NonCancellable)` ——
  *    `rememberCoroutineScope()` 会随离开组合取消：派发前取消 ⇒ 没落盘、恢复卡复弹；
  * 3. 不允许回退成 `onClick` 里直接调 `continueRun` / `discard`（主线程阻塞 IO）。

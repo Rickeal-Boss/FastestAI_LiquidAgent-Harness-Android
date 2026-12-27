@@ -222,7 +222,7 @@ class SettingsViewModel(
     fun secretFor(id: String): Boolean = container.secrets.hasFile(id)
 
     private suspend fun load() {
-        // W193：端点清单是阻塞读盘（JsonFileStore + 解密），移 IO；此前在 Main 协程直接调。
+        // W193 调用层显式 IO 边界（W194 归因订正：endpoints.list 底层 JsonFileStore 已自带 IO，非解密、非修复主线程阻塞）。
         val list = withContext(Dispatchers.IO) { container.endpoints.list() }
         var active = container.settings.activeEndpointId.first()
         // W183（P3-4）：活跃 id 悬空（指向已删端点）时自愈到首项并 best-effort 落盘（避免「显示 A、请求拿 null」错位）。

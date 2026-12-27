@@ -316,6 +316,19 @@ class DiagnosticLogSinkTest {
         )
     }
 
+    /**
+     * W194：`MAX_DIGEST_CHARS=160` 边界钉 —— 压缩账行各数值位宽拉满时（157 字符）仍须落盘；
+     * 超 160 仍被长度闸门拦下（防「放宽长度 / 新增字段」把账行静默挤出白名单）。
+     */
+    @Test
+    fun contextBudgetCompressedLogAtMaxDigitWidthStaysWithinDigestCap() {
+        val line = "context compressed before round 9999: 9999 -> 9999 messages (estimated 999999999 > budget 999999999, mode=L1_FALLBACK, summaryTokens=999999999, dropped=9999)"
+        assertTrue(line.length <= 160, "边界样本须 ≤ MAX_DIGEST_CHARS：${line.length}")
+        assertTrue(DiagnosticLogSink.isProbeLine(line), "最大位宽压缩账行必须落盘（长度 ${line.length}）")
+        val tooLong = line.replace("estimated 999999999", "estimated " + "9".repeat(14))
+        assertTrue(tooLong.length > 160 && DiagnosticLogSink.isProbeLine(tooLong).not(), "超 160 的账行必须被长度闸门拦下：${tooLong.length}")
+    }
+
     /** W55 回补（P0 正向）：`EndpointStore:112-114` 端点清单不可读账行必须落盘。 */
     @Test
     fun endpointStoreUnreadableIsMirrored() {

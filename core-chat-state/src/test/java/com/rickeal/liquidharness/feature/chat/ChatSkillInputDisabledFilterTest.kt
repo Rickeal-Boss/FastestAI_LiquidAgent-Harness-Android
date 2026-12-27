@@ -22,12 +22,12 @@ class ChatSkillInputDisabledFilterTest {
         assertNotNull("ChatSkillInput.kt 不可达（已试 $rel / core-chat-state/$rel）—— 本钉子不得静默跳过", source)
         val body = functionBody(source!!, "suspend fun loadSkillNames(")
         assertTrue(
-            "loadSkillNames 必须现读停用集合（settings.disabledSkills.first()），不能只读未过滤目录：" + body.take(160),
-            body.contains("container.settings.disabledSkills.first()"),
+            "loadSkillNames 必须经唯一口径 disabledSkillSet() 读停用集合（W194 共用 helper）：" + body.take(160),
+            body.contains("container.settings.disabledSkillSet()"),
         )
         assertTrue("loadSkillNames 必须过滤停用名（filterNot { it in disabled }）", body.contains(".filterNot { it in disabled }"))
         assertTrue(
-            "loadSkillNames 的目录读盘必须走 withContext(Dispatchers.IO)（viewModelScope 在 Main）",
+            "loadSkillNames 目录读盘必须显式 withContext(Dispatchers.IO)（调用层 IO 边界对齐，底层已自带 IO）",
             body.contains("withContext(Dispatchers.IO) { container.skills.list() }"),
         )
     }

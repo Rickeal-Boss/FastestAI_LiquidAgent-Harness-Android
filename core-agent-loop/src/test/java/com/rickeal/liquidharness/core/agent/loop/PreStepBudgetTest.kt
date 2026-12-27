@@ -16,9 +16,11 @@ import com.rickeal.liquidharness.core.model.TerminationReason
 import com.rickeal.liquidharness.core.model.ToolParamType
 import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolResult
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -388,6 +390,30 @@ class PreStepBudgetTest {
             AgentLogStore.recent().none { it.message.contains("hard_budget_shrunk") },
             "prose content must not be shrunk once the ratio is calibrated: " +
                 AgentLogStore.recent().joinToString("\n") { it.message },
+        )
+    }
+
+    /**
+     * W194 · P3-1（W193 外审 q3 绿探针）：`enforce` 签名不得回带默认工具面参数。
+     *
+     * W193 删默认参数是「类型层强制传 run 快照」的全部保证；若日后以「方便测试」为由加回
+     * `= ctx.allowedSpecs()`，现有调用点仍显式传参 ⇒ 全部行为测照绿而防线静默失效。本条钉签名。
+     */
+    @Test
+    fun enforceSignatureHasNoDefaultToolSpecs() {
+        val rel = "src/main/java/com/rickeal/liquidharness/core/agent/loop/PreStepBudget.kt"
+        val source = listOf(File(rel), File("core-agent-loop/$rel"))
+            .firstOrNull { it.isFile }?.readText()
+        assertNotNull(source, "PreStepBudget.kt 不可达（本钉子不得静默跳过）")
+        val line = source!!.lines().singleOrNull { it.trimStart().startsWith("suspend fun enforce(") }
+        assertNotNull(line, "找不到 suspend fun enforce( 声明行")
+        val params = line!!.substringAfter("suspend fun enforce(").substringBefore(")")
+            .split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        assertEquals(2, params.size, "enforce 必须显式两个参数（ctx, specs）：$line")
+        assertFalse(line.contains("="), "enforce 参数不得带默认值（回带默认会击穿 run 快照强制）：$line")
+        assertTrue(
+            source.lines().none { it.contains("= ctx.allowedSpecs()") },
+            "PreStepBudget.kt 不得残留 `= ctx.allowedSpecs()` 默认回退",
         )
     }
 }

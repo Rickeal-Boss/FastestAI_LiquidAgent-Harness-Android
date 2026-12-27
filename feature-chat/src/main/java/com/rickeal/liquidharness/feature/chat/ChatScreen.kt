@@ -346,7 +346,7 @@ private fun ChatBottomSlot(
     }
 }
 
-/** 输入区上方那一行状态提示：三种状态共用同一渲染槽（叠两行时用户不知该看哪行，槽高也会跳）；W140 C 局部护读 chip。 */
+/** 输入区上方那一行状态提示：六种状态共用同一渲染槽（叠两行时用户不知该看哪行，槽高也会跳）；W140 C 局部护读 chip。 */
 @Composable
 private fun StatusLine(status: ChatStatus) {
     Box(

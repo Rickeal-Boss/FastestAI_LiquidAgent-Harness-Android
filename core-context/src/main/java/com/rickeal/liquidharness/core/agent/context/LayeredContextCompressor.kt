@@ -148,7 +148,8 @@ class LayeredContextCompressor(
     ): List<ChatMessage> = compressDetailed(messages, budgetTokens, charBudget).messages
 
     /**
-     * 带诊断信息的压缩。`ContextBudget` 用这个（取 mode 判真动作 + `summaryTokens`/`droppedTokens` 进账行）。
+     * 带诊断信息的压缩。`ContextBudget` 用这个（取 mode 判真动作 + `summaryTokens`/`droppedMessages` 进账行；
+     * `droppedTokens` 只用于本类自身诊断行，不进 ContextBudget 账行）。
      *
      * @param charBudget 字符维上限，透传给 L1（切点权威）。L2 只追加一条摘要，
      *   其体积由 `summarizeMaxTokens` 兜住，且 L1 已按水位线留出余量。

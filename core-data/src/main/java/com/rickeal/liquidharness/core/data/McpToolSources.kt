@@ -85,7 +85,8 @@ class McpToolSources(
 
     /**
      * 合成出站 config（纯函数无副作用）：仅当缓存 url 与本次 url 完全一致**且** config 仍带该敏感头占位符时
-     * 回填对应键；留空 token 保存后 headers 无该键 ⇒ 不回填（W192 · P2-1 凭据可撤销）；其余剥净占位符。
+     * 回填对应键；留空 token 保存后 headers 无该键 ⇒ 不回填（W192 · P2-1 凭据可撤销）；其余走
+     * `stripRedactedPlaceholders`（只剥敏感名占位符，非敏感头值恰为 `***` 时保留）。
      */
     private fun outboundConfig(config: com.rickeal.liquidharness.core.mcp.McpServerConfig): com.rickeal.liquidharness.core.mcp.McpServerConfig {
         val cached = sessionHeaders[config.id]
