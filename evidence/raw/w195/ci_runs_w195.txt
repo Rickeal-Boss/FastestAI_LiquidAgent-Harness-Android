@@ -24,3 +24,8 @@ dirty = 0（干净树；run 前 git status --short 行数 0）
   Build       0 run（paths-ignore 既定口径）
   Secret      52100357371  completed  success  push  2026-12-27T11:16:45Z
   单绿（step 10「契约矩阵现役状态列机读对账」success；改表路径对账真执行）。
+
+证据批 55333bf（evidence/raw/w195 九件 + MANIFEST + handoff/台账终值回填）：
+  Build       52100645386  completed  success  push  2026-12-27T11:19:19Z
+  Secret      52100645297  completed  success  push  2026-12-27T11:19:19Z
+  双绿（Build 五 job 全 success 由 commits check-runs 实核；Secret step 10 契约对账 success）。收尾批 tip 双 run 由 W196 首笔按契约㉒补登。
