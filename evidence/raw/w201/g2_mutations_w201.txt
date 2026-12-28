@@ -1,0 +1,39 @@
+W201 g2 — 变异必红验证（12/12 RED）
+================================
+
+wave = w201
+head = f460f0a（批1 = 本波最后代码提交；变异验证于批1工作树，内容与 f460f0a 一致）
+at = 2026-12-29T00:0xZ–01:2xZ（m10 重设版于 02:5xZ 重跑）
+dirty = 0（每组还原后 sha256 与注入前一致）
+
+方法：备份原字节 → python 字面替换注入（锚点全库唯一）→ 定向测试（期望 RED）→
+备份写回还原 → sha256 校验一致。判定：定向测试 BUILD FAILED = RED ✓（判据真响）；
+BUILD SUCCESSFUL = NOT-RED（判据空转，必须重设判据）。
+
+| 组 | 判据 | 注入文件 | 注入方式 | 结果 |
+|----|------|----------|----------|------|
+| m01 | G15c 备份排除（分段计数） | app/src/main/res/xml/data_extraction_rules.xml | 删 memory.json/md 排除行（D2D 段） | RED ✓ |
+| m02 | G15c 注释化假绿封死 | 同上 | 排除行注释化 | RED ✓ |
+| m03 | sanitizeContent 内容上限下沉 | core-data/.../FileMemoryStore.kt | `sanitizeContent(content)` → `content.trim()` | RED ✓ |
+| m04 | 时间戳单调（同毫秒次序） | core-data/.../FileMemoryStore.kt | `maxOf(nowMillis(), …+1)` → `nowMillis()` | RED ✓ |
+| m05 | md 正文引用化 | core-data/.../FileMemoryStore.kt | `"> " + it` → `it` | RED ✓ |
+| m06 | memory_write 移出免审集 | core-agent-loop/.../ToolApprovalFlow.kt | WORKSPACE_FULL_ALLOW 加回 memory_write | RED ✓ |
+| m07 | delete 语义（getOrDefault） | feature-settings/.../ExtrasViewModel.kt | `.getOrDefault(false)` → `.isSuccess` | RED ✓ |
+| m08 | 48dp 热区 | feature-settings/.../MemoryScreen.kt | 按钮加回 `size = 36.dp` | RED ✓ |
+| m09 | 缩略图容量上界 | core-design/.../GlassImageThumb.kt | `CACHE_ENTRIES = 32` → `100000` | RED ✓ |
+| m10 | pruneCache 并列次键 | core-data/.../AttachmentImporter.kt | `compareBy({lastModified},{name})` → `compareBy{lastModified}` | RED ✓（重设版） |
+| m11 | w55 认领逃逸 | core-data/.../FileMemoryStore.kt | 写点首字面量变形 | RED ✓ |
+| m12 | G15a 注释免疫 | app/src/main/AndroidManifest.xml | INTERNET 权限行注释化 | RED ✓ |
+
+m10 重设说明（W201 内发生，如实记录）：
+  初版判据直接对 `pruneCache` 的 `files.sortedWith(...)` 注入 —— NOT-RED。根因：NTFS 目录枚举序
+  恰好等于名字序，经 `listFiles()` 走目录时「有无文件名次键」不可区分（质量席 P3-11 预判命中）。
+  重设：淘汰次序抽成纯函数 `pruneOrder(files)`（lastModified 升序、并列按文件名），测试用
+  `files.reversed()` 显式打乱输入行使排序。重跑（锚点 `files.sortedWith(compareBy({ it.lastModified() }, { it.name }))`
+  → `files.sortedWith(compareBy { it.lastModified() })`，测试类 AttachmentImporterTest）：
+  注入 sha 98cf7932… → 605cc763…，RED ✓，还原 sha256 一致。
+  平台依赖声明：真机（ext4）与 CI（Linux）目录枚举序不保证 == 名字序，判据以纯函数 + 显式
+  打乱输入行使，全平台确定性。
+
+证据输出：TEMP/w201_mut_all_out.txt（m01–m09/m11/m12）、TEMP/w201_mutations.log、
+m10 重设版 TEMP 终端输出（02:5xZ）。注入/还原 sha 全部逐组核对一致，工作树零残留。

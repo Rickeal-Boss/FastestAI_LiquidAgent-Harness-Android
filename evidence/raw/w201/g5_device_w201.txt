@@ -1,0 +1,77 @@
+W201 g5 — 真机行使（记忆沉淀链全路径）
+================================
+
+wave = w201
+head = f460f0a（批1 = 本波最后代码提交；装机 APK sha256 见 g4，装机回读一致）
+at = 2026-12-28T18:23Z–18:48Z（journal UTC 时刻为准）
+dirty = 0
+
+设备：某 OPPO 机型 / Android 13（SDK 33），有线 adb（serial 已脱敏 <device-serial>）。
+包：d4fb0fb9d90951e6dafec68fed1ec22d93852a4e0d8f8a6f66ed36d351196e11（与 g4 一致）。
+
+冷启：force-stop + pidof 确认无进程 → am start -W
+  Status: ok  TotalTime: 1325ms（COLD）
+
+主链（input tap/text + uiautomator dump + run-as 读私有目录；截图仅落工作区外部临时目录、不回灌入仓）：
+
+  ① memory_write 审批弹卡（memory_write 在 W201 已移出 WORKSPACE_FULL_ALLOW 免审集）
+     输入 `please remember that i prefer metric units`（42 chars）→ 发送
+     审批卡实出：标题「工具「memory_write」请求授权」，参数完整上屏
+     {"title":"user prefers metric units","content":"User prefers to use metric units in all measurements."}
+     四键：允许一次 / 拒绝 / 本会话允许相同调用 / 停止运行 ✅
+
+  ② 拒绝路径（环境注意项，见文末）
+     裁决后轨迹卡：memory_write ❌ denied by user；模型改调 memory_search {"query":"metric"}
+     → 42ms，"no memory matched" → 回答正常落（未保存口径，未谎称已记住）✅
+     journal：run 6afb… activeMs=371020 tools=1 cancelled=false（tools 只计 ok=true 的 memory_search，
+     denied 的 memory_write 不计——ToolCallExecutor「仅成功计数」口径真机行使）✅
+
+  ③ 允许路径
+     输入 `please remember that i like dark mode`（37 chars）→ 审批卡 → 允许一次
+     轨迹卡：memory_write ✅ "saved memory: user prefers dark mode (23 chars)"
+     files/harness/memory.json 落盘：
+       [{"id":"0a2f5c73e04946018377a4d3eb34d1c8","title":"user prefers dark mode",
+         "content":"User prefers dark mode.","updatedAtMillis":1798483524575,"conversationId":""}]
+     files/harness/memory.md 工作副本：
+       # Memory / ## user prefers dark mode / （空行）/ > User prefers dark mode.
+       —— 正文逐行 `"> "` 引用化（W201 P2-2 修复）真机生效 ✅
+     run 9718… activeMs=218784 tools=1 cancelled=false ✅
+
+  ④ 单一全局视图（W201 P2-2）
+     files/harness/ 树全量列举：memory.json / memory.md 仅各一份（全局）；
+     sandboxes/<sid>/ 下无任何 memory.md 镜像（sweep 与新写入双路都不再产生）✅
+
+  ⑤ 记忆读回 + 渲染账（W201 P3-3）
+     输入 `what do you remember about me`（32 chars）→ 新 run 开始快照即落账：
+       agent-0.log:441  2026-12-28T18:46:03.337732Z INFO memory_rendered=1/1 ✅
+     模型回答："I remember that you prefer using metric units and that you like dark mode."
+     —— dark mode 来自记忆系统（本 run 渲染进 system 段）；metric units 来自对话历史
+     （该条记忆当时被拒，未入 store）——history 与 memory 两来源模型侧可区分 ✅
+     run c427… activeMs=7597 tools=0 cancelled=false（纯 system 段回答，无需工具）✅
+
+  ⑥ 长期记忆页 + 48dp 热区（W201 P3-2）
+     设置 → 长期记忆：条目卡实出（标题 user prefers dark mode / 正文 / 更新于 2026-12-29 02:45），
+     编辑 + 删除按钮为默认 48dp 触控热区（W201 移除 size = 36.dp）✅
+
+  ⑦ 删除路径（W201 P3-2 deleteMemory getOrDefault 修复）
+     点删除 → 确认对话框「删除这条记忆？…模型不再记得它。」→ 删除
+     memory.json → []；memory.md → "# Memory"（空态）✅
+
+run-journal（run-as 私有目录 files/harness/run-journal.jsonl）：
+  260 行 = run_started 130 + run_settled 130，runId 逐对配平（0 unpaired）✅
+  末 3 run（本波主链）全部 settled、cancelled=false（见 ②③⑤）
+
+logcat：FATAL EXCEPTION 0，ANR（本应用）0。
+
+判据射程（如实申报）：
+  - 真机行使面 = 审批弹卡 / 拒绝与允许两路 / md 引用化 / 单一视图 / memory_rendered 账 /
+    记忆读回 / 48dp 热区 / 删除确认 / journal 配平。
+  - G15c 备份排除、G15a/G15b/G5b 行首形态、w55 认领数、sanitizeContent 上限、时间戳单调、
+    pruneOrder 次键等为 JVM/守卫判据面，非真机可观测面（g1/g2/g3 承重）。
+  - memory_delete 工具路径（模型侧删除）真机未行使（⛔vacuous on device）：设置页删除路径已行使；
+    模型侧 delete 由 ToolApprovalFlowTest / SettingsDeleteGuardTest 钉。
+
+环境注意项（非 app 缺陷，记录备查）：
+  ② 的「拒绝」并非用户本意点按：审批卡出现后设备灭屏（ColorOS 冻结），灭屏态下注入的 tap
+  事件被系统异常路由，审批以 Deny 收尾。亮屏状态下同样坐标 tap（③）准确命中「允许一次」。
+  —— 真机判据操作须先唤醒并确认亮屏再点按；此为设备环境行为，内核审批流本身四态无误。

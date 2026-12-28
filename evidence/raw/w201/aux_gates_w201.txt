@@ -1,0 +1,41 @@
+W201 aux — 辅助闸门链（干净树 f460f0a + 未提交证据纸）
+================================
+
+wave = w201
+head = f460f0aca6fc3511c5475bae9fbf2a57426669b81bf3bbae10ce8fb5a2028691（批1 = 本波最后代码提交）
+at = 2026-12-28T19:00:54Z（w46 身份行）
+dirty = yes（evidence/raw/w201 纸 + handoff/台账为未提交新文件——w46 扫的就是这些工作树文件，
+route2 untracked=0 = 新纸无敏感泄漏；与「先写纸再跑 w46」口径一致）
+
+===== w55-probe-form-sync =====
+[w59-sync] PROBE_FORMS 区域提取 26 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+rc=0（认领 22→23：memory_rendered=\d+/\d+ 形态入 PROBE_FORMS + DiagnosticLogSink 双登记）
+
+===== verify_contract_status =====
+verify_contract_status（docs/03-contracts.md §五 现役状态列机读对账）
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+
+===== check-row-annotations 201 =====
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK NO_IDS: W201 段未提及任何挂账 ID（纯裁决段，合法；常驻载体已单独校验）
+rc=0
+
+===== scripts 单测 =====
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-stability: code_tree 为 pending / 缺失（主批阶段），⑯-d 收尾批内容稳定锚待收尾批回填后行使
+NOTE  paper-stability: evidence/raw/w121/g9_new_in_closing.txt 在 code_tree 提交时不存在（收尾批新建纸，⑯-d 跳过；身份锚 ⑩ / ⑯-b 仍行使）
+Ran 224 tests in 40.293s
+OK（rc=0）
+
+===== w46-local-secret-gate =====
+w46-local-secret-gate: head = f460f0aca6fc3511c5475bae9fbf2a57426669b81bf3bbae10ce8fb5a2028691  at = 2026-12-28T19:00:54Z
+w46-local-secret-gate: dirty = yes
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=1610 legacy_exempt=796 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+（对 W200 终态 scanned=1604：+6 = 本波新纸 7 件 + handoff/台账改动行；unregistered=0）
+
+===== verify-manifests（文档批重算后终值见 index） =====
+终值由收尾批重算登记（gen-manifest 201 → verify-manifests）。

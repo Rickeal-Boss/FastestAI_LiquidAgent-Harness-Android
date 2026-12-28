@@ -1,0 +1,19 @@
+W201 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w201
+head = f460f0aca6fc3511c5475bae9fbf2a57426669b81bf3bbae10ce8fb5a2028691（批1 = 本波最后代码提交）
+at = 2026-12-28T19:0xZ（公开 API 实查；本波 tip 双 run 由 W202 首笔按契约㉒补登）
+dirty = 0（批1 已推送；证据纸与文档为工作树新文件，随文档批提交）
+
+首笔 34d1a81 + 批1 f460f0a 同批推送（80b6ea8..f460f0a，2026-12-28T18:59:20Z）：
+  Build       52363633409  completed  success  push  2026-12-28T18:59:20Z  attempt 1
+    五 job 全 success：Assemble Debug (JDK 21) 161961684362 / Unit tests 161961684639 /
+    Secret scan (gitleaks + trufflehog) 161961684734 / Lint (baseline gate) 161961684773 /
+    Arch guard (29 guards + mutation selftest) 161961684785
+  Secret      52363633434  completed  success  push  2026-12-28T18:59:20Z  attempt 1
+  **首推即绿**（W197/W200 连续假红的 Install trufflehog 步本波未再红——批1 的 3 次重试
+  修复生效；无双红、无 rerun）。
+
+文档与证据批（本批，handoff/台账 W201 段 + evidence/raw/w201 八件 + CURRENT_WAVE 201）：
+  run 由 W202 首笔按契约㉒补登（tip 双 run）。

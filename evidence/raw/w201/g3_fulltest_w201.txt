@@ -1,0 +1,28 @@
+W201 g3 — 全量 JVM 单测（干净树 f460f0a）
+================================
+
+wave = w201
+head = f460f0aca6fc3511c5475bae9fbf2a57426669b81bf3bbae10ce8fb5a2028691（批1 = 本波最后代码提交）
+at = 2026-12-28T18:54:57Z（fulltest 身份行）
+dirty = 0
+
+launcher = scripts/fulltest.sh（eval localbuild --env 注入 JDK/SDK 后跑；固定 --continue）
+结果：BUILD SUCCESSFUL；汇总 221 个 TEST-*.xml（真实用例数口径）：
+
+  tests=1648  failures=0  errors=0  skipped=0（全部用例绿）
+  覆盖模块数 21（settings include = 22；core-model 无 JVM 可测纯逻辑豁免 1 个，
+  见 scripts/test-module-exemptions.txt —— 豁免是「无测试可跑」，不是「通过」）
+
+分模块：app 51 / core-agent 234 / core-agent-loop 149 / core-chat 49 / core-chat-history 32 /
+core-chat-state 65 / core-context 64 / core-data 190 / core-design 172 / core-design-liquid 64 /
+core-engine 117 / core-kernel 4 / core-log 7 / core-mcp 43 / core-model 128 / core-net 55 /
+core-overlay 21 / core-skills 45 / feature-chat 63 / feature-settings 64 / feature-tools 31。
+
+对账：`@Test` 严格行首实数 1648 == `EXPECTED_TESTS '1648'`（build.yml，同提交对账）。
+对 W200 终态 1641：+7（FileMemoryStoreTest +5、SettingsDeleteGuardTest +1（getOrDefault 钉，
+48dp 钉为改写）、ToolApprovalFlowTest 重写（三件 + memory_write 断言）净 0、
+ThumbnailMemoryCacheTest +1、AttachmentImporterTest +1 —— 逐类增减见批1 diff）。
+
+TEST-*.xml mtime 范围：2026-12-29 02:55:48 – 02:56:10（本机 UTC+8）。
+首次重跑因漏 eval localbuild --env 报 JAVA_HOME 缺失（G3_RC=1，未产生测试结果，非用例失败）；
+按 AGENTS.md §三 口径补环境后重跑，本纸为重跑终值。

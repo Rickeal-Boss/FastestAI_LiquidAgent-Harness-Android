@@ -1,0 +1,15 @@
+W201 g4 — APK（干净树 f460f0a 终态）
+================================
+
+wave = w201
+head = f460f0aca6fc3511c5475bae9fbf2a57426669b81bf3bbae10ce8fb5a2028691（批1 = 本波最后代码提交）
+at = 2026-12-28T18:5xZ
+dirty = 0
+
+产物：app/build/outputs/apk/debug/app-debug.apk（assembleDebug，localbuild.sh 注入环境）
+大小：71391960 B
+sha256：d4fb0fb9d90951e6dafec68fed1ec22d93852a4e0d8f8a6f66ed36d351196e11
+
+装机：三步安装法（install-create / install-write / install-commit）→ Success；
+真机 run-as 回读与文件树核验见 g5（包名 com.rickeal.liquidharness.debug）。
+本波不打 tag、不跑 release.yml（用户指令：暂不发正式签名版）。
