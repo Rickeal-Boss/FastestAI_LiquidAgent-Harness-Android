@@ -21,5 +21,7 @@ dirty = 0（干净树；run 前 git status --short 行数 0）
   Secret      52288380959  completed  success  push  2026-12-28T11:46:59Z
   双绿。
 
-收尾批（本批，ci_runs 补登文档与证据批双 run + 重算 w199 MANIFEST）：
-  run 由 W200 首笔按契约㉒补登（tip 双 run）。
+收尾批 47d5e72（ci_runs 补登文档与证据批 8fbaf1a 双 run + 重算 w199 MANIFEST；本批 = W199 tip）：
+  Build       52288870317  completed  success  push  2026-12-28T11:50:12Z
+  Secret      52288870058  completed  success  push  2026-12-28T11:50:12Z
+  双绿（W200 首笔按契约㉒补登，公开 API 实查 head_sha=47d5e7287158… 全 64 位）。
