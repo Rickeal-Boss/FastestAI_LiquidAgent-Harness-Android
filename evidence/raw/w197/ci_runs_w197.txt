@@ -28,3 +28,7 @@ dirty = 0（干净树；run 前 git status --short 行数 0）
 
 收尾批（本批，ci_runs 补登文档与证据批双 run + 重算 w197 MANIFEST）：
   run 由 W198 首笔按契约㉒补登（tip 双 run）。
+  Build       52273320210  completed  success  push  2026-12-28T10:12:10Z（首次 failure：Install trufflehog 基础设施假红；
+               API rerun-failed-jobs 后 success——红 run 留史不销，W198 首笔补登）
+  Secret      52273320452  completed  success  push  2026-12-28T10:12:10Z
+  双绿（Build 经 rerun 修正，W198 首笔补登）。
