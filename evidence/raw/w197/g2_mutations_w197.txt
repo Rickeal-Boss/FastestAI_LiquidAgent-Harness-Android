@@ -1,0 +1,17 @@
+W197 g2 — 现场单点变异（5 组；单点注入 → 跑目标判据 → 字节还原 → sha256 复核）
+==============================================================
+
+wave = w197
+head = c75f74fa4d9b1abbae8d745d607729c6b65f7b0034870454ead7465cbb314383（批1修正 = 本波最后代码提交）
+at = 2026-12-28T09:30Z–09:45Z（UTC；串行 5 组；还原后 git status --short 为空）
+dirty = 0（每条注入前锚点 count==1；还原为原字节；原文件 sha256 前 12 位见下）
+
+m01 RED | core-data:testDebugUnitTest | 注入 EndpointProbe.kt 默认参数 `PROBE_DEADLINE_MS` → `Long.MAX_VALUE` | 46s | EndpointProbeTest > probeDeadlineDefaultsTo120Seconds FAILED | sha256 008453b0bc5d...
+m02 RED | app:testDebugUnitTest | 注入 ChatRoute.kt:42 删 `viewModel.refreshSkillNames()` | 48s | ChatRouteEntryRefreshTest > chatRouteEntryRefreshesEndpointAndSkillNames FAILED | sha256 3ee062d0e180...
+m03 RED | scripts/arch-guard.sh | 注删 data_extraction_rules.xml 两段 `path="harness/mcp-servers.json"` exclude 行 | G15c VIOLATION；`result=FAIL ok=27 vacuous=1 violation=1 fault=0` | sha256 f6b766936702...
+m04 RED | core-chat-state:testDebugUnitTest | 注入 ChatViewModel.kt ensureFlushLoop 间隔入参去掉 `+ streaming.reasoning.length` | 42s | ReasoningFlushThrottleTest > adaptiveFlushIntervalAndSkillNameRefreshAreWired FAILED | sha256 4a36e59bbd05...
+m05 RED | feature-chat:testDebugUnitTest | 注入 ChatAttachmentPicker.kt 去掉 `runCatching { ... }` 包裹 | 44s | AttachmentPickerGrantTest > attachmentPickerTakesNoPersistableGrantAndResolvesNameOffMainThread FAILED | sha256 f8c626a43d20...
+
+SUMMARY 5/5 RED
+
+说明：sha 值 = 还原后的原文件 sha256 前 12 位（与注前一致，还原校验）。

@@ -1,0 +1,24 @@
+W197 g5 — 真机实测（简化治理：不回灌截图入仓；证据 = sha 回读 / uiautomator 文本 / run-as 文件 / logcat 计数 / gfxinfo）
+===========================================================================================
+
+wave = w197
+head = c75f74fa4d9b1abbae8d745d607729c6b65f7b0034870454ead7465cbb314383（批1修正 = 本波最后代码提交）
+at = 2026-12-28T09:40Z–09:55Z（UTC；本地 17:41–17:50；终态包 67dfdba9… 装机回读后实测）
+dirty = 0（终态功能包 67dfdba9… 由 c75f74f 代码构建并装机回读一致）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；adb 绝对路径 <workspace>/_j2env/sdk/platform-tools/adb.exe；1080×2400）
+装机身份：本地包 70530216 B / sha256 67dfdba97ec8687167fb887909afcca9fa7436096646d2ec9e16f84cb48a7f75，
+  装机 base.apk exec-out sha256sum 回读一致；versionCode 15 / 1.0.14-debug。
+
+主链（冷启）：am start -W COLD（TotalTime 1301ms，WaitTime 1303ms）→ 输入 777*13= → 发送
+  工具链：calculator 41ms（{"expression":"777*13"}）→ 10101；思考块实际产出（思考过程文本可见）；
+  usage 2.4k in / 163 out (94.2%, 2352 cached)，上下文 2.5K / 27.9K。
+  首屏初始态：「开始一段对话 / 在下方输入问题，回复边生成边显示。」；顶栏端点：<endpoint-label>。
+  输入坐标修正（uiautomator dump）：输入框 [420,2167][804,2245]；发送键（键盘弹起后）[858,1314][1002,1458]；
+  首次按缩放图坐标点偏未落入文本，属测试操作误差（非产品缺陷）。
+流畅度 gfxinfo 信息样本（reset 后 5 次滑动；非 W144-ⓒ-1 销账依据）：
+  滚动 105 帧：Janky 1 (0.95%)，p50 8ms（p90 11 / p95 11 / p99 25ms），Missed Vsync 0；GPU p90 4ms。
+日志与账本：
+  设备侧 logcat 13,384 行：FATAL EXCEPTION 0 / ANR in 0 / Fatal signal 2（均为系统 init 进程，时间戳 12-11，非本应用）/ 本包进程崩溃 0；
+  run-journal 246 行：run_started 123 / run_settled 123 配平；末条 run inputChars=7（777*13=）tools=1 activeMs=10655 cancelled=false。
+未触发面如实申报：P3-1/P3-2 判据钉与备份排除为 JVM/守卫判据面（JVM 1631 + 变异 5/5 承重），非真机可观测面；
+  本轮无 UI 行为改动（8 项修复中仅自适应刷新计数变化为后台时间间隔），真机行使本波主链 + 性能样本。

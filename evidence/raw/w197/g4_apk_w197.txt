@@ -1,0 +1,17 @@
+W197 g4 — debug 包构建与装机身份（代码终态 c75f74f）
+============================================
+
+wave = w197
+head = c75f74fa4d9b1abbae8d745d607729c6b65f7b0034870454ead7465cbb314383（批1修正 = 本波最后代码提交）
+at = 2026-12-28T09:40Z（UTC；本地 17:40）
+dirty = 0（干净树；出包前 git status --short 行数 0）
+
+终态 debug 包：app/build/outputs/apk/debug/app-debug.apk
+  bytes = 70530216
+  sha256 = 67dfdba97ec8687167fb887909afcca9fa7436096646d2ec9e16f84cb48a7f75
+  构建：bash scripts/localbuild.sh → BUILD SUCCESSFUL in 43s
+装机三步/回读：pm install-create -r -t -S 70530216 → [1071198319]；install-write Success: streamed 70530216 bytes；install-commit Success；
+  pm path → base.apk；exec-out sha256sum 装机 base.apk 回读一致（67dfdba9…，与本地包逐字节一致）；
+  versionCode=15 / versionName=1.0.14-debug（minSdk=31 targetSdk=36）。
+发版：无（不打 tag、不跑 release.yml；versionCode 15 / 1.0.14 冻结）。
+lint：CI Build run 的 Lint (baseline gate) job 结果见 ci_runs_w197.txt。
