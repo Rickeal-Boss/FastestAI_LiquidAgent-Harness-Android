@@ -44,6 +44,8 @@
     <cloud-backup>
         <exclude domain="file" path="harness/secrets/" />
         <exclude domain="file" path="harness/endpoints.json" />
+        <exclude domain="file" path="harness/mcp-servers.json" />
+        <exclude domain="file" path="harness/conversation.json" />
         <exclude domain="file" path="harness/logs/" />
         <exclude domain="file" path="harness/diagnostics/" />
         <exclude domain="file" path="datastore/" />
@@ -53,6 +55,8 @@
     <device-transfer>
         <exclude domain="file" path="harness/secrets/" />
         <exclude domain="file" path="harness/endpoints.json" />
+        <exclude domain="file" path="harness/mcp-servers.json" />
+        <exclude domain="file" path="harness/conversation.json" />
         <exclude domain="file" path="harness/logs/" />
         <exclude domain="file" path="harness/diagnostics/" />
         <exclude domain="file" path="datastore/" />
