@@ -63,6 +63,9 @@ class SseEventParser(
     }
 
     private var buf: ByteArray = ByteArray(INITIAL_CAPACITY)
+    /** W198：已消费前缀的游标（有效数据 = buf[start until size]）——
+     *  替代每帧 consume 的整缓冲 arraycopy（一个 chunk 内含多帧时原为 O(n²) 复制）。 */
+    private var start: Int = 0
     private var size: Int = 0
 
     var isTerminated: Boolean = false
@@ -83,7 +86,7 @@ class SseEventParser(
         val out = ArrayList<SseEvent>(4)
         var fed = 0
         while (fed < length && !isTerminated) {
-            val segment = minOf(maxFrameBytes - size, length - fed)
+            val segment = minOf(maxFrameBytes - (size - start), length - fed)
             // 额度为 0 ⇒ 缓冲里这一帧已经顶到上限、drain 又取不出完整帧 ⇒ 真的超限。
             if (segment <= 0) throw SseFrameTooLargeException(maxFrameBytes)
             append(chunk, offset + fed, segment)
@@ -101,6 +104,7 @@ class SseEventParser(
             out.add(event)
             if (closeOnDone && event.data.trim() == DONE_MARKER) {
                 isTerminated = true
+                start = 0
                 size = 0
                 break
             }
@@ -112,8 +116,9 @@ class SseEventParser(
      * 已终止或缓冲为空 ⇒ 返回空列表。
      */
     fun finish(): List<SseEvent> {
-        if (isTerminated || size == 0) return emptyList()
-        val frame = buf.copyOfRange(0, size)
+        if (isTerminated || size == start) return emptyList()
+        val frame = buf.copyOfRange(start, size)
+        start = 0
         size = 0
         val event = decodeFrame(frame) ?: return emptyList()
         val out = ArrayList<SseEvent>(1)
@@ -133,9 +138,9 @@ class SseEventParser(
      * @return 帧字节；缓冲里还没有完整帧（或尾部是孤立的 `\r`，可能是 `\r\n` 的前半）返回 null。
      */
     private fun extractFrame(): ByteArray? {
-        var lineStart = 0
+        var lineStart = start
         var prevTerminatorLength = 0
-        var i = 0
+        var i = start
         while (i < size) {
             val terminatorLength: Int = when (buf[i].toInt()) {
                 CR -> {
@@ -151,9 +156,9 @@ class SseEventParser(
             }
             if (i == lineStart) {
                 // 空行 ⇒ 帧边界。帧尾要退掉上一行的换行符。
-                val frameEnd = (lineStart - prevTerminatorLength).coerceAtLeast(0)
-                val frame = buf.copyOfRange(0, frameEnd)
-                consume(i + terminatorLength)
+                val frameEnd = (lineStart - prevTerminatorLength).coerceAtLeast(start)
+                val frame = buf.copyOfRange(start, frameEnd)
+                consume(i + terminatorLength - start)
                 return frame
             }
             prevTerminatorLength = terminatorLength
@@ -209,14 +214,23 @@ class SseEventParser(
     // ---------------------------------------------------------------- 缓冲
 
     private fun append(chunk: ByteArray, offset: Int, length: Int) {
-        // 段长断言：feed() 已按「剩余额度」切段，这里的 length 永远 ≤ maxFrameBytes - size。
-        if (length > maxFrameBytes - size) {
+        // 段长断言：feed() 已按「剩余额度」切段，这里的 length 永远 ≤ maxFrameBytes - (size - start)。
+        if (length > maxFrameBytes - (size - start)) {
             throw SseFrameTooLargeException(maxFrameBytes)
         }
         if (size + length > buf.size) {
-            var capacity = buf.size
-            while (capacity < size + length) capacity = capacity shl 1
-            buf = buf.copyOf(capacity)
+            // W198：容量不够时先回收已消费前缀（游标化后唯一需要搬移的时机），再决定扩容。
+            if (start > 0) {
+                val live = size - start
+                System.arraycopy(buf, start, buf, 0, live)
+                start = 0
+                size = live
+            }
+            if (size + length > buf.size) {
+                var capacity = buf.size
+                while (capacity < size + length) capacity = capacity shl 1
+                buf = buf.copyOf(capacity)
+            }
         }
         System.arraycopy(chunk, offset, buf, size, length)
         size += length
@@ -224,12 +238,11 @@ class SseEventParser(
 
     private fun consume(count: Int) {
         if (count <= 0) return
-        if (count >= size) {
+        start += count
+        if (start >= size) {
+            start = 0
             size = 0
-            return
         }
-        System.arraycopy(buf, count, buf, 0, size - count)
-        size -= count
     }
 
     companion object {

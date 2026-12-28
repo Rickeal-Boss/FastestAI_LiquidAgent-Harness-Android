@@ -207,4 +207,29 @@ class SseEventParserTest {
         assertEquals("", emptyData[0].data)
         assertNull(emptyData[0].event)
     }
+
+    /**
+     * W198：游标化（`start` 偏移替代每帧 consume 整缓冲 arraycopy）后的正确性回归。
+     * 场景：一个 chunk = 完整帧 + 半截帧（走 drain 后 start>0 留着活数据），随后继续喂
+     * 长帧直到触发缓冲回收/扩容 —— 所有帧必须仍逐字正确、无丢失无重排。
+     * 仅正控（行为等价优化，无独立必红变异）——如实申报。
+     */
+    @Test
+    fun cursorAdvanceWithLiveRemainderKeepsAllFramesExact() {
+        val parser = SseEventParser()
+        val head = "data: first\n\n" + "data: second"
+        val events = parser.feed(head.toByteArray(Charsets.UTF_8)).toMutableList()
+        assertEquals("first", events.single().data)
+
+        // 半截帧续完（走压缩路径前的常态）。
+        events += parser.feed(" done\n\n".toByteArray(Charsets.UTF_8))
+        assertEquals("second done", events.last().data)
+
+        // 长帧跨越缓冲边界（> 8 KiB 初始容量），触发 append 回收/扩容分支。
+        val longData = "x".repeat(20_000)
+        val longFrame = "data: $longData\n\n"
+        val ev = parser.feed(longFrame.toByteArray(Charsets.UTF_8))
+        assertEquals(1, ev.size)
+        assertEquals(longData, ev.single().data)
+    }
 }
