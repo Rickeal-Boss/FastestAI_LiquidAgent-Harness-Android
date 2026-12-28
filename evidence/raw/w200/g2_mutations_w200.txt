@@ -1,0 +1,33 @@
+W200 g2 — 变异记录（6 组全红）
+================================
+
+wave = w200
+head = 8b4b51d49216260545068e8476a00d2e6e7d1af2ec9ac3cbcfdb06cf8bd4a189（批1 = 本波最后代码提交）
+at = 2026-12-28T13:40Z–14:00Z
+dirty = 0（每组变异独立注入/还原；还原后与注入前字节逐位一致，工作树终态仅含批1 已提交改动）
+
+驱动：单点注入（python 精确替换，锚 count==1 断言）→ sha256 必须变化 → 目标测试/守卫必红 →
+按备份原字节还原 → cmp 复核。任何一步不符即中止。
+
+m01 删 data_extraction_rules.xml 两段 path="harness/conversation.json" exclude 行
+    → arch-guard G15c VIOLATION（ok=27 violation=1）result=FAIL rc=1 —— RED
+    （外审 q1 探针原 GREEN，本波判据升级后转红）
+m02 把 cloud-backup 段 path="harness/mcp-servers.json" exclude 行整行注释化（<!-- … -->）
+    → arch-guard G15c VIOLATION（ok=27 violation=1）result=FAIL rc=1 —— RED
+    （外审 P3-A「注释化假绿」形态，实义行判据封住）
+m03 删 SseEventParser.append 的 if (start > 0) { … } 前缀回收块
+    → :core-net testDebugUnitTest —— SseEventParserTest >
+      appendRecyclesConsumedPrefixAndKeepsCapacityWithinTheFrameLimit FAILED —— RED
+      （行为仍正确、缓冲容量翻倍 ⇒ 容量断言红；外审 q3 探针原 GREEN，本波判据升级后转红）
+m04 GlassImageThumb produceState 恢复直通形态（value = withContext(Dispatchers.IO) { … }）
+    → :core-design testDebugUnitTest —— ThumbnailMemoryCacheTest >
+      glassImageThumbConsultsTheCacheBeforeDecoding FAILED —— RED
+m05 AttachmentImporter.pruneCache 的 listFiles 过滤谓词去掉（退回 listFiles()）
+    → :core-data testDebugUnitTest —— AttachmentImporterTest >
+      pruneCountsOnlyItsOwnImageFiles FAILED —— RED
+m06 ChatAttachmentPicker 去 .onFailure { Log.w(TAG, …) }
+    → :feature-chat testDebugUnitTest —— AttachmentPickerGrantTest >
+      attachmentPickerTakesNoPersistableGrantAndResolvesNameOffMainThread FAILED —— RED
+
+6/6 RED。全部单点注入、锚唯一、按原字节还原且与注入前逐位一致。
+另：m01 形态在判据编写阶段已独立预验（同变异、同结果），本纸记录的是驱动脚本正式跑。

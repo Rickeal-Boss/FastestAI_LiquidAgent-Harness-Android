@@ -1,0 +1,20 @@
+W200 g4 — 出包与装机身份
+================================
+
+wave = w200
+head = 8b4b51d49216260545068e8476a00d2e6e7d1af2ec9ac3cbcfdb06cf8bd4a189（批1 = 本波最后代码提交）
+at = 2026-12-28T13:23Z
+dirty = 0（干净树）
+
+构建：bash scripts/localbuild.sh :app:assembleDebug（干净树 8b4b51d）→ BUILD SUCCESSFUL in 52s
+
+包：app/build/outputs/apk/debug/app-debug.apk
+bytes = 70738012
+sha256 = ef2969ff0eb36b0169954f8355d87a45dbf3bda3b25795c3d2ca2fd5961c0e1c
+
+装机（三步法 install-create / install-write / install-commit，唤醒后执行）：
+  pm install-commit → Success
+  装机身份回读：pm path com.rickeal.liquidharness.debug → /data/app/~~sb-mIWHeOu5JO_59XncL5A==/…/base.apk
+  exec-out sha256sum = ef2969ff0eb36b0169954f8355d87a45dbf3bda3b25795c3d2ca2fd5961c0e1c（与本地一致）
+
+versionCode 15 / 1.0.14-debug（冻结，本波不发正式签名版：不打 tag、不跑 release.yml、不 bump）。

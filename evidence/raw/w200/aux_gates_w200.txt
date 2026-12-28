@@ -1,0 +1,37 @@
+W200 aux — 辅助闸门链（干净树 8b4b51d）
+================================
+
+wave = w200
+head = 8b4b51d49216260545068e8476a00d2e6e7d1af2ec9ac3cbcfdb06cf8bd4a189（批1 = 本波最后代码提交）
+at = 2026-12-28T13:55Z
+dirty = 0
+
+===== w55-probe-form-sync =====
+[w59-sync] PROBE_FORMS 区域提取 25 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+rc=0
+
+===== w46-local-secret-gate =====
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=1594 legacy_exempt=796 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+rc=0
+
+===== verify_contract_status =====
+verify_contract_status（docs/03-contracts.md §五 现役状态列机读对账）
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+
+===== scripts 单测 =====
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-stability: code_tree 为 pending / 缺失（主批阶段），⑯-d 收尾批内容稳定锚待收尾批回填后行使
+NOTE  paper-stability: evidence/raw/w121/g9_new_in_closing.txt 在 code_tree 提交时不存在（收尾批新建纸，⑯-d 跳过；身份锚 ⑩ / ⑯-b 仍行使）
+rc=0（Ran 224 tests，OK skipped=1）
+
+===== check-row-annotations 199（上波段回归） =====
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK NO_IDS: W199 段未提及任何挂账 ID（纯裁决段，合法；常驻载体已单独校验）
+rc=0
+
+===== verify-manifests（文档批重算后终值见 index） =====
+49 份 / 394 行 ok=394 bad=0 rc=0（W200 六件入链后增长，终值由收尾批重算登记）

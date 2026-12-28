@@ -1,0 +1,43 @@
+W200 g3 — 全量 JVM 单测（干净树 8b4b51d）
+================================
+
+wave = w200
+head = 8b4b51d49216260545068e8476a00d2e6e7d1af2ec9ac3cbcfdb06cf8bd4a189（批1 = 本波最后代码提交）
+at = 2026-12-28T13:18Z–13:25Z
+dirty = 0（干净树；run 前 git status --short 行数 0）
+
+[fulltest] head = 8b4b51d49216260545068e8476a00d2e6e7d1af2ec9ac3cbcfdb06cf8bd4a189  at = 2026-12-28T13:18:58Z
+[fulltest] launcher=./gradlew  task=test  （固定带 --continue，禁用 fail-fast 残缺口径）
+[fulltest] 期望模块数（settings include 条目）= 22
+[fulltest] 汇总 221 个 TEST-*.xml（真实用例数口径，非 gradle 的「N tests completed」）：
+[fulltest] tests=1641 failures=0 errors=0 skipped=0
+[fulltest]   - app: tests=51 failures=0 errors=0
+[fulltest]   - core-agent: tests=234 failures=0 errors=0
+[fulltest]   - core-agent-loop: tests=149 failures=0 errors=0
+[fulltest]   - core-chat: tests=49 failures=0 errors=0
+[fulltest]   - core-chat-history: tests=32 failures=0 errors=0
+[fulltest]   - core-chat-state: tests=65 failures=0 errors=0
+[fulltest]   - core-context: tests=64 failures=0 errors=0
+[fulltest]   - core-data: tests=185 failures=0 errors=0
+[fulltest]   - core-design: tests=171 failures=0 errors=0
+[fulltest]   - core-design-liquid: tests=64 failures=0 errors=0
+[fulltest]   - core-engine: tests=117 failures=0 errors=0
+[fulltest]   - core-kernel: tests=4 failures=0 errors=0
+[fulltest]   - core-log: tests=7 failures=0 errors=0
+[fulltest]   - core-mcp: tests=43 failures=0 errors=0
+[fulltest]   - core-model: tests=128 failures=0 errors=0
+[fulltest]   - core-net: tests=55 failures=0 errors=0
+[fulltest]   - core-overlay: tests=21 failures=0 errors=0
+[fulltest]   - core-skills: tests=45 failures=0 errors=0
+[fulltest]   - feature-chat: tests=63 failures=0 errors=0
+[fulltest]   - feature-settings: tests=63 failures=0 errors=0
+[fulltest]   - feature-tools: tests=31 failures=0 errors=0
+[fulltest] TEST-*.xml mtime 范围：最早 2026-12-28 21:19:28  最晚 2026-12-28 21:19:39
+[fulltest] 覆盖模块数：21（settings include 条目 = 22）
+[fulltest] 已豁免测试模块 1 个（见 scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+[fulltest] 通过：tests=1641 failures=0 errors=0 skipped=0（全部用例绿）
+
+@Test 基线：1634 → 1641（+7）。新增：SseEventParser 回收分支容量判据 1（core-net 54→55）；
+ThumbnailMemoryCache LRU 行为测 4 + GlassImageThumb 缓存接线源码钉 1（core-design 166→171）；
+AttachmentImporter pruneCache 过滤行为测 1（core-data 184→185）。EXPECTED_TESTS 1641 与严格行首 @Test
+实数一致（build.yml 同提交对账）。221 测试文件 = G13。

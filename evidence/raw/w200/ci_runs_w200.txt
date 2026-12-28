@@ -1,0 +1,21 @@
+W200 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w200
+head = 8b4b51d49216260545068e8476a00d2e6e7d1af2ec9ac3cbcfdb06cf8bd4a189（批1 = 本波最后代码提交）
+at = 2026-12-28T14:05Z（公开 API 实查；本波 tip 双 run 由 W201 首笔按契约㉒补登）
+dirty = 0
+
+首笔 0eb2385（契约㉒补登 W199 收尾批 tip 47d5e72 双 run + 重算 w199 MANIFEST）：
+  Build       52295997869  completed  success  push  2026-12-28T12:34:26Z
+  Secret      52295997998  completed  success  push  2026-12-28T12:34:26Z
+  双绿。
+
+批1 8b4b51d（外审收口 + 性能/流畅度三件 + 6 必红变异；+7 @Test = 1641）：
+  Build       52302961262  completed  failure→success  push  2026-12-28T13:16:45Z
+  Secret      52302961179  completed  failure→success  push  2026-12-28T13:16:45Z
+  首跑两笔均为「Install trufflehog」基础设施假红（W197/W198 同型连续第三波；Unit tests /
+  Assemble Debug / Arch guard / Lint 全 success），API rerun-failed-jobs（http 201）后双 success。
+  红 run 留史不销，如实登记。
+
+文档与证据批（本批）：run 由 W201 首笔按契约㉒补登。

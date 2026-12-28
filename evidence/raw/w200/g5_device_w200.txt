@@ -1,0 +1,42 @@
+W200 g5 — 真机行使
+================================
+
+wave = w200
+head = 8b4b51d49216260545068e8476a00d2e6e7d1af2ec9ac3cbcfdb06cf8bd4a189（批1 = 本波最后代码提交）
+at = 2026-12-28T13:26Z–13:50Z（各段以实跑时刻为准，UTC+8 本机时区已在换算中剔除）
+dirty = 0
+
+设备：某 OPPO 机型 / Android 13（SDK 33），有线 adb（13309cc8）。
+包：ef2969ff0eb36b0169954f8355d87a45dbf3bda3b25795c3d2ca2fd5961c0e1c（装机回读一致，见 g4）。
+
+冷启：force-stop + sleep 2 + pidof 确认无进程 → am start -W
+  Status: ok  TotalTime: 1284ms（COLD）
+
+主链（uiautomator dump + input tap/text，截图仅落工作区外部临时目录、不回灌入仓）：
+  ① 点输入框 → input text `777*13=` → 发送
+     工具卡 calculator：{"expression":"777*13"} → 10101，45ms ✅
+     思考过程块实出（"Okay, the user wrote 777*13=…"）✅；回答 10101 ✅
+     计量：2.4k in / 44 out（94.2%，2352 cached）；上下文 2.5K / 27.9K
+  ② 输入 10101 → 发送
+     思考过程块实出（"We need to respond according to the instruction…"）；回答 10101 ✅
+     计量：2.5k in / 120 out（93.6%，2352 cached）
+  视觉核对：工具卡 / 思考块 / 气泡 / 上下文计量条渲染正常，无文字截断与错位。
+
+滚动 gfxinfo（reset 后 5 次滑动）：
+  Total frames rendered: 320  Janky frames: 14 (4.38%)
+  p50 10ms / p90 13ms / p95 17ms / p99 42ms；Missed Vsync 1
+  （与 W195 基线 p90 14ms 同量级；样本非 W144-ⓒ-1 销账依据）
+
+logcat：13,543 行，FATAL EXCEPTION 0，ANR（本应用）0。
+  （"beginning of crash" 为 logcat 缓冲区标记行，非崩溃事件）
+
+run-journal（run-as 私有目录 files/harness/run-journal.jsonl）：
+  254 行 = run_started 127 + run_settled 127，runId 逐对配平（0 unpaired）✅
+  末条：run_settled activeMs=3345 frozenMs=0 tools=0 cancelled=false（第二轮 10101）
+
+判据射程（如实申报）：
+  - 本波 G15c 判据升级、SseEventParser 回收分支容量判据、ThumbnailMemoryCache LRU、pruneCache 过滤、
+    附件回调日志均为 JVM/守卫判据面，非真机可观测面；真机行使本波主链 + 流式渲染 + 滚动样本。
+  - 缩略图缓存（GlassImageThumb）：当前端点未开 IMAGE 输入模态（supportsVision=false，fail-closed 入口
+    不出图片项），未强改用户端点配置 ⇒ 真机未行使（⛔vacuous on device），由 JVM 5 判据 + 源码钉承重。
+  - 无 UI 行为改动；主链与流式渲染与 W199 终态一致。
