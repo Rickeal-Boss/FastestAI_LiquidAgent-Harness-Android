@@ -138,6 +138,7 @@ class AttachmentImporter(private val appContext: Context) {
     private fun cacheCopy(bytes: ByteArray): String = try {
         val dir = java.io.File(appContext.cacheDir, "attachments")
         if (!dir.exists()) dir.mkdirs()
+        pruneCache(dir)
         val file = java.io.File(dir, "img-" + System.nanoTime() + ".jpg")
         file.writeBytes(bytes)
         file.absolutePath
@@ -190,5 +191,21 @@ class AttachmentImporter(private val appContext: Context) {
          * `AttachmentImporterTest.sourceCapIsBoundedButLargerThanEncodedCap` 钉住。
          */
         const val MAX_SOURCE_BYTES = 32 * 1024 * 1024
+
+        /** 缩略图缓存目录的文件数上限（W199：写入前超出即删最旧）。 */
+        const val MAX_CACHE_FILES = 64
+
+        /**
+         * W199：缓存目录只增不减的欠账。每次写入前若文件数达到 [MAX_CACHE_FILES]，
+         * 按 lastModified 升序删掉最旧的若干张（保留最新），防长期使用后缓存无限膨胀。
+         * 删除失败不影响导入（runCatching 吞掉）。
+         */
+        internal fun pruneCache(dir: java.io.File) {
+            val files = dir.listFiles() ?: return
+            if (files.size < MAX_CACHE_FILES) return
+            val sorted = files.sortedBy { it.lastModified() }
+            val excess = sorted.size - MAX_CACHE_FILES + 1
+            sorted.take(excess).forEach { runCatching { it.delete() } }
+        }
     }
 }

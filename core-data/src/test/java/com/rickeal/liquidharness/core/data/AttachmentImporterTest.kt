@@ -69,4 +69,44 @@ class AttachmentImporterTest {
         assertTrue(body.contains("WallpaperDecoder.applyOrientation(decoded, WallpaperDecoder.parseJpegExifOrientation(bytes))"),
             "解码后必须按 EXIF 方向旋转（方向取自同一份源字节）")
     }
+
+    /**
+     * W199：附件缩略图缓存目录只增不减（每次 image 导入落一张 img-*.jpg，永不清理）。
+     * 超过 [AttachmentImporter.MAX_CACHE_FILES] 后，写入前按 lastModified 升序删最旧。
+     * 必红变异：删掉 `pruneCache(dir)` 调用 / 把 excess 算成 0（不删）⇒ 本用例红。
+     */
+    @Test
+    fun cacheDirectoryIsPrunedToTheCap() {
+        val dir = java.nio.file.Files.createTempDirectory("attach-cache").toFile()
+        try {
+            repeat(AttachmentImporter.MAX_CACHE_FILES + 5) { i ->
+                val f = File(dir, "img-$i.jpg")
+                f.writeBytes(ByteArray(1))
+                f.setLastModified(1_000_000L + i)
+            }
+            AttachmentImporter.pruneCache(dir)
+            val left = dir.listFiles()?.sortedBy { it.lastModified() } ?: emptyList()
+            assertEquals(AttachmentImporter.MAX_CACHE_FILES - 1, left.size,
+                "写前清理后应留出 1 个位置（= MAX - 1）")
+            assertTrue(left.none { it.name == "img-0.jpg" }, "最旧的必须被删")
+            assertTrue(left.any { it.name == "img-${AttachmentImporter.MAX_CACHE_FILES + 4}.jpg" }, "最新的必须保留")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /** W199：cacheCopy 必须真的调用 pruneCache（源码钉，防实测用例与接线脱节）。 */
+    @Test
+    fun cacheCopyCallsThePrune() {
+        val source = sequenceOf(
+            "AttachmentImporter.kt",
+            "src/main/java/com/rickeal/liquidharness/core/data/AttachmentImporter.kt",
+            "../core-data/src/main/java/com/rickeal/liquidharness/core/data/AttachmentImporter.kt",
+        ).map { File(it) }.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("AttachmentImporter.kt 不可达（源码钉不得静默跳过）")
+        val start = source.indexOf("private fun cacheCopy(")
+        assertTrue(start >= 0, "找不到 cacheCopy")
+        val body = source.substring(start, source.indexOf("private fun measure(", start).takeIf { it > start } ?: source.length)
+        assertTrue(body.contains("pruneCache(dir)"), "cacheCopy 写入前必须调 pruneCache（否则缓存无上限）")
+    }
 }
