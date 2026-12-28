@@ -104,13 +104,20 @@ class AppContainer(context: Context) {
     /**
      * 长期记忆（`memory.json`，与端点清单同一 `dataDir`）。正文在**每 run 开始快照一次**进
      * system（见 `ChatViewModel.runOnce`），run 内不变 —— prompt cache 前缀稳定的前提。
-     * [memoryMutex] 同时给全局实例与 per-session md 视图：同一文件被设置页与 memory_write
+     * [memoryMutex] 同时给全局实例与 per-session 实例：同一文件被设置页与 memory_write
      * 两条路径写，锁不共享会丢更新。
+     *
+     * W201 · P2-2：md 工作副本收敛为**单一全局视图**（[memoryMarkdownFile]）—— 此前只有
+     * per-session 实例带 md 且各沙箱一份，模型在 sidA 写入只刷 sidA 的 md、设置页编辑
+     * 不刷任何 md，视图与真值源必然漂移。现在两条写路径刷同一份，全量重渲染无漂移。
      */
     private val memoryMutex = kotlinx.coroutines.sync.Mutex()
 
+    /** 全局记忆 md 镜像（诊断视图；真值源是 `memory.json`，备份排除同族）。 */
+    private val memoryMarkdownFile = File(dataDir, "memory.md")
+
     val memory: com.rickeal.liquidharness.core.agent.memory.MemoryStore =
-        FileMemoryStore(jsonFiles, mutex = memoryMutex)
+        FileMemoryStore(jsonFiles, markdownFile = memoryMarkdownFile, mutex = memoryMutex)
 
     /**
      * 技能目录：**用户目录在前**（同名覆盖内置版 —— 用户意图优先；「内置受保护」会让用户
@@ -211,6 +218,9 @@ class AppContainer(context: Context) {
     private fun buildTools(sandboxId: String): ToolRegistry {
         // 新表 = MCP 面还没下发（D7 判据，见 mcpSyncedSandboxes）。
         mcpSyncedSandboxes.remove(sandboxId)
+        // W201 · P2-2：旧版每沙箱 memory.md 镜像已失效（新版单一全局视图），装配工具时
+        // 幂等清扫（delete 不存在的文件是 no-op；防旧记忆内容随备份/换机静默外带）。
+        sweepLegacyMemoryMirrors(File(dataDir, "sandboxes"))
         val workspace = sandboxFiles(sandboxId).file("workspace")
         workspace.mkdirs()
         val toolContext = ToolContext(
@@ -223,9 +233,10 @@ class AppContainer(context: Context) {
         return ToolRegistry().also { registry ->
             registerBuiltins(registry, toolContext)
             // W3 能力面：记忆三件套 / 技能两件套。随 APK 编译进来，故走 `register`。
+            // W201 · P2-2：md 指向全局单一视图（与全局实例同文件），不再每沙箱一份。
             val sessionMemory = FileMemoryStore(
                 jsonFiles,
-                markdownFile = sandboxFiles(sandboxId).file("memory.md"),
+                markdownFile = memoryMarkdownFile,
                 mutex = memoryMutex,
             )
             com.rickeal.liquidharness.core.agent.tool.tools.memoryTools(sessionMemory)

@@ -146,4 +146,39 @@ class AttachmentImporterTest {
             dir.deleteRecursively()
         }
     }
+
+    /**
+     * W201（外审 P3-3 残余）：lastModified 并列时按文件名稳定次序 —— 淘汰对象必须可复现。
+     * 直接对**显式打乱**的输入行使 [AttachmentImporter.pruneOrder]：NTFS 目录枚举序恰好
+     * 等于名字序，经 `listFiles` 走 pruneCache 时「有无次键」不可区分（变异不红），
+     * 纯函数入口才能全平台确定性判红。必红变异：pruneOrder 去掉 `{ it.name }` 次键 ⇒ 红。
+     */
+    @Test
+    fun pruneCacheBreaksLastModifiedTiesByName() {
+        val dir = java.nio.file.Files.createTempDirectory("attach-cache-tie").toFile()
+        try {
+            val sameMillis = 1_777_000_000L
+            val files = (0 until AttachmentImporter.MAX_CACHE_FILES).map { i ->
+                File(dir, "img-%02d.jpg".format(i)).apply {
+                    writeBytes(ByteArray(1))
+                    setLastModified(sameMillis) // 全部同一毫秒：构造并列
+                }
+            }
+            // reversed()：输入序与名字序完全相反 —— 无次键时第一元素是 img-63，必红。
+            val ordered = AttachmentImporter.pruneOrder(files.reversed())
+            assertEquals("img-00.jpg", ordered.first().name, "并列时按文件名升序：img-00 必须排最前（先被淘汰）")
+            assertEquals(AttachmentImporter.MAX_CACHE_FILES, ordered.size)
+            // 正控：目录路径端到端仍淘汰 img-00（与 pruneOrder 同一次序）。
+            AttachmentImporter.pruneCache(dir)
+            val left = dir.listFiles()?.map { it.name } ?: emptyList()
+            assertEquals(AttachmentImporter.MAX_CACHE_FILES - 1, left.size)
+            assertTrue("img-00.jpg" !in left, "端到端：img-00 必须先删")
+            assertTrue(
+                "img-%02d.jpg".format(AttachmentImporter.MAX_CACHE_FILES - 1) in left,
+                "文件名最大的必须保留",
+            )
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

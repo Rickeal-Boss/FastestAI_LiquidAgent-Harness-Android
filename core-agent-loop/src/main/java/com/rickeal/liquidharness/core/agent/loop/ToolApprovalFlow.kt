@@ -118,7 +118,9 @@ class ToolApprovalFlow(
         if (!needsApproval(call, tool)) return Decision.Allowed
         val handler = ctx.approval ?: return skip(ctx, call, NO_CHANNEL)
         // W99 工作区完全读写：只短路**审批入口**。三条边界（见 AgentRequest.workspaceFullAccess）：
-        // ① 集合固定四件，其余（memory_delete / clipboard / MCP / 参数级闸门）一律原样走审批；
+        // ① 集合固定三件，其余（memory_write / memory_delete / clipboard / MCP / 参数级闸门）一律原样走审批
+        //    —— W201 移出 memory_write：记忆是跨会话持久化影响面（每 run 进 system），不可信文本
+        //    诱导写入等于无确认持久化到未来所有对话，且「写免审 / 删逐次确认」处置不对称；
         // ② 前提是 `mode.allows(spec)` —— Ask / Plan 下写类工具执行不到，放行也就不成立；
         // ③ 放在通道判定**之后**：无通道的 run 仍然 fail-closed，不因开关而开洞。
         // 不改工具 `dangerous` / `requiresConfirmation` 静态标志（设置页与执行闸门展示不得失真）。
@@ -163,8 +165,7 @@ class ToolApprovalFlow(
     }
 
     /**
-     * W99：完全读写模式下允许免卡的四个工作区工具。判定是纯函数（模式 + 来源 + 名字）。
-     *
+     * W99：完全读写模式下允许免卡的工作区工具。判定是纯函数（模式 + 来源 + 名字）。
      * `source == BUILTIN` 是 W99 外审 P2-2 的加固：`WORKSPACE_FULL_ALLOW` 只按名字放行，
      * 远端 MCP 若注册同名工具就会被误放行 —— 名字不可信，来源才可信。
      */
@@ -242,14 +243,14 @@ class ToolApprovalFlow(
         const val MAX_DENIALS_BEFORE_SILENT = 2
 
         /**
-         * W99：工作区完全读写模式的放行集合。**只有这四件**，与用户裁决逐字一致。
-         * 新增一项等于扩大免审面，必须同提交说明理由（`memory_delete` 刻意不在内）。
+         * W99：完全读写模式下允许免卡的工作区工具。**只有三件**（W201 起 memory_write 移出 ——
+         * 记忆是跨会话持久化影响面，不是工作区文件，见 decide() 内注记）。
+         * 新增一项等于扩大免审面，必须同提交说明理由（memory_write / memory_delete 均不在内）。
          */
         val WORKSPACE_FULL_ALLOW: Set<String> = setOf(
             "file_read",
             "file_write",
             "file_list",
-            "memory_write",
         )
 
         /** ASCII 常量（守卫 G16）：用户文案由 `:app` / `feature-*` 按 reason 映射。 */

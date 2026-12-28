@@ -7,7 +7,6 @@ import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolParamType
 import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.ToolSpec
-import com.rickeal.liquidharness.core.model.safeCutChars
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -56,11 +55,9 @@ class MemoryWriteTool(private val store: MemoryStore) : Tool {
         if (title.length > MemoryStore.MAX_TITLE_CHARS) return failure("title too long")
         val content = stringArg(argumentsJson, "content").trim()
         if (content.isEmpty()) return failure("content is required")
-        val capped = if (content.length > MemoryStore.MAX_CONTENT_CHARS) {
-            safeCutChars(content, MemoryStore.MAX_CONTENT_CHARS) + TRUNCATED_MARKER
-        } else {
-            content
-        }
+        // W201 · P2-1：截断口径下沉到存储层（sanitizeContent），工具与设置页编辑共用；
+        // 工具层保留「先校验空」的回灌语义。
+        val capped = MemoryStore.sanitizeContent(content)
         return try {
             val entry = store.upsert(title, capped)
             ToolResult(
@@ -77,10 +74,6 @@ class MemoryWriteTool(private val store: MemoryStore) : Tool {
 
     private fun failure(message: String): ToolResult =
         ToolResult(name = spec.name, ok = false, errorMessage = message)
-
-    private companion object {
-        const val TRUNCATED_MARKER = " [truncated]"
-    }
 }
 
 /** 关键字检索。返回按更新时间降序的条目，每行 `title: content`。 */

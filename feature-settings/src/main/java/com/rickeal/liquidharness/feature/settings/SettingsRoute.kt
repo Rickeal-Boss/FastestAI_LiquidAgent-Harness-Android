@@ -284,6 +284,7 @@ private fun NavGraphBuilder.extrasGraph(
             onBack = { navController.popBackStack() },
             loading = state.memoryLoading,
             error = state.error,
+            renderedCount = state.memoryRenderedCount,
         )
     }
 }

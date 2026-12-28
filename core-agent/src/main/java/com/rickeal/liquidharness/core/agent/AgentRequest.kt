@@ -94,10 +94,11 @@ data class AgentRequest(
     /**
      * 「工作区完全读写」放行开关（W99，默认 **false**）。
      *
-     * 开启后，审批入口对**四件工作区工具**短路成 `Allowed`（白名单见
+     * 开启后，审批入口对**三件工作区工具**短路成 `Allowed`（白名单见
      * `ToolApprovalFlow.WORKSPACE_FULL_ALLOW`）：`file_read` / `file_write` /
-     * `file_list` / `memory_write`。其余工具（含 `memory_delete` / `clipboard` /
-     * MCP / 参数级闸门工具）**一律不放行**。
+     * `file_list`。其余工具（含 `memory_write` / `memory_delete` / `clipboard` /
+     * MCP / 参数级闸门工具）**一律不放行** —— W201 起 memory_write 也在审批面内：
+     * 记忆全局跨会话且每 run 进 system，属跨会话持久化影响面，不因本开关免审。
      *
      * 三条边界：① 只在审批入口短路，不改工具静态标志（设置页与执行闸门的展示不得失真）；
      * ② 与 [mode] 叠加时**模式压过放行** —— ASK / PLAN 下写类工具根本不在工具面上，

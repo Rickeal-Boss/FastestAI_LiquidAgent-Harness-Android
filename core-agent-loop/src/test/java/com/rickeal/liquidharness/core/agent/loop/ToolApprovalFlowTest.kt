@@ -96,15 +96,16 @@ class ToolApprovalFlowTest {
     }
 
     /**
-     * W99 工作区完全读写：**只**免四件工作区工具的卡。
+     * W99 工作区完全读写：**只**免三件工作区工具的卡（W201 起 memory_write 移出 ——
+     * 记忆是跨会话持久化影响面，不是工作区文件；工作区里的不可信文本诱导模型写记忆
+     * 等于无确认地持久化到未来所有对话，且「写免审 / 删逐次确认」处置不对称）。
      *
-     * 判据是双向的：白名单内免卡（`asked` 不增、Decision=Allowed），白名单外（`memory_delete`）
-     * 仍走审批。变异：把 `call.name in WORKSPACE_FULL_ALLOW` 删掉 ⇒ 第二段断言必红；
-     * 把放宽成「除 delete 外全放」⇒ 第一段仍绿但语义已越界（所以判据钉的是**成员集合**，
-     * 不是「非删除类」）。
+     * 判据是双向的：白名单内免卡（`asked` 不增、Decision=Allowed），白名单外
+     * （`memory_write` / `memory_delete`）仍走审批。变异：把 `call.name in WORKSPACE_FULL_ALLOW`
+     * 删掉 ⇒ 第二段断言必红；把 memory_write 加回集合 ⇒ memory_write 段必红。
      */
     @Test
-    fun workspaceFullAccessSkipsCardOnlyForTheFourWorkspaceTools() {
+    fun workspaceFullAccessSkipsCardOnlyForTheThreeWorkspaceTools() {
         val events = mutableListOf<AgentEvent>()
         var asked = 0
         val handler = ToolApprovalHandler { _, _ ->
@@ -114,12 +115,15 @@ class ToolApprovalFlowTest {
         val fileWrite = FakeTool(
             fakeSpec(name = "file_write", dangerous = true, requiresConfirmation = true, effect = ToolEffect.WRITE),
         )
+        val memoryWrite = FakeTool(
+            fakeSpec(name = "memory_write", dangerous = false, requiresConfirmation = true, effect = ToolEffect.WRITE),
+        )
         val memoryDelete = FakeTool(
             fakeSpec(name = "memory_delete", dangerous = true, requiresConfirmation = true, effect = ToolEffect.WRITE),
         )
         val ctx = testContext(
             events = events,
-            registered = listOf(fileWrite, memoryDelete),
+            registered = listOf(fileWrite, memoryWrite, memoryDelete),
             approval = handler,
             request = testRequest(mode = AgentMode.AGENT, workspaceFullAccess = true),
         )
@@ -129,12 +133,20 @@ class ToolApprovalFlowTest {
         assertEquals(ToolApprovalFlow.Decision.Allowed, runBlocking { flow.decide(ctx, write, fileWrite) })
         assertEquals(0, asked)
 
+        // W201：memory_write 不在免审集合 —— 开关开启也必须弹卡。
+        val memWrite = ToolCall(id = "mw1", name = "memory_write", argumentsJson = "{}")
+        assertEquals(
+            ToolApprovalFlow.Decision.Denied("denied by user"),
+            runBlocking { flow.decide(ctx, memWrite, memoryWrite) },
+        )
+        assertEquals(1, asked)
+
         val del = ToolCall(id = "d1", name = "memory_delete", argumentsJson = "{}")
         assertEquals(
             ToolApprovalFlow.Decision.Denied("denied by user"),
             runBlocking { flow.decide(ctx, del, memoryDelete) },
         )
-        assertEquals(1, asked)
+        assertEquals(2, asked)
         assertTrue(events.none { it is AgentEvent.ToolSkipped }, "放行不是 skip：它必须走到执行")
     }
 

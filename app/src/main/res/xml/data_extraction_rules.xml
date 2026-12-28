@@ -25,6 +25,11 @@
   * harness/conversation.json（W197）：当前会话身份（conversationId / sandboxId）。
     sandboxId 指向本机 `harness/sandboxes/<id>` 工具根 —— 跨设备恢复后指向一个
     不存在的沙箱目录；与 datastore/ 的排除逻辑一致，身份只迁一半比全不迁更难诊断。
+  * harness/memory.json + harness/memory.md（W201）：全局长期记忆（用户偏好、项目
+    事实、决策）与其 Markdown 镜像。纯文本、无设备绑定、无解密前提 —— 随备份/D2D
+    走后会在新机**静默生效**（用户看到「模型莫名知道我三个月前的偏好」，排查方向
+    从一开始就错），与 secrets/ 的「解不开会 401」、conversation.json 的「沙箱失联」
+    不同：它是无诊断信号的静默跨设备迁移，故与真值源同族排除。
   * harness/logs/：运行日志。工具参数与结果会进日志（clipboard get 的返回值也在
     其中，见 R21），日志是「已脱敏」而不是「保证不含原文」，不该外带。
   * datastore/：活跃端点 id、界面偏好等。本身不敏感，但它与上面三项构成同一份
@@ -36,8 +41,9 @@
   W99 诊断导出（B 方案）：新增 `harness/diagnostics/` 一条排除（两段各一条）。
   原有四条（secrets / endpoints.json / logs / datastore）零动；
   **`harness/workspace/` 维持不排除** —— 主理人已裁「备份不排除其他」，且工作区
-  是用户可见的产物目录，排除它等于让换机丢文件。代价如实登记：`memory.md` 落进
-  工作区后会随系统备份 / 换机走。
+  是用户可见的产物目录，排除它等于让换机丢文件。W197（mcp-servers / conversation）
+  与 W201（memory.json / memory.md）按「跨设备静默生效 / 半配置更难诊断」的同一
+  理由逐项补入，属登记过的例外扩张，不是对 W99 裁决的无声明推翻。
 -->
 <data-extraction-rules>
     <!-- 云备份（Auto Backup，Android 12+ 的规则形态） -->
@@ -46,6 +52,8 @@
         <exclude domain="file" path="harness/endpoints.json" />
         <exclude domain="file" path="harness/mcp-servers.json" />
         <exclude domain="file" path="harness/conversation.json" />
+        <exclude domain="file" path="harness/memory.json" />
+        <exclude domain="file" path="harness/memory.md" />
         <exclude domain="file" path="harness/logs/" />
         <exclude domain="file" path="harness/diagnostics/" />
         <exclude domain="file" path="datastore/" />
@@ -57,6 +65,8 @@
         <exclude domain="file" path="harness/endpoints.json" />
         <exclude domain="file" path="harness/mcp-servers.json" />
         <exclude domain="file" path="harness/conversation.json" />
+        <exclude domain="file" path="harness/memory.json" />
+        <exclude domain="file" path="harness/memory.md" />
         <exclude domain="file" path="harness/logs/" />
         <exclude domain="file" path="harness/diagnostics/" />
         <exclude domain="file" path="datastore/" />

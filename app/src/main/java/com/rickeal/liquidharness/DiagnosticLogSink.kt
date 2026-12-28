@@ -241,6 +241,7 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             Regex("""^conversation_identity_save_failed$"""),
             // W110 批2：计划镜像与工具侧真值分家（宿主核验落账；两个数字位，可落盘可追）。
             Regex("""^plan_mirror=drift ui=\d+ tool=\d+$"""),
+            Regex("""^memory_rendered=\d+/\d+$"""), // W201 · P2-3：K/N 可见化（K<N=有记忆被预算静默淘汰）
         )
 
         /**

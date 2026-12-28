@@ -55,7 +55,9 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
         val rows = degradeTo(emptyList()) {
             container.memory.all().map { MemoryRow(it.id, it.title, it.content, it.updatedAtMillis) }
         }
-        _state.update { it.copy(memory = rows, memoryLoading = false, error = null) }
+        // W201 · P2-3：与 system 段同口径对账 —— rendered < rows.size = 有记忆被预算静默淘汰（此前零提示）。
+        val rendered = degradeTo(0) { com.rickeal.liquidharness.core.agent.memory.renderMemoryChecked(container.memory.all()).renderedCount }
+        _state.update { it.copy(memory = rows, memoryLoading = false, error = null, memoryRenderedCount = rendered) }
     }
 
     /** 「测试连接」：只探测不注册（见 McpToolSources.probe 的 KDoc）。 */
@@ -172,8 +174,9 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
         if (!removed) _state.update { it.copy(error = "delete_failed") }
     }
 
+    /** W201 · P3-3：delete 对不存在标题返回 false（不抛异常），`.isSuccess` 恒真 ⇒ getOrDefault(false) 让两种失败都落 error。 */
     fun deleteMemory(title: String) = viewModelScope.launch {
-        val removed = suspendResultOf { container.memory.delete(title) }.isSuccess
+        val removed = suspendResultOf { container.memory.delete(title) }.getOrDefault(false)
         loadMemory()
         if (!removed) _state.update { it.copy(error = "delete_failed") }
     }
@@ -209,6 +212,8 @@ data class ExtrasUiState(
     val mcpLoading: Boolean = false,
     val memory: List<MemoryRow> = emptyList(),
     val memoryLoading: Boolean = false,
+    /** W201 · P2-3：实装进 system 的记忆条数（K）。K < memory.size = 有条目被预算淘汰。 */
+    val memoryRenderedCount: Int = 0,
     val mcpTesting: Boolean = false,
     val mcpTestResult: String? = null,
     val error: String? = null,

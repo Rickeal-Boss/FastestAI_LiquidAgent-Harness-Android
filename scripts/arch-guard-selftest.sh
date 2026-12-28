@@ -126,7 +126,8 @@ CASES=(
   "G4a|禁依赖黑名单(.kts)：core-model 加 retrofit 依赖|m_g4a|retrofit2:retrofit"
   "G4b|禁依赖黑名单(toml)：版本目录加 retrofit 条目|m_g4b|retrofit = \"2.11.0\""
   "G5a|禁 jitpack：settings 里加 jitpack 仓库|m_g5a|jitpack.io"
-  "G5b|仓库收口声明：删掉 repositoriesMode.FAIL_ON_PROJECT_REPOS|m_g5b|缺少必需声明：repositoriesMode"
+  # W201：G5b 判据改行首形态（注释免疫）后，失败消息携带新正则前缀，证据串同步。
+  "G5b|仓库收口声明：删掉 repositoriesMode.FAIL_ON_PROJECT_REPOS|m_g5b|缺少必需声明：^[[:space:]]*repositoriesMode"
   "G6|模块边界：core-model 依赖 :core-net（禁止边）|m_g6|core-model/build.gradle.kts -> :core-net"
   # W94（ⓒ 到期收口）：W89 补入的三条新禁边此前无 selftest 回归 case —— 若有人误删
   # FORBIDDEN_EDGES 里的 core-log / core-kernel / core-context 反向边，旧 selftest 不会变红。
@@ -201,8 +202,10 @@ CASES=(
   "G12|AgentRunner 门面：把 AgentRunner.kt 撑到 210 行（上限 200）|m_g12|"
   "G13|测试方法形态：@Test 方法带返回类型 Int|m_g13|JUnit4 必须 void"
   "G14|lint baseline 只缩：baseline 里再加一条 issue|m_g14|"
-  "G15a|INTERNET 权限：从 manifest 删掉该权限|m_g15a|缺少必需声明：android\\.permission\\.INTERNET"
-  "G15b|禁明文流量：从 manifest 删掉 usesCleartextTraffic=false|m_g15b|缺少必需声明：android:usesCleartextTraffic=\"false\""
+  # W201：G15a/G15b 判据改行首形态（注释免疫）后，失败消息携带新正则原文，
+  # 证据串同步（assert_case 用 grep -qF 字面匹配，必须是守卫输出里的连续子串）。
+  "G15a|INTERNET 权限：从 manifest 删掉该权限|m_g15a|缺少必需声明：^[[:space:]]*<uses-permission[^>]*android\\.permission\\.INTERNET"
+  "G15b|禁明文流量：从 manifest 删掉 usesCleartextTraffic=false|m_g15b|缺少必需声明：^[[:space:]]*android:usesCleartextTraffic=\"false\""
   "G15c|禁备份：把 manifest 的 allowBackup=false 改成 true|m_g15c|缺少必需声明：android:allowBackup=\"false\"  （文件：app/src/main/AndroidManifest.xml）"
   "G15c|禁备份排除面：从 manifest 删掉 dataExtractionRules 属性|m_g15c_rules|缺少必需声明：android:dataExtractionRules=\"@xml/data_extraction_rules\""
   "G16|中文硬编码棘轮：core-model 里写死一句中文文案|m_g16|__SelftestG16.kt:3:val selftestCjk = \"自证中文字面量\""
@@ -865,9 +868,8 @@ m_g23() {
 # fixture 归一化
 # =============================================================================
 # G15b 是「必须存在」型断言，它的变异只能是**删掉**该属性 ⇒ 只有基线本来有该属性
-# 时才能归因。本仓真实 manifest 目前**缺** usesCleartextTraffic（arch-guard 对真实
-# 树判红，属真实缺陷，不在本脚本的职责范围）。为了让这条 case 有可归因的基线，副本
-# 里先补上该属性 —— 这是**测试夹具**的合法准备，不是给真实树开后门：
+# 时才能归因。本仓真实 manifest 现已含 usesCleartextTraffic（W95 时点曾缺，后来补齐），
+# 本函数保留为幂等兜底：属性在 ⇒ 直接 return 0；万一未来被删，副本里补上仍可归因。
 #   · 只改临时副本，真实树一行不动；
 #   · 补完立刻校验（补不上就 FAIL，不静默跳过）；
 #   · 补过的 case 在末尾 summary 里显式列出（fixture-normalized）。

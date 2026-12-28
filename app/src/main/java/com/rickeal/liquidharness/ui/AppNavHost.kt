@@ -122,7 +122,7 @@ internal fun AppNavHost(
             registryProvider = container::toolRegistryWhenReady,
             // W101/P1-1 按当前会话取沙箱根（组合期求值）+ W118 awaitSettled 门闩（外审 P1）。
             sandboxRoot = container::activeSandboxRootWhenReady,
-            // W99：工作区完全读写开关（只免四件工作区工具的审批卡）；与 registryProvider
+            // W99：工作区完全读写开关（只免三件工作区工具的审批卡；W201 起 memory_write 不在内）；与 registryProvider
             // 同一纪律：feature-tools 不依赖 core-data，外壳翻译成最小输入。
             workspaceFullAccess = container.settings.workspaceFullAccess,
             onSetWorkspaceFullAccess = { container.settings.setWorkspaceFullAccess(it) },

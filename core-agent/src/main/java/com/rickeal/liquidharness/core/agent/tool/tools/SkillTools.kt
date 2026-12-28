@@ -140,7 +140,7 @@ sealed interface SkillDraftResult {
  * `skill_create`：让模型把一段可复用的操作流程写成用户技能。
  *
  * WRITE + 审批：它在用户目录新建文件，且内容会进后续会话的 system 段（一级披露）；
- * 未确认的自建技能等于「模型给自己写操作指引」。免审开关不覆盖它（只免四件工作区工具）。
+ * 未确认的自建技能等于「模型给自己写操作指引」。免审开关不覆盖它（只免三件工作区工具）。
  * 名称 / 路径逃逸 / 长度 / 可解析性全部在落盘器内判，本工具只做参数搬运与结果映射。
  */
 class SkillCreateTool(private val writer: SkillDraftWriter) : Tool {

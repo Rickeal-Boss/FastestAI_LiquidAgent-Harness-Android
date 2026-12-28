@@ -487,7 +487,8 @@ env:
   # W198：1631 + 1 = 1632（SseEventParser 游标化回归（仅正控）1）
   # W199：1632 + 2 = 1634（AttachmentImporter 缓存清理行为测 1 + 接线源码钉 1）
   # W200：1634 + 7 = 1641（SseEventParser append 回收分支容量判据 1；ThumbnailMemoryCache LRU 行为测 4 + GlassImageThumb 缓存接线源码钉 1；AttachmentImporter pruneCache 过滤行为测 1）
-  EXPECTED_TESTS: '1641'
+  # W201：1641 + 7 = 1648（FileMemoryStore 内容上限下沉 1 + 时间戳单调 1 + md 引用化 1 + 生产形状 md 视图 1 + 旧镜像清扫 1；AttachmentImporter 并列淘汰 1；SettingsDeleteGuard 48dp 热区钉 1；ThumbnailMemoryCache 容量上界钉 1；ToolApprovalFlow 白名单测试改名不计）
+  EXPECTED_TESTS: '1648'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若
@@ -495,7 +496,7 @@ env:
   #  一起 bump，忘 bump ⇒ 新证据目录被判「未登记未来波」。
   #  （W152 起 CI 不再通过 env 引用它：--expect-wave / --selftest-paper-latest /
   #   number-reconcile 全链随开荒简化下线，旧注释的 --wave $CURRENT_WAVE 已不适用。）
-  CURRENT_WAVE: '200'
+  CURRENT_WAVE: '201'
   # 【已退役·W152 开荒简化】RECONCILE_CHECKS / RECONCILE_TARGETS / RECONCILE_SPEC_SHA
   #  原为 number-reconcile / verify_spec_truth 的覆盖锚；旧仓 40 位 SHA-1 交付链在新仓
   #  不适用，两脚本已不在 CI 调用（脚本内注明退役），CI 对它们的引用为零。

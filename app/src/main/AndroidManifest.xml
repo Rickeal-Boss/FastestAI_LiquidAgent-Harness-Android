@@ -37,7 +37,7 @@
         </activity>
 
         <!-- W91：沙箱文件导出（用户手动 ACTION_SEND，见 SandboxShare.kt）。
-             W99：分享面 = 两棵子树（workspace + diagnostics 脱敏导出件）。
+             W99：分享面 = 三棵子树（sandboxes + workspace + diagnostics 脱敏导出件）。
              secrets/、logs/（原始账行）、datastore 都不在 file_paths 里，
              getUriForFile 对它们直接抛 IllegalArgumentException ⇒ 越界在这一刻失败。
              authority 用 ${applicationId} 前缀：debug 变体带 .debug 后缀，

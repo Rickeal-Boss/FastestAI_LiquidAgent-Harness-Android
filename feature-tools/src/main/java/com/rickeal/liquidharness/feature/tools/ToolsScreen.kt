@@ -99,7 +99,7 @@ fun ToolsScreen(
     modifier: Modifier = Modifier,
     loading: Boolean = false,
     error: String? = null,
-    /** W99：工作区完全读写放行（四件工具免卡）。null = 宿主不提供该开关，不渲染该行。 */
+    /** W99：工作区完全读写放行（三件工具免卡；W201 起 memory_write 不在内）。null = 宿主不提供该开关，不渲染该行。 */
     onSetWorkspaceFullAccess: ((Boolean) -> Unit)? = null,
     workspaceFullAccess: Boolean = false,
 ) {

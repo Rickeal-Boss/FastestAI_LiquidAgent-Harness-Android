@@ -126,6 +126,10 @@
 # 退出码：0 = 26 条无 VIOLATION 且无 SELF_FAULT（含 VACUOUS 不判红）；
 #         1 = 有 VIOLATION 或 SELF_FAULT（两者都判红）
 # =============================================================================
+# W201 调用契约：本脚本自带 `set -uo pipefail`，**不带 `-e`** —— 守卫内部多处
+# `cnt="$(… grep -c …)"` 赋值在无命中时 rc=1（由 pipefail 传入），靠 if/计数消化；
+# 若调用方用 `bash -e` 跑本脚本，这些合法的 rc=1 会把脚本提前杀掉造成假红。
+# CI（build.yml 的 arch-guard job）与本文件自测均按 `bash scripts/arch-guard.sh` 调用。
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -880,9 +884,10 @@ g4() {
 # =============================================================================
 g5() {
   guard_absent "G5a" "禁 jitpack 仓库" 'jitpack\.io|maven\("jitpack' '' . --with-kts
-  # 「必须存在」型：仓库收口必须显式声明（否则模块级 repositories{} 能悄悄加回来）
+  # 「必须存在」型：仓库收口必须显式声明（否则模块级 repositories{} 能悄悄加回来）。
+  # W201（G15 系注释免疫普查同型）：行首形态 —— settings.gradle.kts 注释行里的字面量不再满足判据。
   guard_present "G5b" "仓库收口声明" \
-    'repositoriesMode\.set\(RepositoriesMode\.FAIL_ON_PROJECT_REPOS\)' "$SETTINGS_FILE"
+    '^[[:space:]]*repositoriesMode\.set\(RepositoriesMode\.FAIL_ON_PROJECT_REPOS\)' "$SETTINGS_FILE"
 }
 
 # =============================================================================
@@ -1421,9 +1426,14 @@ g14() {
 #      W200 收口（外审 P3-1 + P3-A）：`grep -cF` 只看子串出现次数，有两个盲区 ——
 #      a) 注释行里的字面量照常计数，把 `<exclude …/>` 整行注释化仍 OK（排除面静默失效）；
 #      b) 只钉了 mcp-servers.json，conversation.json 两条真实 exclude 行零守卫（q1 探针 GREEN）。
-#      现形态：对每个受保护路径，要求「行首 `<exclude domain="file" path="…"/>`」完整
-#      XML 属性形态出现 ≥2 次（cloud-backup 与 device-transfer 两段各一条）—— 注释行
-#      不以 `<exclude` 开头，字面量不再满足判据；任一路径缺一段即红。
+#      W200 形态：对每个受保护路径，要求「行首 `<exclude domain="file" path="…"/>`」完整
+#      XML 属性形态出现 ≥2 次 —— 注释行不以 `<exclude` 开头，字面量不再满足判据。
+#      W201（外审 P3-1 残余 + q1 探针）：「总数 ≥2」仍不分段 —— 把 D2D 段的行删掉、
+#      在 cloud-backup 段复制一份（总数仍 2）照样绿，换机流程仍会把文件带走。现按
+#      **段**计数：每个受保护路径在 cloud-backup 与 device-transfer 两段里**各**命中 ≥1；
+#      受保护清单同批补 `harness/memory.json` / `harness/memory.md`（长期记忆跨设备
+#      静默生效，与 conversation.json 同族，理由见 data_extraction_rules.xml 注记）；
+#      `$p` 里的 `.` 一并转义（正则未转义的点匹配任意字符）。
 # 四条**合并成一次 OK / 一次 VIOLATION**：判据数保持 24 条（CI 与文档都按这个数对齐），
 # 且不因为「一处文件缺失连带报三条」把 OK/VIOLATION 计数打乱。
 # 语义边界（如实申报）：排除 ≠ 加密。文件仍在应用私有目录，root/调试版可读；
@@ -1471,28 +1481,35 @@ g15c() {
     probs+=("缺少必需文件：$DATA_EXTRACTION_RULES")
   fi
 
-  # ④ 关键词（D2D 段存在性）+ 实义排除行（每路径两段各一条，防注释假绿）
-  if [ -f "$DATA_EXTRACTION_RULES" ]; then
-    for kw in 'device-transfer'; do
-      cnt="$(grep -cF -- "$kw" "$DATA_EXTRACTION_RULES" 2>/dev/null | tr -d ' ')"
-      [ -n "$cnt" ] || cnt=0
-      if [ "$cnt" -gt 0 ]; then
-        hits+=("$DATA_EXTRACTION_RULES 含关键词 $kw（$cnt 处）")
-      else
-        probs+=("缺少关键词：$kw  （文件：$DATA_EXTRACTION_RULES）")
-      fi
-    done
-    for p in 'harness/secrets/' 'harness/endpoints.json' 'harness/mcp-servers.json' \
-             'harness/conversation.json' 'harness/logs/' 'harness/diagnostics/' 'datastore/'; do
-      cnt="$(grep -cE "^[[:space:]]*<exclude domain=\"file\" path=\"$p\"[[:space:]]*/>" "$DATA_EXTRACTION_RULES" 2>/dev/null | tr -d ' ')"
-      [ -n "$cnt" ] || cnt=0
-      if [ "$cnt" -ge 2 ]; then
-        hits+=("$DATA_EXTRACTION_RULES 实义排除 $p（$cnt 段）")
-      else
-        probs+=("实义排除行不足（cloud-backup 与 device-transfer 须各一条）：$p  （实查 $cnt 处，文件：$DATA_EXTRACTION_RULES）")
-      fi
-    done
-  fi
+    # ④ 关键词（D2D 段存在性）+ 实义排除行（每路径两段各一条，防注释假绿；W201 起按段计数）
+    if [ -f "$DATA_EXTRACTION_RULES" ]; then
+      for kw in 'device-transfer'; do
+        cnt="$(grep -cF -- "$kw" "$DATA_EXTRACTION_RULES" 2>/dev/null | tr -d ' ')"
+        [ -n "$cnt" ] || cnt=0
+        if [ "$cnt" -gt 0 ]; then
+          hits+=("$DATA_EXTRACTION_RULES 含关键词 $kw（$cnt 处）")
+        else
+          probs+=("缺少关键词：$kw  （文件：$DATA_EXTRACTION_RULES）")
+        fi
+      done
+      for p in 'harness/secrets/' 'harness/endpoints.json' 'harness/mcp-servers.json' \
+               'harness/conversation.json' 'harness/memory.json' 'harness/memory.md' \
+               'harness/logs/' 'harness/diagnostics/' 'datastore/'; do
+        esc="${p//./\\.}"
+        missing=""
+        for sect in cloud-backup device-transfer; do
+          cnt="$(sed -n "/<$sect>/,/<\/$sect>/p" "$DATA_EXTRACTION_RULES" 2>/dev/null \
+            | grep -cE "^[[:space:]]*<exclude domain=\"file\" path=\"$esc\"[[:space:]]*/>" | tr -d ' ')"
+          [ -n "$cnt" ] || cnt=0
+          if [ "$cnt" -lt 1 ]; then missing="$missing $sect"; fi
+        done
+        if [ -z "$missing" ]; then
+          hits+=("$DATA_EXTRACTION_RULES 实义排除 $p（两段各一条）")
+        else
+          probs+=("实义排除行缺失（$missing 段须各一条）：$p  （文件：$DATA_EXTRACTION_RULES）")
+        fi
+      done
+    fi
 
   if [ "$fault" -eq 1 ]; then
     guard_fault "$id" "$desc" "grep 退出码 ≥2（$APP_MANIFEST 不可读 / 正则写坏）—— 守卫会永远绿，故判红"
@@ -1507,10 +1524,13 @@ g15c() {
 }
 
 g15() {
+  # W201（G15 系注释免疫横向普查，W197 m03 / W200 G15c 同型收口）：两枚钉从裸子串
+  # 改为**行首形态** —— manifest 注释行（`<!-- … -->`）里的字面量不再满足判据。
+  # 真实属性行以 `<uses-permission` / `android:usesCleartextTraffic` 起始（前置空白除外）。
   guard_present "G15a" "INTERNET 权限" \
-    'android\.permission\.INTERNET' "$APP_MANIFEST"
+    '^[[:space:]]*<uses-permission[^>]*android\.permission\.INTERNET' "$APP_MANIFEST"
   guard_present "G15b" "禁明文流量" \
-    'android:usesCleartextTraffic="false"' "$APP_MANIFEST"
+    '^[[:space:]]*android:usesCleartextTraffic="false"' "$APP_MANIFEST"
   g15c
 }
 

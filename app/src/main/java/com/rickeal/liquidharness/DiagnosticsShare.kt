@@ -49,8 +49,8 @@ internal fun diagnosticsShareSpec(): DiagnosticsShareSpec = DiagnosticsShareSpec
 /**
  * 用系统分享面板导出产物。失败**不静默**（不在白名单子树 / 没有接收方）。
  *
- * FileProvider 只登记了 `harness/workspace/` 与 `harness/diagnostics/` 两棵子树，
- * `harness/logs/` 不在表内 ⇒ 对原始账行取 URI 直接抛 `IllegalArgumentException`。
+ * FileProvider 登记 `harness/sandboxes/`、`harness/workspace/`、`harness/diagnostics/`
+ * 三棵子树（W101 起），`harness/logs/` 不在表内 ⇒ 对原始账行取 URI 直接抛 `IllegalArgumentException`。
  */
 internal fun shareDiagnostics(context: Context, file: File?) {
     if (file == null) return warnShareFailed(context)

@@ -35,7 +35,7 @@
 - **会话管理**：会话身份落盘 + 崩溃恢复卡（仅补标记，正文不落盘）、分支 / 回到父对话、JSONL / Markdown 会话导入、诊断日志导出与系统分享
 - **多模态输入**：图片（需端点声明支持视觉，32MB 源图上限 + 重编码到 1.5MB）与文本 / Markdown 附件
 - **液态玻璃设计系统**：效果合成缓存、打字层隔离、帧耗时优化、三档玻璃材质预设、自定义壁纸（EXIF 方向感知）
-- **沙箱与工具页**：会话沙箱文件浏览 / 分享（FileProvider 只暴露 workspace 与 diagnostics 两棵子树）
+- **沙箱与工具页**：会话沙箱文件浏览 / 分享（FileProvider 登记 `sandboxes/` / `workspace/` / `diagnostics/` 三棵子树，生产只从 workspace 层取文件分享）
 
 ## 架构
 
@@ -111,7 +111,7 @@ CI 见 `.github/workflows/`：
 
 - API Key 不落明文：Keystore 派生密钥 + AES-GCM 密文落盘；不随云备份 / 换机迁移（`allowBackup=false` + 数据提取规则）
 - 明文 HTTP 显式关闭，仅白名单 `10.0.2.2` / `127.0.0.1` / `localhost`（模拟器 / 本机 Ollama）
-- 日志出口先脱敏再落盘 / 判 400；FileProvider 只暴露 `workspace/` 与 `diagnostics/` 两棵子树
+- 日志出口先脱敏再落盘 / 判 400；FileProvider 登记 `sandboxes/` / `workspace/` / `diagnostics/` 三棵子树（生产只从 workspace 层取文件分享）
 - 仓库 CI 三路密钥扫描（gitleaks / trufflehog / 本仓 3b-ext 路径与设备标识扫描）
 
 ## 许可

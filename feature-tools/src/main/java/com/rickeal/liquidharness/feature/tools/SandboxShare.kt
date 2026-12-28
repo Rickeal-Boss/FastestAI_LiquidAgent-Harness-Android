@@ -18,8 +18,13 @@ import java.io.File
  *
  * ## 边界（为什么敢把 `content://` 交出去）
  *
- * provider 的 paths 只登记了**两棵子树**：`harness/workspace/`（本页）与
- * `harness/diagnostics/`（W99 诊断脱敏导出件，由 `:app` 生成）。
+ * provider 的 paths 登记了**三棵子树**（W101 起）：`harness/sandboxes/`（会话沙箱，
+ * 本页分享的文件取自其中的 `<sid>/workspace/` 层）、`harness/workspace/`（W3 早期
+ * 全局工作区，历史数据仍在）与 `harness/diagnostics/`（W99 诊断脱敏导出件，由
+ * `:app` 生成）。白名单比「只暴露 workspace 与 diagnostics」的旧口径宽一棵
+ * `sandboxes/` —— 它同时覆盖 `<sid>/` 层（plan.json 所在；旧版每沙箱 memory.md
+ * 镜像已被 W201 清扫，记忆 md 现为全局 `harness/memory.md`，不在任何分享子树内），
+ * 但生产代码只从 workspace 层取文件，**没有任何调用点拼 `<sid>/` 层的 URI**；
  * `secrets/`、`logs/`（原始账行）、datastore 都不在表内 ⇒ [FileProvider.getUriForFile]
  * 对它们直接抛 `IllegalArgumentException`，**这一刻越界就失败了**，不会出现
  * 「分享键把 API Key 发出去」。URI 是**临时**授权（`FLAG_GRANT_READ_URI_PERMISSION`），

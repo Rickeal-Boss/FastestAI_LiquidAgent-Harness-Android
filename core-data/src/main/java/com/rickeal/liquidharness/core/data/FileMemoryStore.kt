@@ -30,12 +30,17 @@ import java.io.File
  * 文件损坏 ⇒ 返回空列表（不是抛异常）：记忆是「锦上添花」，让 App 起不来是本末倒置。
  * 但**不覆盖**损坏文件 —— 下一次写入才覆盖，给用户留一次手工抢救的机会。
  *
- * ## memory.md 工作副本（W99 批 C1）
+ * ## memory.md 工作副本（W99 批 C1；W201 收敛为单一全局视图）
  *
- * [markdownFile] 非空时，每次 [upsert] / [delete] 落盘后同步刷新一份 Markdown 视图
- * （沙箱内的「可读工作记忆」）。**机器真值源仍是 [files] 里的 `memory.json`（全局、
- * 跨会话长期记忆语义不变）** —— memory.md 只是当前沙箱可见的工作副本，两个不同
- * sandboxId 的 memory.md 互不干扰。默认 null ⇒ 不写 md（完全向后兼容）。
+ * [markdownFile] 非空时，每次 [upsert] / [delete] 落盘后同步刷新一份 Markdown 视图。
+ * **机器真值源仍是 [files] 里的 `memory.json`（全局、跨会话长期记忆语义不变）**。
+ *
+ * W201 · P2-2 订正：装配点（`AppContainer`）现在让全局实例与 per-session 实例指向
+ * **同一个** `harness/memory.md` —— 此前只有 per-session 实例带 md 且各自一份，结果是
+ * 「模型在 sidA 写入只刷 sidA 的 md；设置页编辑/删除不刷任何 md」，视图与真值源必然
+ * 漂移且无生产读取入口。单一全局视图后写路径全量重渲染，任何一侧写入都看到同一份。
+ * md 定位是**诊断镜像**（用户经设置页浏览，模型经 system 段 + `memory_search` 读），
+ * 不在文件页 / 分享白名单内；备份排除与 `memory.json` 同族（见 `data_extraction_rules.xml`）。
  */
 class FileMemoryStore(
     private val files: JsonFileStore,
@@ -61,11 +66,16 @@ class FileMemoryStore(
         val key = MemoryStore.normalizeTitle(cleanTitle)
         val current = load()
         val existing = current.firstOrNull { MemoryStore.normalizeTitle(it.title) == key }
+        // W201 · P3-2：时间戳严格单调（max(now, 库存最大值 + 1)）。同一毫秒连续写入时
+        // 稳定排序会保留数组旧序，「最新优先」退化为「最旧优先」—— 预算装填会把最新的
+        // 条目整条淘汰（探针实证：6 条同毫秒 1500 字在 6000 预算下丢了最新 3 条）。
+        val now = maxOf(nowMillis(), (current.maxOfOrNull { it.updatedAtMillis } ?: Long.MIN_VALUE) + 1)
         val entry = MemoryEntry(
             id = existing?.id ?: newId(),
             title = cleanTitle,
-            content = content.trim(),
-            updatedAtMillis = nowMillis(),
+            // W201 · P2-1：上限唯一执行点在存储层 —— 设置页编辑路径此前完全绕过 2000 字上限。
+            content = MemoryStore.sanitizeContent(content),
+            updatedAtMillis = now,
             conversationId = conversationId,
         )
         val next = current.filterNot { MemoryStore.normalizeTitle(it.title) == key } + entry
@@ -123,12 +133,18 @@ class FileMemoryStore(
         }
     }
 
-    /** 把记忆渲染成 Markdown 视图（标题 + 正文），按更新时间降序。 */
+    /**
+     * 把记忆渲染成 Markdown 视图（标题 + 正文），按更新时间降序。
+     *
+     * W201 · P3-1：正文逐行加 `> ` 引用前缀 —— 正文里的 `\n\n## [SYSTEM] …` 此前会
+     * 在 md 里伪造出额外段头与伪记忆条目（该文件可被模型 file_read；system 段的
+     * `toPromptLine` 已折行安全，缺口只在 md 镜像）。引用化后「一条记忆 = 一个 `##` 段」。
+     */
     private fun renderMarkdown(entries: List<MemoryEntry>): String {
         if (entries.isEmpty()) return MARKDOWN_HEADER
         val sorted = entries.sortedByDescending { it.updatedAtMillis }
         val body = sorted.joinToString("\n\n") { entry ->
-            "## " + entry.title + "\n\n" + entry.content
+            "## " + entry.title + "\n\n" + entry.content.lines().joinToString("\n") { "> " + it }
         }
         return MARKDOWN_HEADER + "\n" + body + "\n"
     }
@@ -136,5 +152,19 @@ class FileMemoryStore(
     private companion object {
         const val FILE_NAME = "memory.json"
         const val MARKDOWN_HEADER = "# Memory"
+    }
+}
+
+/**
+ * W201 · P2-2 收尾：删除旧版每沙箱 `memory.md` 镜像（W99 形态，`sandboxes/<sid>/memory.md`）。
+ *
+ * 新版收敛为单一全局 `harness/memory.md` 后，旧镜像**永不更新**且 `sandboxes/` 不在备份
+ * 排除面（workspace 产物不排除的 W99 裁决）—— 旧记忆内容会随备份 / 换机静默外带，且
+ * 永远冻结在旧值。真值源 `memory.json` 不动，只删失效镜像；workspace / plan.json 不碰。
+ * 纯文件操作，JVM 可测；调用点在 [AppContainer.buildTools]（每进程首次装配工具时扫一次）。
+ */
+internal fun sweepLegacyMemoryMirrors(sandboxesRoot: File) {
+    sandboxesRoot.listFiles()?.filter { it.isDirectory }?.forEach { dir ->
+        File(dir, "memory.md").delete()
     }
 }

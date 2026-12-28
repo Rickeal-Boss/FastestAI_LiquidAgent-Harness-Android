@@ -207,9 +207,17 @@ class AttachmentImporter(private val appContext: Context) {
         internal fun pruneCache(dir: java.io.File) {
             val files = dir.listFiles { f -> f.isFile && f.name.startsWith("img-") && f.name.endsWith(".jpg") } ?: return
             if (files.size < MAX_CACHE_FILES) return
-            val sorted = files.sortedWith(compareBy({ it.lastModified() }, { it.name }))
+            val sorted = pruneOrder(files.toList())
             val excess = sorted.size - MAX_CACHE_FILES + 1
             sorted.take(excess).forEach { runCatching { it.delete() } }
         }
+
+        /**
+         * W201：淘汰次序抽成纯函数（lastModified 升序，并列按文件名）—— NTFS 的目录枚举序
+         * 恰好等于名字序，经 `listFiles` 走目录时「有无次键」不可区分（变异不红）；直接对
+         * 显式打乱的输入行使排序才能全平台确定性判红。
+         */
+        internal fun pruneOrder(files: List<java.io.File>): List<java.io.File> =
+            files.sortedWith(compareBy({ it.lastModified() }, { it.name }))
     }
 }

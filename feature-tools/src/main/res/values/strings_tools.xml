@@ -13,10 +13,11 @@
 
     <!-- Agent 工具（只读清单） -->
     <string name="tools_title">Agent 工具</string>
-    <!-- W99：工作区完全读写放行（四件工具免卡）。副标题必须写清「其它仍走审批」，
+    <!-- W99：工作区完全读写放行（三件工具免卡）。W201 起 memory_write 移出（记忆是跨会话
+         持久化影响面，始终逐次审批）。副标题必须写清「其它仍走审批」，
          否则用户会以为这是「全部免审」—— 那正好是这条开关最容易出错的读法。 -->
     <string name="tools_full_access">工作区完全读写</string>
-    <string name="tools_full_access_hint">免去 file_read / file_write / file_list / memory_write 的审批卡；其它工具（含删除类、剪贴板、MCP）仍走审批。只读 / 计划模式下无效。</string>
+    <string name="tools_full_access_hint">免去 file_read / file_write / file_list 的审批卡；其它工具（含记忆写入、删除类、剪贴板、MCP）仍逐次审批。只读 / 计划模式下无效。</string>
     <string name="tools_subtitle">共 %1$d 个 · 已启用 %2$d 个</string>
     <string name="tools_back">返回</string>
     <string name="tools_loading">正在读取工具注册表…</string>

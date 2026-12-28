@@ -44,6 +44,7 @@
     <!-- 长期记忆 -->
     <string name="settings_memory_title">长期记忆</string>
     <string name="settings_memory_subtitle">模型写入本机的记忆条目</string>
+    <string name="settings_memory_partial">已上屏 %1$d/%2$d 条（其余超出单次预算，可被检索）</string>
     <string name="settings_memory_empty">模型还没有写入任何长期记忆</string>
     <string name="settings_memory_loading">正在加载记忆…</string>
     <string name="settings_memory_updated">更新于 %1$s</string>

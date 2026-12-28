@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** W174：工具侧字符串截断不切断 UTF-16 代理对，且 4 个工具写点统一消费 [safeCutChars]。 */
+/** W174：工具侧字符串截断不切断 UTF-16 代理对，且 4 个截断写点统一消费 [safeCutChars]。 */
 class SafeCutCharsTest {
 
     @Test
@@ -24,11 +24,19 @@ class SafeCutCharsTest {
         assertEquals("", safeCutChars("abcd", 0))
     }
 
+    /**
+     * W201：MemoryTools 的正文截断下沉到 `MemoryStore.sanitizeContent`（唯一执行点，设置页
+     * 编辑路径同口径），截断写点集合随之从 MemoryTools 换成 MemoryStore —— 数量不变（4）。
+     */
     @Test
     fun fourToolsConsumeSafeCutCharsWithoutRawSubstringCut() {
-        val files = listOf("MemoryTools.kt", "PlanTools.kt", "SkillTools.kt", "SpeakTool.kt")
-        for (name in files) {
-            val rel = "src/main/java/com/rickeal/liquidharness/core/agent/tool/tools/$name"
+        val files = listOf(
+            "MemoryStore.kt" to "src/main/java/com/rickeal/liquidharness/core/agent/memory/MemoryStore.kt",
+            "PlanTools.kt" to "src/main/java/com/rickeal/liquidharness/core/agent/tool/tools/PlanTools.kt",
+            "SkillTools.kt" to "src/main/java/com/rickeal/liquidharness/core/agent/tool/tools/SkillTools.kt",
+            "SpeakTool.kt" to "src/main/java/com/rickeal/liquidharness/core/agent/tool/tools/SpeakTool.kt",
+        )
+        for ((name, rel) in files) {
             val source = listOf(File(rel), File("core-agent/$rel")).firstOrNull { it.isFile }?.readText()
             assertNotNull(source, "$name 源码不可达（已试 $rel）——不得静默跳过")
             assertTrue(source.contains("safeCutChars("), "$name 必须调用 safeCutChars 截断")

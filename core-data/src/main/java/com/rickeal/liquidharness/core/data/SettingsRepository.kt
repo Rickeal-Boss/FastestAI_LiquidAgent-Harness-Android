@@ -220,8 +220,8 @@ class SettingsRepository(
     /**
      * W99：「工作区完全读写」放行开关。**默认 `false`**（fail-closed）。
      *
-     * 语义见 `AgentRequest.workspaceFullAccess`：只免四件工作区工具的审批卡，
-     * 其余工具原样走审批；Ask / Plan 模式压过放行；超时仍回落 `Deny`。
+     * 语义见 `AgentRequest.workspaceFullAccess`：只免三件工作区工具的审批卡（W201 起
+     * memory_write 也在审批面内），其余工具原样走审批；Ask / Plan 模式压过放行；超时仍回落 `Deny`。
      * 读口在 run 起点取一次（`ChatViewModel.runOnce`），不进 runner 缓存键。
      */
     val workspaceFullAccess: Flow<Boolean> = safeData().map { prefs ->

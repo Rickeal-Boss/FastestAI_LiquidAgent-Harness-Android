@@ -218,7 +218,17 @@ class SettingsDeleteGuardTest {
         assertTrue("saveMcp 读失败/缺失必须落 mcp_missing 错误码（W190：与刷新失败 read_failed 区分）", saveMcp.substring(sFail, sConfig).contains("error = \"mcp_missing\""))
         assertFalse("saveMcp 不得再用 getOrNull() 把读失败折成 null（当新建）", saveMcp.contains("suspendResultOf { container.mcpServers.get(draft.id) }.getOrNull()"))
         val memDelete = bodyOf(vm, "fun deleteMemory(title: String)")
-        assertTrue("deleteMemory 失败必须写 error", memDelete.contains("suspendResultOf { container.memory.delete(title) }.isSuccess") && memDelete.contains("error = \"delete_failed\""))
+        // W201 · P3-3：delete 对不存在的标题返回 false（不抛异常），`.isSuccess` 恒 true
+        // ⇒ 删除失败分支永不可达。必须用 getOrDefault(false) 把「异常」与「返回 false」都判失败。
+        assertTrue(
+            "deleteMemory 失败必须写 error（getOrDefault(false) 口径）",
+            memDelete.contains("suspendResultOf { container.memory.delete(title) }.getOrDefault(false)") &&
+                memDelete.contains("error = \"delete_failed\""),
+        )
+        assertFalse(
+            "deleteMemory 不得用 .isSuccess 判删除成败（不存在 ⇒ false 不抛异常，恒真）",
+            memDelete.contains(".isSuccess"),
+        )
         assertTrue("deleteMemory 错误赋值必须在 loadMemory() 之后", memDelete.indexOf("loadMemory()") >= 0 && memDelete.indexOf("if (!removed)") > memDelete.indexOf("loadMemory()"))
         val memUpdate = bodyOf(vm, "fun updateMemory(title: String, content: String)")
         assertTrue("updateMemory 失败必须写 error", memUpdate.contains("suspendResultOf { container.memory.upsert(title, content) }.isSuccess") && memUpdate.contains("error = \"save_failed\""))
@@ -442,6 +452,25 @@ class SettingsDeleteGuardTest {
         assertTrue(
             "取消回读 catch 块体内必须只落 warn 账、不得重抛（外审 p2/p4）: $cancelCatchFlat",
             cancelCatchFlat.contains("AgentLogStore.warn(\"settings_delete_cancel_reload_failed\")") && !cancelCatchFlat.contains("throw"),
+        )
+    }
+
+    /**
+     * W201 · P3-6：记忆卡的编辑/删除按钮不得低于 48dp 最小触控热区
+     * （GlassIconButton 默认 size = 48.dp = GlassTokens.minTouchTarget；记忆纠错是精细操作）。
+     * 必红变异：调用点加回 36dp 的 size 覆盖 ⇒ 本钉红。
+     */
+    @Test
+    fun memoryCardActionsKeepThe48dpTouchTarget() {
+        // W197 m03 同型教训：源码钉必须注释免疫 —— 先剥整行 `//` 注释再匹配，
+        // 防止注释里的 `size = 36.dp` 字面量被当成真实调用点（假红 / 假绿双向）。
+        val screen = settingsFile("MemoryScreen.kt").lines()
+            .filterNot { it.trimStart().startsWith("//") }
+            .joinToString("\n")
+        val overrides = Regex("(?<![a-zA-Z])size\\s*=\\s*([0-9]+)\\.dp").findAll(screen).map { it.groupValues[1].toInt() }.toList()
+        assertTrue(
+            "MemoryScreen 里所有 GlassIconButton 的 size 覆盖不得低于 48dp（实测 $overrides）",
+            overrides.all { it >= 48 },
         )
     }
 

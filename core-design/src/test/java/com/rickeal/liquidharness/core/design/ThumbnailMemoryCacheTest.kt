@@ -87,4 +87,23 @@ class ThumbnailMemoryCacheTest {
             body.contains("THUMBNAIL_CACHE_ENTRIES"),
         )
     }
+
+    /**
+     * W201（外审 P3-2）：条目上限必须有**值上界**判据 —— 只有「存在性」钉时，把 32 改成
+     * 100000 全测仍绿（q2 探针），低端机内存压力失去约束（320px RGB_565 ≈200KB/张，
+     * 64 条 ≈12.8MB 是登记过的量级上限）。必红变异：32 → 100000 ⇒ 本钉红。
+     */
+    @Test
+    fun thumbnailCacheEntryCapIsBounded() {
+        val candidates = listOf(
+            "src/main/java/com/rickeal/liquidharness/core/design/GlassImageThumb.kt",
+            "../core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassImageThumb.kt",
+        )
+        val source = candidates.map { File(it) }.firstOrNull { it.isFile }?.readText()
+        assertNotNull("GlassImageThumb.kt 源码不可达（已试 $candidates）—— 本钉子不得静默跳过", source)
+        val m = Regex("THUMBNAIL_CACHE_ENTRIES\\s*=\\s*([0-9]+)").find(source!!)
+        assertNotNull("必须以 `THUMBNAIL_CACHE_ENTRIES = <N>` 常量形态登记条目上限", m)
+        val cap = m!!.groupValues[1].toInt()
+        assertTrue("缩略图缓存条目上限必须在 1..64（实测 $cap）", cap in 1..64)
+    }
 }

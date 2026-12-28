@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.core.agent.memory
 
 import com.rickeal.liquidharness.core.model.newId
+import com.rickeal.liquidharness.core.model.safeCutChars
 import kotlinx.serialization.Serializable
 
 /**
@@ -71,6 +72,22 @@ interface MemoryStore {
         /** 标题规范化：折叠空白 + 去首尾 + 小写。upsert 与 delete 共用同一口径。 */
         fun normalizeTitle(title: String): String =
             title.trim().replace(Regex("\\s+"), " ").lowercase()
+
+        /** 超限正文的截断标记（与工具层回灌语一致，W201 起两条写路径共用）。 */
+        const val CONTENT_TRUNCATED_MARKER: String = " [truncated]"
+
+        /**
+         * 正文规范化（W201 · P2-1）：trim + 超限截断并追加标记。
+         *
+         * 上限的**唯一执行点**在存储层（[FileMemoryStore.upsert] 与设置页编辑路径共用）；
+         * 工具层（`MemoryWriteTool`）也先走本函数 —— 此前只有工具层截断，设置页编辑
+         * 10_000 字符会原样落盘，单条超过 [MAX_PROMPT_CHARS] 时 `renderMemoryForPrompt`
+         * 在第一行即 break，**整段记忆从 system 静默消失**。
+         */
+        fun sanitizeContent(content: String): String {
+            val t = content.trim()
+            return if (t.length > MAX_CONTENT_CHARS) safeCutChars(t, MAX_CONTENT_CHARS) + CONTENT_TRUNCATED_MARKER else t
+        }
     }
 }
 
@@ -83,14 +100,29 @@ interface MemoryStore {
  * 截断策略：**显式按 `updatedAtMillis` 降序**（不信任调用方顺序，W192 · H-16）**从新到旧**装填，装不下就停。
  * 不按比例截断单条 —— 半条记忆比没有更危险（模型会当作完整事实引用）。
  */
-fun renderMemoryForPrompt(entries: List<MemoryEntry>): String {
-    if (entries.isEmpty()) return ""
+fun renderMemoryForPrompt(entries: List<MemoryEntry>): String = renderMemoryChecked(entries).text
+
+/**
+ * 渲染结果带对账（W201 · P2-3）：`renderedCount` = 实际装进 system 的条数，
+ * `totalCount` = 库存条数。二者不等 = 有记忆被 6000 字预算**静默淘汰** ——
+ * 此前这个差值不可观测：设置页显示 N 条、system 只装前 K 条，用户以为全部生效。
+ */
+data class RenderedMemory(
+    val text: String,
+    val renderedCount: Int,
+    val totalCount: Int,
+)
+
+fun renderMemoryChecked(entries: List<MemoryEntry>): RenderedMemory {
+    if (entries.isEmpty()) return RenderedMemory("", 0, 0)
     val out = StringBuilder()
+    var rendered = 0
     for (entry in entries.sortedByDescending { it.updatedAtMillis }) {
         val line = entry.toPromptLine()
         if (out.length + line.length + 1 > MemoryStore.MAX_PROMPT_CHARS) break
         if (out.isNotEmpty()) out.append('\n')
         out.append(line)
+        rendered++
     }
-    return out.toString()
+    return RenderedMemory(out.toString(), rendered, entries.size)
 }

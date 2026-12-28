@@ -14,9 +14,17 @@ import kotlinx.coroutines.flow.first
  * 原文件 417 行触顶）。行为零变更；`AppContainer.promptContext()` 保留为一行门面。
  */
 internal suspend fun AppContainer.assemblePromptContext(): PromptContext {
-    val memoryText = degradeTo("") {
-        com.rickeal.liquidharness.core.agent.memory.renderMemoryForPrompt(memory.all())
+    // W201 · P2-3：渲染带对账。K < N = 有记忆被 6000 字预算静默淘汰 —— 此前该差值
+    // 不可观测（设置页显示 N 条、system 只装前 K 条），落一条 INFO 账给诊断面。
+    val memoryRendered = degradeTo(com.rickeal.liquidharness.core.agent.memory.RenderedMemory("", 0, 0)) {
+        com.rickeal.liquidharness.core.agent.memory.renderMemoryChecked(memory.all())
     }
+    if (memoryRendered.totalCount > 0) {
+        com.rickeal.liquidharness.core.agent.log.AgentLogStore.info(
+            "memory_rendered=" + memoryRendered.renderedCount + "/" + memoryRendered.totalCount
+        )
+    }
+    val memoryText = memoryRendered.text
     // 停用技能既不进一级披露，也不能被 skill_load 加载（工具层查同一个目录）。
     val disabled = settings.disabledSkillSet()
     val skillsSection = degradeTo("") {

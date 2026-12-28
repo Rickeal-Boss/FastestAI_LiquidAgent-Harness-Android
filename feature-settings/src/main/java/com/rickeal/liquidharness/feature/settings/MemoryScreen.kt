@@ -47,9 +47,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 一条长期记忆。
- *
- * [title] 是**键**（删除 / 编辑都按它定位），[id] 只用于列表项身份。
+ * 一条长期记忆。[title] 是删除 / 编辑的键，[id] 只用于列表项身份。
  */
 data class MemoryRow(
     val id: String,
@@ -59,13 +57,11 @@ data class MemoryRow(
 )
 
 /**
- * 长期记忆子页。
- *
- * 列表默认三行截断 —— 记忆条目动辄几百字，全展开会把"有哪些记忆"这件事淹没在
- * 正文里。点卡片就地展开，展开状态只活在本屏（`mutableStateMapOf`，key = id），
- * 不回写数据层：它是纯粹的浏览态，不该变成需要持久化的用户偏好。
+ * 长期记忆子页。列表默认三行截断（全展开会把"有哪些记忆"淹没在正文里）；点卡片就地
+ * 展开，展开状态只活在本屏（`mutableStateMapOf`，key = id），不回写数据层。
  *
  * 无状态：条目与动作全走参数，仅"展开集合"和"待删除项"是局部 UI 状态。
+ * [renderedCount] = system 段实装条数（W201 · P2-3），小于条目数时副标题明示「已上屏 K/N」。
  */
 @Composable
 fun MemoryScreen(
@@ -76,6 +72,7 @@ fun MemoryScreen(
     modifier: Modifier = Modifier,
     loading: Boolean = false,
     error: String? = null,
+    renderedCount: Int = 0,
 ) {
     val tokens = LocalGlassTokens.current
     val colors = LocalGlassColors.current
@@ -87,7 +84,10 @@ fun MemoryScreen(
         topBar = {
             GlassTopBar(
                 title = stringResource(R.string.settings_memory_title),
-                subtitle = stringResource(R.string.settings_memory_subtitle),
+                // W201 · P2-3：K < N（含 K=0：首条即超预算、整段未上屏的最坏情形）时明示「已上屏 K/N」。
+                subtitle = if (renderedCount < entries.size) {
+                    stringResource(R.string.settings_memory_partial, renderedCount, entries.size)
+                } else stringResource(R.string.settings_memory_subtitle),
                 modifier = Modifier.statusBarsPadding(),
                 navigationIcon = {
                     GlassIconButton(
@@ -168,7 +168,6 @@ fun MemoryScreen(
 
 /**
  * 单条记忆：标题 + 正文（收起三行 / 展开全文）+ 更新时间 + 编辑 / 删除。
- *
  * 整卡可点 = 展开切换；编辑与删除是独立点击目标，先于整卡命中（与
  * [EndpointListScreen] 的行内动作同一套命中顺序）。
  */
@@ -213,11 +212,11 @@ private fun MemoryCard(
                     color = colors.onGlassSubtle,
                 )
                 Spacer(Modifier.weight(1f))
+                // W201 · P3-6：不再用 36dp 覆盖热区，回到组件默认 48dp 最小触控目标（iconSize 保持 16dp 视觉）。
                 GlassIconButton(
                     icon = Icons.Filled.Edit,
                     contentDescription = stringResource(R.string.settings_memory_edit),
                     onClick = onEdit,
-                    size = 36.dp,
                     iconSize = 16.dp,
                     contentPadding = PaddingValues(10.dp),
                 )
@@ -225,7 +224,6 @@ private fun MemoryCard(
                     icon = Icons.Filled.Delete,
                     contentDescription = stringResource(R.string.settings_action_delete),
                     onClick = onRequestDelete,
-                    size = 36.dp,
                     iconSize = 16.dp,
                     contentPadding = PaddingValues(10.dp),
                 )
