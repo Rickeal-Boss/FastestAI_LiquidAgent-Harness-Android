@@ -18,4 +18,11 @@ dirty = 0
   Assemble Debug / Arch guard / Lint 全 success），API rerun-failed-jobs（http 201）后双 success。
   红 run 留史不销，如实登记。
 
-文档与证据批（本批）：run 由 W201 首笔按契约㉒补登。
+文档与证据批 d4142c0（handoff/台账 W200 段 + evidence/raw/w200 八件 + CURRENT_WAVE 200）：
+  Build       52307281554  completed  success  push  2026-12-28T13:42:20Z
+  Secret      52307281512  completed  failure  push  2026-12-28T13:42:20Z
+  Secret 红为真实缺陷（非基建假红）：3b-ext 命中 g5_device_w200.txt:9 的 adb serial 明文
+  （g5 由文档批新写，本地 aux 在证据纸写入之前跑过、未扫到）。红 run 留史不销；
+  订正见收尾批（serial → <device-serial>，w46 复跑 rc=0 scanned=1604）。
+
+收尾批（本批，serial 脱敏订正 + 重算 w200 MANIFEST + 补登文档批双 run）：run 由 W201 首笔按契约㉒补登（tip 双 run）。

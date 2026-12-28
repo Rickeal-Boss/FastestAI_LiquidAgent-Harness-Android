@@ -6,7 +6,7 @@ head = 8b4b51d49216260545068e8476a00d2e6e7d1af2ec9ac3cbcfdb06cf8bd4a189（批1 =
 at = 2026-12-28T13:26Z–13:50Z（各段以实跑时刻为准，UTC+8 本机时区已在换算中剔除）
 dirty = 0
 
-设备：某 OPPO 机型 / Android 13（SDK 33），有线 adb（13309cc8）。
+设备：某 OPPO 机型 / Android 13（SDK 33），有线 adb（serial 已脱敏 <device-serial>）。
 包：ef2969ff0eb36b0169954f8355d87a45dbf3bda3b25795c3d2ca2fd5961c0e1c（装机回读一致，见 g4）。
 
 冷启：force-stop + sleep 2 + pidof 确认无进程 → am start -W
