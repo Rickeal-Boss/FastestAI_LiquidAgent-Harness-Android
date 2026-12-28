@@ -37,5 +37,6 @@ summary: scanned=1610 legacy_exempt=796 unregistered=0 rc=0
 OK no sensitive leak in tracked / untracked / ignored sweeps
 （对 W200 终态 scanned=1604：+6 = 本波新纸 7 件 + handoff/台账改动行；unregistered=0）
 
-===== verify-manifests（文档批重算后终值见 index） =====
-终值由收尾批重算登记（gen-manifest 201 → verify-manifests）。
+===== verify-manifests（收尾批重算终值） =====
+51 份 / 410 行 ok=410 bad=0 selfref=0 faults=0 backslash=0 rc=0（w201 8 rows 入链；
+收尾批补登文档批 run 后重算，生成器确定性输出与入仓件逐字节一致）

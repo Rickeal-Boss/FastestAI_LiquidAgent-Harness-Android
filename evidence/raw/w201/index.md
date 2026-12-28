@@ -14,6 +14,6 @@ head = f460f0aca6fc3511c5475bae9fbf2a57426669b81bf3bbae10ce8fb5a2028691（批1 =
 | g5_device_w201.txt | 冷启 COLD 1325ms + 记忆链全路径（审批卡弹卡 → 拒绝路径 denied by user → 允许路径 memory.json/md 落盘 + 引用化 + sandboxes 零镜像 → memory_rendered=1/1 读回 → 长期记忆页 48dp → 删除空态）+ journal 260 行 130/130 配平 + FATAL/ANR 0；灭屏 tap 环境注意项如实记录 |
 | aux_gates_w201.txt | w55 OK 认领 23 / verify_contract_status rows=32 bad=0 / 行注记 201 / scripts 单测 224 OK / w46 scanned=1610 unregistered=0 rc=0（dirty=yes 为未提交新纸，route2=0） |
 | ci_runs_w201.txt | 批1 双 run 公开 API 实查四字段（文档批 run 由 W202 首笔按契约㉒补登） |
-| MANIFEST_w201.txt | 本目录清单（gen-manifest.py 201 生成 + verify-manifests.py 复算） |
+| MANIFEST_w201.txt | 本目录清单（gen-manifest.py 201 生成 + verify-manifests.py 复算：51 份 410 行 ok=410 bad=0 rc=0，收尾批重算终值） |
 
 说明：本波 12 组变异全红（m10 重设：pruneOrder 纯函数 + reversed 显式打乱输入，判据全平台确定性）。

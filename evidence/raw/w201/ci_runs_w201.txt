@@ -15,5 +15,9 @@ dirty = 0（批1 已推送；证据纸与文档为工作树新文件，随文档
   **首推即绿**（W197/W200 连续假红的 Install trufflehog 步本波未再红——批1 的 3 次重试
   修复生效；无双红、无 rerun）。
 
-文档与证据批（本批，handoff/台账 W201 段 + evidence/raw/w201 八件 + CURRENT_WAVE 201）：
-  run 由 W202 首笔按契约㉒补登（tip 双 run）。
+文档与证据批 b020b6b（handoff/台账 W201 段 + evidence/raw/w201 九件；CURRENT_WAVE 201 已随批1）：
+  Build       52364843145  completed  success  push  2026-12-28T19:06:04Z  attempt 1
+  Secret      52364843090  completed  success  push  2026-12-28T19:06:04Z  attempt 1
+  首推即绿（Secret scan 对新证据纸实扫通过——g5 serial 已脱敏 <device-serial>，w46 route2=0 与 CI 互证）。
+
+收尾批（本批，补登文档批双 run + 重算 w201 MANIFEST 终值）：run 由 W202 首笔按契约㉒补登（tip 双 run）。
