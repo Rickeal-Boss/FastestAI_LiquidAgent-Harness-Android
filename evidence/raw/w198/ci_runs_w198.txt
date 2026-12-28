@@ -24,3 +24,6 @@ dirty = 0（干净树；run 前 git status --short 行数 0）
 
 收尾批（本批，ci_runs 补登文档与证据批双 run + 重算 w198 MANIFEST）：
   run 由 W199 首笔按契约㉒补登（tip 双 run）。
+  Build       52282212088  completed  success  push  2026-12-28T11:08:19Z（W199 首笔补登）
+  Secret      52282212320  completed  success  push  2026-12-28T11:08:19Z（W199 首笔补登）
+  双绿。
