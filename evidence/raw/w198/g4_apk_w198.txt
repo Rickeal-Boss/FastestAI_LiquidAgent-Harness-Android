@@ -1,0 +1,16 @@
+W198 g4 — debug 包构建与装机身份（代码终态 12d2dd6）
+============================================
+
+wave = w198
+head = 12d2dd6feddeb1d678a087d3baca129f186090af2d289aa06a4e8e4fa14dea87（批1 = 本波最后代码提交）
+at = 2026-12-28T10:30Z（UTC；本地 18:30）
+dirty = 0（干净树；出包前 git status --short 行数 0）
+
+终态 debug 包：app/build/outputs/apk/debug/app-debug.apk
+  bytes = 71318088
+  sha256 = 0b06e4b1529ac79a8686d315a40f46529dbaf730187903fca23031aaaf6cc312
+  构建：bash scripts/localbuild.sh → BUILD SUCCESSFUL in 44s
+装机三步/回读：pm install-create -r -t -S 71318088 → [202479223]；install-write Success: streamed 71318088 bytes；install-commit Success；
+  pm path → base.apk；exec-out sha256sum 装机 base.apk 回读一致（0b06e4b1…，与本地包逐字节一致）；
+  versionCode=15 / versionName=1.0.14-debug（minSdk=31 targetSdk=36）。
+发版：无（不打 tag、不跑 release.yml；versionCode 15 / 1.0.14 冻结）。

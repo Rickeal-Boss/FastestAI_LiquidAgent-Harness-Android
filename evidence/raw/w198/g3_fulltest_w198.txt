@@ -1,0 +1,37 @@
+W198 g3 — 全量 JVM 单测（干净树 12d2dd6 + 测试源集 1632）
+=============================================
+
+wave = w198
+head = 12d2dd6feddeb1d678a087d3baca129f186090af2d289aa06a4e8e4fa14dea87（批1 = 本波最后代码提交）
+at = 2026-12-28T10:25Z–10:30Z（UTC；本地 18:25–18:30）
+dirty = 0（fulltest 前 git status --short 行数 0）
+
+[fulltest] 汇总 220 个 TEST-*.xml（真实用例数口径，非 gradle 的「N tests completed」）：
+[fulltest] tests=1632 failures=0 errors=0 skipped=0
+[fulltest]   - app: tests=51 failures=0 errors=0
+[fulltest]   - core-agent: tests=234 failures=0 errors=0
+[fulltest]   - core-agent-loop: tests=149 failures=0 errors=0
+[fulltest]   - core-chat: tests=49 failures=0 errors=0
+[fulltest]   - core-chat-history: tests=32 failures=0 errors=0
+[fulltest]   - core-chat-state: tests=65 failures=0 errors=0
+[fulltest]   - core-context: tests=64 failures=0 errors=0
+[fulltest]   - core-data: tests=182 failures=0 errors=0
+[fulltest]   - core-design: tests=166 failures=0 errors=0
+[fulltest]   - core-design-liquid: tests=64 failures=0 errors=0
+[fulltest]   - core-engine: tests=117 failures=0 errors=0
+[fulltest]   - core-kernel: tests=4 failures=0 errors=0
+[fulltest]   - core-log: tests=7 failures=0 errors=0
+[fulltest]   - core-mcp: tests=43 failures=0 errors=0
+[fulltest]   - core-model: tests=128 failures=0 errors=0
+[fulltest]   - core-net: tests=54 failures=0 errors=0
+[fulltest]   - core-overlay: tests=21 failures=0 errors=0
+[fulltest]   - core-skills: tests=45 failures=0 errors=0
+[fulltest]   - feature-chat: tests=63 failures=0 errors=0
+[fulltest]   - feature-settings: tests=63 failures=0 errors=0
+[fulltest]   - feature-tools: tests=31 failures=0 errors=0
+[fulltest] TEST-*.xml mtime 范围：最早 2026-12-28 18:25:47  最晚 2026-12-28 18:26:00
+[fulltest] 覆盖模块数：21（settings include 条目 = 22）
+[fulltest] 已豁免测试模块 1 个（见 scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+[fulltest] 通过：tests=1632 failures=0 errors=0 skipped=0（全部用例绿）
+
+说明：core-net 新增 1 条 SseEventParser 游标回归用例（仅正控；行为等价优化无独立必红变异）。

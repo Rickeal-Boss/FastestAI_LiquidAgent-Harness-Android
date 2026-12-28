@@ -2818,6 +2818,16 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W198 段（2026-12-28）— SseEventParser 游标化（逐帧整缓冲 arraycopy → start 偏移 / 回收延迟到 append）（后期阶段第 57 波）
+
+> **波次定性**：单批小波（性能项收口 + 契约㉒）。BASE = `a235dfc`（W197 收尾批 tip）。首笔 `75a57ce` 契约㉒补登 W197 tip 双 run（Build `52273320210` 首次 failure 为 Install trufflehog 基础设施假红、API rerun-failed-jobs 后 success，红 run 留史不销；Secret `52273320452` success）；批1 `12d2dd6`（本波最后代码提交）。判据 1631→1632（+1 @Test；EXPECTED_TESTS 1632 / CURRENT_WAVE 198）。不发正式版，versionCode 15 / 1.0.14 冻结。
+> **修复面**：`core-net` 的 `SseEventParser` 游标化（W190 登记「每帧 consume 整缓冲 arraycopy」不修的欠账）：新增 `start` 偏移，有效数据 = `buf[start until size]`，`consume` 只推游标（O(1)），已消费前缀的回收延到 `append` 容量不足时一次 `arraycopy`；`extractFrame` / `finish` / DONE 复位同步用 `start`。原「一个 chunk 含多帧 ⇒ 每帧复制整缓冲尾」的 O(n²) 复制消除。行为等价优化（回归用例 1 条，仅正控）。
+> **判据**：+1（1631→1632）；干净树 fulltest **1632/0/0/0**（22 模块，220 XML）；无必红变异（仅正控，如实申报）；`EXPECTED_TESTS '1632'` / `CURRENT_WAVE '198'`。
+> **真机行使（简化治理不回灌截图）**：终态 APK 71318088 B sha256 `0b06e4b1…`，装机回读一致（versionCode 15 / 1.0.14-debug）；冷启 `am start -W COLD` TotalTime 1095ms；主链 `777*13=` → calculator 48ms → `10101`（思考块实出；2.4k in / 111 out，94.2%，2352 cached；上下文 2.5K/27.9K）；logcat 14,167 行 FATAL/ANR 0（Fatal signal 2 为系统 init，非本应用）；journal 248 行 124/124 配平。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；契约矩阵四列未冻结、`SpeakTool` 超时竞态、`AttachmentImporter` 缓存目录无清理、`SkillImportValidator` 零调用、三节点 `listOf(5)`、`ChatRoute` 内联 lambda、长回答拼接维持观察；顶格/贴线模块照旧（`core-design-liquid 4500/4500`、`feature-chat 3520/3520`、`core-overlay 900/900`、`app 1599/1600`、`core-agent-loop 3099/3100`、`core-chat-state 1498/1500`）。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49555/49999（+13，core-net 964→977）**；`fulltest` **1632/0/0/0**；APK **71318088** B；`verify_contract_status` rows=32 ok=29 checked_symbols=42 bad=0 rc=0；scripts 单测 224 OK；`w55` OK 认领 22；`w46` scanned=1582 unregistered=0 rc=0；`verify-manifests` 48 份 387 行 ok=387 bad=0 rc=0。
+> **CI 实况**：各批 push 后公开 API 四字段实查（见 ci_runs_w198.txt）；本波 tip 双 run 由 W199 首笔按契约㉒补登记。
+
 ### W197 段（2026-12-28）— W196 外审 P3-1/P3-2 判据补钉 + 备份排除面补 mcp-servers.json / conversation.json + 自适应刷新纳入思考长度 + 附件回调异常兜底 + localbuild 代理探测真超时（后期阶段第 56 波）
 
 > **波次定性**：自主深度审查、自审自修 + 真机 adb 实测波（W196 三份外审报告辅助；沈思远只读深审裁决：P3-1/P3-2 证实、plan_set 免审批证伪、备份排除面两文件定性修正；其余席配额不足 ⇒ 主会话接手）。BASE = `af85651`（W196 收尾批 tip）。首笔 `e235161` 契约㉒补登 W196 tip 双 run（Build `52221185425` / Secret `52221185429`）；批1 `95b4170` → 批1修正 `c75f74f`（补回真实 exclude 行 + G15c 关键词改 path 形态，本波最后代码提交）。判据 1629→1631（+2 @Test；EXPECTED_TESTS 1631 / CURRENT_WAVE 197）。不发正式版，versionCode 15 / 1.0.14 冻结。

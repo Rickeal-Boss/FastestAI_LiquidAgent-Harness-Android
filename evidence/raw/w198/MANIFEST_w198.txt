@@ -1,0 +1,10 @@
+# MANIFEST W198 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+4d8a11097b23f003116627ad085cfd20bcff8691ac2c2380de46014041321f76  1084  evidence/raw/w198/aux_gates_w198.txt
+c008ed4df71a01b9c3343aba02f109ba794582ed1ce031004e742eff7d859544  4968  evidence/raw/w198/g1_guard_w198.txt
+c28f5580acc23c548e027ec639b06528be490d609ecb8f606bc83f30b1f5b452  2242  evidence/raw/w198/g3_fulltest_w198.txt
+fe734543715c0ffc142eb46aa53f228de84891e53798b72a4449b29dee879c23  1006  evidence/raw/w198/g4_apk_w198.txt
+772f4ffa2353dbf2a9c7584df57856211355fbab4c2cbcff5b6bafaca3268e7d  1767  evidence/raw/w198/g5_device_w198.txt
+9e8ed7602f9ac3614ec9644689b2b3f493b611a9e49cbc065403339129b9b00d  1459  evidence/raw/w198/index.md
