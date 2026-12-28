@@ -199,11 +199,15 @@ class AttachmentImporter(private val appContext: Context) {
          * W199：缓存目录只增不减的欠账。每次写入前若文件数达到 [MAX_CACHE_FILES]，
          * 按 lastModified 升序删掉最旧的若干张（保留最新），防长期使用后缓存无限膨胀。
          * 删除失败不影响导入（runCatching 吞掉）。
+         *
+         * W200 收口（外审 P3-4）：只统计本目录自己的产物 `img-*.jpg`（`listFiles()` 无过滤会把
+         * 混入的子目录 / 无关文件算进 excess，稳态可继续增长）；lastModified 在部分文件系统是
+         * 秒级精度，并列时按文件名稳定次序，淘汰对象可复现。
          */
         internal fun pruneCache(dir: java.io.File) {
-            val files = dir.listFiles() ?: return
+            val files = dir.listFiles { f -> f.isFile && f.name.startsWith("img-") && f.name.endsWith(".jpg") } ?: return
             if (files.size < MAX_CACHE_FILES) return
-            val sorted = files.sortedBy { it.lastModified() }
+            val sorted = files.sortedWith(compareBy({ it.lastModified() }, { it.name }))
             val excess = sorted.size - MAX_CACHE_FILES + 1
             sorted.take(excess).forEach { runCatching { it.delete() } }
         }

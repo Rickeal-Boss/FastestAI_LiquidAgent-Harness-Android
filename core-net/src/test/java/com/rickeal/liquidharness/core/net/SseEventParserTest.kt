@@ -232,4 +232,40 @@ class SseEventParserTest {
         assertEquals(1, ev.size)
         assertEquals(longData, ev.single().data)
     }
+
+    /**
+     * W200（外审 P3-2）：append 的已消费前缀回收分支（`if (start > 0)` 一次 arraycopy）必须被行使，
+     * 且缓冲容量不得因回收缺失而翻倍。
+     *
+     * 上条用例在第二帧收尾后 `start` 已归零，随后的 20 KB 长帧只走扩容 —— 回收分支零覆盖
+     * （外审 q3 探针 GREEN）。本用例构造「首段 = 100 个完整小帧 + 一段不完整大帧，活跃字节
+     * 顶到上限」：drain 后 `start = s > 0` 且 `size = 上限 - 尾差`，续喂剩余字节即触发回收。
+     * 必红变异：删掉 append 里 `if (start > 0) { … }` 回收块 ⇒ 走扩容、容量翻倍 ⇒
+     * 末尾容量断言红（行为仍正确，这正是 W198 内存回收半边可静默回退的原因，必须用容量钉住）。
+     */
+    @Test
+    fun appendRecyclesConsumedPrefixAndKeepsCapacityWithinTheFrameLimit() {
+        val limit = SseEventParser.DEFAULT_MAX_FRAME_BYTES
+        val small = (1..100).joinToString("") { "data: s$it\n\n" }
+        val s = small.toByteArray(Charsets.UTF_8).size
+        // 大帧 payload = 上限 - 小帧总字节 - "data: "(6) - "\n\n"(2)；留 k 个 a 到第二段喂。
+        val payload = limit - s - 8
+        val k = 64
+        val head = small + "data: " + "a".repeat(payload - k)
+
+        val parser = SseEventParser()
+        val first = parser.feed(head.toByteArray(Charsets.UTF_8))
+        assertEquals(100, first.size)
+        // 首段后活跃字节 = 上限 - 尾差（半截大帧），容量已扩到上限（2 的幂）。
+        assertEquals(limit, parser.bufferCapacity)
+
+        val second = parser.feed(("a".repeat(k) + "\n\n" + "data: B\n\n").toByteArray(Charsets.UTF_8))
+        assertEquals(2, second.size)
+        assertEquals("a".repeat(payload), second[0].data)
+        assertEquals("B", second[1].data)
+        assertTrue(
+            parser.bufferCapacity <= limit,
+            "append 回收必须让缓冲容量保持 ≤ maxFrameBytes（删回收块 ⇒ 容量翻倍到 ${parser.bufferCapacity}）⇒ 本断言红",
+        )
+    }
 }

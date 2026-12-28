@@ -1418,6 +1418,12 @@ g14() {
 #   ④ 规则文件必须同时含 `harness/secrets` 与 `device-transfer` 两个关键词
 #      （前者 = 密钥密文确实被排除；后者 = D2D 段确实写了，只写 cloud-backup 时
 #       换机流程仍然会把密文带走）。
+#      W200 收口（外审 P3-1 + P3-A）：`grep -cF` 只看子串出现次数，有两个盲区 ——
+#      a) 注释行里的字面量照常计数，把 `<exclude …/>` 整行注释化仍 OK（排除面静默失效）；
+#      b) 只钉了 mcp-servers.json，conversation.json 两条真实 exclude 行零守卫（q1 探针 GREEN）。
+#      现形态：对每个受保护路径，要求「行首 `<exclude domain="file" path="…"/>`」完整
+#      XML 属性形态出现 ≥2 次（cloud-backup 与 device-transfer 两段各一条）—— 注释行
+#      不以 `<exclude` 开头，字面量不再满足判据；任一路径缺一段即红。
 # 四条**合并成一次 OK / 一次 VIOLATION**：判据数保持 24 条（CI 与文档都按这个数对齐），
 # 且不因为「一处文件缺失连带报三条」把 OK/VIOLATION 计数打乱。
 # 语义边界（如实申报）：排除 ≠ 加密。文件仍在应用私有目录，root/调试版可读；
@@ -1465,15 +1471,25 @@ g15c() {
     probs+=("缺少必需文件：$DATA_EXTRACTION_RULES")
   fi
 
-  # ④ 关键词：密钥密文被排除 + D2D 段真的写了
+  # ④ 关键词（D2D 段存在性）+ 实义排除行（每路径两段各一条，防注释假绿）
   if [ -f "$DATA_EXTRACTION_RULES" ]; then
-    for kw in 'harness/secrets' 'path="harness/mcp-servers.json"' 'device-transfer'; do
+    for kw in 'device-transfer'; do
       cnt="$(grep -cF -- "$kw" "$DATA_EXTRACTION_RULES" 2>/dev/null | tr -d ' ')"
       [ -n "$cnt" ] || cnt=0
       if [ "$cnt" -gt 0 ]; then
         hits+=("$DATA_EXTRACTION_RULES 含关键词 $kw（$cnt 处）")
       else
         probs+=("缺少关键词：$kw  （文件：$DATA_EXTRACTION_RULES）")
+      fi
+    done
+    for p in 'harness/secrets/' 'harness/endpoints.json' 'harness/mcp-servers.json' \
+             'harness/conversation.json' 'harness/logs/' 'harness/diagnostics/' 'datastore/'; do
+      cnt="$(grep -cE "^[[:space:]]*<exclude domain=\"file\" path=\"$p\"[[:space:]]*/>" "$DATA_EXTRACTION_RULES" 2>/dev/null | tr -d ' ')"
+      [ -n "$cnt" ] || cnt=0
+      if [ "$cnt" -ge 2 ]; then
+        hits+=("$DATA_EXTRACTION_RULES 实义排除 $p（$cnt 段）")
+      else
+        probs+=("实义排除行不足（cloud-backup 与 device-transfer 须各一条）：$p  （实查 $cnt 处，文件：$DATA_EXTRACTION_RULES）")
       fi
     done
   fi

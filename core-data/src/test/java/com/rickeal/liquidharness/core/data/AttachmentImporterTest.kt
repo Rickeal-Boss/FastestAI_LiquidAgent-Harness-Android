@@ -109,4 +109,41 @@ class AttachmentImporterTest {
         val body = source.substring(start, source.indexOf("private fun measure(", start).takeIf { it > start } ?: source.length)
         assertTrue(body.contains("pruneCache(dir)"), "cacheCopy 写入前必须调 pruneCache（否则缓存无上限）")
     }
+
+    /**
+     * W200（外审 P3-4）：pruneCache 只统计本目录自己的产物 `img-*.jpg` —— 混入的子目录 /
+     * 无关文件不计进 excess，也不会被误删（无过滤时 excess 按总数算，稳态可继续增长）。
+     * 必红变异：把 `listFiles { … }` 的过滤谓词去掉（退回 `listFiles()`）⇒ 本用例红。
+     */
+    @Test
+    fun pruneCountsOnlyItsOwnImageFiles() {
+        val dir = java.nio.file.Files.createTempDirectory("attach-cache-mixed").toFile()
+        try {
+            // 64 张自己的产物（达到上限）+ 10 个无关文件 + 1 个子目录。
+            repeat(AttachmentImporter.MAX_CACHE_FILES) { i ->
+                val f = File(dir, "img-$i.jpg")
+                f.writeBytes(ByteArray(1))
+                f.setLastModified(1_000_000L + i)
+            }
+            repeat(10) { i ->
+                val f = File(dir, "other-$i.txt")
+                f.writeBytes(ByteArray(1))
+                f.setLastModified(2_000_000L + i) // 比 img 都新：无过滤时会被当「最新」保留、img 多删
+            }
+            File(dir, "subdir").mkdirs()
+
+            AttachmentImporter.pruneCache(dir)
+
+            val left = dir.listFiles()?.map { it.name } ?: emptyList()
+            assertEquals(AttachmentImporter.MAX_CACHE_FILES - 1,
+                left.count { it.startsWith("img-") && it.endsWith(".jpg") },
+            "自己的产物按上限清理")
+            repeat(10) { i ->
+                assertTrue("other-$i.txt" in left, "无关文件不得被误删")
+            }
+            assertTrue("subdir" in left, "子目录不得被误删")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

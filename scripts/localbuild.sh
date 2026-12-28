@@ -122,9 +122,10 @@ esac
 PROXY_MODE="env-given"
 if [ -z "$PROXY_URL_EXPLICIT" ]; then
   # 回落代理：探测端口是否在听（bash 内建 /dev/tcp，无 curl 依赖；timeout 1 真超时，W197）。
-  if timeout 1 bash -c "exec 3<>'/dev/tcp/$PROXY_HOST/$PROXY_PORT'" 2>/dev/null; then
+  # W200 订正：探测在 timeout 的子 shell 里执行，退出即自动关 fd —— 旧 `exec 3>&- 3<&- || true`
+  # 关的是父 shell 的 fd 3，属死代码；变量改走位置参数，不拼进命令串。
+  if timeout 1 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$PROXY_HOST" "$PROXY_PORT" 2>/dev/null; then
     PROXY_MODE="fallback-alive"
-    exec 3>&- 3<&- || true
   else
     PROXY_MODE="fallback-dead"
   fi

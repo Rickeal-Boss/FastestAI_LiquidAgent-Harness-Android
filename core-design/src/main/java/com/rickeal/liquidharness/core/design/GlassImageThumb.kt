@@ -25,6 +25,10 @@ import kotlinx.coroutines.withContext
 /**
  * 玻璃风格图片缩略图（Wave 20）：按 URI 解码出小图，未就绪/失败时显示占位图标。
  *
+ * W200：解码结果进进程级 LRU（[thumbnailCache]，条目上限 [THUMBNAIL_CACHE_ENTRIES]）——
+ * produceState 只在单次组合内记忆，LazyColumn 滑出再滑回会重新走 IO 解码；缓存后二次
+ * 进入组合零解码。命中路径不切 IO 线程（纯内存读，含 @Synchronized 锁开销可忽略）。
+ *
  * ## 为什么是「三态 URI」（Wave 20 根修）
  *
  * 附件落库的 `Attachment.Image.uri` 有三种形态：
@@ -52,7 +56,15 @@ fun GlassImageThumb(
 ) {
     val context = LocalContext.current
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = uri) {
-        value = withContext(Dispatchers.IO) { decodeThumbnail(context, uri) }
+        // W200：先查进程级 LRU，命中直接上屏（不重复解码）；未命中才走 IO 解码并回填。
+        val cached = thumbnailCache.get(uri)
+        if (cached != null) {
+            value = cached
+        } else {
+            val decoded = withContext(Dispatchers.IO) { decodeThumbnail(context, uri) }
+            if (decoded != null) thumbnailCache.put(uri, decoded)
+            value = decoded
+        }
     }
     // 委托属性（by produceState）在 null 检查与使用之间可能被其他帧改写，
     // Kotlin 不会为它做 smart cast —— 必须先取到局部 val 再判空。
@@ -82,6 +94,15 @@ fun GlassImageThumb(
 
 /** 缩略图长边的目标上限（px）。缩略图实际显示尺寸 ≤96×96 dp，320px 足够。 */
 private const val THUMBNAIL_MAX_DIM = 320
+
+/**
+ * 进程级缩略图缓存条目上限（W200）：320px RGB_565 ≈ 200KB/张，32 条 ≈ 6.4MB，
+ * 与一屏可能出现的图片气泡数同量级；超出按 LRU 驱逐。
+ */
+private const val THUMBNAIL_CACHE_ENTRIES = 32
+
+/** 进程级 LRU（uri → 解码后的 [ImageBitmap]）。 */
+private val thumbnailCache = ThumbnailMemoryCache<ImageBitmap>(THUMBNAIL_CACHE_ENTRIES)
 
 /**
  * bounds 遍的最大预读字节数（W81 审查 F7）：`inJustDecodeBounds` 只读文件头，远小于

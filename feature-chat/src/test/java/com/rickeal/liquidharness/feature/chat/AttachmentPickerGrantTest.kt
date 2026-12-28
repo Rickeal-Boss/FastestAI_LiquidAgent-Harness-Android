@@ -26,6 +26,7 @@ class AttachmentPickerGrantTest {
             "附件导入后 URI 即失效，不得 take 持久授权")
         assertTrue(picker.contains("pickerScope.launch {"), "查展示名必须离开回调（主线程）")
         assertTrue(picker.contains("runCatching { onPicked("), "回调必须包异常兜底（W197：query 抛异常不得静默丢附件）")
+        assertTrue(picker.contains(".onFailure { Log.w(TAG,"), "兜底失败必须打日志（W200：静默失败不可诊断；只记异常类型不记 message）")
         assertTrue(picker.contains("Dispatchers.IO"), "一次性作用域必须落在 IO 调度器")
         assertTrue(!picker.contains("rememberCoroutineScope"), "不得回退成组合级作用域（重建 / 旋转会取消，附件静默丢失）")
 

@@ -50,7 +50,8 @@ class SseEventParser(
      * 它是**帧**的上限而非单次 [feed] 入参的上限 —— 切段逻辑见 [feed]。
      *
      * W79 口径钉死（W80 订正字节数）：这里的「帧」= **帧内容 + 结束分隔空行**，即
-     * [append] 断言的 buffer 字节数。分隔符最坏情况是 **4 字节**（`\r\n\r\n`；`\n\n` 2 字节、
+     * [append] 断言的活跃字节数（`size - start`，W198 游标化后有效数据 = `buf[start until size]`）。
+     * 分隔符最坏情况是 **4 字节**（`\r\n\r\n`；`\n\n` 2 字节、
      * `\r\n\n` / `\n\r\n` 3 字节）。所以一条内容恰好 N 字节的帧，在 `N + 4 > 上限` 时会判超限；
      * 反过来说上限内最多能放 `上限 - 4` 字节的内容。这是**有意的保守**，避免把无界流放到
      * 上限 + 4 才熔断。正常帧（KB 级）距 1 MiB 上限极远，仅人工构造的极边界受影响。
@@ -68,6 +69,9 @@ class SseEventParser(
     private var start: Int = 0
     private var size: Int = 0
 
+    /** W200：仅供本模块单测断言回收分支（`buf` 容量不得因回收缺失而翻倍）。 */
+    internal val bufferCapacity: Int get() = buf.size
+
     var isTerminated: Boolean = false
         private set
 
@@ -76,9 +80,9 @@ class SseEventParser(
      * @param length 默认整块；允许调用方复用大缓冲区只喂有效长度。
      *
      * 上限是**单帧**字节数，不是单次 [feed] 的字节数：因此这里分段喂入 —— 每次只
-     * append 到「剩余额度」（`maxFrameBytes - size`），append 后立刻 drain 出帧，
-     * 消费掉的字节让 `size` 下降，下一段才有额度继续。一个 chunk 里含多个帧（甚至
-     * 「完整小帧 + 下一帧开头」）因此不会被误判超限（W78 外审 P2-2）。
+     * append 到「剩余额度」（`maxFrameBytes - (size - start)`，W198 游标化后按活跃字节计），
+     * append 后立刻 drain 出帧，消费掉的字节让活跃字节数下降，下一段才有额度继续。
+     * 一个 chunk 里含多个帧（甚至「完整小帧 + 下一帧开头」）因此不会被误判超限（W78 外审 P2-2）。
      * 只有「缓冲已满且这一段内凑不出任何帧」才抛 [SseFrameTooLargeException]。
      */
     fun feed(chunk: ByteArray, offset: Int = 0, length: Int = chunk.size): List<SseEvent> {

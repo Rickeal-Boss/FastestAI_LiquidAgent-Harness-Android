@@ -486,7 +486,8 @@ env:
   # W197：1629 + 2 = 1631（EndpointProbe 默认时限 120s 源码钉 1（W196 外审 P3-1）；ChatRoute 重入刷新源码钉 1（W196 外审 P3-2，新文件 ChatRouteEntryRefreshTest））
   # W198：1631 + 1 = 1632（SseEventParser 游标化回归（仅正控）1）
   # W199：1632 + 2 = 1634（AttachmentImporter 缓存清理行为测 1 + 接线源码钉 1）
-  EXPECTED_TESTS: '1634'
+  # W200：1634 + 7 = 1641（SseEventParser append 回收分支容量判据 1；ThumbnailMemoryCache LRU 行为测 4 + GlassImageThumb 缓存接线源码钉 1；AttachmentImporter pruneCache 过滤行为测 1）
+  EXPECTED_TESTS: '1641'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若
