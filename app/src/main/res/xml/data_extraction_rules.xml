@@ -18,6 +18,13 @@
   * harness/endpoints.json：端点清单，含 baseUrl / 模型名 / 供应商。
     单独看不是密钥，但它与密文合起来就是「凭据 + 它要访问的地址」的完整包裹。
     旧仓 gallery#1325 的真实事故正是「备份恢复了一份本不该离开设备的配置」。
+  * harness/mcp-servers.json（W197）：MCP server 清单，与 endpoints.json 同族 ——
+    落盘的 header 值已脱敏（敏感头一律 `***`，见 McpServerStore.redactHeaders），
+    但含 server 地址与工具清单快照，是「配置 + 它要连接的目标」包裹；恢复到无对应
+    网络环境的新机只会得到一份连不上的半配置，排除理由与 endpoints.json 相同。
+  * harness/conversation.json（W197）：当前会话身份（conversationId / sandboxId）。
+    sandboxId 指向本机 `harness/sandboxes/<id>` 工具根 —— 跨设备恢复后指向一个
+    不存在的沙箱目录；与 datastore/ 的排除逻辑一致，身份只迁一半比全不迁更难诊断。
   * harness/logs/：运行日志。工具参数与结果会进日志（clipboard get 的返回值也在
     其中，见 R21），日志是「已脱敏」而不是「保证不含原文」，不该外带。
   * datastore/：活跃端点 id、界面偏好等。本身不敏感，但它与上面三项构成同一份

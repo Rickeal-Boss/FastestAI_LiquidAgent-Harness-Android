@@ -1467,7 +1467,7 @@ g15c() {
 
   # ④ 关键词：密钥密文被排除 + D2D 段真的写了
   if [ -f "$DATA_EXTRACTION_RULES" ]; then
-    for kw in 'harness/secrets' 'device-transfer'; do
+    for kw in 'harness/secrets' 'harness/mcp-servers' 'device-transfer'; do
       cnt="$(grep -cF -- "$kw" "$DATA_EXTRACTION_RULES" 2>/dev/null | tr -d ' ')"
       [ -n "$cnt" ] || cnt=0
       if [ "$cnt" -gt 0 ]; then

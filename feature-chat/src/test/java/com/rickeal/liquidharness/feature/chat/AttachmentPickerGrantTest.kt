@@ -24,7 +24,8 @@ class AttachmentPickerGrantTest {
         val picker = read("src/main/java/com/rickeal/liquidharness/feature/chat/ChatAttachmentPicker.kt", "feature-chat")
         assertFalse(picker.contains("takePersistableUriPermission"),
             "附件导入后 URI 即失效，不得 take 持久授权")
-        assertTrue(picker.contains("pickerScope.launch { onPicked("), "查展示名必须离开回调（主线程）")
+        assertTrue(picker.contains("pickerScope.launch {"), "查展示名必须离开回调（主线程）")
+        assertTrue(picker.contains("runCatching { onPicked("), "回调必须包异常兜底（W197：query 抛异常不得静默丢附件）")
         assertTrue(picker.contains("Dispatchers.IO"), "一次性作用域必须落在 IO 调度器")
         assertTrue(!picker.contains("rememberCoroutineScope"), "不得回退成组合级作用域（重建 / 旋转会取消，附件静默丢失）")
 

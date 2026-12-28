@@ -54,6 +54,7 @@ class ReasoningFlushThrottleTest {
     fun adaptiveFlushIntervalAndSkillNameRefreshAreWired() {
         val loop = functionBody("private fun ensureFlushLoop(generation: Int)")
         assertTrue("刷新间隔必须走自适应函数", loop.contains("delay(StreamFlushBuffer.nextDelayMillis("))
+        assertTrue("思考长度也必须计入自适应间隔（W197：纯思考流不得固定 120ms）", loop.contains("streaming.reasoning.length"))
         assertTrue("固定 120ms 常量必须下线", !source.contains("FLUSH_INTERVAL_MS"))
 
         val refresh = functionBody("suspend fun refreshSkillNames()")

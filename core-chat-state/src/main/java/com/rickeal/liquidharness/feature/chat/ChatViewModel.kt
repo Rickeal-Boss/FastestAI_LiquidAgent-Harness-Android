@@ -465,8 +465,8 @@ class ChatViewModel(
         if (flushJob?.isActive == true) return
         flushJob = viewModelScope.launch {
             while (isActive) {
-                // W196：间隔随已上屏正文长度放宽（长回答每窗整段重排版；终帧由结构事件立即排空，不受此影响）。
-                delay(StreamFlushBuffer.nextDelayMillis(_state.value.streaming.text.length))
+                // W196：间隔随已上屏内容长度放宽（长回答每窗整段重排版；W197：思考长度同计入）；终帧由结构事件立即排空，不受此影响。
+                delay(StreamFlushBuffer.nextDelayMillis(_state.value.streaming.text.length + _state.value.streaming.reasoning.length))
                 if (!flushNow(generation)) break
             }
         }

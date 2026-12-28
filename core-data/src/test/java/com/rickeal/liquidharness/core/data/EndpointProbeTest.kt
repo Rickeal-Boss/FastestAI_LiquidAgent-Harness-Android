@@ -9,10 +9,12 @@ import com.rickeal.liquidharness.core.net.HttpTransport
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import java.io.File
 import java.net.InetSocketAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -170,6 +172,31 @@ class EndpointProbeTest {
             assertTrue(outcome.detail.startsWith("timeout:"), "detail=" + outcome.detail)
             assertTrue(outcome.latencyMillis < 5_000, "必须在时限附近返回，latency=" + outcome.latencyMillis)
         }
+    }
+
+    /**
+     * W197（W196 外审 P3-1 收口）：生产默认总时限必须钉在 120s（源码钉）。
+     * F-C6 的既有用例只测注入值（400ms），把构造器默认参数改成 `Long.MAX_VALUE` 全测仍绿
+     * —— 生产修复可被静默回退。钉两处：默认参数必须引用常量、常量本体必须是 120_000。
+     * 必红变异：默认参数改字面量（如 Long.MAX_VALUE）/ 常量改值 ⇒ 对应断言红。
+     */
+    @Test
+    fun probeDeadlineDefaultsTo120Seconds() {
+        val source = listOf(
+            File("src/main/java/com/rickeal/liquidharness/core/data/EndpointProbe.kt"),
+            File("../core-data/src/main/java/com/rickeal/liquidharness/core/data/EndpointProbe.kt"),
+        ).firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("EndpointProbe.kt 不可达（源码钉不得静默跳过）")
+
+        val ctor = source.lines().firstOrNull { it.contains("deadlineMillis: Long =") }
+        assertNotNull(ctor, "构造器默认参数行不可达（被改名/挪走）")
+        assertTrue(
+            ctor.contains("deadlineMillis: Long = PROBE_DEADLINE_MS"),
+            "默认参数必须引用 PROBE_DEADLINE_MS，实际：$ctor",
+        )
+        val const = source.lines().firstOrNull { it.contains("const val PROBE_DEADLINE_MS") }
+        assertNotNull(const, "PROBE_DEADLINE_MS 常量行不可达（被改名/挪走）")
+        assertTrue(const.contains("120_000L"), "生产默认时限必须保持 120s，实际：$const")
     }
 
     /** 起一个「只回 SSE 响应头、正文永不结束」的本地服务（慢滴流的极限形态），用完即停。 */

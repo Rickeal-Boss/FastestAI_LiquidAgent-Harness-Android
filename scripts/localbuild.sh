@@ -121,8 +121,8 @@ esac
 
 PROXY_MODE="env-given"
 if [ -z "$PROXY_URL_EXPLICIT" ]; then
-  # 回落代理：探测端口是否在听（bash 内建 /dev/tcp，无 curl 依赖；1s 超时）。
-  if (exec 3<>"/dev/tcp/$PROXY_HOST/$PROXY_PORT") 2>/dev/null; then
+  # 回落代理：探测端口是否在听（bash 内建 /dev/tcp，无 curl 依赖；timeout 1 真超时，W197）。
+  if timeout 1 bash -c "exec 3<>'/dev/tcp/$PROXY_HOST/$PROXY_PORT'" 2>/dev/null; then
     PROXY_MODE="fallback-alive"
     exec 3>&- 3<&- || true
   else
