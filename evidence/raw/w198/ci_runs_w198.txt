@@ -1,0 +1,26 @@
+W198 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w198
+head = 12d2dd6feddeb1d678a087d3baca129f186090af2d289aa06a4e8e4fa14dea87（批1 = 本波最后代码提交）
+at = 2026-12-28T11:20Z（公开 API 实查 completed/success；文档与证据批 852679b 收尾批按节点补登）
+dirty = 0（干净树；run 前 git status --short 行数 0）
+
+首笔 75a57ce（契约㉒补登 W197 收尾批 tip a235dfc 双 run + 重算 w197 MANIFEST）：
+  Build       52274236466  completed  success  push  2026-12-28T10:17:42Z
+  Secret      52274236408  completed  success  push  2026-12-28T10:17:42Z
+  双绿。
+
+批1 12d2dd6（SseEventParser 游标化 + 回归用例；+1 @Test = 1632）：
+  Build       52276055474  completed  success  push  2026-12-28T10:29:09Z
+  Secret      52276055470  completed  success  push  2026-12-28T10:29:09Z
+  双绿。
+
+文档与证据批 852679b（handoff/台账 W198 段 + evidence/raw/w198 六件 + CURRENT_WAVE 198）：
+  Build       52280759781  completed  success  push  2026-12-28T10:59:20Z（首次 failure：Install trufflehog 基础设施假红；
+               API rerun-failed-jobs 后 success——红 run 留史不销）
+  Secret      52280759685  completed  success  push  2026-12-28T10:59:20Z
+  双绿（Build 经 rerun 修正）。
+
+收尾批（本批，ci_runs 补登文档与证据批双 run + 重算 w198 MANIFEST）：
+  run 由 W199 首笔按契约㉒补登（tip 双 run）。
