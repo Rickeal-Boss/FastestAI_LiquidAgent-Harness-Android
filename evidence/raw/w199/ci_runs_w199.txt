@@ -1,0 +1,25 @@
+W199 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w199
+head = eb92d254582074edb9e7496c4f0214b0a3c279d1a8413f99318cb341b6df4e5e（批1 = 本波最后代码提交）
+at = 2026-12-28T12:10Z（公开 API 实查 completed/success；文档与证据批 8fbaf1a 收尾批按节点补登）
+dirty = 0（干净树；run 前 git status --short 行数 0）
+
+首笔 48e7b68（契约㉒补登 W198 收尾批 tip 249d4e4 双 run + 重算 w198 MANIFEST）：
+  Build       52283115188  completed  success  push  2026-12-28T11:13:47Z
+  Secret      52283115329  completed  success  push  2026-12-28T11:13:47Z
+  双绿。
+
+批1 eb92d25（AttachmentImporter 缓存清理 + 2 新用例；+2 @Test = 1634）：
+  Build       52285249622  completed  success  push  2026-12-28T11:26:51Z
+  Secret      52285249747  completed  success  push  2026-12-28T11:26:51Z
+  双绿。
+
+文档与证据批 8fbaf1a（handoff/台账 W199 段 + evidence/raw/w199 六件 + CURRENT_WAVE 199）：
+  Build       52288380782  completed  success  push  2026-12-28T11:46:59Z
+  Secret      52288380959  completed  success  push  2026-12-28T11:46:59Z
+  双绿。
+
+收尾批（本批，ci_runs 补登文档与证据批双 run + 重算 w199 MANIFEST）：
+  run 由 W200 首笔按契约㉒补登（tip 双 run）。
