@@ -1,0 +1,15 @@
+W199 aux — 本地辅助闸门（干净树 eb92d25 + 文档/证据批后复核）
+===================================================
+
+wave = w199
+head = eb92d254582074edb9e7496c4f0214b0a3c279d1a8413f99318cb341b6df4e5e（批1 = 本波最后代码提交）
+at = 2026-12-28T11:45Z–12:00Z（UTC）
+dirty = 0（代码树 eb92d25；本文件属文档/证据批）
+
+verify_contract_status.py: rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0 rc=0
+w55-probe-form-sync.sh: OK 14 条锚点现场渲染样本命中，22 条全库认领写点命中，11 条反向哨兵全拦下
+w46-local-secret-gate.sh: scanned=1591 legacy_exempt=796 unregistered=0 rc=0（tracked/untracked/ignored 三路 OK）
+scripts python unittest: Ran 224 tests in 34.899s / OK
+check-row-annotations.sh 199: OK
+EXPECTED_TESTS: '1634'；CURRENT_WAVE: '199'；严格行首 @Test 实数 1634（git grep 复算）
+verify-manifests.py: manifests=49 rows=394 ok=394 bad=0 selfref=0 faults=0 backslash=0 rc=0

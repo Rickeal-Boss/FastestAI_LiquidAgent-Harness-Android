@@ -1,0 +1,19 @@
+W199 g5 — 真机实测（简化治理：不回灌截图入仓；证据 = sha 回读 / run-as 文件 / logcat 计数）
+====================================================================================
+
+wave = w199
+head = eb92d254582074edb9e7496c4f0214b0a3c279d1a8413f99318cb341b6df4e5e（批1 = 本波最后代码提交）
+at = 2026-12-28T11:28Z–11:45Z（UTC；本地 19:28–19:32；终态包 49ab58c9… 装机回读后实测）
+dirty = 0（终态功能包 49ab58c9… 由 eb92d25 代码构建并装机回读一致）
+设备：<device-serial>（ColorOS；Android 13 / SDK 33；adb 绝对路径 <workspace>/_j2env/sdk/platform-tools/adb.exe；1080×2400）
+装机身份：本地包 71318088 B / sha256 49ab58c9da4cec6d769b127390f8620a8c75198faca206a9d189f9c24cbbc70c，
+  装机 base.apk exec-out sha256sum 回读一致；versionCode 15 / 1.0.14-debug。
+
+主链（AttachmentImporter 缓存清理后终态包）：冷启 am start -W COLD TotalTime 1556ms / WaitTime 1559ms
+  → 输入 777*13= → 发送
+  工具链：calculator 52ms（{"expression":"777*13"}）→ 10101；思考块实际产出（思考过程文本可见）；
+  usage 2.4k in / 101 out (94.2%, 2352 cached)，上下文 2.5K / 27.9K。
+日志与账本：
+  设备侧 logcat 13,887 行：FATAL EXCEPTION 0 / ANR 0 / Fatal signal 2（系统 init，非本应用）/ 本包进程崩溃 0；
+  run-journal 250 行：run_started 125 / run_settled 125 配平；末条 run inputChars=7（777*13=）tools=1 activeMs=15651 cancelled=false。
+未触发面如实申报：无新 UI 行为；缓存清理是后台路径（JVM 1634 + 2 新判据承重）。

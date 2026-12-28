@@ -2818,6 +2818,16 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W199 段（2026-12-28）— AttachmentImporter 缩略图缓存目录清理（写入前超 64 个删最旧）+ 行为测 / 接线钉（后期阶段第 58 波）
+
+> **波次定性**：单批小波（W196 观察项收口）。BASE = `249d4e4`（W198 收尾批 tip）。首笔 `48e7b68` 契约㉒补登 W198 tip 双 run（Build `52282212088` / Secret `52282212320` 双 success）；批1 `eb92d25`（本波最后代码提交）。判据 1632→1634（+2 @Test；EXPECTED_TESTS 1634 / CURRENT_WAVE 199）。不发正式版，versionCode 15 / 1.0.14 冻结。
+> **修复面**：`AttachmentImporter` 缩略图缓存目录只增不减（W196 观察项）：`cacheCopy` 写入前调 `pruneCache(dir)`，文件数达到 `MAX_CACHE_FILES = 64` 时按 `lastModified` 升序删掉最旧若干张（保留最新）；`pruneCache` 移入 companion 作为 `internal` 供 JVM 行为测直接行使。+2 @Test：行为测 `cacheDirectoryIsPrunedToTheCap`、接线源码钉 `cacheCopyCallsThePrune`。
+> **判据**：+2（1632→1634）；干净树 fulltest **1634/0/0/0**（22 模块，220 XML）；无独立必红变异（如实申报）；`EXPECTED_TESTS '1634'` / `CURRENT_WAVE '199'`。
+> **真机行使（简化治理不回灌截图）**：终态 APK 71318088 B sha256 `49ab58c9…`，装机回读一致（versionCode 15 / 1.0.14-debug）；冷启 `am start -W COLD` TotalTime 1556ms；主链 `777*13=` → calculator 52ms → `10101`（思考块实出；2.4k in / 101 out，94.2%，2352 cached；上下文 2.5K/27.9K）；logcat 13,887 行 FATAL/ANR 0（Fatal signal 2 为系统 init，非本应用）；journal 250 行 125/125 配平。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；契约矩阵四列未冻结、`SpeakTool` 超时竞态、`SkillImportValidator` 零调用、三节点 `listOf(5)`、`ChatRoute` 内联 lambda、长回答拼接维持观察；`AttachmentImporter` 缓存目录无清理观察项本波销账；顶格/贴线模块照旧。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49572/49999（+17，core-data 4384→4401）**；`fulltest` **1634/0/0/0**；APK **71318088** B；`verify_contract_status` rows=32 ok=29 checked_symbols=42 bad=0 rc=0；scripts 单测 224 OK；`w55` OK 认领 22；`w46` scanned=1591 unregistered=0 rc=0；`verify-manifests` 49 份 394 行 ok=394 bad=0 rc=0。
+> **CI 实况**：各批 push 后公开 API 四字段实查（见 ci_runs_w199.txt）；本波 tip 双 run 由 W200 首笔按契约㉒补登记。
+
 ### W198 段（2026-12-28）— SseEventParser 游标化（逐帧整缓冲 arraycopy → start 偏移 / 回收延迟到 append）（后期阶段第 57 波）
 
 > **波次定性**：单批小波（性能项收口 + 契约㉒）。BASE = `a235dfc`（W197 收尾批 tip）。首笔 `75a57ce` 契约㉒补登 W197 tip 双 run（Build `52273320210` 首次 failure 为 Install trufflehog 基础设施假红、API rerun-failed-jobs 后 success，红 run 留史不销；Secret `52273320452` success）；批1 `12d2dd6`（本波最后代码提交）。判据 1631→1632（+1 @Test；EXPECTED_TESTS 1632 / CURRENT_WAVE 198）。不发正式版，versionCode 15 / 1.0.14 冻结。
