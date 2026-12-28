@@ -35,3 +35,12 @@ dirty = 0（干净树；run 前 git status --short 行数 0）
   双绿。
 
 本波 tip 双 run 由 W197 首笔按契约㉒补登；文档批/证据批/收尾批 run 按节点补登（见下）。
+
+文档与证据批 d3b72bd（handoff/台账 W196 段/README + evidence/raw/w196 九件 + CURRENT_WAVE 196）：
+  Build       52220438103  completed  success  push  2026-12-28T03:56:10Z（五 job 全 success，公开 API 实核）
+  Secret      52220438141  completed  success  push  2026-12-28T03:56:10Z
+  双绿。
+
+收尾批（本批，ci_runs 补登证据批双 run + 重算 w196 MANIFEST）：
+  run 由 W197 首笔按契约㉒补登（tip 双 run）。
+
