@@ -1,0 +1,30 @@
+W197 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w197
+head = c75f74fa4d9b1abbae8d745d607729c6b65f7b0034870454ead7465cbb314383（批1修正 = 本波最后代码提交）
+at = 2026-12-28T10:20Z（公开 API 实查 completed/success；文档与证据批 1aa2a3b 收尾批按节点补登）
+dirty = 0（干净树；run 前 git status --short 行数 0）
+
+首笔 e235161（契约㉒补登 W196 收尾批 tip af85651 双 run + 重算 w196 MANIFEST）：
+  Build       52229733345  completed  success  push  2026-12-28T05:12:35Z
+  Secret      52229733446  completed  success  push  2026-12-28T05:12:35Z
+  双绿。
+
+批1 95b4170（P3-1/P3-2 判据钉 + 备份排除 + 自适应 reasoning + 附件兜底 + localbuild timeout；+2 @Test = 1631）：
+  Build       52266315317  completed  success  push  2026-12-28T09:28:49Z（五 job 全 success，公开 API jobs 实核）
+  Secret      52266315470  completed  success  push  2026-12-28T09:28:49Z
+  双绿。
+
+批1修正 c75f74f（补回真实 exclude 行 + G15c 关键词 path 形态；本波最后代码提交，代码终态交付判据锚）：
+  Build       52268012793  completed  success  push  2026-12-28T09:39:07Z（五 job 全 success，公开 API jobs 实核）
+  Secret      52268012826  completed  success  push  2026-12-28T09:39:07Z
+  双绿。
+
+文档与证据批 1aa2a3b（handoff/台账 W197 段 + evidence/raw/w197 七件 + CURRENT_WAVE 197）：
+  Build       52272596546  completed  success  push  2026-12-28T10:07:45Z
+  Secret      52272596679  completed  success  push  2026-12-28T10:07:45Z
+  双绿。
+
+收尾批（本批，ci_runs 补登文档与证据批双 run + 重算 w197 MANIFEST）：
+  run 由 W198 首笔按契约㉒补登（tip 双 run）。
