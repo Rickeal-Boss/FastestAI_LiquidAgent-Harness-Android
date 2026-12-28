@@ -1,0 +1,23 @@
+W196 g4 — debug 包构建、装机身份与行数闸门（代码终态 7ca4e72）
+============================================
+
+wave = w196
+head = 7ca4e7262e462b8da51f29e708012cfb52665e24d7fb2fcbfd887858e50ded8d（批1修正 = 本波最后代码提交）
+at = 2026-12-28T03:08Z–03:12Z（UTC；本地 11:08–11:12）
+dirty = 0（干净树；出包前 git status --short 行数 0）
+
+终态 debug 包：app/build/outputs/apk/debug/app-debug.apk
+  bytes = 69770754
+  sha256 = 55eb33db34905ba2fab50fd414619d94b41f3b068baf13d422332ca4b5325a03
+装机三步/回读：pm install-create -r -t -S 69770754 → [162738746]；install-write Success: streamed 69770754 bytes；install-commit Success；
+  pm path → base.apk；exec-out sha256sum 装机 base.apk 与本地包逐字节一致（55eb33db…）；
+  versionCode=15 / versionName=1.0.14-debug（minSdk=31 targetSdk=36）。
+构建注记（W196）：仓库根目录已从旧路径迁至 <workspace>；旧机器路径的 build/ 中间产物与项目级 .gradle 执行历史
+  曾令 :app:mergeLibDexDebug 报 'this and base files have different roots'（D:\…→<workspace>）。
+  处置：gradle clean + 删除项目级 .gradle（.gitignore 已忽略）后重编通过（BUILD SUCCESSFUL in 1m 39s）。
+  另 scripts/localbuild.sh W196 增回落代理存活探测（无监听且未显式给 *_proxy ⇒ 直连 + WARN）。
+发版：无（不打 tag、不跑 release.yml；versionCode 15 / 1.0.14 冻结）。
+lint：CI Build 7ca4e72 的 Lint (baseline gate) job success（见 ci_runs_w196.txt）。
+G10：全仓 49542/49999（较 W195 +196）；顶格模块：core-design-liquid 4500/4500、feature-chat 3520/3520、app 1599/1600、core-overlay 900/900；
+  core-agent-loop 3099/3100、core-chat-state 1498/1500、feature-settings 3496/3500。
+  arch-guard PASS ok=28 vacuous=1 violation=0 fault=0（g1）。

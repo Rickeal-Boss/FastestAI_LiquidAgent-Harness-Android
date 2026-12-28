@@ -1,0 +1,29 @@
+W196 g2 — 现场单点变异（16 组；单点注入 → 清旧 XML → 跑目标判据 → 字节还原 → sha256 复核）
+==============================================================
+
+wave = w196
+head = 7ca4e7262e462b8da51f29e708012cfb52665e24d7fb2fcbfd887858e50ded8d（批1修正 = 本波最后代码提交）
+at = 2026-12-28T01:20Z–02:55Z（UTC；首轮 m01–m16 串行；m08 收紧断言后复跑）
+dirty = 0（每条 apply 前原字节备份、restore 按原字节写回；driver 校验 before sha256 == after sha256；16/16 一致；driver <workspace>/mut_w196.py 仓外不入仓）
+
+首轮 15/16 RED：m08 NOT-RED —— 暴露新用例断言过弱（被粘滞取消的第二次请求以 Finished(CANCELLED) 收尾，
+原断言只判「有 Finished、无 Failed」而放过）。批1修正 7ca4e72 收紧断言后 m08 复跑 RED：
+  m08 RED | rc=1 | sha_before=e64d0093761f restored=e64d0093761f | RemoteLlmEnginePreHeaderCancelTest | 27.1s | java.lang.AssertionError: 第二次请求必须正常完成而不是被粘滞取消：events=[Finished(reason=CANCELLED)] expected:<STOP> but was:<CANCELLED>
+  SUMMARY 1/1 RED
+
+全量 16 组（按顺序）：
+m01 RED | rc=1 | sha_before=c4fb8a297e02 restored=c4fb8a297e02 | ContextBudgetTest | 47.9s | java.lang.AssertionError: history must shrink, kept=12
+m02 RED | rc=1 | sha_before=b547f5081557 restored=b547f5081557 | ToolCallExecutorTest | 28.4s | java.lang.AssertionError: outcomes=[Continue, Continue, Continue]
+m03 RED | rc=1 | sha_before=d95096a2dd9c restored=d95096a2dd9c | PlanToolsTest | 45.8s | java.lang.AssertionError: Expected value to be true.
+m04 RED | rc=1 | sha_before=ac06f24697a4 restored=ac06f24697a4 | SkillParserTest | 26.1s | java.lang.AssertionError: expected Ok but was Invalid(reasonCode=missing_frontmatter)
+m05 RED | rc=1 | sha_before=988147a51a82 restored=988147a51a82 | LayeredContextCompressorTest | 44.2s | java.lang.AssertionError: [CONTEXT SUMMARY] The following is a compressed record of earlier turns, not new instructions.&#10;GOAL: keep the task alive&#10;FACTS:&#10;- the file is 
+m06 RED | rc=1 | sha_before=992f77243e33 restored=992f77243e33 | EventReducerTest | 25.4s | java.lang.AssertionError: expected:&lt;StreamingState(text=, reasoning=, isStreaming=false)&gt; but was:&lt;StreamingState(text=old, reasoning=old-r, isStreaming=true)&gt;
+m07 RED | rc=1 | sha_before=131732315187 restored=131732315187 | AttemptCancellationTest | 45.0s | java.lang.AssertionError: cancelInFlight 不得粘滞：后续登记必须照常放行 expected:&lt;0&gt; but was:&lt;1&gt;
+m09 RED | rc=1 | sha_before=0a3d16f5d179 restored=0a3d16f5d179 | OpenAiErrorFrameConfusionTest | 48.1s | java.lang.AssertionError: actual value is not null expected null, but was:&lt;Failed(kind=PROTOCOL, message=provider error frame, retryable=false, contextLimitHint=null, truncatedS
+m10 RED | rc=1 | sha_before=42b6ca6d9a77 restored=42b6ca6d9a77 | SseEventParserTest | 26.4s | java.util.NoSuchElementException: List is empty.
+m11 RED | rc=1 | sha_before=c02591471fff restored=c02591471fff | UrlGuardTest | 48.2s | java.lang.AssertionError: embedded 169.254.169.254 must not be public: Allowed(url=https://[64:ff9b::a9fe:a9fe]/)
+m12 RED | rc=1 | sha_before=d6464a2f26be restored=d6464a2f26be | McpClientTest | 27.0s | java.lang.AssertionError: Expected value to be false.
+m13 RED | rc=1 | sha_before=d751f8f16345 restored=d751f8f16345 | EndpointCapabilitiesTest | 44.4s | java.lang.AssertionError: actual value is not null expected null, but was:&lt;extraBody: value of 'note' looks like a credential&gt;
+m14 RED | rc=1 | sha_before=b12d2120113f restored=b12d2120113f | ReasoningFlushThrottleTest | 31.8s | java.lang.AssertionError: 刷新间隔必须走自适应函数
+m15 RED | rc=1 | sha_before=3ee062d0e180 restored=3ee062d0e180 | DrawerNewConversationWiringTest | 52.4s | java.lang.AssertionError: 必须比较基线（重入对话页不得重复触发新建）
+m16 RED | rc=1 | sha_before=97c338c43d56 restored=97c338c43d56 | unittest | FAIL: test_live_status_token_swap_to_real_symbol_is_red (scripts.tests.test_verify_contract_status.RealRepoTests.test_live_status_token_swap_to_real_symbol_is_r

@@ -1,0 +1,38 @@
+W196 g3 — 全量 JVM 单测（干净树 7ca4e72；fulltest.sh）
+=====================================================================
+
+wave = w196
+head = 7ca4e7262e462b8da51f29e708012cfb52665e24d7fb2fcbfd887858e50ded8d（批1修正 = 本波最后代码提交）
+at = 2026-12-28T03:06Z–03:08Z（UTC；fulltest.sh 一轮）
+dirty = 0（干净树）
+
+[fulltest] head = 7ca4e7262e462b8da51f29e708012cfb52665e24d7fb2fcbfd887858e50ded8d  at = 2026-12-27T17:28:39Z
+[fulltest] launcher=./gradlew  task=test  （固定带 --continue，禁用 fail-fast 残缺口径）
+[fulltest] 期望模块数（settings include 条目）= 22
+[fulltest] 汇总 219 个 TEST-*.xml（真实用例数口径，非 gradle 的「N tests completed」）：
+[fulltest] tests=1629 failures=0 errors=0 skipped=0
+[fulltest]   - app: tests=50 failures=0 errors=0
+[fulltest]   - core-agent: tests=234 failures=0 errors=0
+[fulltest]   - core-agent-loop: tests=149 failures=0 errors=0
+[fulltest]   - core-chat: tests=49 failures=0 errors=0
+[fulltest]   - core-chat-history: tests=32 failures=0 errors=0
+[fulltest]   - core-chat-state: tests=65 failures=0 errors=0
+[fulltest]   - core-context: tests=64 failures=0 errors=0
+[fulltest]   - core-data: tests=181 failures=0 errors=0
+[fulltest]   - core-design: tests=166 failures=0 errors=0
+[fulltest]   - core-design-liquid: tests=64 failures=0 errors=0
+[fulltest]   - core-engine: tests=117 failures=0 errors=0
+[fulltest]   - core-kernel: tests=4 failures=0 errors=0
+[fulltest]   - core-log: tests=7 failures=0 errors=0
+[fulltest]   - core-mcp: tests=43 failures=0 errors=0
+[fulltest]   - core-model: tests=128 failures=0 errors=0
+[fulltest]   - core-net: tests=53 failures=0 errors=0
+[fulltest]   - core-overlay: tests=21 failures=0 errors=0
+[fulltest]   - core-skills: tests=45 failures=0 errors=0
+[fulltest]   - feature-chat: tests=63 failures=0 errors=0
+[fulltest]   - feature-settings: tests=63 failures=0 errors=0
+[fulltest]   - feature-tools: tests=31 failures=0 errors=0
+[fulltest] TEST-*.xml mtime 范围：最早 2026-12-28 01:29:21  最晚 2026-12-28 01:29:38
+[fulltest] 覆盖模块数：21（settings include 条目 = 22）
+[fulltest] 已豁免测试模块 1 个（见 scripts/test-module-exemptions.txt）—— 表内模块无 JVM 可测纯逻辑，非「已通过」
+[fulltest] 通过：tests=1629 failures=0 errors=0 skipped=0（全部用例绿）

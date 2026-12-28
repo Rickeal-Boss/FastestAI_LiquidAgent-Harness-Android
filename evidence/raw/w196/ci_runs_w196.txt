@@ -1,0 +1,37 @@
+W196 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w196
+head = 7ca4e7262e462b8da51f29e708012cfb52665e24d7fb2fcbfd887858e50ded8d（批1修正 = 本波最后代码提交）
+at = 2026-12-28T03:52Z（公开 API 实查 completed/success；文档批/证据批/收尾批按节点补登）
+dirty = 0（干净树；run 前 git status --short 行数 0）
+
+首笔 c835aa3（契约㉒补登 W195 收尾批 tip 0f97d86 双 run + 重算 w195 MANIFEST）：
+  Build       52218904775  completed  success  push  2026-12-28T03:43:08Z
+  Secret      52218904752  completed  success  push  2026-12-28T03:43:08Z
+  双绿。
+
+批1 77f7875（内核/协议面 13 处修复 +15 @Test）：
+  Build       52219001695  completed  cancelled  push  2026-12-28T03:43:57Z（连续逐笔推送被 concurrency cancel-in-progress 取消；非红）
+  Secret      52219001620  completed  success  push  2026-12-28T03:43:57Z
+  单绿（Build 取消为并发所致，不掩盖：如实登记）。
+
+批2 96f8287（数据/密钥面 12 处修复 +12 @Test）：
+  Build       52219051540  completed  cancelled  push  2026-12-28T03:44:22Z（同上，被 concurrency 取消）
+  Secret      52219051533  completed  success  push  2026-12-28T03:44:22Z
+
+批3 2efefef（抽屉「新建对话」接线 + R1/R2 渲染缓存 +1 @Test）：
+  Build       52219055663  completed  cancelled  push  2026-12-28T03:44:24Z（同上，被 concurrency 取消）
+  Secret      52219055773  completed  success  push  2026-12-28T03:44:24Z
+
+批4 4971c01（契约 ✅/♻ 侧符号基线 + 机制列基线 +3 unittest）：
+  Build       52219078731  completed  success  push  2026-12-28T03:44:37Z（五 job 全 success，公开 API jobs 实核）
+  Secret      52219078734  completed  success  push  2026-12-28T03:44:37Z
+  双绿。
+
+批1修正 7ca4e72（收紧 collect 取消毒化用例断言；本波最后代码提交，代码终态交付判据锚）：
+  Build       52219082662  completed  success  push  2026-12-28T03:44:39Z（五 job 全 success，公开 API jobs 实核）
+  Secret      52219082665  completed  success  push  2026-12-28T03:44:39Z
+  双绿。
+
+本波 tip 双 run 由 W197 首笔按契约㉒补登；文档批/证据批/收尾批 run 按节点补登（见下）。
