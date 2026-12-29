@@ -1,0 +1,42 @@
+W202 aux — 辅助闸门链（批1 87f5a41 / 终态树 40a6f7f）
+================================
+
+wave = w202
+head = 40a6f7f795f4f6d70f2441446520eb91a477f00e3cbc22b268552805176f7471（批2；w46 身份行）
+at = 2026-12-29T05:05:21Z（w46 身份行）
+dirty = yes（evidence/raw/w202 纸 + 台账 W202 段 + handoff 为未提交新文件——w46 扫的就是
+这些工作树文件，route2 untracked=0 = 新纸无敏感泄漏；与「先写纸再跑 w46」口径一致）
+
+===== w55-probe-form-sync =====
+[w59-sync] PROBE_FORMS 区域提取 26 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+rc=0（认领 23 不变：sweep 失败 WARN 走 CLAIM_EXEMPT 豁免登记——诊断日志非取证账行）
+
+===== verify_contract_status =====
+verify_contract_status（docs/03-contracts.md §五 现役状态列机读对账）
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+
+===== check-row-annotations 202 =====
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK NO_IDS: W202 段未提及任何挂账 ID（纯裁决段，合法；常驻载体已单独校验）
+rc=0（W202 段落笔前实跑曾 FAULT「段未落笔不得当通过」——判据真响，如实记录）
+
+===== scripts 单测 =====
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-stability: code_tree 为 pending / 缺失（主批阶段），⑯-d 收尾批内容稳定锚待收尾批回填后行使
+NOTE  paper-stability: evidence/raw/w121/g9_new_in_closing.txt 在 code_tree 提交时不存在（收尾批新建纸，⑯-d 跳过；身份锚 ⑩ / ⑯-b 仍行使）
+Ran 224 tests in 27.520s
+OK（rc=0）
+
+===== w46-local-secret-gate =====
+w46-local-secret-gate: head = 40a6f7f795f4f6d70f2441446520eb91a477f00e3cbc22b268552805176f7471  at = 2026-12-29T05:05:21Z
+w46-local-secret-gate: dirty = yes
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=1621 legacy_exempt=796 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+（对 W201 终态 scanned=1610：+11 = 本波新纸 6 件 + handoff/台账改动行；unregistered=0）
+
+===== verify-manifests（收尾批重算终值） =====
+52 份 / 418 行 ok=418 bad=0 selfref=0 faults=0 backslash=0 rc=0
+（w202 8 rows 入链；w201 8 rows 因 g5 受控回改重算——回填与重算同批，83091b8 教训执行）

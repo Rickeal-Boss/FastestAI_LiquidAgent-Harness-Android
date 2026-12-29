@@ -1,0 +1,26 @@
+W202 g1 — 架构守卫与行数闸门（批1 87f5a41 工作树）
+================================
+
+wave = w202
+head = 87f5a41（批1 = 本波最后代码提交；批2 40a6f7f 为纯文档/KDoc 订正，不改判据面）
+at = 2026-12-29T04:4xZ
+dirty = 0（批1 提交后工作树干净；后续批2 只动 KDoc 与文档）
+
+arch-guard 实跑（完整输出见 TEMP/w202_gates.txt 首段）：
+  [G10] feature-settings 文件数=13  总行=3500   (上限 500/3500)  ← loadMemory 净 0 行（注释压缩腾行）
+  [G10] core-data       文件数=31  总行=4478   (上限 400/4500)  ← sweep 失败账 +16 / KDoc 订正 +2
+  [G10] 全仓合计 49754/49999
+  OK=28  VACUOUS=1  VIOLATION=0  SELF_FAULT=0
+  空转项（VACUOUS，不判红但必须可见）：G19
+  [arch-guard] result=PASS ok=28 vacuous=1 violation=0 fault=0
+  G13 221 个测试文件（+1：W201AssemblyContractTest 新文件）
+
+行数变动（对 W201 终态 49738）：全仓 49754（+16）。core-data 4462→4478（+16：sweep 失败
+可见化 +16、KDoc 订正 +2、import +1，测试不计入 G10——W201AssemblyContractTest 在 src/test）；
+feature-settings 3500→3500（净 0：loadMemory 改写 +6 行由注释压缩 -1 与原 5 行结构重排腾出）；
+core-agent 4234→4234（判据在 src/test 不占 G10）。
+顶格/贴线：core-agent-loop 3100/3100、feature-settings 3500/3500、core-design-liquid 4500/4500、
+feature-chat 3520/3520、core-overlay 900/900、app 1600/1600。
+
+注：本纸 arch-guard 跑于批1 工作树（ExtrasViewModel 注释压缩前 1 行状态曾报 G10 VIOLATION
+3501/3500——如实记录：压缩注释腾 1 行后复跑 PASS；该 1 行波动的中间态不入场）。

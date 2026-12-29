@@ -1,0 +1,21 @@
+W202 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w202
+head = 5cab6ff（波号批 = 本波已推送 tip；代码终态 = 批1 87f5a41）
+at = 2026-12-29T05:1xZ（公开 API 实查）
+dirty = 0
+
+批1 87f5a41 + 批2 40a6f7f + 波号批 5cab6ff 同批推送（8e23aa6..5cab6ff，2026-12-29T05:06:17Z）：
+  Build       52453797018  completed  failure  push  2026-12-29T05:06:17Z  attempt 1
+    五 job：Lint 162266002517 success / **Unit tests 162266002845 failure** /
+    Assemble Debug 162266002869 success / Arch guard 162266002884 success /
+    Secret scan 162266002994 success
+    Unit tests 红因 = verify-manifests **1 BAD(hash)**：evidence/raw/w201/g5_device_w201.txt
+    declared≠actual —— 批2 受控回改 g5（W74/W75 措辞订正）与 w201 MANIFEST 重算分离两批，
+    推送树上 MANIFEST 仍是旧哈希。**判据真响（W201 83091b8 同型失误第二次）**，红 run
+    留史不销；重算后的 MANIFEST_w201.txt 随本波证据批提交消解。
+  Secret      52453797040  completed  success  push  2026-12-29T05:06:17Z  attempt 1
+
+证据批（本批，evidence/raw/w202 六件 + 重算 w201 MANIFEST + 台账 W202 段 + handoff）：
+  run 由收尾批按契约㉒补登（tip 双 run 由 W203 首笔补登）。

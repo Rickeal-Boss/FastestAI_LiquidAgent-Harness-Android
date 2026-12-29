@@ -1,0 +1,26 @@
+W202 g2 — 变异必红验证（7/7 RED）
+================================
+
+wave = w202
+head = 87f5a41（批1 = 本波最后代码提交；变异验证于批1工作树，内容与 87f5a41 一致）
+at = 2026-12-29T05:1xZ–05:3xZ（逐组实跑）
+dirty = 0（每组还原后 sha256 与注入前一致）
+
+方法：备份原字节 → python 字面替换注入（锚点全库唯一）→ 定向测试（期望 RED）→
+备份写回还原 → sha256 校验一致。判定：BUILD FAILED = RED ✓（判据真响）。
+
+| 组 | 判据 | 注入文件 | 注入方式 | 结果 |
+|----|------|----------|----------|------|
+| mx1 | 装配钉：per-session md 同指全局（报告2 P2-1 = 报告3 P3-1） | core-data/.../AppContainer.kt | :239 `markdownFile = memoryMarkdownFile,` → `sandboxFiles(sandboxId).file("memory.md"),` | RED ✓ |
+| mx2 | 装配钉：sweep 接线在位（q1 探针转红） | core-data/.../AppContainer.kt | 删 `sweepLegacyMemoryMirrors(File(dataDir, "sandboxes"))` 行 | RED ✓ |
+| mx3 | K/N 接线钉：路由传参（q2） | feature-settings/.../SettingsRoute.kt | 删 `renderedCount = state.memoryRenderedCount,` 行 | RED ✓ |
+| mx4 | K/N 接线钉：副标题分支（q2） | feature-settings/.../MemoryScreen.kt | `renderedCount < entries.size` → `entries.size < 0`（恒假） | RED ✓ |
+| mx5 | 提示词第 3 条钉（q3） | core-agent/.../AgentPromptComposer.kt | 删 MEMORY_MAINTENANCE 第 3 条整行 | RED ✓ |
+| mx6 | loadMemory 单次 all()（报告2 P3-1） | feature-settings/.../ExtrasViewModel.kt | 恢复双 all() + degradeTo(0) 旧形态 | RED ✓ |
+| mx7 | sweep 失败可见化（报告2 P3-2） | core-data/.../FileMemoryStore.kt | `if (!File(dir, "memory.md").delete()) {` → 无条件 delete + `if (false)` | RED ✓ |
+
+对应三报告 GREEN 探针：q1（删 sweep 调用全绿）→ mx2 RED；q2（删 renderedCount 传参全绿）→
+mx3/mx4 RED；q3（删第 3 条全绿）→ mx5 RED。报告2 受控副本「装配回退全套守卫仍 PASS」→ mx1 RED。
+
+证据输出：TEMP/w202_mutations.log + 逐组终端输出（注入/还原 sha 全部逐组核对一致，
+工作树零残留）。W201 12 组既有变异（m01–m12）不受本波影响（判据面未动）。

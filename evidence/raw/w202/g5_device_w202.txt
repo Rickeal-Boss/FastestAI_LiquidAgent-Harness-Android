@@ -1,0 +1,51 @@
+W202 g5 — 真机行使（W202 修复面回归 + 记忆链复验）
+================================
+
+wave = w202
+head = 40a6f7f（批2 = 本波最后提交；代码终态 = 批1 87f5a41，装机 APK sha256 见 g4）
+at = 2026-12-29T04:52Z–04:59Z（journal UTC 时刻为准）
+dirty = 0
+
+设备：某 OPPO 机型 / Android 13（SDK 33），有线 adb（serial 已脱敏 <device-serial>）。
+包：949466fa982ba51278c60d3871e8d64545c86acba36711ab62fa6aa981d2ea89（与 g4 一致）。
+
+冷启（装机后 am start -W）：Status: ok  TotalTime: 1876ms（COLD）
+
+主链（input tap/text + run-as 读私有目录；截图仅落工作区外部临时目录、不回灌入仓）：
+
+  ① 设置页空态（loadMemory 单次 all() 空态路径）
+     设置 → 长期记忆：空态文案「模型还没有写入任何长期记忆」，副标题为**常规形态**
+     （非 K/N——0 < 0 为假不显示）✅ 读失败/空态不再产生「已上屏 0/N」假淘汰提示
+
+  ② memory_write 审批弹卡 → 允许（W202 版回归）
+     输入 `please remember that i prefers window seats`（43 chars）→ 发送
+     审批卡实出（参数 {"title":"user prefers window seats","content":"User prefers window seats."}，
+     四键齐）→ 允许一次（W201 实测 bounds 中心一次命中，亮屏态）
+     files/harness/memory.json 落盘（id/title/content/updatedAtMillis=1798520153445/
+     conversationId=""）；memory.md 逐行 `"> "` 引用化 ✅
+     run 57c4… activeMs=50281 tools=1 cancelled=false ✅
+
+  ③ 长期记忆页数据路径（loadMemory 单次 all() 数据路径）
+     条目卡实出（user prefers window seats / 正文 / 更新于 2026-12-29 12:55），
+     副标题常规形态（1 条，1 < 1 假 → 不显 K/N），编辑 + 删除 48dp 按钮 ✅
+
+  ④ 记忆检索命中 + 渲染账（W202 版读回）
+     输入 `what do you remember about me` → memory_search {"query":"user"} 命中
+     「user prefers window seats」→ 模型回答 "I remember that you prefer window seats." ✅
+     agent-0.log：2026-12-29T04:58:29.060393Z INFO memory_rendered=1/1 ✅
+     （②的 run 开始时记忆为空 ⇒ 不落账，符合 totalCount>0 才落的 W201 口径；④ run 快照
+     时 1 条 ⇒ 落 1/1 —— 两态都按设计行使）
+     计量：2.5k in / 60 out（96.0%，2464 cached）
+
+run-journal：262 行 = run_started 131 + run_settled 131，runId 逐对配平（0 unpaired）✅
+logcat：FATAL EXCEPTION 0，ANR（本应用）0。
+
+判据射程（如实申报）：
+  - 真机行使面 = loadMemory 空态与数据两路 / 审批卡与允许路径回归 / md 引用化 /
+    memory_search 命中 / memory_rendered 账两态 / journal 配平。
+  - W202 的判据主体（装配形态钉 / K/N 接线钉 / 提示词第 3 条钉 / 单次 all() 钉 /
+    sweep 失败可见化钉）为 JVM 源码钉面，非真机可观测面（g2/g3 承重）。
+  - sweep 失败账（WARN）真机未行使（不可构造 IO/权限失败，⛔vacuous on device）——
+    源码钉 + mx7 变异承重。
+  - K<N 的「已上屏 K/N」分支真机未行使（需多条超预算记忆构造，1/1 不触发）——
+    mx4 变异 + W201 复刻实证承重。
