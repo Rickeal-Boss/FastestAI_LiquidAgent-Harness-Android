@@ -3,7 +3,6 @@ package com.rickeal.liquidharness.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +37,7 @@ import java.util.Locale
 /**
  * 各模型 Token 用量页（W206）。只读展示总用量 + 按 `modelId` 聚合明细；
  * 空态 / 加载态与记忆页同款。统计口径：仅对话 run（不含压缩摘要），估算项单列。
- * `cacheWrite` 已落账（UsageTotals）但 v1 不单独展示（命中量 > 0 时显示「缓存命中」一行）。
+ * 缓存命中 / 缓存写入 > 0 时各显示一行（W207 起 `cacheWrite` 也上屏）。
  */
 @Composable
 fun UsageScreen(
@@ -161,13 +159,18 @@ private fun UsageModelCard(modelId: String, totals: UsageTotals) {
                 color = colors.onGlassMuted,
             )
             if (totals.cachedPrompt > 0) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.settings_usage_model_cached, compactCount(totals.cachedPrompt)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onGlassSubtle,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.settings_usage_model_cached, compactCount(totals.cachedPrompt)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onGlassSubtle,
+                )
+            }
+            if (totals.cacheWrite > 0) {
+                Text(
+                    text = stringResource(R.string.settings_usage_model_cache_write, compactCount(totals.cacheWrite)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onGlassSubtle,
+                )
             }
         }
     }
