@@ -1,0 +1,9 @@
+W208 g5 真机（⛔不适用）
+wave = w208
+head = 82e049626314723208dcf966c4722e9b0b0e605d5ab0307620e846dcd9d55f50
+at = 2026-12-29T18:2xZ
+dirty = no
+============================================
+
+本波无 Kotlin / 资源 / APK 变更（仅 scripts + docs + AGENTS.md），无真机面。
+真机证据沿用 W207：g5_device_w207.txt（终态 APK 70741992 B sha256 db2b4950…）。

@@ -2818,6 +2818,18 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W208 段（2026-12-30）— verify-manifests 同型 slip 断根（finalize-evidence 一体化）+ 外审遗留文档四件收口（文档+工具波；后期阶段第 66 波）
+
+> **波次定性**：文档+工具波（用户 2026-12-30 字面「继续，依旧分派多个 子智能体」）。BASE = `245f004`（W207 收尾批 tip）。首笔 `e16f62b`（契约㉒补登 W207 终态 tip 245f004 双 run Build `52580269036` / Secret `52580268797` 双 success，公开 API 实查）+ 批1 `82e0496`（主车 A/B）。判据 1675 不变（EXPECTED_TESTS 1675）；scripts 单测 224→229。不发正式版。
+> **主车 A（verify-manifests 断根，W202 外审 P2）**：新增 `scripts/finalize-evidence.sh <wave>`（gen-manifest → verify-manifests 串行、fail-closed 传播 rc、末行 `finalize-evidence: wave=<N> OK`、参数非法 exit 2）+ `scripts/tests/test_finalize_evidence.py` 5 用例（缺参/非数字 exit 2、happy path、gen 失败传播、slip 修复正控）+ `AGENTS.md` §三 一句接线。gen-manifest.py / verify-manifests.py 本体零改动。
+> **主车 B（外审遗留文档四件）**：`docs/notes/w208-backlog-closeout.md` —— 观察池总清点 37 行（已收口 8 / 维持观察与待字面 27 / 已裁决 2）、A→A' 演化记录 9 行、L2 里程碑行 3 条（台账 W196 段已有 L2 里程碑块，本文件登记「已存在」并补 v1 口径下的缺口说明）、W202–W204 外审要点入仓 20 条（只保留要点，原文不入仓）；历史输入层不改状态列。
+> **判据**：scripts 单测 **224→229 OK**；fulltest **1675/0/0/0**；arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；G10 **49323/49999**（W207 后实测；本波 +0）。本波无独立变异（finalize-evidence 由 5 条行为用例承重；注入式变异未实跑如实登记）。
+> **真机**：⛔不适用（无 Kotlin/资源/APK 变更；终态 APK 同 W207 `db2b4950…` 70741992 B）。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；app 1600/1600 拆出命名属 ⓓ 待字面；Token 用量 v2 全量件（清空/最近 N/按端点/导出）推迟 W209 专项、L2 摘要 usage 并入列为最小件待排。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49323/49999（26 模块）**；`fulltest` **1675/0/0/0**；APK **70741992** B sha256 `db2b4950…`（同 W207）；`verify_contract_status` rc=0；scripts 单测 229 OK；`w55` OK 认领 23；`w46` 终值见 aux_gates_w208.txt；`verify-manifests` 终值见 aux_gates_w208.txt 与收尾批重算。
+> **CI 实况**：`e16f62b`（首笔）+ `82e0496`（批1）+ 证据批 一次推送；本波 tip 双 run 由 W209 首笔按契约㉒补登。
+> **勘误（W207 段锚句）**：W207 段机器对账锚句所记 G10 `49315` 系 W206 时点值；W207 实测 `49323/49999`（证据件 `g1_guard_w207.txt`），本段起用实测值。
+
 ### W207 段（2026-12-30）— W206 观察收口（cacheWrite 上屏 + sink 位置钉加固）+ 契约㉒补登 W206 终态 tip（微修波；后期阶段第 65 波）
 
 > **波次定性**：微修波（承接 W206 自审观察；用户 2026-12-30 字面「先清理冗余临时产物以释放空间，然后继续」）。BASE = `958a1cc`（W206 收尾批 tip）。首笔 `384d990`（契约㉒补登 W206 终态 tip 958a1cc 双 run Build `52572474013` / Secret `52572473884` 双 success，公开 API 四字段实查 2026-12-29T17:14:40Z）+ 批1 `b7675b4`（cacheWrite 上屏 + UsageWiringTest 位置钉 + CURRENT_WAVE 207）。判据 1675（零增删；EXPECTED_TESTS 1675）。不发正式版。
