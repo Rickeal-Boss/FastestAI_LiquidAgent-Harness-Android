@@ -2827,7 +2827,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 70741992 B sha256 `8a3dd37a…`，装机三步法 Success（session 1166754412）；pm path 回读 sha256 逐字节一致；冷启 COLD 1304ms。m1 Token 用量屏：空态 → run1『共 2.6k（输入 2.5k / 输出 33）』『1 次运行』 → run2『共 5.3k…缓存命中 2.4k』 → run3（终态包）runs=3 prompt=7740 completion=188。m2 usage.json run-as 回读累计一致（跨重装/冷启保留）。m3 记忆页 360dp：时间/来源两行、编辑钮与删除钮均 144px=48dp 全宽、空来源「来源：未记录」。m4 journal 138/138 配平；logcat FATAL/ANR 0。未行使 ⛔vacuous 如实：估算兜底/取消 run 真机（JVM 测承重）、坏 usage.json（JVM 测承重）、1.3x 字体（shell 无 WRITE_SETTINGS）。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；ⓓ-④ 已落地；core-chat-state 1484/1500 余 16、app 1600/1600 ⓓ 维持。观察项：cacheWrite 落账未展示（KDoc 已声明）；UsageWiringTest 裸 contains（下波可换行首形态）；usageModelRows 排序已补测。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49315/49999（−550；26 模块）**；`fulltest` **1675/0/0/0**；selftest **55/55 PASS**；APK **70741992** B sha256 `8a3dd37a…`；`verify_contract_status` rows=32 bad=0 rc=0；scripts 单测 224 OK；`w55` OK 认领 23（零改动）；`w46` 终值见 aux_gates_w206.txt；`verify-manifests` 终值见 aux_gates_w206.txt 与收尾批重算。
-> **CI 实况**：首笔 `7c0bd28` 双绿（Build/Secret 见 ci_runs_w206.txt）；本波 tip 双 run 由 W207 首笔按契约㉒补登。
+> **CI 实况**：`7c0bd28`+`786d947` 一次推送（786d947 为 push head）→ Build `52570696041` success / Secret `52570695980` **failure 真红留史**（w46-ledger-symbol-check RED `mentionsWindow`：腾行压缩 KDoc 丢符号 → 台账历史行反引号符号不可寻）；修复批 `ae0db7b` 恢复符号指路 → 双绿（Build `52571343711` / Secret `52571343744`，created 17:08:38Z）；本波终态 tip 双 run 由 W207 首笔按契约㉒补登。
 
 ### W205 段（2026-12-29）— ⓓ-④ 设置页来源标记落码 + 两份 W202-W204 外审 P2/P3 修复收口（功能+审查混合波；后期阶段第 63 波）
 

@@ -2,8 +2,8 @@ W206 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ===========================================
 
 wave = w206
-head = 7c0bd28ad54e6c3f5d402a302ba952dd946499850a11ce33e416bf691ca6e72c（批1+批2 代码提交）
-at = 2026-12-29T16:3xZ（公开 API 实查）
+head = ae0db7b（修复批 = W206 实际终态 tip；批1+批2 7c0bd28 / 证据批 786d947 见下）
+at = 2026-12-29T17:1xZ（公开 API 实查）
 dirty = 0
 
 首笔（契约㉒补登 W205 终态 tip 5e6cf0c 双 run；公开 API 实查）：
@@ -11,5 +11,14 @@ dirty = 0
   Secret      52533349851  completed  success  push  2026-12-29T13:43:12Z  attempt 1
   **双绿**（W205 实际终态 tip 5e6cf0c；219ab44 非终态 tip，W205 外审 P1-2 订正）
 
-本波代码批 7c0bd28（Token 用量 + 腾行 + 外审修复）：
-  （push 后公开 API 实查回填，见下）
+批1+批2 7c0bd28 与证据批 786d947 一次推送（Actions 只为 push head 触发 ⇒ 7c0bd28 无独立 run）：
+  786d947（证据批，push head）：
+  Build       52570696041  completed  success  push  2026-12-29T17:05:10Z  attempt 1
+  Secret      52570695980  completed  failure  push  2026-12-29T17:05:10Z  attempt 1
+    真红留史不销：w46-ledger-symbol-check RED `mentionsWindow` —— 腾行压缩 KDoc 丢符号
+    ⇒ 台账历史行反引号符号在 *.kt 不可寻（判据真响；见修复批 ae0db7b）。
+
+修复批 ae0db7b（恢复 OpenAiErrorFrame KDoc 的 mentionsWindow 符号指路；本波终态 tip）：
+  Build       52571343711  completed  success  push  2026-12-29T17:08:38Z  attempt 1
+  Secret      52571343744  completed  success  push  2026-12-29T17:08:38Z  attempt 1
+  **双绿**（本波终态 tip 双 run 由 W207 首笔按契约㉒补登）
