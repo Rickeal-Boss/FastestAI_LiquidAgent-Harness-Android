@@ -31,4 +31,12 @@ dirty = 0
   Secret      52456712513  completed  success  push  2026-12-29T05:28:43Z  attempt 1
   **双绿**（verify-manifests 52 份 418 行 ok=418 bad=0 rc=0）。
 
+终批 05d09d5（补登证据批 5ddacbb 双 run + 收尾批 d24f0f1 双 run + 重算 w202 MANIFEST，W202 最终 tip）：
+  Build       52457590831  completed  success  push  2026-12-29T05:35:23Z  attempt 1
+    五 job 全 success（check-runs 实查：Assemble Debug / Secret scan / Lint /
+    Arch guard / Unit tests 全 success）
+  Secret      52457590778  completed  success  push  2026-12-29T05:35:23Z  attempt 1
+  **双绿**（W203 首笔按契约㉒补登，公开 API 四字段实查 2026-12-29）。
+
 本批（收尾批）tip 双 run 由 W203 首笔按契约㉒补登。
+W202 终批 05d09d5 双 run 已由 W203 首笔补登（上节）。
