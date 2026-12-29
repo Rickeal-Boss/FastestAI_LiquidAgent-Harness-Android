@@ -31,9 +31,15 @@ dirty = 0
   Secret      52482127388  completed  success  push  2026-12-29T08:30:25Z  attempt 1
   **双绿**
 
-批4 edd1939（P3 :core-design-interactive + P4 LiquidDrawerShell 腾挪；本波 tip）：
+批4 edd1939（P3 :core-design-interactive + P4 LiquidDrawerShell 腾挪）：
   Build       52484555876  completed  success  push  2026-12-29T08:46:06Z  attempt 1
     五 job 全 success（check-runs 实查：Assemble Debug / Secret scan / Lint / Arch guard /
     Unit tests 全 success）
   Secret      52484555967  completed  success  push  2026-12-29T08:46:06Z  attempt 1
+  **双绿**
+
+证据批 54c3b92（evidence/raw/w203 八件 + 台账 W203 段 + handoff；本波 tip）：
+  Build       52488165043  completed  success  push  2026-12-29T09:09:17Z  attempt 1
+    五 job 全 success（verify-manifests 53 份 425 行 rc=0 随批入链）
+  Secret      52488165429  completed  success  push  2026-12-29T09:09:17Z  attempt 1
   **双绿**（本波 tip 双 run 由 W204 首笔按契约㉒补登）
