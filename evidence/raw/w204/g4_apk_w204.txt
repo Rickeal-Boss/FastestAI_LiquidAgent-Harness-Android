@@ -1,0 +1,9 @@
+W204 g4 APK 产物
+wave = w204
+head = 943f048ebd354da05c6b9adba5a801464738483b3d255337017f7482874e354e
+at = 2026-12-29T10:2xZ
+dirty = no
+====
+apk = /e/_newrepo_work/app/build/outputs/apk/debug/app-debug.apk
+size = 72363180
+sha256 = 8ff714fcd2089c5313c7276fef1b06915b0affd763be787df13e6735748baea9

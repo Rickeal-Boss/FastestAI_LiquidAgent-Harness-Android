@@ -1,0 +1,28 @@
+W204 g2 — 变异必红验证（4/4 RED）
+================================
+
+wave = w204
+head = 943f048（批1 = 本波代码提交；变异验证于批1工作树，内容与 943f048 一致）
+at = 2026-12-29T09:5xZ（实现席自验）–10:4xZ（主理人独立复核 m1/m4）
+dirty = 0（每组还原后 sha256 与注入前一致）
+
+方法：备份原字节 → python 字面替换注入（锚点全库唯一）→ 定向测试（期望 RED）→
+备份写回还原 → sha256 校验一致。判定：定向测试 BUILD FAILED = RED ✓（判据真响）；
+BUILD SUCCESSFUL = NOT-RED（判据空转，必须重设判据）。
+
+| 组 | 判据 | 注入文件 | 注入方式 | 结果 |
+|----|------|----------|----------|------|
+| m1 | upsert 覆写 conversationId=origin() | core-agent/.../SessionOriginMemoryStore.kt | `inner.upsert(title, content, origin())` → `inner.upsert(title, content, conversationId)` | RED ✓（SessionOriginMemoryStoreTest 两用例 ComparisonFailure :57/:78） |
+| m2 | origin 写入时读取（非构造期快照） | core-agent/.../SessionOriginMemoryStore.kt | 加 `private val frozenOrigin = origin()` 并使用 | RED ✓（仅 originIsReadAtWriteTime… 红，m1 保持绿——特异性成立） |
+| m3 | MEMORY_MAINTENANCE 第 4 条 | core-agent/.../AgentPromptComposer.kt | 删第 4 条行 | RED ✓（仅 memoryMaintenanceCarriesCompressAwayConsolidationRule 红；其余 15 条含全 ASCII 判据仍绿） |
+| m4 | 生产装配源码钉 | core-data/.../AppContainer.kt | per-session 实例退回裸 FileMemoryStore | RED ✓（W204AssemblyContractTest AssertionError :27；主理人复核用轻量变体：删 ChatViewModel 设值行，同一判据红） |
+
+独立复核（主理人，质量席「Start Plan 余额不足」接手同型）：
+- m1 注入 → :core-agent:testDebugUnitTest --tests SessionOriginMemoryStoreTest →
+  2 FAILED（ComparisonFailure）→ 还原 sha256 05baa6f0e9f55646… 与注入前一致 → 复跑通过
+- m4 变体注入（删 ChatViewModel L322 设值行）→ :core-data:testDebugUnitTest --tests
+  W204AssemblyContractTest → FAILED（AssertionError :27 = ChatViewModel 恰 1 断言）→
+  还原 sha256 83be643c94b57e9c… 一致 → 复跑 RC=0
+- m2/m3 由实现席自验（还原后 sha256 一致 + 定向复跑 BUILD SUCCESSFUL）
+
+变异与门禁不并发：fulltest / arch-guard 全部跑完后进行；工作树零残留。

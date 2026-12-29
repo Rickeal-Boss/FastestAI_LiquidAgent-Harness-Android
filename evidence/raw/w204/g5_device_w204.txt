@@ -1,0 +1,36 @@
+W204 g5 真机实测（A 方案会话级沉淀授权全链）
+wave = w204
+head = 943f048（批1 = 本波代码提交；终态 APK 由该树构建）
+at = 2026-12-29T10:2x-10:3xZ（统一 UTC）
+dirty = no
+============================================
+
+终态包 72363180 B，sha256 8ff714fcd2089c5313c7276fef1b06915b0affd763be787df13e6735748baea9，
+装机三步法 Success（session 1862887232）；pm path 回读 sha256 与本地逐字节一致
+（/data/app/~~BpjoGLqvYWDUs_hbTDIk_Q==/…/base.apk → 8ff714fc… 72363180 B）。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1351ms。
+
+m5 沉淀溯源全链（A 方案主判据）：
+- 输入 "Please remember that my favorite color is deep blue. Save it to memory."
+  （input text 不解码 %s —— 与 W203 %3d 同型设备行为；改逐词 + KEYCODE_SPACE 输入）
+- 模型 run 内自主调用 memory_write（MEMORY_MAINTENANCE 引导生效；§4 压缩前沉淀条为同族行为）
+- 审批卡弹出：工具「memory_write」请求授权，参数完整
+  {"title":"user prefers deep blue","content":"User's favorite color is deep blue."}
+- 点「允许一次」→ 工具卡 saved memory: user prefers deep blue (35 chars)
+- 模型回答确认（The memory has been successfully saved…）；2.6k in / 162 out，上下文 2.6K / 27.9K
+- **核心断言**：memory.json 新条目 conversationId = b48ef6ed1ca74fadb429d9e1b871579c
+  == conversation.json 当前会话 conversationId（逐字节一致）—— W201 观察②「模型写记忆恒空串」
+  修复实证；同表旧条目（W202 包写入）conversationId="" 维持历史基线不被污染
+- memory.md 新条目正文逐行 "> " 引用化落盘正常
+
+journal：268 行 run_started=134 / run_settled=134 配平；本次 run 74dc67bc…
+（inputChars=71 rev=14 mode=AGENT tools=1 activeMs=41841 cancelled=false）。
+logcat：FATAL EXCEPTION = 0、ANR in com.rickeal.liquidharness.debug = 0。
+
+未真机行使（如实）：
+- 「本会话允许相同调用」（AllowForSession）分支未行使（本波仅一次写入，无同指纹重发）；
+  授权链零改动 ⇒ 由既有 ToolApprovalFlowTest + m1/m2/m4 承重，m5 仅正控如实申报
+- 压缩触发面未行使（1M 档 + 短会话，未达触发线；§4 指引为引导非保证）
+- 设置页写路径（全局实例维持空串）未单独行使——由 W204AssemblyContractTest 装配钉 +
+  ExtrasViewModel 现役路径背书

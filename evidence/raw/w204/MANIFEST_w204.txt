@@ -1,0 +1,12 @@
+# MANIFEST W204 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+f225283cdd94b67eafc910dc2683f081ab0905fd5ec20135e48dd67a5b9aaa89  1473  evidence/raw/w204/aux_gates_w204.txt
+f2edf40bf7148d40b74caa91a4dbf0f9a70ba689fc8dede7c6b9ad76b9fbd72d  1056  evidence/raw/w204/ci_runs_w204.txt
+50df5c5335c9e33da23796d836d4008270b655f04c2489ce6a32de9e5b19170e  5130  evidence/raw/w204/g1_guard_w204.txt
+c1be2a811ccc90b07c8ef484ebca047b1c5d5cb7b89a828440bc05706ba6bfcd  2414  evidence/raw/w204/g2_mutations_w204.txt
+19250e8c5a1a0596eb09f1ab9cd141b14cf97e33067488e667ce88de5a035ea3  39884  evidence/raw/w204/g3_fulltest_w204.txt
+30c959f247783839af39da9c51a0cea86df5bbfb2631a48d1861d3035dbbd211  297  evidence/raw/w204/g4_apk_w204.txt
+dd64ab9846a292ef19def05b9f7b90e3d3ab2489e0a132e7ff86c0b19e68402c  2456  evidence/raw/w204/g5_device_w204.txt
+d75a196ed12fad81155f47884256a7653cb4b379ea362ca1dcf698fe4f564c01  1163  evidence/raw/w204/index.md

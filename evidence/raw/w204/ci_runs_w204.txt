@@ -1,0 +1,19 @@
+W204 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w204
+head = 943f048（批1 = 本波代码提交）
+at = 2026-12-29T10:2xZ（公开 API 实查）
+dirty = 0
+
+首笔 59d93a8（契约㉒补登 W203 终态 tip 651bf4f 双 run + 重算 w203 MANIFEST）：
+  Build       52492239029  completed  success  push  2026-12-29T09:34:12Z  attempt 1
+  Secret      52492238928  completed  success  push  2026-12-29T09:34:12Z  attempt 1
+  **双绿**（W203 终态 tip 双 run 已由本波首笔补登；首笔自身双 run 由本表登记）
+
+批1 943f048（A 方案落码：SessionOriginMemoryStore + 第 4 条 + 装配 + runOnce + 判据 m1-m4
++ EXPECTED_TESTS 1659 / CURRENT_WAVE 204）：
+  Build       52500078778  completed  success  push  2026-12-29T10:22:06Z  attempt 1
+    五 job 全 success（EXPECTED_TESTS 1659 对账通过）
+  Secret      52500078668  completed  success  push  2026-12-29T10:22:06Z  attempt 1
+  **双绿**（本波 tip 双 run 由证据批/收尾批按契约㉒补登）
