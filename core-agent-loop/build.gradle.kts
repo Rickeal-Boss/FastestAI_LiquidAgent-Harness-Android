@@ -50,6 +50,10 @@ dependencies {
     api(project(":core-kernel"))
     api(project(":core-context"))
     implementation(project(":core-log"))
+    // W203 拆分：run 载体 + 工具执行管线（TurnContext/RunState/ToolCallExecutor/
+    // ToolApprovalFlow/ToolResultCommit）迁 :core-agent-run；本模块（TurnLoop/
+    // GenerationRound/AgentRunner）消费它。implementation：不对外暴露管线类型。
+    implementation(project(":core-agent-run"))
 
     implementation(libs.kotlinx.coroutines.android)
 

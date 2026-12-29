@@ -10,10 +10,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * 一次 run 的可变状态。**单 run 内单协程访问**（除 [cancelled]），因此不加锁 ——
  * 加锁会掩盖「谁在并发改 working」这个真正的问题（并发由 `AgentRunner.runMutex` 串行化）。
- *
- * 为什么状态要独立成类而不是散在 `TurnLoop` 的局部变量里：旧仓这些字段全部内联在
- * `AgentRunner` 的方法局部作用域，于是任何抽出去的方法都拿不到它们 ⇒ 只能继续内联。
- * 集中到 `RunState` 后，「谁改了轮次 / 谁加了 token」都有唯一落点，也便于单测直接断言。
+ * 独立成类而非散在 `TurnLoop` 局部变量：集中后「谁改了轮次 / 谁加了 token」有唯一落点，
+ * 便于单测直接断言（历史动机见 W95 拆分记录）。
  */
 class RunState(
     /** 工作副本的初始内容（= 历史 + 本次用户输入）。**只读入参**，内部复制。 */
@@ -188,8 +186,14 @@ class RunState(
     /** 原子抢「发终态」资格：CAS false→true，仅首次返回 true。 */
     fun tryMarkTerminalEmitted(): Boolean = terminalEmittedFlag.compareAndSet(false, true)
 
-    /** 仅终态事件投递抛非取消异常时回滚资格（事件未入队），让兜底失败终态仍能发出。 */
-    internal fun rollbackTerminalEmission() { terminalEmittedFlag.set(false) }
+    /**
+     * 仅终态事件投递抛非取消异常时回滚资格（事件未入队），让兜底失败终态仍能发出。
+     *
+     * W203 拆分：原 `internal` 于 :core-agent-loop，随本类迁入 :core-agent-run 后唯一调用方
+     * RunTermination（留守 core-agent-loop）跨模块 ⇒ 按 W95 拆分可见性放宽先例改 `public`，
+     * 语义未变；只登记不加固守卫（W95 ClipboardTool 构造器同型裁量）。
+     */
+    fun rollbackTerminalEmission() { terminalEmittedFlag.set(false) }
 
     /** 进入下一轮并返回轮次号（1 基）。W42：不再重置 usage 观测标志（见字段 KDoc）。 */
     fun beginRound(): Int {

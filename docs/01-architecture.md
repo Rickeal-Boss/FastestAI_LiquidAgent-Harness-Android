@@ -92,6 +92,14 @@
 > **W154 注（行数，不动上限）**：输入栏多行草稿高度封顶 + Markdown 记忆化 + speak 引擎泄漏修复
 > 使 feature-chat 3429 → **3444/3520（余 76）**、core-agent 4091 → **4158/6500**；全仓实占见当波 g1 纸。
 > `LINE_CAPS` / `TOTAL_LINE_CAP=49999` 一字未动。
+>
+> **W203 注（拆分总案第一批，用户 2026-12-29 字面批准执行）**：`:core-agent-loop` 3100/3100 顶格 ⇒
+> run 载体 + 工具执行管线五文件（`TurnContext` 118 / `RunState` 396 / `ToolCallExecutor` 293 /
+> `ToolApprovalFlow` 262 / `ToolResultCommit` 142 = 1211 行）拆出为 `:core-agent-run`
+> （400/1500，实占 1215，包名保留 `core.agent.loop` ⇒ 拆分开销 0；`TOTAL_LINE_CAP=49999` 一字未动）。
+> core-agent-loop 3100 → **1889**（余 1211）。依赖方向单向：`core-agent-loop → core-agent-run`。
+> 六模块顶格余五（core-settings-extras / core-diagnostics / core-design-interactive 分批随本波执行，
+> core-overlay 腾挪、app 挂账见当波 handoff）。
 
 ### 依赖拓扑（硬边，由守卫 G9 机械校验）
 
@@ -107,6 +115,8 @@ core-agent   ← core-skills            （适配器 → 端口）
 core-agent   ← core-mcp
 core-agent   ← core-engine           （RemoteEngineBridge 在 core-data 实现端口并委托 RemoteLlmEngine）
 core-agent   ← core-agent-loop       （W95 拆出：TurnLoop/GenerationRound/自愈/AgentRunner 门面）
+core-agent, core-model, core-kernel, core-log ← core-agent-run （W203 拆出：run 载体 + 工具执行管线，包名保留 core.agent.loop）
+core-agent-loop ← core-agent-run      （W203：TurnLoop/GenerationRound 消费工具管线；唯一消费者）
 core-agent-loop ← core-chat         （EventReducer 用 TRUNCATED_KIND）
 core-agent-loop, core-agent ← core-data （AppContainer.agentRunnerFor 返回 AgentRunner）
 core-model, core-agent, core-engine, core-skills, core-mcp ← core-data
@@ -143,7 +153,8 @@ app          ← 全部
 | `:core-log` | 进程内诊断日志环形缓冲（AgentLogStore，W87 从 `:core-kernel` 拆出；TOTAL_LINE_CAP 不动） | 400 | 600 | 无（W87 新增，207 行由 `:core-kernel` 搬入） |
 | `:core-context` | 会话上下文策略：SwitchGuard / SettledCompressPolicy（W7 从 `:core-kernel` 拆出，1650 含 W7 功能 +200） | 400 | 1650 | 无（W7 拆出：kernel 1790/1800 触顶 ⇒ context 1450 + 200 功能 = 1650；与 `arch-guard.sh` 的 `LINE_CAPS` 一行同源） |
 | `:core-agent` | 内核：工具契约、审批、prompt 组装、记忆/技能工具（W95 拆出 `:core-agent-loop` 后 3592 行，实测口径） | **400** | 6500 | core-agent 8989（文本协议 286 + 热保护 44 + history 333 + 主循环膨胀） |
-| `:core-agent-loop` | 运行编排层：TurnLoop / GenerationRound / 上下文预算 / 400 自愈 / AgentRunner 门面（W95 从 `:core-agent` 拆出；W98 批A 合并 observeCompressedPrefix 后 2972 行；TOTAL_LINE_CAP 不动） | **400** | 3100 | 无（W95 新增，2907 行由 `:core-agent` 搬入） |
+| `:core-agent-loop` | 运行编排层：TurnLoop / GenerationRound / 上下文预算 / 400 自愈 / AgentRunner 门面（W95 从 `:core-agent` 拆出；W98 批A 合并 observeCompressedPrefix 后 2972 行；W203 拆出 run 载体 + 工具执行管线后 1889 行；TOTAL_LINE_CAP 不动） | **400** | 3100 | 无（W95 新增，2907 行由 `:core-agent` 搬入） |
+| `:core-agent-run` | run 载体 + 工具执行管线：TurnContext / RunState / ToolCallExecutor / ToolApprovalFlow / ToolResultCommit（W203 拆分总案第一批自 `:core-agent-loop` 拆出；core-agent-loop 3100/3100 顶格；包名保留 `core.agent.loop` ⇒ 拆分开销 0；测试留守 core-agent-loop 经依赖边行使，见 `scripts/test-module-exemptions.txt`） | 400 | 1500 | 无（W203 新增，1215 行由 `:core-agent-loop` 搬入） |
 | `:core-skills` | SKILL.md 解析、三级披露、来源扫描、导入校验 | 300 | 1000 | 无 |
 | `:core-mcp` | MCP Client：双 era 握手、tools/list、tools/call、命名空间 | 400 | 1400 | 无 |
 | `:core-data` | AppContainer、持久化、Keystore 信封、日志落盘 | **400** | 4500 | core-data 6818（模型下载 463 + 仓储 475 + 沙箱扫描 357 等丢弃） |
@@ -203,6 +214,7 @@ app          ← 全部
 | 供应商协议 | `:core-engine` | `com.rickeal.liquidharness.core.engine` | `core-engine/src/main/java/com/rickeal/liquidharness/core/engine/` |
 | 内核 | `:core-agent` | `com.rickeal.liquidharness.core.agent` | `core-agent/src/main/java/com/rickeal/liquidharness/core/agent/` |
 | 运行编排 | `:core-agent-loop` | `com.rickeal.liquidharness.core.agent` / `...core.agent.loop`（包名保留，W95 拆出） | `core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/` |
+| run 载体与工具管线 | `:core-agent-run` | `com.rickeal.liquidharness.core.agent.loop`（包名保留，W203 拆出；`namespace` 另取 `...core.agent.run`） | `core-agent-run/src/main/java/com/rickeal/liquidharness/core/agent/loop/` |
 | 技能 | `:core-skills` | `com.rickeal.liquidharness.core.skills` | `core-skills/src/main/java/com/rickeal/liquidharness/core/skills/` |
 | MCP | `:core-mcp` | `com.rickeal.liquidharness.core.mcp` | `core-mcp/src/main/java/com/rickeal/liquidharness/core/mcp/` |
 | 持久化 | `:core-data` | `com.rickeal.liquidharness.core.data` | `core-data/src/main/java/com/rickeal/liquidharness/core/data/` |

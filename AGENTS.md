@@ -129,6 +129,7 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 | `:core-engine` | 多供应商 adapter、请求构造、流解码、工具增量装配、重试与取消 | 依赖 `core-agent`、持久化、设计系统、`feature-*` |
 | `:core-agent` | 内核：工具契约/审批/prompt/记忆与技能工具 | 依赖 `core-data`、依赖 `feature-*`、依赖 UI、回指 `:core-agent-loop` |
 | `:core-agent-loop` | 运行编排：TurnLoop/GenerationRound/上下文预算/400 自愈/AgentRunner 门面 | 依赖网络/引擎实现/持久化/UI |
+| `:core-agent-run` | run 载体 + 工具执行管线：TurnContext/RunState/ToolCallExecutor/ToolApprovalFlow/ToolResultCommit（W203 自 core-agent-loop 拆出，包名保留） | 依赖网络/引擎实现/持久化/UI（只许 `:core-agent`/`:core-model`/`:core-kernel`/`:core-log`；core-context 仅 testImplementation） |
 | `:core-chat` | 会话纯状态层：`AgentEvent` 归约、UI 状态、压缩区描述 | 直连网络 / 持久化 / 设计系统 / `feature-*` / `app`（只许 `:core-model`、`:core-agent`、`:core-agent-loop`） |
 | `:core-chat-state` | 会话运行状态：ChatViewModel/ConversationOps | 依赖网络/引擎实现/设计系统/其它 feature |
 | `:core-chat-history` | 对话历史装配：手动压缩/气泡↔history 映射/流缓冲（零 Android/零 ViewModel/零 IO） | 依赖网络/引擎实现/持久化/UI（只许 model/chat/context/kernel） |

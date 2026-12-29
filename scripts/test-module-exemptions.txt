@@ -21,3 +21,4 @@
 #
 # 登记（W92，2026-12-05）：
 feature-skills|W101 从 :feature-settings 拆出的技能页（Compose 列表 + 新建表单）与 ViewModel；纯逻辑（名称/路径/长度校验、落盘、解析往返）全部在 :core-skills 的 SkillWriter，由 SkillWriterTest 4 条覆盖。W102 订正射程：本模块**并非全无逻辑** —— `SkillViewModel.reasonRes` 是纯映射，但它依赖本模块 `R`（资源 id）且 ViewModel 构造要 `AppContainer`（本仓无 fake container / 无 robolectric）⇒ 当前不可 JVM 测。本条 = 「已知无测试源集」，不是「已通过」；哪天把 AppContainer 换成窄接口或引入 fake，必须同波补测试并从本表删除
+core-agent-run|W203 拆分总案第一批自 :core-agent-loop 拆出的 run 载体 + 工具执行管线（TurnContext/RunState/ToolCallExecutor/ToolApprovalFlow/ToolResultCommit）。无测试源集**不是无判据**：五类的行为判据（ToolApprovalFlowTest / ToolCallExecutorTest / ToolResultCommitTest / ToolResultCommitErrorMessageTest / ApprovalChokepointAuditTest / ApprovalWaitStopTest / MemoryToolsApprovalTest）全部留守 :core-agent-loop/src/test，经 `core-agent-loop → core-agent-run` 依赖边 import 被测类照常行使（ToolCallExecutorTest 另有跨驱动 TurnLoop+GenerationRound 的全链用例，留在新模块会反向依赖消费者 ⇒ 留守是唯一不产生回环的形态）。哪天判据需要独立源集，同波搬测试 + 删本行

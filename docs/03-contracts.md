@@ -599,7 +599,7 @@ data class AgentPolicy(
 | 5 | `TokenEstimator` | 原样搬 | 每次预算判断 | 空文本返 0 | 单测（CJK/英文/混排） | ✅ 已实装（`core-model/TokenEstimator`） |
 | 6 | `DeltaTracker` | 原样搬 | 每个 content 帧 | 首帧不判定（`cumulative=null`） | 单测（累积式/增量式/重复帧） | ✅ 已实装（`core-model/StreamAccumulator` 内 `DeltaTracker`） |
 | 7 | `ToolApprovalCache` | 原样搬 | 用户点「本会话相同调用不再询问」 | 未授权 ⇒ `peek` 返 null ⇒ 走人在回路 | 单测（TTL/档位隔离/拒绝不缓存） | ✅ 已实装（`core-agent/approval/ToolApprovalCache`，W192 起按工具名+参数指纹） |
-| 8 | `ToolApprovalHandler` | 原样搬 | `spec.dangerous ∨ requiresConfirmation ∨ effectFor==WRITE∧READ_ONLY ∧ ParamGated` | `handler==null` ⇒ **拒绝** | 单测 | ✅ 已实装（`ToolApprovalHandler` + `core-agent-loop/ToolApprovalFlow`） |
+| 8 | `ToolApprovalHandler` | 原样搬 | `spec.dangerous ∨ requiresConfirmation ∨ effectFor==WRITE∧READ_ONLY ∧ ParamGated` | `handler==null` ⇒ **拒绝** | 单测 | ✅ 已实装（`ToolApprovalHandler` + `core-agent-run/ToolApprovalFlow`，W203 自 core-agent-loop 拆出） |
 | 9 | `AgentRunJournal` | 原样搬 | 每次 run 开始 / 每轮 / 每条消息 / settled | 写失败 ⇒ 吞异常 + warn，主流程不受影响 | 真机（杀进程） | ✅ 已实装（`AgentRunJournal` + `FileRunJournalStore`；`RunTermination` 为唯一终态出口，W191 起写盘走 IO+锁） |
 | 10 | `RunTokenLedger` | **改造后搬** | 发送侧每次记账 + 收到 usage；门控：`cumulativePrompt > maxRunPromptTokens` | usage 缺失 ⇒ 用 `TokenEstimator` 估算并标注 `estimated=true` | 单测 + 真机 | ♻ 由 `RunState` 累计 usage + `RoundHeadGate` `maxRunPromptTokens` 门控承担（无独立 RunTokenLedger 类） |
 | 11 | 墙钟 SOFT (180s) | 改造后搬 | `runnableElapsed > soft && !tripped` | 未到 ⇒ 不 trip，无日志 | 单测（冻结时钟） | ✅ 已实装（`core-agent-loop/RoundHeadGate`：`wallClockSoftMillis` 只记 WARN 不打断） |

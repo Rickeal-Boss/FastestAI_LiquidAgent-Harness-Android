@@ -25,13 +25,16 @@ dependencyResolutionManagement {
 
 rootProject.name = "FastestAI-Harness"
 
-// ---- 21 个模块，按依赖拓扑排序（下层在前） ----
+// ---- 23 个模块，按依赖拓扑排序（下层在前） ----
 // W66 从 :feature-chat 拆出 :core-chat（UI 状态 + 事件归约，纯状态层），
 // W70 从 :app 拆出 :core-overlay（覆盖层 UI）⇒ 15 → 16 个模块。
 // W87 结构专波：从 :core-kernel 拆出 :core-log（AgentLogStore，C2）、
 // 从 :core-design 拆出 :core-design-liquid（liquid/ + motion/ 渲染内核，C1）⇒ 16 → 18 个模块。
 // W95 结构专波：从 :core-agent 拆出 :core-agent-loop（loop/ + AgentRunner 门面）、
 // 从 :feature-chat 拆出 :core-chat-state（ChatViewModel + 会话操作层）⇒ 18 → 20 个模块。
+// W203 结构专波（拆分总案第一批）：从 :core-agent-loop 拆出 :core-agent-run
+// （run 载体 + 工具执行管线：TurnContext / RunState / ToolCallExecutor /
+// ToolApprovalFlow / ToolResultCommit；core-agent-loop 3100/3100 顶格）⇒ 22 → 23 个模块。
 include(":core-model")
 include(":core-net")
 // :core-engine 在 core-net 之后、core-agent 之前：依赖 core-model + core-net，
@@ -51,6 +54,10 @@ include(":core-agent")
 // W95：从 :core-agent 拆出的运行编排层（loop/ 17 文件 + AgentRunner/AgentRunnerCancel；AgentRequest 留 :core-agent，prompt 组装引用，避免回环）。
 // 依赖方向单向：:core-agent-loop → :core-agent（端口/工具契约）⇒ 反向回环由 G6 禁边钉住。
 include(":core-agent-loop")
+// W203 拆分总案第一批：run 载体 + 工具执行管线从 :core-agent-loop 拆出
+// （core-agent-loop 3100/3100 顶格）。方向单向：:core-agent-loop → :core-agent-run
+// （TurnLoop/GenerationRound 消费管线）；包名保留 core.agent.loop ⇒ 下游 import 零改动。
+include(":core-agent-run")
 // W66：从 :feature-chat 拆出的纯状态层（ChatUiState / EventReducer / SessionCompression）。
 // 依赖方向单向：:feature-chat → :core-chat → :core-agent-loop → :core-agent / :core-model
 // （core-chat 的 EventReducer 用 loop 的 TRUNCATED_KIND，W95 起由 core-chat 显式声明
