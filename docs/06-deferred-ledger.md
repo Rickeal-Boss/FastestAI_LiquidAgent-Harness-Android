@@ -2827,7 +2827,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机**：⛔不适用（无 Kotlin/资源/APK 变更；终态 APK 同 W207 `db2b4950…` 70741992 B）。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；app 1600/1600 拆出命名属 ⓓ 待字面；Token 用量 v2 全量件（清空/最近 N/按端点/导出）推迟 W209 专项、L2 摘要 usage 并入列为最小件待排。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49323/49999（26 模块）**；`fulltest` **1675/0/0/0**；APK **70741992** B sha256 `db2b4950…`（同 W207）；`verify_contract_status` rc=0；scripts 单测 229 OK；`w55` OK 认领 23；`w46` 终值见 aux_gates_w208.txt；`verify-manifests` 终值见 aux_gates_w208.txt 与收尾批重算。
-> **CI 实况**：`e16f62b`（首笔）+ `82e0496`（批1）+ 证据批 一次推送；本波 tip 双 run 由 W209 首笔按契约㉒补登。
+> **CI 实况**：`e16f62b`（首笔）+ `82e0496`（批1）+ 证据批 `614b9fa` 一次推送（614b9fa = push head）→ 双绿（Build `52588476888` / Secret `52588477367`，created 2026-12-29T18:42:37Z）；本波收尾批 tip 双 run 由 W209 首笔按契约㉒补登。
 > **勘误（W207 段锚句）**：W207 段机器对账锚句所记 G10 `49315` 系 W206 时点值；W207 实测 `49323/49999`（证据件 `g1_guard_w207.txt`），本段起用实测值。
 
 ### W207 段（2026-12-30）— W206 观察收口（cacheWrite 上屏 + sink 位置钉加固）+ 契约㉒补登 W206 终态 tip（微修波；后期阶段第 65 波）
