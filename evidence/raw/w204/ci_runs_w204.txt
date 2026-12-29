@@ -16,4 +16,10 @@ dirty = 0
   Build       52500078778  completed  success  push  2026-12-29T10:22:06Z  attempt 1
     五 job 全 success（EXPECTED_TESTS 1659 对账通过）
   Secret      52500078668  completed  success  push  2026-12-29T10:22:06Z  attempt 1
-  **双绿**（本波 tip 双 run 由证据批/收尾批按契约㉒补登）
+  **双绿**
+
+证据批 19f4cc1（evidence/raw/w204 九件 + 台账 W204 段 + handoff；本波 tip）：
+  Build       52503065580  completed  success  push  2026-12-29T10:40:28Z  attempt 1
+    五 job 全 success（verify-manifests 54 份 433 行 rc=0 随批入链）
+  Secret      52503065518  completed  success  push  2026-12-29T10:40:28Z  attempt 1
+  **双绿**（本波 tip 双 run 由 W205 首笔按契约㉒补登）
