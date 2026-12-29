@@ -17,5 +17,18 @@ dirty = 0
     留史不销；重算后的 MANIFEST_w201.txt 随本波证据批提交消解。
   Secret      52453797040  completed  success  push  2026-12-29T05:06:17Z  attempt 1
 
-证据批（本批，evidence/raw/w202 六件 + 重算 w201 MANIFEST + 台账 W202 段 + handoff）：
-  run 由收尾批按契约㉒补登（tip 双 run 由 W203 首笔补登）。
+证据批 5ddacbb（evidence/raw/w202 八件 + 重算 w201 MANIFEST + 台账 W202 段 + handoff）：
+  Build       52454716225  completed  failure  push  2026-12-29T05:13:16Z  attempt 1
+    Unit tests 162268999756 failure —— verify-manifests **2 BAD(hash)**（aux_gates_w202.txt /
+    index.md declared≠actual）：证据批回填终值后未重算 w202 MANIFEST（W201 83091b8 同型失误
+    第二次，判据真响，红 run 留史不销）；其余四 job success。
+  Secret      52454716131  completed  success  push  2026-12-29T05:13:16Z  attempt 1
+
+收尾批 d24f0f1（重算 w202 MANIFEST；本批，tip）：
+  Build       52456712482  completed  success  push  2026-12-29T05:28:43Z  attempt 1
+    五 job 全 success：Unit tests 162275612525 / Assemble Debug 162275612737 /
+    Lint 162275612775 / Arch guard 162275612808 / Secret scan 162275612878
+  Secret      52456712513  completed  success  push  2026-12-29T05:28:43Z  attempt 1
+  **双绿**（verify-manifests 52 份 418 行 ok=418 bad=0 rc=0）。
+
+本批（收尾批）tip 双 run 由 W203 首笔按契约㉒补登。
