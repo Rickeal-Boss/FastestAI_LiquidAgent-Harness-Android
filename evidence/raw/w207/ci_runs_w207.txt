@@ -2,7 +2,7 @@ W207 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ===========================================
 
 wave = w207
-head = b7675b4（批1；首笔 384d990 同推）
+head = 245f004（收尾批 = W207 实际终态 tip；首笔 384d990 / 批1 b7675b4 / 证据批 dd9ff59 见下）
 at = 2026-12-29T17:4xZ（公开 API 实查）
 dirty = 0
 
@@ -15,4 +15,9 @@ dirty = 0
   dd9ff59（证据批，push head）：
   Build       52579338341  completed  success  push  2026-12-29T17:52:12Z  attempt 1
   Secret      52579338466  completed  success  push  2026-12-29T17:52:13Z  attempt 1
-  **双绿**（本波终态 tip 双 run 由 W208 首笔按契约㉒补登）
+  **双绿**（当时标称 tip）
+
+收尾批 245f004（ci_runs 回填 + 台账/handoff CI 实况 + 重算 w207 MANIFEST；W207 实际终态 tip；W208 首笔按契约㉒补登）：
+  Build       52580269036  completed  success  push  2026-12-29T17:57:28Z  attempt 1
+  Secret      52580268797  completed  success  push  2026-12-29T17:57:28Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-29）
