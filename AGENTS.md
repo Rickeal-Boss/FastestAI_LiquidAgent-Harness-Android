@@ -154,7 +154,8 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
   （OkHttp 允许；JSON 用 kotlinx.serialization。）
 - 模块级 `repositories {}` 一律禁止（`FAIL_ON_PROJECT_REPOS`）。
 - **新增 Gradle 模块**：`MODULES` / `LINE_CAPS` / `MAIN_PATHS` / `CJK_SCAN_PATHS` / `FORBIDDEN_EDGES` /
-  selftest `preflight()` 六处必改 + `settings.gradle.kts` include + `docs/01-architecture.md` 两张表。
+  selftest `preflight()` 六处必改 + `settings.gradle.kts` include + `docs/01-architecture.md` 两张表 +
+  `README.md` 架构表（模块数与分层表，W205 补登记防同型漂移）。
 
 ---
 

@@ -39,18 +39,18 @@
 
 ## 架构
 
-22 个模块，单向依赖，行数闸门 + 模块边界守卫机械校验：
+26 个模块，单向依赖，行数闸门 + 模块边界守卫机械校验：
 
 | 层 | 模块 |
 |---|---|
 | 契约 | `core-model` |
 | 传输 / 引擎 | `core-net`（OkHttp、SSE 分帧、SSRF 校验）、`core-engine`（OpenAI 兼容适配器、重试、取消） |
-| 内核 | `core-kernel`、`core-log`、`core-context`、`core-agent`（工具契约 / 审批 / prompt）、`core-agent-loop`（TurnLoop / 生成轮 / 上下文预算 / 门面） |
+| 内核 | `core-kernel`、`core-log`、`core-context`、`core-agent`（工具契约 / 审批 / prompt）、`core-agent-loop`（TurnLoop / 生成轮 / 上下文预算 / 门面）、`core-agent-run`（run 载体 / 工具执行管线） |
 | 能力 | `core-skills`、`core-mcp` |
 | 持久化 | `core-data`（AppContainer 手写 DI、端点 / 密钥 / 会话 / 日志 / 运行账本） |
-| 设计系统 | `core-design`（Glass 组件 + 轻量 Markdown 文本渲染）、`core-design-liquid`（渲染内核）、`core-overlay` |
+| 设计系统 | `core-design`（Glass 组件 + 轻量 Markdown 文本渲染）、`core-design-liquid`（渲染内核）、`core-design-interactive`（交互动效）、`core-overlay` |
 | 会话状态 | `core-chat`（UI 状态 + 事件归约）、`core-chat-history`、`core-chat-state`（ViewModel / 会话操作） |
-| 界面 | `feature-chat`、`feature-settings`、`feature-tools`、`feature-skills`、`app`（壳 / 导航 / DI 装配） |
+| 界面 | `feature-chat`、`feature-settings`、`core-settings-extras`（MCP / 记忆附加域）、`core-diagnostics`（诊断域）、`feature-tools`、`feature-skills`、`app`（壳 / 导航 / DI 装配） |
 
 依赖规则：DI 只走 `AppContainer`；禁止 KSP / Room / Retrofit / Coil / JitPack / 注解处理器；
 `core-agent` 不依赖网络或持久化；`core-design` 零业务依赖；`core-model` 零 Android 依赖。

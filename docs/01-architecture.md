@@ -90,7 +90,7 @@
 > feature-chat 3520 → **3429**（余 91），core-design 10291 → **10398**；`LINE_CAPS` / `TOTAL_LINE_CAP=49999` 一字未动。
 >
 > **W154 注（行数，不动上限）**：输入栏多行草稿高度封顶 + Markdown 记忆化 + speak 引擎泄漏修复
-> 使 feature-chat 3429 → **3444/3520（余 76）**、core-agent 4091 → **4158/6500**；全仓实占见当波 g1 纸。
+> 使 feature-chat 3429 → **W154 时点 3444/3520（余 76）**、core-agent 4091 → **4158/6500**；全仓实占见当波 g1 纸。
 > `LINE_CAPS` / `TOTAL_LINE_CAP=49999` 一字未动。
 >
 > **W203 注（拆分总案第一批，用户 2026-12-29 字面批准执行）**：`:core-agent-loop` 3100/3100 顶格 ⇒
@@ -172,7 +172,7 @@ app          ← 全部
 | `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行；W153 迁出 MarkdownText 并补草稿持久化；W154 输入框高度封顶 + Markdown 记忆化后 3444 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
 | `:core-diagnostics` | 会话诊断域：诊断页（DiagnosticsScreen，自含 VM + Route）+ 工具轨迹卡（ToolTraceGroup：ChatTraceGroupCard / ChatToolCard / toGroups / rememberTraceRenderItems / ToolTraceOrGroup）（W203 拆分总案第三批自 `:feature-chat` 拆出；feature-chat 3520/3520 顶格；包名保留 `feature.chat`，namespace 另取 `...feature.chat.diagnostics` ⇒ R import 换/补 1 行） | 500 | 900 | 无（W203 新增，640 行由 `:feature-chat` 搬入） |
 | `:core-design-interactive` | 交互动效层：阻尼拖拽（DampedDragAnimation / Gesture）+ 交互高亮（InteractiveHighlight）（W203 拆分总案第四批自 `:core-design-liquid` 拆出；core-design-liquid 4500/4500 顶格；包名保留 `core.design.liquid.interactive`，零 project 依赖 ⇒ 拆分开销 0） | 600 | 1300 | 无（W203 新增，1017 行由 `:core-design-liquid` 搬入） |
-| `:feature-settings` | 端点/Skill/审批/诊断 管理 UI（W203 拆出 MCP/记忆附加域子页后 2298 行） | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3230，W101 技能页迁出后） | feature-settings + feature-models 合并 |
+| `:feature-settings` | 端点/Skill/审批/诊断 管理 UI（W203 拆出 MCP/记忆附加域子页后 2298 行） | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；W101 时点实占 3230（技能页迁出后）） | feature-settings + feature-models 合并 |
 | `:core-settings-extras` | 设置附加域子页：MCP 管理双屏 + 记忆页 + ExtrasViewModel（W203 拆分总案第二批自 `:feature-settings` 拆出；feature-settings 3500/3500 顶格；包名保留 `feature.settings`，namespace 另取 `...feature.settings.extras` ⇒ R import +4 行） | 500 | 1500 | 无（W203 新增，1206 行由 `:feature-settings` 搬入） |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
 | `:feature-skills` | 技能管理页 + 新建技能（W101 从 `:feature-settings` 拆出；现役实占 463/600，W104 复核） | 500 | 600 | 无（W101 新增，约 420 行由 `:feature-settings` 搬入；旧述「3497/3500 触顶」系拆分前 `:feature-settings` 历史值，与同表 `:feature-settings` 已订正的 3230 同批） |
