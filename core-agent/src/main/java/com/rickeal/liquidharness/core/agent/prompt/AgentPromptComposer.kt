@@ -75,6 +75,7 @@ object AgentPromptComposer {
         1. Before finishing a task, check whether this conversation produced anything worth keeping long-term: user preferences and corrections, project facts, important decisions. If so, call memory_write before giving the final answer (upsert by title: the same title overwrites). You may call memory_search first to check whether a similar entry already exists. If there is nothing worth keeping, skip it: do not write logs or placeholder memories.
         2. When new information conflicts with an existing memory, the newest wins: overwrite it with memory_write under the same title, and delete wrong entries with memory_delete.
         3. When the user corrects you or states a durable preference, remember it immediately with memory_write; do not wait for the end of the task.
+        4. When this conversation is long or parts of it have been compressed away, consolidate durable facts into memory early: once a segment is compressed you can no longer read it.
     """.trimIndent()
 
     /**

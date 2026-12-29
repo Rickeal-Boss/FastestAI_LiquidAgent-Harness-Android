@@ -143,6 +143,21 @@ class AgentPromptComposerTest {
         )
     }
 
+    /**
+     * W204：第 4 条「压缩前沉淀」是行为承诺 —— 长会话/部分内容被压缩后那段就再也读不到，
+     * 模型必须尽早把持久事实蒸馏进记忆。此前只靠全 ASCII 判据间接存在，删掉该行全测仍绿。
+     * 钉精确子串防重构静默丢失（同上条第 3 条钉）。
+     */
+    @Test
+    fun memoryMaintenanceCarriesCompressAwayConsolidationRule() {
+        assertTrue(
+            AgentPromptComposer.MEMORY_MAINTENANCE.contains(
+                "When this conversation is long or parts of it have been compressed away, consolidate durable facts into memory early",
+            ),
+            "MEMORY_MAINTENANCE 必须保留第 4 条：会话长/部分被压缩时尽早把持久事实蒸馏进记忆",
+        )
+    }
+
     @Test
     fun composeJoinsSectionsWithBlankLine() {
         val text = AgentPromptComposer.compose(request(systemInstruction = "be brief"), emptyList())

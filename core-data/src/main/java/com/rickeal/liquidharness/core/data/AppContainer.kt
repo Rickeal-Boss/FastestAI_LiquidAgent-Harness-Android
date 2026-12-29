@@ -5,6 +5,8 @@ import android.content.Context
 import com.rickeal.liquidharness.core.agent.AgentRunner
 import com.rickeal.liquidharness.core.agent.journal.AgentRunJournal
 import com.rickeal.liquidharness.core.agent.journal.FreezeClock
+import com.rickeal.liquidharness.core.agent.memory.MemoryOrigin
+import com.rickeal.liquidharness.core.agent.memory.SessionOriginMemoryStore
 import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.agent.tool.ToolContext
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
@@ -118,6 +120,9 @@ class AppContainer(context: Context) {
 
     val memory: com.rickeal.liquidharness.core.agent.memory.MemoryStore =
         FileMemoryStore(jsonFiles, markdownFile = memoryMarkdownFile, mutex = memoryMutex)
+
+    /** W204：当前 run 的会话来源（runOnce 启动时写入；per-session 记忆实例写入时读取，见 [memory] 的装配）。 */
+    val memoryOrigin = MemoryOrigin()
 
     /**
      * 技能目录：**用户目录在前**（同名覆盖内置版 —— 用户意图优先；「内置受保护」会让用户
@@ -234,11 +239,15 @@ class AppContainer(context: Context) {
             registerBuiltins(registry, toolContext)
             // W3 能力面：记忆三件套 / 技能两件套。随 APK 编译进来，故走 `register`。
             // W201 · P2-2：md 指向全局单一视图（与全局实例同文件），不再每沙箱一份。
-            val sessionMemory = FileMemoryStore(
-                jsonFiles,
-                markdownFile = memoryMarkdownFile,
-                mutex = memoryMutex,
-            )
+            // W204：per-session 实例包会话来源层 —— 模型 memory_write 带 conversationId；
+            // 全局实例（[memory]，设置页写路径）不包，写入维持空串。
+            val sessionMemory = SessionOriginMemoryStore(
+                FileMemoryStore(
+                    jsonFiles,
+                    markdownFile = memoryMarkdownFile,
+                    mutex = memoryMutex,
+                ),
+            ) { memoryOrigin.conversationId }
             com.rickeal.liquidharness.core.agent.tool.tools.memoryTools(sessionMemory)
                 .forEach { registry.register(it) }
             com.rickeal.liquidharness.core.agent.tool.tools.skillTools(

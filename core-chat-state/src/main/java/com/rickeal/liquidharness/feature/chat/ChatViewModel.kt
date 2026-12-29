@@ -316,9 +316,9 @@ class ChatViewModel(
             if (!runGate.isActive(generation)) return
             // 首次挂起前捕获缓存实例：换上下文会换新实例，本 run 只能写自己那张表。
             val runCache = approvalCache
-            // 身份也在首个挂起点前**快照一次**：本 run 的工具根与模板必须来自同一次 identity
-            // 读取，中途切换会话不该让「runner 用新 sid、system 用旧模板」。
+            // 身份也在首个挂起点前**快照一次**：本 run 的工具根与模板必须来自同一次 identity 读取，中途切换会话不该让「runner 用新 sid、system 用旧模板」。
             val runIdentity = identity
+            container.memoryOrigin.conversationId = runIdentity.conversationId // W204：本 run 的记忆写入溯源到本会话（写入时读取）
             val endpoint = container.activeEndpoint()
             // activeEndpoint 是挂起点：恢复后可能已换代次 / 已停止。
             if (!runGate.isActive(generation)) return
@@ -388,8 +388,7 @@ class ChatViewModel(
                 _state.update { it.copy(isStreaming = false, errorMessage = RUN_SETUP_FAILED) }
             }
         } finally {
-            // 终态事件到达前必须先排空缓冲，否则最后一段增量会丢（`onEvent` 里已排过一次，
-            // 这里兜「收集被取消、没走到终态事件」的路径）。
+            // 终态事件到达前必须先排空缓冲，否则最后一段增量会丢（`onEvent` 里已排过一次，这里兜「收集被取消、没走到终态事件」的路径）。
             if (runGate.isCurrent(generation)) flushNow(generation)
             if (runGate.isCurrent(generation)) {
                 activeRunner = null
