@@ -1,0 +1,14 @@
+W206 g4 终态 APK
+wave = w206
+head = 7c0bd28ad54e6c3f5d402a302ba952dd946499850a11ce33e416bf691ca6e72c（批1+批2 代码提交，干净树构建）
+at = 2026-12-29T16:33Z
+dirty = no
+============================================
+
+本地构建：localbuild.sh（:app:assembleDebug）BUILD SUCCESSFUL。
+产物 app/build/outputs/apk/debug/app-debug.apk：
+  bytes  = 70741992
+  sha256 = 8a3dd37ab839da1b985f352bd916b9f88b472cecdec7e3585a435b0902d0e614
+
+装机三步法 Success（session 1166754412）；pm path 回读 exec-out cat sha256 逐字节一致
+（详见 g5_device_w206.txt）。

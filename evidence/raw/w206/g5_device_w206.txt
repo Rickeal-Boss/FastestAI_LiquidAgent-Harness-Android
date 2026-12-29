@@ -1,0 +1,44 @@
+W206 g5 真机实测（Token 用量全链 + 记忆页 360dp 布局）
+wave = w206
+head = 7c0bd28ad54e6c3f5d402a302ba952dd946499850a11ce33e416bf691ca6e72c（终态 APK 由该树构建）
+at = 2026-12-29T16:3x-16:4xZ（统一 UTC）
+dirty = no
+============================================
+
+终态包 70741992 B，sha256 8a3dd37ab839da1b985f352bd916b9f88b472cecdec7e3585a435b0902d0e614，
+装机三步法 Success（session 1166754412）；pm path 回读 exec-out cat sha256 逐字节一致
+（/data/app/…/base.apk → 8a3dd37a… 70741992 B）。
+设备 1080x2400 @480dpi = 360dp 宽（W205 外审 P2-1 的溢出档位）。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1304ms。
+
+m1 Token 用量屏幕（设置 → 能力 → Token 用量）：
+- 空态（首次进入）：『还没有用量记录：完成一次对话后开始累计』
+- run 1（中间包 e8884c91 建）后：『共 2.6k（输入 2.5k / 输出 33）』『1 次运行（含估算 0 次）』
+  『自 2026-12-30 00:09 起』；模型行『输入 2.5k · 输出 33 · 1 次』
+- run 2 后：『共 5.3k（输入 5.1k / 输出 146）』『2 次运行』『缓存命中 2.4k』
+- run 3（终态包 8a3dd37a 建，题面 Ping → Pong，屏幕「2.5k in / 42 out」）后
+  usage.json runs=3 / prompt=7740 / completion=188（+2592 / +42）。
+- 脚注：『仅统计对话 run（端点探测不计），不含压缩摘要；provider 未回报时按字符估算。』
+
+m2 usage.json 累计落盘（run-as 回读，跨重装/冷启保留）：
+{"version":1,"total":{"prompt":7740,"completion":188,"cachedPrompt":2464,"cacheWrite":0,
+ "runs":3,"estimatedRuns":0},"byModel":{"<model>":{"prompt":7740,"completion":188,
+ "cachedPrompt":2464,"cacheWrite":0,"runs":3,"estimatedRuns":0}},
+ "firstAtMillis":1798560546702,"lastAtMillis":1798562178623}
+（模型名以 <model> 占位——模型名/供应商名不入仓，w46 门禁口径。）
+
+m3 记忆页 360dp 布局（W205 外审 P2-1 修复实证，终态包）：
+- 卡片底部时间与来源分两行：『更新于 2026-12-29 21:32』/『来源：对话 b48ef6ed』
+- 编辑钮 bounds [708,549][852,693]（144px=48dp）、删除钮 [852,549][996,693]（144px=48dp）→ 全宽不挤压
+- 空来源旧条目『user prefers window seats』→『来源：未记录』（P3-1 修复）
+- 字体 1.3x 复测：`settings put system font_scale` 被 ROM 拒（WRITE_SETTINGS 未授予）→ ⛔vacuous 如实申报
+  （列宽 weight(1f)+Ellipsis 结构承重）
+
+m4 journal：138 行 run_started / 138 run_settled 配平；logcat FATAL EXCEPTION = 0、ANR = 0。
+
+未真机行使（如实）：
+- 估算兜底（estimated=true）真机路径（provider 都回报了 usage；JVM 测 UsageSinkTest 第 2 例承重）
+- 取消 run 的 sink 记录（JVM 测 UsageSinkTest 第 3 例承重）
+- 坏 usage.json 备份续记（FileUsageStoreTest 承重）
+- 1.3x 字体档（shell 无 WRITE_SETTINGS 权限，同 W205 口径如实申报）

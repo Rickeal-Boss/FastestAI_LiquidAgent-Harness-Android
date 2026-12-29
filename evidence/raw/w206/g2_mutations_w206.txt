@@ -1,0 +1,30 @@
+W206 变异必红（6/6 RED；注入后 sha256 变化，原字节还原一致）
+wave = w206
+head = 7c0bd28ad54e6c3f5d402a302ba952dd946499850a11ce33e416bf691ca6e72c（批1+批2 代码提交，干净树）
+at = 2026-12-29T16:3x-16:4xZ
+dirty = no
+============================================
+
+m1 UsageLedger.plus 的 total 不累加（`total = total + add,` → `total = total,`）
+   core-model/.../UsageLedger.kt  sha256 d0bf5d79… → 8f696383…（还原后 d0bf5d79…）
+   :core-model:testDebugUnitTest --tests '*UsageLedgerTest*' → BUILD FAILED（RED）
+
+m2 FileUsageStore.record 每次写新账（`ledger.plus(...)` → `UsageLedger().plus(...)`）
+   core-data/.../FileUsageStore.kt  sha256 12e951cd… → ffe745f9…（还原后 12e951cd…）
+   :core-data:testDebugUnitTest --tests '*FileUsageStoreTest*' → BUILD FAILED（RED）
+
+m3 reportUsage 早退（插入 `if (true) return`）
+   core-agent-loop/.../UsageRecorder.kt  sha256 1d0e6f21… → c4560b7d…（还原后 1d0e6f21…）
+   :core-agent-loop:testDebugUnitTest --tests '*UsageSinkTest*' → BUILD FAILED（RED）
+
+m4 memoryOriginLabel 分支对调（sessionText ↔ unknownText）
+   core-settings-extras/.../MemoryScreen.kt  sha256 b5eb6157… → e61b1916…（还原后 b5eb6157…）
+   :core-settings-extras:testDebugUnitTest --tests '*MemoryOriginLabelTest*' → BUILD FAILED（RED）
+
+m5 data_extraction_rules.xml 删 cloud-backup 的 harness/usage.json 排除行
+   app/src/main/res/xml/data_extraction_rules.xml  sha256 af2df4cb… → 75c491ac…（还原后 af2df4cb…）
+   scripts/arch-guard.sh → [G15c] 禁备份 VIOLATION；result=FAIL ok=27 vacuous=1 violation=1 fault=0
+
+m6 AppContainer 删 usageSink 装配行
+   core-data/.../AppContainer.kt  sha256 d91f0000… → 0e05b6c3…（还原后 d91f0000…）
+   :feature-settings:testDebugUnitTest --tests '*UsageWiringTest*' → BUILD FAILED（RED）

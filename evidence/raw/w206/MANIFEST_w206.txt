@@ -1,0 +1,12 @@
+# MANIFEST W206 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+ec90d5fbd5d5b9ef7a4166fa92a9d58ebaf9d4049d6d114a2102ab34d2c11d2c  1729  evidence/raw/w206/aux_gates_w206.txt
+e87e88fcf4fb74671953b067c040e88cca07b817b4f3be826292b6545326a7e9  750  evidence/raw/w206/ci_runs_w206.txt
+246d669641bf9f6c5bb08d5e198a87650d561b66949716b31bc4fbab06f134b5  4973  evidence/raw/w206/g1_guard_w206.txt
+654bd3ff846e906e1795b9f81a352f6e89934a964a13562267fc4a2d6176a02d  1900  evidence/raw/w206/g2_mutations_w206.txt
+76feb271c65f05f44923f466ebb83e6cf7f710f84ad872170c23408c8c3e0667  39708  evidence/raw/w206/g3_fulltest_w206.txt
+1aff52ef703f9c3345a2d1ed6cac60db69aa07963821479532f7992b785a5fe1  586  evidence/raw/w206/g4_apk_w206.txt
+89c25ca85e3e3ec8e6c720ef616bd67dd30714b695e85d8795e114c8a16e22da  2972  evidence/raw/w206/g5_device_w206.txt
+87d1a88266198277655dd9fda95afc464579624b2677cba5b682c18458cdaf57  1328  evidence/raw/w206/index.md

@@ -1,0 +1,15 @@
+W206 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w206
+head = 7c0bd28ad54e6c3f5d402a302ba952dd946499850a11ce33e416bf691ca6e72c（批1+批2 代码提交）
+at = 2026-12-29T16:3xZ（公开 API 实查）
+dirty = 0
+
+首笔（契约㉒补登 W205 终态 tip 5e6cf0c 双 run；公开 API 实查）：
+  Build       52533349982  completed  success  push  2026-12-29T13:43:13Z  attempt 1
+  Secret      52533349851  completed  success  push  2026-12-29T13:43:12Z  attempt 1
+  **双绿**（W205 实际终态 tip 5e6cf0c；219ab44 非终态 tip，W205 外审 P1-2 订正）
+
+本波代码批 7c0bd28（Token 用量 + 腾行 + 外审修复）：
+  （push 后公开 API 实查回填，见下）
