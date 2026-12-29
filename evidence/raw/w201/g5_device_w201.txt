@@ -46,7 +46,11 @@ dirty = 0
        agent-0.log:441  2026-12-28T18:46:03.337732Z INFO memory_rendered=1/1 ✅
      模型回答："I remember that you prefer using metric units and that you like dark mode."
      —— dark mode 来自记忆系统（本 run 渲染进 system 段）；metric units 来自对话历史
-     （该条记忆当时被拒，未入 store）——history 与 memory 两来源模型侧可区分 ✅
+     （该条记忆当时被拒，未入 store）—— **审查者可据账本区分两来源**（② 拒绝路径账、
+     ③ 落盘 JSON、⑤ memory_rendered=1/1 账互证）；模型输出未区分（metric units 未入
+     store 仍冠 "I remember that…"）。〔W202 措辞订正：原稿「history 与 memory 两来源
+     模型侧可区分」属过度声明——可区分的是审查者视角；判定与计数不变，原件见 git
+     历史 b020b6b 版 g5_device_w201.txt:47-49〕✅
      run c427… activeMs=7597 tools=0 cancelled=false（纯 system 段回答，无需工具）✅
 
   ⑥ 长期记忆页 + 48dp 热区（W201 P3-2）

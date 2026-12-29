@@ -208,9 +208,9 @@ class AppContainer(context: Context) {
     /**
      * 按 sandboxId 装配工具面（内置 6 个 + 记忆 / 技能 / 计划）。
      *
-     * 沙箱根 = `sandboxes/<sid>/workspace`；记忆 md 工作副本同在本沙箱内（真值源仍是全局
-     * `memory.json`）。**计划状态每沙箱一份、随沙箱目录落盘**（W110 批1）：工具表被 LRU
-     * 逐出后重建时从 `plan.json` 恢复，进程重启同样恢复。
+     * 沙箱根 = `sandboxes/<sid>/workspace`；记忆 md 工作副本为**全局单一视图**（不在本沙箱
+     * 内，真值源仍是全局 `memory.json`；W202 订正 KDoc 口径）。**计划状态每沙箱一份、随沙箱
+     * 目录落盘**（W110 批1）：工具表被 LRU 逐出后重建时从 `plan.json` 恢复，进程重启同样恢复。
      *
      * 🔴 `getSystemService()` 绝不能出现在字段初始化期（W78 P0：构造期抛 NPE ⇒ 启动即崩，
      * 三层闸门全绿也发现不了）。故装配推迟到「第一次真要用某会话的工具」。
