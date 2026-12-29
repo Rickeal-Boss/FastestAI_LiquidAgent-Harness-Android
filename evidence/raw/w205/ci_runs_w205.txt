@@ -2,12 +2,22 @@ W205 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ===========================================
 
 wave = w205
-head = （首笔 = 本波代码提交，推送后回填）
-at = 2026-12-29T1x:xxZ（公开 API 实查）
+head = 3092f9e（批2 = 本波 tip）
+at = 2026-12-29T13:3xZ（公开 API 实查）
 dirty = 0
 
-首笔（本波代码提交，契约㉒补登 W204 终态 tip f2dc94b 双 run + 重算 w204 MANIFEST）：
+首笔（本波代码批 2def4d3 + 文档批 3092f9e 一次推送；契约㉒补登 W204 终态 tip f2dc94b 双 run）：
   Build       52503450510  completed  success  push  2026-12-29T10:42:50Z  attempt 1
   Secret      52503450504  completed  success  push  2026-12-29T10:42:50Z  attempt 1
-  **双绿**（W204 终态 tip 双 run 已由本波首笔补登；首笔自身双 run 由本表登记）
+  **双绿**（W204 终态 tip 双 run 已由本波首笔补登）
   （f2dc94b = W204 收尾批；Build 终态 10:44:31Z / Secret 终态 10:43:32Z）
+
+批1 2def4d3（ⓓ-④ 落码 + 外审修复面 + 守卫面 + 判据 + EXPECTED_TESTS 1662 / CURRENT_WAVE 205）：
+  无独立 run —— 与批2 3092f9e 同批推送，Actions 只为 push head 触发（W202 87f5a41/40a6f7f 同型先例，
+  台账写明）。其判据对账（EXPECTED_TESTS 1662）由批2 的 Build run 52526207345 行使。
+
+批2 3092f9e（纯文档 + 本波 tip）：
+  Build       52526207345  completed  success  push  2026-12-29T13:01:52Z  attempt 1
+    五 job 全 success（EXPECTED_TESTS 1662 对账通过）
+  Secret      52526207253  completed  success  push  2026-12-29T13:01:52Z  attempt 1
+  **双绿**（本波 tip 双 run 由 W206 首笔按契约㉒补登）

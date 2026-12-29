@@ -1,0 +1,30 @@
+W205 辅助闸门
+wave = w205
+head = 3092f9e4181696fa208386d7ac1a97d9429283e5c8eb44f65a1a1207385fb221（批2 = 本波 tip，干净树）
+at = 2026-12-29T13:0x-13:05Z（统一 UTC）
+dirty = no
+====
+===== w55 =====
+[w59-sync] PROBE_FORMS 区域提取 26 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+W55_RC=0
+===== w46 =====
+w46-local-secret-gate: head = 3092f9e4181696fa208386d7ac1a97d9429283e5c8eb44f65a1a1207385fb221  at = 2026-12-29T13:05:17Z
+w46-local-secret-gate: dirty = no
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=1656 legacy_exempt=796 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+W46_RC=0
+===== verify-manifests =====
+verify-manifests: head = <non-git-tree>  ts = 2026-12-29T13:37:52Z
+summary: manifests=55 rows=441 ok=441 bad=0 selfref=0 faults=0 backslash=0  rc=0
+（w205 MANIFEST 8 rows 生成后 55 份 441 行 rc=0）
+VERIFY_RC=0
+===== verify_contract_status =====
+verify_contract_status（docs/03-contracts.md §五 现役状态列机读对账）
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+===== scripts 单测 ====
+Ran 224 tests in 21.545s
+OK
+SCRIPTS_RC=0

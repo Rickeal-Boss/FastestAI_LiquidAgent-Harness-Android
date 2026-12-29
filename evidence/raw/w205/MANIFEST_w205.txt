@@ -2,4 +2,11 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-4622f2e2c8c0059ffb9208b82e4718b8f0d3b968cc750be1a34221a6dedea42c  705  evidence/raw/w205/ci_runs_w205.txt
+d6cb5ef4c9fdc5afff1b79e60dcdf5c312474c0d0bd82b65fb7dfb1a2c220246  1467  evidence/raw/w205/aux_gates_w205.txt
+43e19f363fd8f23056883c248491e5790439a5de0c69ded80bf60271a3175900  1355  evidence/raw/w205/ci_runs_w205.txt
+3b8d82943820c3a5a54271fefbad6ca2aeeb6e3dd5236549d39838955d33f098  4973  evidence/raw/w205/g1_guard_w205.txt
+71226148813f1a41e200ae277edae12be8b356823d4e793467bd12997c4187d4  886  evidence/raw/w205/g2_mutations_w205.txt
+6ace6c450e13ce45bd5908611ec84bb22b4bffbb396ad7e932025fd030ae270e  39631  evidence/raw/w205/g3_fulltest_w205.txt
+f2e64a9b6e44fa72ecd5e02570863afb10668760787378e03272399f64b5ed4b  539  evidence/raw/w205/g4_apk_w205.txt
+732cc1f827f945353482592f7b76ade79926296bebea3f993d97c1b9ee982e08  2884  evidence/raw/w205/g5_device_w205.txt
+f7e721bdb3491e070d897d7d455bfda4c8ea91e13aa6923d92c6239da2b6ac6d  1429  evidence/raw/w205/index.md

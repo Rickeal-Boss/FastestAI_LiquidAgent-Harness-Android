@@ -1,0 +1,18 @@
+W205 g2 变异必红（干净树 tip 3092f9e）
+wave = w205
+head = 3092f9e4181696fa208386d7ac1a97d9429283e5c8eb44f65a1a1207385fb221
+at = 2026-12-29T13:20Z
+dirty = no
+====
+[m1] RED (rc=1) expect=FileMemoryStoreTest.upsertKeepsExistingOriginWhenConversationIdBlank RED
+[m1] restored OK (sha match)
+[m2] RED (rc=1) expect=SettingsDeleteGuardTest.memoryOriginSourceLabelWiredIntoMemoryCard RED
+[m2] restored OK (sha match)
+[m3] RED (rc=1) expect=FileMemoryStoreTest.sweepSkipsWarnForMissingSandboxesRoot + W201AssemblyContractTest.legacyMirrorSweepSurfacesDeletionFailure RED
+[m3] restored OK (sha match)
+[m4] RED (rc=1) expect=SettingsSharedStringsEqualityTest.sharedActionKeysAreIdenticalAcrossBothModules RED
+[m4] restored OK (sha match)
+[m5] RED (rc=1) expect=W204AssemblyContractTest.sessionMemoryIsWrappedAndRunOnceTagsConversationOrigin RED
+[m5] restored OK (sha match)
+====
+g2 done

@@ -1,0 +1,14 @@
+W205 g4 终态 APK
+wave = w205
+head = 3092f9e（批2 = 本波 tip，干净树构建）
+at = 2026-12-29T13:20Z（统一 UTC）
+dirty = no
+============================================
+
+本地构建：localbuild.sh（:app:assembleDebug）BUILD SUCCESSFUL。
+产物 app/build/outputs/apk/debug/app-debug.apk：
+  bytes  = 71183844
+  sha256 = 4448bbe2dbc2b88a4fadc9d7d17a21886b39cf7814f6a96cfad047dd8c438767
+
+装机三步法 Success（session 417214065）；pm path 回读 exec-out cat sha256 逐字节一致
+（详见 g5_device_w205.txt）。

@@ -1,0 +1,43 @@
+W205 g5 真机实测（ⓓ-④ 设置页来源标记全链）
+wave = w205
+head = 3092f9e（批2 = 本波 tip，终态 APK 由该树构建）
+at = 2026-12-29T13:2x-13:3xZ（统一 UTC）
+dirty = no
+============================================
+
+终态包 71183844 B，sha256 4448bbe2dbc2b88a4fadc9d7d17a21886b39cf7814f6a96cfad047dd8c438767，
+装机三步法 Success（session 417214065）；pm path 回读 exec-out cat sha256 逐字节一致
+（/data/app/~~EylTqqMsgHNGZ6Lj9An7kQ==/…/base.apk → 4448bbe2… 71183844 B）。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1327ms。
+
+m1 来源标记两态显示（ⓓ-④ 主判据）：
+- 记忆页三条目逐卡核对（uiautomator dump 文本级证据）：
+  · 「user prefers deep blue」（W204 m5 写入）→「来源：对话 b48ef6ed」（id 前 8 位）
+  · 「user prefers window seats」（W202 包写入，conversationId=""）→「来源：设置页」
+  两态文案与 `settings_memory_origin_session` / `settings_memory_origin_manual` 一一对应。
+
+m2 编辑保留溯源（报告2 P3-5 修复实证；修复前此操作抹空来源）：
+- 点「user prefers deep blue」条目编辑铅笔（no-op 原样重写链：onEdit 传原值 → upsert）
+- UI：更新时间 18:28 → 21:27（upsert 确实发生）+ 来源保持「来源：对话 b48ef6ed」
+- memory.json 逐字节比对：updatedAtMillis 1798540132603 → 1798550856875（+1），
+  **conversationId "b48ef6ed1ca74fadb429d9e1b871579c" 逐字节未变** —— 数据层
+  「空入参保留既有来源」语义真机实证（T1 + m2 双承重）。
+
+m3 新写入溯源（W204 m5 同型复跑）：
+- 题面 "Please remember my favorite animal is red panda. Save it to memory."
+  （input text %s 空格形态；发送按钮 bounds 每步现取——软键盘弹出致位置漂移 ~220px）
+- 模型 run 内自主调用 memory_write → 审批卡弹卡（参数完整）→ 允许一次 →
+  saved memory: user prefers red panda (36 chars) → 模型回答确认
+- **memory.json 新条目 conversationId = b48ef6ed1ca74fadb429d9e1b871579c
+  == 当前会话 id（逐字节一致）**；记忆页新条目显示「来源：对话 b48ef6ed」
+
+journal：270 行 run_started=135 / run_settled=135 配平；本次 run 2a4036a8…
+（activeMs=30728 tools=1 cancelled=false）。
+logcat：FATAL EXCEPTION = 0、ANR in com.rickeal.liquidharness.debug = 0。
+
+未真机行使（如实）：
+- 设置页新建路径（UI 无新建入口；T1 单测正控承重）——与 W204 g5 同款 vacuous 申报
+- sweep「目录存在但 listFiles null」分支（Windows/设备均不可构造；W201 源码钉承重）
+- 「编辑输入 UI」（记忆页无 TextField 编辑面，点铅笔 = no-op 原样重写；本波不改该形态，
+  数据层保留语义已使点编辑不再破坏溯源——m2 即修复前后行为对照）
