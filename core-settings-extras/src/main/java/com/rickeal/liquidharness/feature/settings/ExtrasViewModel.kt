@@ -10,6 +10,7 @@ import com.rickeal.liquidharness.core.data.degradeTo
 import com.rickeal.liquidharness.core.data.runIgnoringCancellation
 import com.rickeal.liquidharness.core.data.suspendResultOf
 import com.rickeal.liquidharness.core.mcp.McpServerConfig
+import com.rickeal.liquidharness.feature.settings.extras.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -219,8 +220,14 @@ data class ExtrasUiState(
     val error: String? = null,
 )
 
-/** W182：Extras 错误码不是文案 —— 映射到中文字符串资源（UI 不得裸显英文码）。 */
-internal fun extrasErrorRes(code: String): Int = when (code) {
+/**
+ * W182：Extras 错误码不是文案 —— 映射到中文字符串资源（UI 不得裸显英文码）。
+ *
+ * W203 拆分：原 `internal` 于 :feature-settings，随本文件迁 :core-settings-extras 后
+ * feature-settings 的 SettingsDeleteGuardTest 仍钉「错误码 → 资源 id」纯函数行为
+ * （跨模块不可见 internal）⇒ 按 W95 拆分可见性放宽先例改 `public`，语义未变。
+ */
+fun extrasErrorRes(code: String): Int = when (code) {
     "delete_failed" -> R.string.extras_error_delete_failed
     "save_failed" -> R.string.extras_error_save_failed
     "mcp_missing" -> R.string.extras_error_mcp_missing

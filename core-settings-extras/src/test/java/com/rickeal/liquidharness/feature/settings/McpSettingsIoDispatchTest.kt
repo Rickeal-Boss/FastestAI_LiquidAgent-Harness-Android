@@ -58,7 +58,8 @@ class McpSettingsIoDispatchTest {
     /** 跨模块源码读：候选含模块相对与仓根两种 cwd 口径（不因工作目录不同静默跳过）。 */
     private fun readSource(): String {
         val rel = "src/main/java/com/rickeal/liquidharness/feature/settings/ExtrasViewModel.kt"
-        val candidates = listOf(rel, "feature-settings/$rel")
+        // W203 拆分：本测试随 ExtrasViewModel 迁 :core-settings-extras，仓根候选随之改前缀。
+        val candidates = listOf(rel, "core-settings-extras/$rel")
         val source = candidates.map { File(it) }.firstOrNull { it.isFile }?.readText()
         assertNotNull(
             "ExtrasViewModel.kt 源码不可达（已试 $candidates）—— 本钉子不得静默跳过",

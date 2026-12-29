@@ -489,8 +489,8 @@ env:
   # W200：1634 + 7 = 1641（SseEventParser append 回收分支容量判据 1；ThumbnailMemoryCache LRU 行为测 4 + GlassImageThumb 缓存接线源码钉 1；AttachmentImporter pruneCache 过滤行为测 1）
   # W201：1641 + 7 = 1648（FileMemoryStore 内容上限下沉 1 + 时间戳单调 1 + md 引用化 1 + 生产形状 md 视图 1 + 旧镜像清扫 1；AttachmentImporter 并列淘汰 1；SettingsDeleteGuard 48dp 热区钉 1；ThumbnailMemoryCache 容量上界钉 1；ToolApprovalFlow 白名单测试改名不计）
   # W202：1648 + 6 = 1654（W201AssemblyContract 装配形态钉 2 + 清扫失败可见化钉 1；SettingsDeleteGuard K/N 接线钉 1 + loadMemory 单次 all() 钉 1；AgentPromptComposer 更正驱动第 3 条钉 1）
-  # W203：1654 不变（拆分总案第一批纯搬移：4 件测试随类迁 :core-agent-run，@Test 计数守恒；本波无新增测试）
-  EXPECTED_TESTS: '1654'
+  # W203：1654 + 1 = 1655（拆分总案：批1 纯搬移 @Test 守恒；批2 +1 SettingsSharedStringsEqualityTest 共享键等值钉）
+  EXPECTED_TESTS: '1655'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若

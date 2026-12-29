@@ -25,7 +25,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "FastestAI-Harness"
 
-// ---- 23 个模块，按依赖拓扑排序（下层在前） ----
+// ---- 24 个模块，按依赖拓扑排序（下层在前） ----
 // W66 从 :feature-chat 拆出 :core-chat（UI 状态 + 事件归约，纯状态层），
 // W70 从 :app 拆出 :core-overlay（覆盖层 UI）⇒ 15 → 16 个模块。
 // W87 结构专波：从 :core-kernel 拆出 :core-log（AgentLogStore，C2）、
@@ -35,6 +35,8 @@ rootProject.name = "FastestAI-Harness"
 // W203 结构专波（拆分总案第一批）：从 :core-agent-loop 拆出 :core-agent-run
 // （run 载体 + 工具执行管线：TurnContext / RunState / ToolCallExecutor /
 // ToolApprovalFlow / ToolResultCommit；core-agent-loop 3100/3100 顶格）⇒ 22 → 23 个模块。
+// W203 拆分总案第二批：从 :feature-settings 拆出 :core-settings-extras
+// （MCP 管理 + 记忆页 + ExtrasViewModel；feature-settings 3500/3500 顶格）⇒ 23 → 24 个模块。
 include(":core-model")
 include(":core-net")
 // :core-engine 在 core-net 之后、core-agent 之前：依赖 core-model + core-net，
@@ -84,6 +86,11 @@ include(":core-design")
 include(":core-overlay")
 include(":feature-chat")
 include(":feature-settings")
+// W203 拆分总案第二批：附加域子页（MCP 管理 + 记忆页 + ExtrasViewModel）从
+// :feature-settings 拆出（3500/3500 顶格）。方向单向：:feature-settings →
+// :core-settings-extras（SettingsRoute 消费三屏 + VM）；包名保留 feature.settings
+// ⇒ 下游 import 零改动（R import 因 namespace 独立各补 1 行）。
+include(":core-settings-extras")
 // :feature-tools 在 feature-settings 之后：它是 W4 从 :feature-settings 拆出的
 // 「文件浏览 + 工具页」两个页面，**不依赖** :feature-settings（feature ↛ feature，
 // G6 硬边），两者是并列关系而非上下层。放在这里只是因为字母/职责相邻，便于阅读。

@@ -75,7 +75,7 @@ LIVE_STATUS_TOKEN_BASELINE = {
     "5": ("core-model/TokenEstimator",),
     "6": ("core-model/StreamAccumulator", "DeltaTracker"),
     "7": ("core-agent/approval/ToolApprovalCache",),
-    "8": ("ToolApprovalHandler", "core-agent-loop/ToolApprovalFlow"),
+    "8": ("ToolApprovalHandler", "core-agent-run/ToolApprovalFlow"),
     "9": ("AgentRunJournal", "FileRunJournalStore", "RunTermination"),
     "10": ("RunState", "RoundHeadGate", "maxRunPromptTokens"),
     "11": ("core-agent-loop/RoundHeadGate", "wallClockSoftMillis"),

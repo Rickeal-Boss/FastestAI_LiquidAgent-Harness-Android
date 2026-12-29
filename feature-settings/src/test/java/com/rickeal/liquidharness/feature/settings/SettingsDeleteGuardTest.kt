@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import com.rickeal.liquidharness.core.data.EndpointSaveError
+import com.rickeal.liquidharness.feature.settings.extras.R as ExtrasR
 import org.junit.Test
 import java.io.File
 
@@ -378,10 +379,15 @@ class SettingsDeleteGuardTest {
                 refreshNull.indexOf("loadMcp()") in 0 until refreshNull.indexOf("if (read.isFailure)") &&
                 refreshNull.indexOf("if (read.isFailure)") in 0 until refreshNull.indexOf("return@launch"),
         )
-        assertEquals("mcp_missing 必须映射到独立中文文案（不裸显英文码）", R.string.extras_error_mcp_missing, extrasErrorRes("mcp_missing"))
-        val strings = read("src/main/res/values/strings.xml", "feature-settings/src/main/res/values/strings.xml")
+        assertEquals("mcp_missing 必须映射到独立中文文案（不裸显英文码）", ExtrasR.string.extras_error_mcp_missing, extrasErrorRes("mcp_missing"))
+        // W203 拆分：extras_error_* 键已迁 :core-settings-extras 的 strings.xml —— 专读新模块
+        //（两种 cwd 口径；不得回退到 feature-settings 的 strings.xml，那里已无此键）。
+        val strings = read(
+            "../core-settings-extras/src/main/res/values/strings.xml",
+            "core-settings-extras/src/main/res/values/strings.xml",
+        )
         assertTrue("mcp_missing 中文文案必须登记", strings.contains("name=\"extras_error_mcp_missing\""))
-        assertEquals("refresh_failed 必须映射到通用中文文案（不裸显英文码）", R.string.extras_error_generic, extrasErrorRes("refresh_failed"))
+        assertEquals("refresh_failed 必须映射到通用中文文案（不裸显英文码）", ExtrasR.string.extras_error_generic, extrasErrorRes("refresh_failed"))
     }
 
     @Test
@@ -522,11 +528,15 @@ class SettingsDeleteGuardTest {
     /** W182：错误码 → 中文文案资源的纯函数行为测（不裸显英文码）。 */
     @Test
     fun extrasErrorCodesMapToLocalizedResources() {
-        assertEquals(R.string.extras_error_delete_failed, extrasErrorRes("delete_failed"))
-        assertEquals(R.string.extras_error_save_failed, extrasErrorRes("save_failed"))
-        assertEquals(R.string.extras_error_generic, extrasErrorRes("unknown_code"))
-        assertEquals(R.string.extras_error_generic, extrasErrorRes("read_failed"))
-        val strings = read("src/main/res/values/strings.xml", "feature-settings/src/main/res/values/strings.xml")
+        assertEquals(ExtrasR.string.extras_error_delete_failed, extrasErrorRes("delete_failed"))
+        assertEquals(ExtrasR.string.extras_error_save_failed, extrasErrorRes("save_failed"))
+        assertEquals(ExtrasR.string.extras_error_generic, extrasErrorRes("unknown_code"))
+        assertEquals(ExtrasR.string.extras_error_generic, extrasErrorRes("read_failed"))
+        // W203 拆分：extras_error_* 键已迁 :core-settings-extras —— 专读新模块 strings.xml。
+        val strings = read(
+            "../core-settings-extras/src/main/res/values/strings.xml",
+            "core-settings-extras/src/main/res/values/strings.xml",
+        )
         assertTrue("删除失败中文文案必须登记", strings.contains("name=\"extras_error_delete_failed\""))
         assertTrue("保存失败中文文案必须登记", strings.contains("name=\"extras_error_save_failed\""))
         assertTrue("兜底中文文案必须登记", strings.contains("name=\"extras_error_generic\""))
@@ -725,7 +735,15 @@ class SettingsDeleteGuardTest {
 
     private fun settingsFile(name: String): String {
         val rel = "src/main/java/com/rickeal/liquidharness/feature/settings/$name"
-        return read(rel, "feature-settings/$rel")
+        // W203 拆分：MCP/Memory 三屏与 ExtrasViewModel 迁 :core-settings-extras。
+        // Gradle 测试 cwd = 模块目录（feature-settings/）⇒ 迁移文件须走 ../ 前缀；
+        // 仓根 cwd 口径下用 feature-settings/ 与 core-settings-extras/ 前缀（四种候选全覆盖）。
+        return read(
+            rel,
+            "feature-settings/$rel",
+            "../core-settings-extras/$rel",
+            "core-settings-extras/$rel",
+        )
     }
 
     /** W192 · P3-2 + W193：探测代次与 delete 复位 probing；零调用点的 clearProbe 已删除（复用时须递增 probeSeq）。 */

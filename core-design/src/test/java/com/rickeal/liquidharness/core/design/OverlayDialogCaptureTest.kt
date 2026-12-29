@@ -171,9 +171,10 @@ class OverlayDialogCaptureTest {
         return calls to violations.values.toList()
     }
 
-    /** 扫描面 = 全部可能调用 LiquidDialog 的 feature/overlay/app 模块（core-design 是定义方，排除）。 */
+    /** 扫描面 = 全部可能调用 LiquidDialog 的 feature/overlay/app 模块（core-design 是定义方，排除）。
+     *  W203 拆分：MCP/记忆三屏迁 :core-settings-extras，扫描面随之加入（包路径不变模块根变）。 */
     private val scannedModules = listOf(
-        "feature-chat", "feature-settings", "feature-skills", "feature-tools", "core-overlay", "app",
+        "feature-chat", "feature-settings", "core-settings-extras", "feature-skills", "feature-tools", "core-overlay", "app",
     )
 
     /** 已登记遗留违规（用户裁决「后面再修」）：file → 期望违规 ident 集合。修复时同步改这里。 */

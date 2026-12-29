@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  设置「附加域」子页（MCP / 记忆）的文案（W203 自 :feature-settings 迁入）。
+
+  资源名保持 settings_mcp_ / settings_memory_ / extras_error_ 前缀不变（迁模块不迁名，
+  下游 R 引用只改 import 的 R 包）。settings_action_save / settings_action_test /
+  settings_action_delete / settings_action_cancel / settings_back 五键与 :feature-settings
+  **同值双写**（两侧留守文件都消费；AGP 资源合并对跨模块同值键取一不报错，但值分叉会
+  静默取一侧 —— 由 SettingsSharedStringsEqualityTest 钉住两侧逐字相等，分叉必红）。
+-->
+<resources>
+
+    <!-- MCP 服务器列表 -->
+    <string name="settings_mcp_title">MCP 服务器</string>
+    <string name="settings_mcp_subtitle">远程工具来源</string>
+    <string name="settings_mcp_add">新增 MCP 服务器</string>
+    <string name="settings_mcp_refresh">刷新工具列表</string>
+    <string name="settings_mcp_empty">还没有 MCP 服务器</string>
+    <string name="settings_mcp_empty_hint">添加一个远程 MCP 端点，模型即可调用它的工具</string>
+    <string name="settings_mcp_loading">正在加载 MCP 服务器…</string>
+    <string name="settings_mcp_tool_count">%1$d 个工具</string>
+    <string name="settings_mcp_cached_at">缓存于 %1$s</string>
+    <string name="settings_mcp_status_connected">已连接</string>
+    <string name="settings_mcp_status_error">连接失败</string>
+    <string name="settings_mcp_status_cached">缓存</string>
+    <string name="settings_mcp_status_disabled">已停用</string>
+    <string name="settings_mcp_delete_title">删除 MCP 服务器？</string>
+    <string name="settings_mcp_delete_message">「%1$s」及其缓存的工具列表会一并移除。</string>
+
+    <!-- MCP 服务器编辑 -->
+    <string name="settings_mcp_new_title">新增 MCP 服务器</string>
+    <string name="settings_mcp_edit_title">编辑 MCP 服务器</string>
+    <string name="settings_mcp_alias">别名</string>
+    <string name="settings_mcp_url">服务器 URL</string>
+    <string name="settings_mcp_token">Bearer Token</string>
+    <string name="settings_mcp_token_kept">令牌不以明文保存，编辑后需重新填写</string>
+    <string name="settings_mcp_allow_private">允许本地/内网地址</string>
+    <string name="settings_mcp_allow_private_hint">内网地址必须在这里显式允许，否则会被安全策略拒绝</string>
+    <string name="settings_mcp_enabled">启用</string>
+    <string name="settings_mcp_alias_invalid">别名不能为空，且不超过 32 个字符</string>
+    <string name="settings_mcp_url_invalid">URL 必须以 http:// 或 https:// 开头</string>
+    <string name="settings_mcp_show_token">显示令牌</string>
+    <string name="settings_mcp_hide_token">隐藏令牌</string>
+
+    <!-- 长期记忆 -->
+    <string name="settings_memory_title">长期记忆</string>
+    <string name="settings_memory_subtitle">模型写入本机的记忆条目</string>
+    <string name="settings_memory_partial">已上屏 %1$d/%2$d 条（其余超出单次预算，可被检索）</string>
+    <string name="settings_memory_empty">模型还没有写入任何长期记忆</string>
+    <string name="settings_memory_loading">正在加载记忆…</string>
+    <string name="settings_memory_updated">更新于 %1$s</string>
+    <string name="settings_memory_edit">编辑记忆</string>
+    <string name="settings_memory_delete_title">删除这条记忆？</string>
+    <string name="settings_memory_delete_message">「%1$s」将从本机删除，模型不再记得它。</string>
+
+    <!-- ExtrasViewModel 错误文案 -->
+    <string name="extras_error_delete_failed">删除失败，请重试。</string>
+    <string name="extras_error_save_failed">保存失败，请重试。</string>
+    <string name="extras_error_generic">操作失败，请重试。</string>
+    <string name="extras_error_mcp_missing">该服务器配置已不存在或无法读取，请返回列表后重新进入。</string>
+
+    <!-- 与 :feature-settings 同值双写的共享键（见文件头注释） -->
+    <string name="settings_back">返回</string>
+    <string name="settings_action_save">保存</string>
+    <string name="settings_action_test">测试连接</string>
+    <string name="settings_action_delete">删除</string>
+    <string name="settings_action_cancel">取消</string>
+</resources>

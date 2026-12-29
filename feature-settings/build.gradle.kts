@@ -46,6 +46,11 @@ dependencies {
     api(project(":core-data"))
     api(project(":core-design"))
 
+    // W203 拆分总案第二批：MCP/记忆子页域（McpServerEditScreen/McpServerListScreen/
+    // MemoryScreen/ExtrasViewModel）迁 :core-settings-extras；SettingsRoute 消费三屏 + VM。
+    // implementation：路由是唯一消费者，不对外暴露。
+    implementation(project(":core-settings-extras"))
+
     // W187：SettingsViewModel 取消/刷新失败路径落 AgentLogStore warn 账（诊断，不落盘白名单）。
     implementation(project(":core-log"))
 

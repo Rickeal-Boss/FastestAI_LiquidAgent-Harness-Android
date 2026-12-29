@@ -51,7 +51,10 @@ class DialogExitAnimationWiringTest {
             else -> "feature/tools/"
         }
         val full = "src/main/java/com/rickeal/liquidharness/$pkg$name"
-        val candidates = listOf(File("../$module/$full"), File("$module/$full"))
+        // W203 拆分：MCP/Memory 三屏迁 :core-settings-extras（包名保留 feature.settings），
+        // 模块目录候选补新模块（包路径不变，仅 Gradle 模块根变化）。
+        val moduleDirs = if (module == "feature-settings") listOf(module, "core-settings-extras") else listOf(module)
+        val candidates = moduleDirs.flatMap { listOf(File("../$it/$full"), File("$it/$full")) }
         val text = candidates.firstOrNull { it.isFile }?.readText()
         assertNotNull("$module/$name 不可达（已试 $rel）——不得静默跳过", text)
         return text!!

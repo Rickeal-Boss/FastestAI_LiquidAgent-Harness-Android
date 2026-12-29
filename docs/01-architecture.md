@@ -117,6 +117,8 @@ core-agent   ← core-engine           （RemoteEngineBridge 在 core-data 实�
 core-agent   ← core-agent-loop       （W95 拆出：TurnLoop/GenerationRound/自愈/AgentRunner 门面）
 core-agent, core-model, core-kernel, core-log ← core-agent-run （W203 拆出：run 载体 + 工具执行管线，包名保留 core.agent.loop）
 core-agent-loop ← core-agent-run      （W203：TurnLoop/GenerationRound 消费工具管线；唯一消费者）
+core-model, core-data, core-design, core-log, core-mcp ← core-settings-extras （W203 拆出：MCP/记忆附加域子页）
+core-settings-extras ← feature-settings （W203：SettingsRoute 消费三屏 + VM；唯一消费者）
 core-agent-loop ← core-chat         （EventReducer 用 TRUNCATED_KIND）
 core-agent-loop, core-agent ← core-data （AppContainer.agentRunnerFor 返回 AgentRunner）
 core-model, core-agent, core-engine, core-skills, core-mcp ← core-data
@@ -165,7 +167,8 @@ app          ← 全部
 | `:core-chat-history` | 对话历史装配层：手动压缩（`compressBubbles`）/ 气泡↔线上 history 映射 / 流式节流缓冲（W107 从 `:core-chat-state` 拆出；424 行由 `:core-chat-state` 搬入，零 Android / 零 ViewModel / 零 IO） | 400 | 600 | 无（W107 新增，包名保留 `feature.chat`） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条（W70 从 `:app` 拆出；TOTAL_LINE_CAP 不动） | 400 | 900 | 无（W70 新增，248+275 行由 `:app` 搬入） |
 | `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行；W153 迁出 MarkdownText 并补草稿持久化；W154 输入框高度封顶 + Markdown 记忆化后 3444 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
-| `:feature-settings` | 端点/Skill/MCP/审批/诊断 管理 UI | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3230，W101 技能页迁出后） | feature-settings + feature-models 合并 |
+| `:feature-settings` | 端点/Skill/审批/诊断 管理 UI（W203 拆出 MCP/记忆附加域子页后 2298 行） | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3230，W101 技能页迁出后） | feature-settings + feature-models 合并 |
+| `:core-settings-extras` | 设置附加域子页：MCP 管理双屏 + 记忆页 + ExtrasViewModel（W203 拆分总案第二批自 `:feature-settings` 拆出；feature-settings 3500/3500 顶格；包名保留 `feature.settings`，namespace 另取 `...feature.settings.extras` ⇒ R import +4 行） | 500 | 1500 | 无（W203 新增，1206 行由 `:feature-settings` 搬入） |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
 | `:feature-skills` | 技能管理页 + 新建技能（W101 从 `:feature-settings` 拆出；现役实占 463/600，W104 复核） | 500 | 600 | 无（W101 新增，约 420 行由 `:feature-settings` 搬入；旧述「3497/3500 触顶」系拆分前 `:feature-settings` 历史值，与同表 `:feature-settings` 已订正的 3230 同批） |
 | `:app` | Application、导航、首启引导 | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
@@ -228,6 +231,7 @@ app          ← 全部
 | 会话 UI | `:feature-chat` | `com.rickeal.liquidharness.feature.chat` | `feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/` |
 | 技能管理 | `:feature-skills` | `com.rickeal.liquidharness.feature.skills` | `feature-skills/src/main/java/com/rickeal/liquidharness/feature/skills/` |
 | 设置 UI | `:feature-settings` | `com.rickeal.liquidharness.feature.settings` | `feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/` |
+| 设置附加域 | `:core-settings-extras` | `com.rickeal.liquidharness.feature.settings`（包名保留，W203 拆出；`namespace` 另取 `...feature.settings.extras`） | `core-settings-extras/src/main/java/com/rickeal/liquidharness/feature/settings/` |
 | 工具/文件 UI | `:feature-tools` | `com.rickeal.liquidharness.feature.tools` | `feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/` |
 | 壳 | `:app` | `com.rickeal.liquidharness`（注意：**无 `.app` 后缀**，`MainActivity` / `LiquidHarnessApplication` 直接在这个包下） | `app/src/main/java/com/rickeal/liquidharness/` |
 
