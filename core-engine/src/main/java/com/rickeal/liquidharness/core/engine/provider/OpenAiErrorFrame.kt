@@ -53,7 +53,7 @@ private const val MAX_MESSAGE_CHARS = 512
  * - 裸 `limit` 从超窗词降级为「需搭配窗口词 + 长度语义」（`token limit reached` 不再算
  *   超窗，W44 新必红）；`prompt` 仅在搭配长度语义（**不含**裸 `limit`）时算窗口词
  *   （W43 护栏，`prompt limit reached for this endpoint` 是普通 400）；
- * - 窗口词强弱分级（W45）：**强窗口词** `context` / `prompt`（限流文案极少自称 context）
+ * - 窗口词强弱分级（W45；`mentionsWindow` 内窗口词按强度分两级）：**强窗口词** `context` / `prompt`（限流文案极少自称 context）
  *   × 长度语义 ⇒ 无条件先于强限流词；**弱窗口词** `token`（限流按 token 计）须长度语义
  *   **且无限流语境**才判超窗——`token rate limit exceeded` 与死角样本
  *   `rate limit: maximum 100 tokens per minute` 都落回限流处置；无 rate limit 语境的
