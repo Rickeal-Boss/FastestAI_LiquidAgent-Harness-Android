@@ -70,7 +70,8 @@ bash scripts/check-row-annotations.sh <N>   # 台账行注记核对（参数是�
   `dirty = yes|no`（W78 起）。代码批提交后要在**干净树**重跑另存纸，不得拿提交前的 dirty 工作树纸冒充终态。
 - 🔴 **证据链**：每波产物进 `evidence/raw/w<N>/`（`g1_guard` / `g2_mutations` / `g3_fulltest` / `g4_apk` /
   `g5_device` / `aux_gates` / `ci_runs_w<N>` / `index.md` / `MANIFEST_w<N>.txt`），一律 `.txt`（`.gitignore`
-  静默排除 `*.log`）。顺序固定「最后一改 → `gen-manifest` → `verify-manifests`」；CI 的
+  静默排除 `*.log`）。顺序固定「最后一改 → `gen-manifest` → `verify-manifests`」
+  （或一条命令：`bash scripts/finalize-evidence.sh <N>`）；CI 的
   `Verify evidence manifests` 差集非空即红。
 - 🔴 **契约㉒（tip 补登）**：每次推送后，为**上一次 tip** 在 `ci_runs` 补登 Build 与 Secret scan 两个 run 的
   id / 结论 / head / 时间；本波 tip 由下一波首笔补。漏登即上述差集判红。

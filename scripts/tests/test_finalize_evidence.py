@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""W208 行为级用例：证据链收口一体化脚本 scripts/finalize-evidence.sh。
+
+背景（W202 外审 P2）：「回填 aux/index 后忘重算 MANIFEST」同型 slip 连发两次 → CI
+真红；finalize-evidence.sh 把 gen-manifest + verify-manifests 钉成一条命令。
+本文件是该包装脚本的行为测试（参数闸 / 管道传播 / slip 修复正控），由 CI 既有
+unit-tests step 在 Gradle 之前执行。EXPECTED_TESTS 只统计 Kotlin @Test，故本条
+不影响该基线。
+
+夹具 = 临时树整链实跑：拷入 gen-manifest.py / verify-manifests.py /
+finalize-evidence.sh 三件 + 合成 evidence/raw/w<N>/ 单个探针证据件 + 最小
+build.yml（verify-manifests 无 flag 全仓模式的 ⑫ 钉波判据需要 CURRENT_WAVE）。
+不触碰真实 evidence/ 与真实 git 树。
+
+必红样本（变异提示，改动后至少一条用例必红）：
+  1. 删参数数字闸（非数字直接透传）⇒ UsageTests 两条必红；
+  2. `|| exit $?` 改 `|| true` ⇒ gen 失败传播用例必红；
+  3. 末行 OK 字样改写 / 删 gen 步骤 ⇒ happy path 与 slip 修复用例必红。
+"""
+
+import hashlib
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1]  # scripts/
+
+COPIED = ("gen-manifest.py", "verify-manifests.py", "finalize-evidence.sh")
+BASH_MISSING = shutil.which("bash") is None
+
+
+class FinalizeEvidenceFixture(unittest.TestCase):
+    """临时树夹具：三件脚本 + 一个探针证据件 + 最小 build.yml。"""
+
+    WAVE = 208
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="fe-w208-"))
+        (self.root / "scripts").mkdir()
+        for name in COPIED:
+            shutil.copy2(SCRIPTS / name, self.root / "scripts" / name)
+        wave_dir = self.root / "evidence" / "raw" / ("w%d" % self.WAVE)
+        wave_dir.mkdir(parents=True)
+        self.probe = wave_dir / ("aux_gates_w%d.txt" % self.WAVE)
+        self.probe.write_bytes(b"probe\n")
+        workflows = self.root / ".github" / "workflows"
+        workflows.mkdir(parents=True)
+        (workflows / "build.yml").write_text(
+            "# minimal fixture: verify-manifests ⑫ 钉波判据的 CURRENT_WAVE 来源\n"
+            "CURRENT_WAVE: '%d'\n" % self.WAVE,
+            encoding="utf-8",
+        )
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def run_script(self, *args):
+        return subprocess.run(
+            ["bash", "scripts/finalize-evidence.sh", *args],
+            cwd=str(self.root), capture_output=True, text=True, timeout=120)
+
+    def manifest_path(self):
+        return (self.root / "evidence" / "raw" / ("w%d" % self.WAVE)
+                / ("MANIFEST_w%d.txt" % self.WAVE))
+
+
+@unittest.skipIf(BASH_MISSING, "bash 不可用（Windows 裸 cmd 环境）；CI 与 PortableGit bash 环境必跑")
+class UsageTests(FinalizeEvidenceFixture):
+    def test_missing_arg_prints_usage_exit_2(self):
+        r = self.run_script()
+        self.assertEqual(2, r.returncode)
+        self.assertIn("usage:", r.stderr)
+        self.assertNotIn("finalize-evidence:", r.stdout)
+
+    def test_non_numeric_arg_prints_usage_exit_2(self):
+        r = self.run_script("abc")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("usage:", r.stderr)
+        self.assertNotIn("finalize-evidence:", r.stdout)
+
+
+@unittest.skipIf(BASH_MISSING, "bash 不可用（Windows 裸 cmd 环境）；CI 与 PortableGit bash 环境必跑")
+class PipelineTests(FinalizeEvidenceFixture):
+    def test_happy_path_last_line_is_ok_and_manifest_regenerated(self):
+        r = self.run_script(str(self.WAVE))
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertEqual(
+            "finalize-evidence: wave=%d OK" % self.WAVE,
+            r.stdout.strip().splitlines()[-1])
+        self.assertTrue(self.manifest_path().is_file(),
+                        "gen 步骤必须落地 MANIFEST_w%d.txt" % self.WAVE)
+
+    def test_gen_failure_propagates_without_ok_line(self):
+        # evidence/raw/w999 不存在 ⇒ gen-manifest rc=2，包装脚本必须原样传播、
+        # 不打印 OK 行（fail-closed，不吞不绕）。
+        r = self.run_script("999")
+        self.assertEqual(2, r.returncode)
+        self.assertNotIn("finalize-evidence: wave=999 OK", r.stdout)
+
+    def test_stale_manifest_repaired_by_single_command(self):
+        # slip 场景正控（W202 P2 同型）：先按旧内容生成清单，再「回填」探针文件但
+        # 忘重算 ⇒ 清单里是旧哈希；跑一条 finalize-evidence 必须同时补上
+        # gen + verify 并转绿，清单哈希与新内容一致。
+        stale = hashlib.sha256(b"probe\n").hexdigest()
+        self.manifest_path().write_text(
+            "# 1 件全列\n"
+            "%s  6  evidence/raw/w%d/aux_gates_w%d.txt\n"
+            % (stale, self.WAVE, self.WAVE),
+            encoding="utf-8")
+        self.probe.write_bytes(b"probe-v2\n")
+        r = self.run_script(str(self.WAVE))
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn(hashlib.sha256(b"probe-v2\n").hexdigest(),
+                      self.manifest_path().read_text(encoding="utf-8"))
+        self.assertEqual(
+            "finalize-evidence: wave=%d OK" % self.WAVE,
+            r.stdout.strip().splitlines()[-1])
+
+
+if __name__ == "__main__":
+    unittest.main()
