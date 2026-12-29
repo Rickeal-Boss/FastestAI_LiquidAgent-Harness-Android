@@ -56,11 +56,10 @@ const val LIQUID_DRAWER_ANIM_MS = 220
 
 /**
  * 抽屉宽度（300dp，与 M3 默认 360dp 同量级）。`public` 供 AppScaffold 同源换算背景模糊进度；
- * ⚠️ 不要改成 fillMaxWidth()（抽屉会占满整屏）。
- *
- * W203 腾挪：原于 :core-overlay 的 ConversationDrawer.kt，本壳层迁 :core-design 时随行
- * （core-design ↛ core-overlay，常量必须落在依赖上游；ConversationDrawer 经既有
- * core-overlay → core-design 边继续按同包名解析）。
+ * ⚠️ 不要改成 fillMaxWidth()（抽屉会占满整屏）。W203 腾挪：原于 :core-overlay 的
+ * ConversationDrawer.kt，本壳层迁 :core-design 时随行（core-design ↛ core-overlay，
+ * 常量必须落在依赖上游；ConversationDrawer 经既有 core-overlay → core-design 边
+ * 继续按同包名解析）。
  */
 val DRAWER_WIDTH: Dp = 300.dp
 
@@ -124,7 +123,6 @@ internal fun effectiveFlingVelocity(v: Float, lastMoveAtMs: Long, upAtMs: Long):
 
 /**
  * 自绘抽屉的状态（W126 批C / ③）：偏移、开合、壳层模糊进度。
- *
  * 不用 M3 `ModalNavigationDrawer`：它不暴露动画 spec（v3 蓝本要「无过冲的短促滑入」），
  * 自绘壳把锚点偏移收进本类，动画/手势/进度一处管理。
  * `blurProgress` = 1 + offset/width（Closed 锚 −宽度、Open 锚 0），**NaN 兜 0** ——

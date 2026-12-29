@@ -14,13 +14,9 @@ import androidx.compose.ui.unit.dp
  * 这套参数下背景被磨成一坨糊、又被厚底色盖住，折射"移动像素"这件事**根本看不见** ——
  * 这正是「看起来和液态玻璃不一样」的根因。
  *
- * 对照 Kyant0 各组件的实测参数（dp）：
- * | 组件 | blur | lens(高, 强度) | 色散 |
- * |---|---|---|---|
- * | LiquidButton | **2** | 12, 24 | false |
- * | LiquidSlider | **8** | 10, 14 | **true** |
- * | LiquidBottomTabs | **8** | 24, 24 | — |
- * | LiquidToggle | **8** | 5, 10 | **true** |
+ * 对照 Kyant0 各组件的实测参数（dp）：LiquidButton blur **2** / lens 12,24 / 无色散；
+ * LiquidSlider blur **8** / lens 10,14 / **色散开**；LiquidBottomTabs blur **8** / lens 24,24；
+ * LiquidToggle blur **8** / lens 5,10 / **色散开**。
  *
  * 规律很清楚：**液态玻璃 = 极轻模糊 + 强折射 + 薄底色**。
  * 模糊只是"柔化"，折射才是主角；底色要薄到能让折射透出来。
@@ -46,14 +42,12 @@ import androidx.compose.ui.unit.dp
  * 底色不提供任何层次。接缝靠的是 `borderAlpha` / `specularAlpha` —— 这俩才是真正的
  * 档位信号（THIN 0.44 / 0.28 → REGULAR 0.58 / 0.36，逐档递增）。
  *
- * ✅ **THIN `backgroundAlpha = 0.21f` 的挂账已销账（Wave 39）**：0.21 曾与历史草稿里
- * 的「≤0.15」口径冲突（该口径仅存活于 2026-09-26 的两份 handoff ——
- * `docs/handoff-20260926-211413.md` 与 `docs/handoff-20260926-234500.md`），
- * Wave 9 已裁定 **0.21f 为有意值**（真机反馈「卡片更实」后整体加厚一档，
- * 并顺带捋直了 Thin(0.18) > Regular(0.16) 的历史倒挂），且该裁定**已同步进本 KDoc**。
- * ⇒ 跨 6 波的「THIN 0.21 vs ≤0.15」挂账就此销账，**不再跟进**；0.21f 不是待裁决的
- * 临时值，改它等于改回 Wave 9 已经否掉的方向（真机依据见 `GlassMaterials.Thin` 上方
- * 的变更史注释）。
+ * ✅ **THIN `backgroundAlpha = 0.21f` 的挂账已销账（Wave 39，不再跟进）**：0.21 曾与
+ * 历史草稿的「≤0.15」口径冲突（该口径仅存活于 2026-09-26 的两份 handoff），Wave 9
+ * 已裁定 **0.21f 为有意值**（真机反馈「卡片更实」后整体加厚一档，并顺带捋直了
+ * Thin(0.18) > Regular(0.16) 的历史倒挂），裁定**已同步进本 KDoc**。0.21f 不是待裁决
+ * 的临时值，改它等于改回 Wave 9 已经否掉的方向（真机依据见 `GlassMaterials.Thin`
+ * 上方的变更史注释）。
  *
  * 后人再往同档容器里叠同档容器时，别指望"换个材质档"能分出层次：要么靠描边 / 高光，
  * 要么让内外层不同档，否则就是一块看不出边界的玻璃。
@@ -110,8 +104,7 @@ data class GlassMaterialSpec(
 object GlassMaterials {
     // blurRadius：从 14~40 降到 2~11（W125 各档再 −1dp），对齐 Kyant0 的 2~8。
     // 模糊只是柔化，必须轻到让折射的"像素位移"看得见。
-    // backgroundAlpha：从 0.14~0.92 降到 0.09~0.72。
-    // 底色要薄 —— 它每厚一分，折射就被盖掉一分。
+    // backgroundAlpha：从 0.14~0.92 降到 0.09~0.72。底色要薄 —— 它每厚一分，折射就被盖掉一分。
     // specularAlpha / borderAlpha 略提：底色变薄后，边缘高光与描边成为"玻璃存在感"的主要来源。
     //
     // ⚠️ Wave 9「卡片更实」：五档 alpha 0.07/0.18/0.16/0.34 → 0.09/0.21/0.22/0.36（Opaque 0.72 不动）。

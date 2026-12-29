@@ -14,19 +14,14 @@ import com.rickeal.liquidharness.core.model.safeCutChars
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * 会话级计划状态（批 E 的生产者）。
- *
- * ## 为什么状态在工具侧而不是只在 UI state
- *
- * `plan_update(index)` 要知道「当前计划长什么样」，而工具调用无状态 ⇒ 状态只能挂在生命周期
- * 比一次 run 长的地方：`SessionRegistry` 的 per-sandbox 工具表。UI 侧只有**镜像**
- * （`ChatUiState.plan`），由 `PlanUpdated` 单向刷新，UI 不反写。
- *
- * ## 持久化（W110 批1，六面「真值源层」）
- *
- * 通过 [PlanPersister] 落盘到 `sandboxes/<sid>/plan.json`（与 workspace **同级**，模型经
- * canonical jail 读不到它）。三条边界：best-effort（失败不影响工具结果）、**懒加载**（首次
- * [snapshot] 才读盘；可能在主线程）、重启与 LRU 逐出重建均从盘恢复（规则值③作废）。
+ * 会话级计划状态（批 E 的生产者）。为什么状态在工具侧而不是只在 UI state：
+ * `plan_update(index)` 要知道「当前计划长什么样」，而工具调用无状态 ⇒ 状态只能挂在
+ * 生命周期比一次 run 长的地方：`SessionRegistry` 的 per-sandbox 工具表。UI 侧只有
+ * **镜像**（`ChatUiState.plan`），由 `PlanUpdated` 单向刷新，UI 不反写。
+ * 持久化（W110 批1，六面「真值源层」）：通过 [PlanPersister] 落盘到
+ * `sandboxes/<sid>/plan.json`（与 workspace **同级**，模型经 canonical jail 读不到它）。
+ * 三条边界：best-effort（失败不影响工具结果）、**懒加载**（首次 [snapshot] 才读盘；
+ * 可能在主线程）、重启与 LRU 逐出重建均从盘恢复（规则值③作废）。
  */
 class PlanStateHolder(private val persister: PlanPersister? = null) {
 
@@ -176,11 +171,10 @@ class PlanSetTool(private val holder: PlanStateHolder) : Tool, PlanEmittingTool 
 }
 
 /**
- * `plan_update`：单步改状态 / 改标题。
- *
- * 审批（W196 订正）：**只改状态不弹卡** —— 逐步弹卡会在一次任务里堆出十几张必须点的卡
- * （审批疲劳比不弹卡更危险）；**改标题走参数级闸门**（[ParamGatedTool]）—— 计划段自 W110 批2
- * 起经 `renderPlanSection` 进 SYSTEM 段，标题是模型可写、跨 run 持续的 system 级内容，
+ * `plan_update`：单步改状态 / 改标题。审批（W196 订正）：**只改状态不弹卡** ——
+ * 逐步弹卡会在一次任务里堆出十几张必须点的卡（审批疲劳比不弹卡更危险）；
+ * **改标题走参数级闸门**（[ParamGatedTool]）—— 计划段自 W110 批2 起经
+ * `renderPlanSection` 进 SYSTEM 段，标题是模型可写、跨 run 持续的 system 级内容，
  * 与 `memory_write` 强制审批同一理由，不能成为绕过 `plan_set` 确认点的通道。
  * 这是与审查线「两个计划工具都走审批」建议的**有意分歧**（分歧只剩状态标记）。
  */
@@ -272,18 +266,14 @@ fun planMirrorNeedsRefresh(mirror: List<PlanStep>, truth: List<PlanStep>?): Bool
     truth != null && truth.isNotEmpty() && truth != mirror
 
 /**
- * 注入 system 的**计划段**（W110 批2，六面「注入层」+ 宿主核验）。
- *
- * 为什么由宿主渲染：计划真值在工具侧，模型跨 run 看不到上一轮工具结果（历史重建只回灌气泡
- * 的 toolCalls/results，`plan_update` 输出可能在被压段里）⇒ 宿主每 run 注入是唯一可靠通道。
- *
+ * 注入 system 的**计划段**（W110 批2，六面「注入层」+ 宿主核验）。为什么由宿主渲染：
+ * 计划真值在工具侧，模型跨 run 看不到上一轮工具结果（历史重建只回灌气泡的
+ * toolCalls/results，`plan_update` 输出可能在被压段里）⇒ 宿主每 run 注入是唯一可靠通道。
  * ## 宿主核验（本函数即判据）
- *
  * 注入前核验快照**可无损回读**：步骤非空、行数 == 步骤数、每行 `<i>. [<wire>] ` 开头
  * （标题已在写点单行化）；不过 ⇒ 返回 null 不注入（fail-closed），绝不给行号错位的计划。
- *
- * ⚠️ 代价：计划在 run 间变化 ⇒ 本段变化 ⇒ 段**之后**的内容（STOP_CONDITIONS + 整段 history）
- * 本 run 不再命中前缀缓存，段之前仍命中 —— 这是把本段排在靠尾部的唯一理由。
+ * ⚠️ 代价：计划在 run 间变化 ⇒ 本段变化 ⇒ 段**之后**的内容（STOP_CONDITIONS + 整段
+ * history）本 run 不再命中前缀缓存，段之前仍命中 —— 这是把本段排在靠尾部的唯一理由。
  */
 fun renderPlanSection(steps: List<PlanStep>): String? {
     if (steps.isEmpty()) return null
@@ -305,7 +295,6 @@ fun planTools(holder: PlanStateHolder): List<Tool> = listOf(
 
 /**
  * 单步标题的字符上限（W102 从 [PlanSetTool] 的 companion 提到文件级）。
- *
  * `plan_set` 一直截断到 120；`plan_update` 的 `title` 此前无上限 —— 同块两行可能一行 120、
  * 另一行上万字符。两处共用同一常量，超长截断而不是拒绝（长标题不是错误，是啰嗦）。
  */

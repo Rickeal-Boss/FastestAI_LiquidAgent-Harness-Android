@@ -69,14 +69,10 @@ enum class CutPolicy {
 // AgentPolicy 的 KDoc；本文件仅保留端口与实现，不再持有可漂移的第二份常量定义。
 
 /**
- * 朴素滑动窗口压缩。
- *
- *  - 系统消息与「最近若干条」优先保留；
- *  - 从最新往回贪心装填，装不下就丢最老的；
- *  - **切点必须落在「工具调用原子组」的边界上**，找不到安全切点就放弃压缩。
+ * 朴素滑动窗口压缩。系统消息与「最近若干条」优先保留；从最新往回贪心装填，装不下就丢
+ * 最老的；**切点必须落在「工具调用原子组」的边界上**，找不到安全切点就放弃压缩。
  *
  * ## 为什么必须这么严（这段 KDoc 是踩过 400 换来的，逐字保留动机）
- *
  * OpenAI 兼容协议要求每条 `role=tool` 的结果都能对应到声明它的 `assistant.tool_calls`。
  * 只按 token 贪心切会把「assistant(toolCalls) + 紧随其后的 toolResult」从中间截断，
  * 发出去就是 400 ⇒ 压缩失败必须**无损**（原样返回），绝不「尽力而为地删一半」。
@@ -110,13 +106,13 @@ class WindowContextCompressor(
         val rest = messages.drop(system.size)
         if (rest.isEmpty()) return messages
 
-        // 1) 从最新往回贪心，求「不超预算的最长后缀」的起点下标。
-        // 每条 cost 先算一次并存起来：在贪心循环里逐条 estimate 等于把整段历史全量字符
-        // 遍历两遍（O(n²)），长会话时用户感知为「卡住」（旧仓实测）。
+        // 1) 从最新往回贪心，求「不超预算的最长后缀」的起点下标。每条 cost 先算一次并存起来：
+        // 在贪心循环里逐条 estimate 等于把整段历史全量字符遍历两遍（O(n²)），
+        // 长会话时用户感知为「卡住」（旧仓实测）。
         val costs = IntArray(rest.size) { TokenEstimator.estimateMessages(listOf(rest[it])) }
         val charCosts = IntArray(rest.size) { HardBudgetShrinker.promptChars(listOf(rest[it])) }
-        // 前缀和：`sum(costs[from until to])` 就是 `estimateMessages(rest[from until to])`
-        // 的精确值（每条消息的开销可加），对齐上限判定因此是 O(1)。
+        // 前缀和：`sum(costs[from until to])` 就是 `estimateMessages(rest[from until to])` 的精确值
+        // （每条消息的开销可加），对齐上限判定因此是 O(1)。
         val prefix = IntArray(rest.size + 1)
         for (index in rest.indices) prefix[index + 1] = prefix[index] + costs[index]
 
@@ -145,9 +141,9 @@ class WindowContextCompressor(
         val cut = alignToTurn(rest, safe, budgetTokens, prefix)
 
         val kept = system + rest.subList(cut, rest.size)
-        // 日志形状注意：计数单位词与等号不得紧邻后接数字 —— gitleaks 的 generic-api-key
-        // 会把该形态当成 api key（W54 第一次 push 的 CI 即因此判红）；故字符维字段前置、
-        // token 计数移到句尾不带等号（W55 订正：注释不再原样复现会触发规则的字面量形态）。
+        // 日志形状注意：计数单位词与等号不得紧邻后接数字 —— gitleaks 的 generic-api-key 会把
+        // 该形态当成 api key（W54 第一次 push 的 CI 即因此判红）；故字符维字段前置、token 计数
+        // 移到句尾不带等号（W55 订正：注释不再原样复现会触发规则的字面量形态）。
         AgentLogStore.info(
             "context compressed: " + messages.size + " -> " + kept.size +
                 " messages (chars=" + HardBudgetShrinker.promptChars(kept) +
@@ -160,7 +156,6 @@ class WindowContextCompressor(
 
     /**
      * 字符维的目标。**`charBudget` 就是目标本身**（不是硬上限）：装得下最新一条是硬底线。
-     *
      * 水位线放在调用方（`compressTargets` 传 `hardCap × DEFAULT_COMPRESS_TARGET_RATIO`），
      * 而不是在这里再乘一次 —— 内核算的 L1 传的是**硬 cap**（它自己已有 token 水位线），
      * UI 的自动 / 手动压缩传的是**水位线**。在这里重复相乘会让 UI 路径压到 0.36×cap。
@@ -171,11 +166,9 @@ class WindowContextCompressor(
     }
 
     /**
-     * 本轮贪心装填的上限。
-     *
-     * 水位线只能**收紧**，不能收紧到「连最新一条都装不下」—— 那会让压缩无条件放弃，
-     * 于是超预算的请求照发（端点 400），水位线反而把唯一的自救手段关掉。
-     * 故取 `max(水位线, system + 最新一条的代价)`：装得下最新一条是硬底线。
+     * 本轮贪心装填的上限。水位线只能**收紧**，不能收紧到「连最新一条都装不下」——
+     * 那会让压缩无条件放弃，于是超预算的请求照发（端点 400），水位线反而把唯一的自救
+     * 手段关掉。故取 `max(水位线, system + 最新一条的代价)`：装得下最新一条是硬底线。
      */
     private fun targetTokens(budgetTokens: Int, usedBySystem: Int, newestCost: Int): Int {
         if (targetRatio >= 1.0f) return budgetTokens
@@ -185,14 +178,11 @@ class WindowContextCompressor(
     }
 
     /**
-     * 把切点从 [safe] 往回走到最近的 `Role.USER`（turn 边界）。
-     *
-     * 三条约束：
+     * 把切点从 [safe] 往回走到最近的 `Role.USER`（turn 边界）。三条约束：
      *  - 走不到（一路到 0 都不是 USER）⇒ 原样返回 [safe]；
      *  - 额外丢弃超过 `budgetTokens × alignMaxExtraDropRatio` ⇒ 原样返回 [safe]，
      *    并记 `compress_align=skipped`（理由见 [DEFAULT_COMPRESS_ALIGN_MAX_EXTRA_DROP_RATIO]）；
      *  - [safe] 本身已是 USER ⇒ 不动（省一次日志）。
-     *
      * `Role.USER` 作为切点是**天然安全**的：工具组的结构是「MODEL(toolCalls) 紧跟若干 TOOL」，
      * USER 不可能出现在组内部（与 [safeCutIndex] 的既有论证同源）。
      */
@@ -219,9 +209,7 @@ class WindowContextCompressor(
     }
 
     /**
-     * 把候选切点 [candidate] 调整到安全的「工具组边界」，返回调整后的下标；无法保证安全时返回 null。
-     *
-     * 规则：
+     * 把候选切点 [candidate] 调整到安全的「工具组边界」，返回调整后的下标；无法保证安全时返回 null。规则：
      *  - 落点是 toolResult（[Role.TOOL]）→ 按 `callId` 回溯到声明它的 MODEL(toolCalls)，
      *    让整组一起进保留区。
      *  - 落点是其它任何消息（USER / 普通 MODEL / SYSTEM）→ 天然安全，直接采用。
@@ -256,15 +244,12 @@ class WindowContextCompressor(
 /**
  * 发送前的最后一道清洗：保证 `MODEL(toolCalls)` 与 `TOOL(toolResult)` 严格成对，
  * 并把相邻同角色消息合并。三件事各有各的 400 来源：
- *
  * 1. **孤儿 toolResult**（`callId` 找不到 MODEL 声明）→ 丢弃：OpenAI 兼容端点直接 400。
  * 2. **声明了却没有结果的 toolCall** → 补一条合成的错误结果：端点对它的容忍度更低。
  * 3. **相邻同角色合并** → Anthropic 族要求交替；旧仓只做 1+2（只有 OpenAI 一条路），
  *    新仓三族并存，必须补这一条。
- *
  * 补丁消息用**稳定派生 id**：补丁 id 抖动会让前缀字节变化 ⇒ prompt cache 失效
  * （`00-brief.md` A8；旧仓的理由是引擎水印，新仓换了个理由但结论相同）。
- *
  * 空命中语义：已经成对且无相邻同角色 ⇒ **返回同一个对象**（调用方可据此判「没变化」）。
  */
 fun sanitizeForProvider(messages: List<ChatMessage>): List<ChatMessage> {
@@ -329,15 +314,12 @@ fun sanitizeForProvider(messages: List<ChatMessage>): List<ChatMessage> {
 }
 
 /**
- * 合并相邻同角色消息（Anthropic 族的交替要求）。
- *
- * 三条保守限制，每条都有理由：
+ * 合并相邻同角色消息（Anthropic 族的交替要求）。三条保守限制，每条都有理由：
  * - 只合并 [Role.USER] 与 [Role.MODEL]；
  * - 带 `toolCalls` 的 MODEL 不参与合并 —— 合并会把它与下一条 MODEL 的调用声明揉在一起，
  *   破坏 `tool_call` ↔ `tool_result` 的配对关系；
  * - 带 `toolResults` 的 TOOL 一律不合并 —— OpenAI 兼容族要求一条 tool 消息对应一个
  *   `tool_call_id`，合并会让两个 id 挤进一条消息。
- *
  * 合并后的消息沿用**第一条**的 id：id 抖动同样会让前缀字节变化。
  */
 private fun mergeAdjacentSameRole(messages: List<ChatMessage>): List<ChatMessage> {

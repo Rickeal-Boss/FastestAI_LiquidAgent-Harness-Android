@@ -60,6 +60,11 @@ object MemoryRoute {
     const val ROUTE = "settings/memory"
 }
 
+/** 各模型 Token 用量子页（W206）。 */
+object UsageRoute {
+    const val ROUTE = "settings/usage"
+}
+
 /**
  * 设置模块的路由图（由 `:app` 的 NavHost 调用）。图定义放 feature 模块：新增子页只动本文件。
  *
@@ -97,6 +102,7 @@ fun NavGraphBuilder.settingsGraph(
             onManageMemory = { navController.navigate(MemoryRoute.ROUTE) },
             onManageTools = onOpenTools,
             onManageSandbox = onOpenSandbox,
+            onOpenUsage = { navController.navigate(UsageRoute.ROUTE) },
             // 导入落点 ChatViewModel 在 :core-chat-state（feature↛feature 是 G6 硬边）⇒ 由外壳注入落点。
             onImportSession = onImportSession,
             // W6 调试项：只在 debuggable 包注入回调，非 debug 不渲染该行（「回调 null = 不摆假入口」）。
@@ -285,6 +291,18 @@ private fun NavGraphBuilder.extrasGraph(
             loading = state.memoryLoading,
             error = state.error,
             renderedCount = state.memoryRenderedCount,
+        )
+    }
+
+    composable(route = UsageRoute.ROUTE) {
+        val viewModel: UsageViewModel = viewModel(factory = UsageViewModel.Factory(container))
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { viewModel.load() }
+
+        UsageScreen(
+            ledger = state.ledger,
+            loading = state.loading,
+            onBack = { navController.popBackStack() },
         )
     }
 }

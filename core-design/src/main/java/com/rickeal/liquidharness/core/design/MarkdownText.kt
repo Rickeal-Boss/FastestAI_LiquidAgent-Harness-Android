@@ -13,27 +13,22 @@ import androidx.compose.ui.unit.sp
  * 轻量 Markdown → `AnnotatedString`（用户 W8 需求 ②，**零新依赖**）。
  *
  * ## 判据口径（写在这里就是判据本身）
- *
  * 支持子集（其余语法**原样按纯文本显示**，不吞字符、不改写）：
  * `#`..`######` 标题（MD-1）、`**粗体**`、行内代码、围栏代码块、`- ` 列表；
  * 链接 `[t](url)` 显示锚文本 + **灰色小字 URL 尾注**（MD-2，让目标可见，不导航、不加载图片）。
- *
  * 显式**不处理**：HTML、表格、图片、有序列表编号重排。
  *
  * ## 为什么自绘而不引库
- *
  * `gradle/libs.versions.toml` 明写「版本矩阵锁死」、G4a/G4b 扫 `.kts`+toml 黑名单、G5 禁 JitPack
  * ⇒ 引第三方 markdown 是唯一会被守卫拦死的路。`AnnotatedString` + `SpanStyle` 属
  * `androidx.compose.ui.text`，**现有依赖**。
  *
  * ## 归属（W153 从 `:feature-chat` 迁入 `:core-design`）
- *
  * 纯 Compose 文本工具、零业务依赖；原在 feature-chat 顶格 3520/3520 时占位，
  * 迁入后 feature-chat 腾出真实余量给输入栏草稿持久化（`rememberSaveable` + 销毁同步）。
  * 跨模块可见 ⇒ `bubbleText` / `parseMarkdown` 为 public（原 internal）。
  *
  * ## 为什么只在定稿气泡渲染
- *
  * 流式分支保持 `text + "▍"` 纯文本：`StreamFlushBuffer` 120ms 刷新，逐帧重解析会掉帧
  * 且光标错位。真机判据必须等 `finish` 后截图，避免把「流式没变」误读成切换失效。
  */

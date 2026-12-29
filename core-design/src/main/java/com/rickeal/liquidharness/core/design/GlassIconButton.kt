@@ -44,7 +44,7 @@ enum class GlassIconButtonShape { Circle, Capsule }
  * [GlassButton] 是 `Text` 必填的文本按钮：内边距 `18dp/12dp`、`labelLarge` 字号，
  * 套在 20dp 的图标上会撑成一个明显偏大的胶囊。而顶栏图标 / 输入区图标 / 发送按钮
  * 这类元素在 App 里有十几处，此前全是裸 `Box + clickable`：**没有任何液态反馈**
- * （不跟手、不形变、按下无变化），用户真机反馈的"大部分小元素都没加入 Liquid Buttons"
+ *（不跟手、不形变、按下无变化），用户真机反馈的"大部分小元素都没加入 Liquid Buttons"
  * 指的就是它们。
  *
  * ## 与 Button / Chip / Fab 同一套机制

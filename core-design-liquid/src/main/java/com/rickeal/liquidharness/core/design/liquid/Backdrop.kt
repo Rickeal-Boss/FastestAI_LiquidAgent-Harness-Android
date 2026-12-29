@@ -7,12 +7,10 @@ import androidx.compose.ui.unit.Density
 
 /**
  * 背景源接口：玻璃节点据此取"自己背后画了什么"，再做真实模糊 / 折射。
- *
  * 关键设计（与「只模糊自己内容」的 `Modifier.blur` 的本质区别）：
  *  - `Modifier.blur` 只模糊**节点自身**绘制的内容；
  *  - 本接口让节点拿到**父级/背景层**已绘制的内容（通常是壁纸），
  *    再把它平移到本节点正下方后模糊 / 折射 —— 这才是"毛玻璃"的正确语义。
- *
  * 端口自 Kyant0 backdrop 库（Apache-2.0，见 [platform.LiquidGlassCapabilities]）。
  */
 interface Backdrop {

@@ -67,9 +67,8 @@ val LocalWallpaperDecoding: ProvidableCompositionLocal<Boolean> =
  *
  *  - app MainShell 在 COMPACT（显示 GlassNavBar）时 provide **84.dp**
  *    （TabBarHeight 64 + GlassNavBar 上下 padding 10×2 —— 与 GlassNavBar 的实际
- *    组成同步，改那边必须同步这边）；
- *  - 宽屏（GlassNavRail，无底栏）不 provide，默认 0.dp；
- *  - [GlassScaffold] 内部也用它抬升 FAB / snackbar 槽位。
+ *    组成同步，改那边必须同步这边）；宽屏（GlassNavRail，无底栏）不 provide，
+ *    默认 0.dp；[GlassScaffold] 内部也用它抬升 FAB / snackbar 槽位。
  *
  * ⚠️ 必须消费在**滚动内边距**上，不要挂在滚动容器自身的 layout padding 上：
  * 后者会把视口压短，内容就不再"穿过"页签了（叠层失去意义）。
@@ -206,14 +205,12 @@ fun GlassScaffold(
  * 数值见 [wallpaperScrimEdgeAlpha] / [wallpaperScrimCenterAlpha]
  * （WCAG 模型判据见 WallpaperScrimContrastTest，含纯黑/纯白极端档）。
  * 照片层依旧在 `layerBackdrop` 录制范围内，玻璃节点的模糊/折射照常取到它。
- *
  * drawImage 是 [androidx.compose.ui.graphics.drawscope.DrawScope] 的**成员函数**，
  * 在 DrawWithContent 的接收者作用域内直接可用，无需 import。
  *
  * ⚠️ 历史申报：旧实现 = 三色渐变 + 7 色光斑场（供折射"内容"）+ 照片模式的
  * scrim 罩层。用户裁定光斑彩色背景整体去除、默认只米白 —— 光斑层不再恢复；
  * W136 的 scrim 是**护读下限**（可读性），不是装饰层，与旧色温层动机不同。
- *
  * [solidColor] 独立成参数（默认按深浅色取米白 / 深底），预览或特殊容器可覆盖。
  */
 

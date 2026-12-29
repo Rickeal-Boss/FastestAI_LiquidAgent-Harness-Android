@@ -60,9 +60,11 @@ class AgentRunnerJournalIoThreadTest {
         val src = listOf(File(rel), File("core-agent-loop/$rel")).firstOrNull { it.isFile }?.readText()
             ?: throw AssertionError("AgentRunner.kt 不可达")
         assertTrue("runStarted 必须切到 Dispatchers.IO", src.contains("withContext(Dispatchers.IO) { journal?.runStarted("))
+        val ncIdx = src.indexOf("withContext(NonCancellable + Dispatchers.IO)")
+        val settledIdx = src.indexOf("journal?.runSettled(", ncIdx)
         assertTrue(
             "runSettled 必须在 NonCancellable + Dispatchers.IO 下落盘（取消时防异常中断锁释放）",
-            src.contains("withContext(NonCancellable + Dispatchers.IO) { journal?.runSettled("),
+            ncIdx >= 0 && settledIdx > ncIdx && settledIdx - ncIdx < 200,
         )
     }
 }

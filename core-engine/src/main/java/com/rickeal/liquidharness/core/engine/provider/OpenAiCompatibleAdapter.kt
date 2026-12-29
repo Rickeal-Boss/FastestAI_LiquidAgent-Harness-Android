@@ -27,9 +27,7 @@ import kotlinx.serialization.json.put
 
 /**
  * OpenAI Chat Completions 兼容族适配器（W1 唯一实现）。
- *
  * 覆盖：OpenAI / DeepSeek / Ollama / vLLM / SiliconFlow / 一切「换个 baseUrl 就能用」的端点。
- *
  * 三族的差异见 `01-architecture.md` §3.2；本族的关键特征：
  * - `system` 是 `messages[0]` 的一条（Anthropic 是 body 顶层字段）；
  * - 工具声明是 `tools[{type:function, function:{...}}]`；
@@ -37,7 +35,6 @@ import kotlinx.serialization.json.put
  * - 思考通道是 `delta.reasoning_content`（DeepSeek / vLLM）或 `delta.reasoning`（部分代理）；
  * - `usage` 只在 `stream_options.include_usage = true` 时才有，且位于**末帧**；
  * - 结束标记是 `data: [DONE]`（没有 `event:` 行）。
- *
  * 无状态：所有可变状态在 [AdapterStreamState]，本类可被多条并发流复用。
  */
 class OpenAiCompatibleAdapter : ProviderAdapter {
@@ -77,8 +74,7 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
             put("model", endpoint.modelId)
             put("messages", buildJsonArray { messages.forEach { add(it) } })
             put("stream", true)
-            // 没有这个字段，OpenAI 在流式下**完全不返回 usage** ——
-            // 而 usage 是本仓唯一权威的 token 判据（00-brief A5）。
+            // 没有这个字段，OpenAI 在流式下**完全不返回 usage** —— 而 usage 是本仓唯一权威的 token 判据（00-brief A5）。
             put("stream_options", buildJsonObject { put("include_usage", true) })
             put("temperature", request.sampling.temperature)
             put("top_p", request.sampling.topP)
@@ -106,11 +102,10 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
     }
 
     /**
-     * 族内覆写少量 body 键（用户「自定义协议」）。
-     *
-     * 运行时**复用保存链同一张校验表**（[credentialishExtraBodyViolation]）逐键兜底：
-     * 保留键 / 凭据词表 / 值里的凭据形态。保存链之外再兜一层，是因为端点可能被
-     * 老配置或设备侧注入绕过 UI 直接带进来 —— 组件写完不等于组件被行使（W9-00 F-1）。
+     * 族内覆写少量 body 键（用户「自定义协议」）。运行时**复用保存链同一张校验表**
+     * （[credentialishExtraBodyViolation]）逐键兜底：保留键 / 凭据词表 / 值里的凭据形态。
+     * 保存链之外再兜一层，是因为端点可能被老配置或设备侧注入绕过 UI 直接带进来 ——
+     * 组件写完不等于组件被行使（W9-00 F-1）。
      */
     private fun applyCustomProtocol(endpoint: RemoteEndpoint, body: JsonObjectBuilder) {
         val cp = endpoint.customProtocol
@@ -140,8 +135,8 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
     override fun decodeEvent(event: SseEvent): List<GenerationEvent> {
         val payload = event.data.trim()
         if (payload.isEmpty() || payload == DONE_MARKER) return emptyList()
-        // 心跳 / 半截 JSON / 非 JSON 的 keep-alive 一律跳过，不抛异常：
-        // 抛异常会把「端点不是 OpenAI 兼容接口」和「网络抖了一下」混成同一个错误。
+        // 心跳 / 半截 JSON / 非 JSON 的 keep-alive 一律跳过，不抛异常：抛异常会把「端点不是
+        // OpenAI 兼容接口」和「网络抖了一下」混成同一个错误。
         val obj = AgentJson.decodeObjectOrNull(payload) ?: return emptyList()
 
         val out = ArrayList<GenerationEvent>(4)
@@ -204,7 +199,6 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
 
     /**
      * 流内错误帧（W24-02）：`event: error` 或 JSON 顶层 `error` 键。
-     *
      * 映射表与理由在 [decodeOpenAiErrorFrame]（单独成文件：本文件已 456/500 行）。
      * 返回非 null ⇒ 引擎命中即终止本次尝试，**不经过 [finish]**（否则双终态）。
      */
@@ -212,13 +206,10 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
         decodeOpenAiErrorFrame(event) { payload -> contextLimitHint(payload) }
 
     /**
-     * 从 400 错误体里解析真实窗口（W5-02）。
-     *
-     * 文案出处：`docs/notes/w5-provider-matrix.md:89-93`，9 次观测字符串完全一致 ——
-     * `This model's maximum context length is 1000000 tokens ...`。所以只钉这一句，
-     * 不做「猜任意数字」的宽松匹配：把 `max_tokens` 之类的数字当窗口会写出**更错**的预算，
-     * 比不写回更糟（预算一旦写错，下一次请求的判据全部失真，且没有任何报错）。
-     *
+     * 从 400 错误体里解析真实窗口（W5-02）。文案出处：`docs/notes/w5-provider-matrix.md:89-93`，
+     * 9 次观测字符串完全一致 —— `This model's maximum context length is 1000000 tokens ...`。
+     * 所以只钉这一句，不做「猜任意数字」的宽松匹配：把 `max_tokens` 之类的数字当窗口会写出
+     * **更错**的预算，比不写回更糟（预算一旦写错，下一次请求的判据全部失真，且没有任何报错）。
      * 大小写与多余空白放宽（部分网关会改写措辞），数字必须紧跟 `context length is`。
      */
     override fun contextLimitHint(errorBody: String): Int? {
@@ -235,7 +226,6 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
 
     /**
      * 四种思考参数风格（[ReasoningStyle.NONE] = 不写任何字段）。
-     *
      * 后两种（Anthropic / Gemini 的形态）在这里**故意不写**：它们不是本族协议，
      * 由 W2 的 AnthropicAdapter / GeminiAdapter 消费。写在这里只会造出一个
      * 「看起来支持、实际被服务端忽略」的字段。
@@ -243,10 +233,9 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
      * W8 新增 [ReasoningStyle.OPENROUTER_REASONING_OBJECT]：OpenRouter 统一 `reasoning` 对象，
      * 由 `ReasoningBody.buildReasoningObject` 按端点 `thinkingMode` 决定线上形态；
      * 构造器单独成文件是为了不把 [applyReasoningStyle] 顶过 G11 的 120 行上限。
-     *
      * 🔴 [ReasoningStyle.REASONING_EFFORT] 与新值都走 [RemoteEndpoint.resolvedEffort]：
-     * 档位经 `normalizeEffort` 归一，第五档 UI 档位 `EXTREME` **永不发 `max`**（显式降级并落 reason）。
-     * 降级 `reason` 由 `RemoteEndpoint.resolvedEffort()` 暴露给 UI / 单测消费，
+     * 档位经 `normalizeEffort` 归一，第五档 UI 档位 `EXTREME` **永不发 `max`**（显式降级并落
+     * reason）。降级 `reason` 由 `RemoteEndpoint.resolvedEffort()` 暴露给 UI / 单测消费，
      * 本 adapter **不打日志**（G19 扫 `core-engine/src/main` 的日志调用点，保持其 VACUOUS 基线不变）。
      */
     private fun applyReasoningStyle(endpoint: RemoteEndpoint, body: JsonObjectBuilder) {
@@ -276,14 +265,11 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
     }
 
     /**
-     * 一条内核消息 → 0..n 条线上消息。
-     *
-     * **为什么 TOOL 消息要展开**：内核的 `ChatMessage.toolResults` 允许一条消息携带
-     * N 个结果（契约 §一，Anthropic 形态就是这样）。OpenAI 兼容端点要求
-     * **每条 tool 消息恰好对应一个 `tool_call_id`**，且每个 assistant 的 tool_call
-     * 都必须有对应的 tool 消息 —— 原样只取第一个会让 N−1 个结果静默消失，
-     * 服务端随即以「tool_call 无对应 result」400（外审 P1-4）。
-     *
+     * 一条内核消息 → 0..n 条线上消息。**为什么 TOOL 消息要展开**：内核的
+     * `ChatMessage.toolResults` 允许一条消息携带 N 个结果（契约 §一，Anthropic 形态就是
+     * 这样）。OpenAI 兼容端点要求**每条 tool 消息恰好对应一个 `tool_call_id`**，且每个
+     * assistant 的 tool_call 都必须有对应的 tool 消息 —— 原样只取第一个会让 N−1 个结果
+     * 静默消失，服务端随即以「tool_call 无对应 result」400（外审 P1-4）。
      * 责任钉在 adapter 而不是约束内核：内核表示法必须保持供应商无关。
      */
     private fun messageObjects(message: ChatMessage): List<JsonObject> {
@@ -331,10 +317,8 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
     }
 
     /**
-     * TOOL 消息的内容就是工具执行结果。
-     *
-     * 这里**必须**取 `output` 而不是 `displayOutput`：脱敏是给上屏用的，
-     * 回灌模型的是原文 —— 模型让工具写一个 key 到文件是合法需求
+     * TOOL 消息的内容就是工具执行结果。这里**必须**取 `output` 而不是 `displayOutput`：
+     * 脱敏是给上屏用的，回灌模型的是原文 —— 模型让工具写一个 key 到文件是合法需求
      * （00-brief A7「只脱展示不脱执行」）。
      */
     private fun contentText(message: ChatMessage): String {
@@ -347,15 +331,11 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
 
     /**
      * `content` 字段的线上形态。
-     *
      * ## 为什么图片必须走数组（W3 多模态）
-     *
      * OpenAI 兼容族的视觉输入是 `content: [{type:"text"}, {type:"image_url",...}]`；
      * 纯字符串形态**不会**被解释成多模态，模型只会看到一段文本（实测：把 base64 塞进
      * 字符串，模型回答「我没有看到图片」）。
-     *
      * ## 三条纪律
-     *
      * 1. **只有 USER 消息可带附件**（`sendableAttachments` 已按 role 过滤）——
      *    给 assistant 消息塞 image part 会被部分端点 400。
      * 2. **文本附件拼进正文，图片走 part**：文本附件（txt/md）没有对应的 part 类型，

@@ -39,6 +39,21 @@
     <string name="settings_manage_tools_hint">已注册工具、副作用档位与审批要求（只读）</string>
     <string name="settings_manage_sandbox">沙箱文件</string>
     <string name="settings_manage_sandbox_hint">浏览 Agent 读写的 workspace 目录</string>
+    <!-- W206：各模型 Token 用量页（只读累计账本）。 -->
+    <string name="settings_manage_usage">Token 用量</string>
+    <string name="settings_manage_usage_hint">查看各模型累计的输入 / 输出用量</string>
+    <string name="settings_usage_title">Token 用量</string>
+    <string name="settings_usage_subtitle">本机累计的各模型用量</string>
+    <string name="settings_usage_total_title">总用量</string>
+    <string name="settings_usage_tokens">共 %1$s（输入 %2$s / 输出 %3$s）</string>
+    <string name="settings_usage_runs">%1$d 次运行（含估算 %2$d 次）</string>
+    <string name="settings_usage_since">自 %1$s 起</string>
+    <string name="settings_usage_empty">还没有用量记录：完成一次对话后开始累计</string>
+    <string name="settings_usage_loading">正在加载用量…</string>
+    <string name="settings_usage_model_line">输入 %1$s · 输出 %2$s · %3$d 次</string>
+    <string name="settings_usage_model_cached">缓存命中 %1$s</string>
+    <string name="settings_usage_unknown_model">未知模型</string>
+    <string name="settings_usage_footnote">仅统计对话 run（端点探测不计），不含压缩摘要；provider 未回报时按字符估算。</string>
     <string name="settings_active_endpoint">当前：%1$s</string>
     <string name="settings_active_endpoint_none">尚未配置端点</string>
     <string name="settings_about_app">应用</string>

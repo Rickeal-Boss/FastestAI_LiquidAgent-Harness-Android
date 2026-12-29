@@ -33,13 +33,12 @@ import kotlinx.coroutines.launch
 
 /**
  * 带阻尼的拖拽动画：**数值**（滑块进度 / 开关 0~1）+ **按压形变**（缩放）。
- *
- * Kyant0 的 Slider / Toggle / BottomTabs 全部建立在它上面。它同时暴露：
- *  - [value] / [targetValue] / [progress]：给布局用（thumb 位置、轨道填充宽度）
- *  - [pressProgress]：给 `effects {}` 用（按压时模糊减弱、折射增强）
- *  - [scaleX] / [scaleY] / [velocity]：给 `layerBlock` 用（各向异性拉伸 —— 快速拖动时
- *    沿拖动方向被拉长、垂直方向被压扁，这就是"液态"最直观的信号）
- *  - [modifier]：手势入口，挂到需要被拖的节点上
+ * Kyant0 的 Slider / Toggle / BottomTabs 全部建立在它上面。暴露：
+ *  - [value] / [targetValue] / [progress]：给布局用（thumb 位置、轨道填充宽度）；
+ *    [pressProgress]：给 `effects {}` 用（按压时模糊减弱、折射增强）；
+ *    [scaleX] / [scaleY] / [velocity]：给 `layerBlock` 用（各向异性拉伸 —— 快速拖动时
+ *    沿拖动方向被拉长、垂直方向被压扁，这就是"液态"最直观的信号）；
+ *    [modifier]：手势入口，挂到需要被拖的节点上。
  *
  * **为什么不用 `detectDragGestures`**：它在"按下后没有越过 touch slop 就抬手"时
  * 不保证回调 `onDragStart` / `onDragEnd`，而开关的**纯点击切换**正是走 `onDragStopped`。
@@ -50,9 +49,8 @@ import kotlinx.coroutines.launch
  */
 @Stable
 /**
- * 判定"纵向意图"的阈值：tan(30°) = 0.577。
- *
- * 与 foundation 1.10.3 `DragGestureNode.processAwaitTouchSlop` 的分轴规则对齐
+ * 判定"纵向意图"的阈值：tan(30°) = 0.577。与 foundation 1.10.3
+ * `DragGestureNode.processAwaitTouchSlop` 的分轴规则对齐
  * （Horizontal: `angle <= 30`；Vertical: `30 < angle <= 90`，角度由
  * `atan2(x = |dx|, y = |dy|)` 得出，从 X 轴量角）。
  *
@@ -62,9 +60,8 @@ private const val VERTICAL_INTENT_TAN30 = 0.577f
 
 /**
  * 「本次手势是纵向意图」的判据：**累积位移** [accumulatedY] 是否压过
- * [accumulatedX] × tan30°（[VERTICAL_INTENT_TAN30]）。
- *
- * 从 [DampedDragAnimation.modifier] 的轴向锁定分支**原样外提**（逐字节等价，
+ * [accumulatedX] × tan30°（[VERTICAL_INTENT_TAN30]）。从
+ * [DampedDragAnimation.modifier] 的轴向锁定分支**原样外提**（逐字节等价，
  * 判据常量与比较运算符都未改），目的是让这条判据能被 JVM 单测直接覆盖 ——
  * 它是「手指按在滑块/开关上纵向滑时页面能不能滚」的唯一开关，写错的症状是
  * 真机上极难复现的「有时拖不动 / 滚动被吃掉」。
@@ -80,7 +77,6 @@ internal fun isVerticalDragIntent(accumulatedX: Float, accumulatedY: Float): Boo
  * 归一化进度 0~1（相对 [valueRange]），从 [DampedDragAnimation.progress] 的
  * getter **原样外提**（逐字节等价）：轨道填充宽度与 thumb 位移都按它排版，
  * 所以「量程退化（span ≤ 0）」与「越界钳制」两条分支都不能写反。
- *
  * - `span <= 0f` ⇒ 恒 0f：退化量程下除零会得到 NaN，NaN 传进布局会让整个
  *   节点消失（Compose 对 NaN 尺寸直接抛/不绘制），宁可退化成 0；
  * - 其余 ⇒ 线性映射后 `coerceIn(0f, 1f)`：拖动期 [value] 可能被外部 snap 到
@@ -106,16 +102,13 @@ class DampedDragAnimation(
     internal val onDragStopped: DampedDragAnimation.() -> Unit,
     internal val onDrag: DampedDragAnimation.(value: Float, dragAmount: Offset) -> Unit,
     /**
-     * 只有**累积主轴位移**超过它才 `consume()` 事件。
-     *
-     * ⚠️ 累积的是 `abs(dragAmount.x)`（主轴），**不是**欧氏距离 —— 纵向滑动不会累积，
-     * 因此纵向永远不消费，父级 `verticalScroll` 才能正常接管滚动。
+     * 只有**累积主轴位移**超过它才 `consume()` 事件。⚠️ 累积的是 `abs(dragAmount.x)`
+     *（主轴），**不是**欧氏距离 —— 纵向滑动不会累积，纵向永远不消费，父级
+     * `verticalScroll` 才能正常接管滚动。
      *
      * **当前全仓 4 个调用点，全部显式传正值 8dp**（主轴均为 x，暂无纵向控件）：
-     *  - `GlassSegmented`（分段指示器拖动）
-     *  - `GlassSlider`（滑块拖动）
-     *  - `LiquidBottomTabs`（底栏页签拖动）
-     *  - `GlassSwitch`（开关，其局部变量名为 `touchSlopPx`）
+     * `GlassSegmented`（分段指示器拖动）/ `GlassSlider`（滑块拖动）/
+     * `LiquidBottomTabs`（底栏页签拖动）/ `GlassSwitch`（开关，局部变量名 `touchSlopPx`）。
      *
      * **为什么现在都必须传正值**：`GlassSegmented` / `GlassSlider` / `LiquidBottomTabs`
      * 三处的手势宿主在 Wave 10 Phase 2d/2e 都从"被平移的元素节点"迁到了**静态**覆盖层
@@ -162,9 +155,7 @@ class DampedDragAnimation(
      *  - [onTap] != null（静态宿主独占命中的调用点）：进**观察循环**，跟踪这根手指
      *    到抬手，按 [onTap] 的语义决定是否回调点按。
      * 门禁在 `awaitFirstDown` 之后、`setPressed(true)` 之前求值，因此被挡下的按下
-     * 对控件**完全无副作用**。
-     *
-     * 默认 `null` = 不设门禁（开关等既有行为完全不变）。
+     * 对控件**完全无副作用**。默认 `null` = 不设门禁（开关等既有行为完全不变）。
      */
     internal val canStartDrag: (DampedDragAnimation.(Offset) -> Boolean)? = null,
     /**
@@ -196,7 +187,6 @@ class DampedDragAnimation(
      * 入参与 [canStartDrag] 同一坐标系（宿主局部坐标），调用方按同一套几何常量
      * 换算目标项序号（LiquidBottomTabs 需 TabPad 边界守卫 —— Kotlin `toInt()` 向零
      * 截断，`(-0.5).toInt() == 0`，否则左 pad 带会被静默映射到第 0 格）。
-     *
      * 默认 `null` = 既有调用点（GlassSlider / GlassSwitch）零变化。
      */
     internal val onTap: (DampedDragAnimation.(Offset) -> Unit)? = null,
@@ -207,11 +197,9 @@ class DampedDragAnimation(
 
     // ── 回弹恢复（2026-09-26，对齐上游 Kyant0 catalog/utils/DampedDragAnimation）────
     // 上游的 scale 是**独立的欠阻尼弹簧**（上游 X 0.6 / Y 0.7，W125 起两轴统一 0.6、
-    // stiffness=250），不是 pressProgress 的纯函数 —— 按下微过冲、松手**回弹数拍**
-    //（iOS Liquid Glass 的标志性 squash & stretch）。本仓移植时把 scale 写成了
-    // `initialScale + (pressedScale - initialScale) * pressProgress`，pressProgress
-    // 又是 NoBouncy 临界阻尼 ⇒ 回弹整条丢失（用户以上游 demo 录屏对比实锤）。
-    // 规格取自上游（0.6/250；Y 轴 W125 对齐 0.6），initialThreshold 上游用 0.001f。
+    // stiffness=250），不是 pressProgress 的纯函数 —— 按下微过冲、松手**回弹数拍**。
+    // 本仓曾把 scale 写成 pressProgress 的线性函数（NoBouncy 临界阻尼）⇒ 回弹整条
+    // 丢失（用户以上游 demo 录屏对比实锤）。规格取自上游；initialThreshold 上游用 0.001f。
     private val scaleXAnimatable = Animatable(initialScale, 0.001f)
     private val scaleYAnimatable = Animatable(initialScale, 0.001f)
 
@@ -219,12 +207,10 @@ class DampedDragAnimation(
      * scale 弹簧规格：欠阻尼 = 松手回弹的来源。**两轴同规格**（0.6 / 250 / 0.001）。
      *
      * ⚠️ **W125 有意偏离上游**（不是笔误，勿"改回上游"）：上游 Kyant0 是 X 轴 0.6 /
-     * Y 轴 0.7（两轴相位差产生"果冻"观感）。本仓把 Y 轴 dampingRatio 对齐到 0.6 ——
-     * 用户字面要求「上下回弹与横向一样时长」；依据是 W125 探路阶段的 60fps 逐帧
-     * 观测（按压纵向微胀、回弹拖数拍，参考 app 是 0.08s 量级的短促**对称**回弹）；
-     * 改后两轴是否真对称未经高速录屏复测（W125 外审 P3-3 如实登记）。stiffness /
-     * visibilityThreshold 一律不动，只动 dampingRatio 这一个旋钮。
-     *
+     * Y 轴 0.7；本仓把 Y 轴 dampingRatio 对齐到 0.6 —— 用户字面要求「上下回弹与横向
+     * 一样时长」，依据是 W125 探路阶段的 60fps 逐帧观测（参考 app 是 0.08s 量级的
+     * 短促**对称**回弹）；改后两轴是否真对称未经高速录屏复测（W125 外审 P3-3 如实登记）。
+     * stiffness / visibilityThreshold 一律不动，只动 dampingRatio 这一个旋钮。
      * **不要**改成 NoBouncy —— 那正是被丢掉的回弹（上游注释同款警告）。
      */
     private val scaleXAnimationSpec =
@@ -232,22 +218,22 @@ class DampedDragAnimation(
     private val scaleYAnimationSpec =
         spring(dampingRatio = 0.6f, stiffness = 250f, visibilityThreshold = 0.001f)
 
-    // 上游同款：独立的速度动画（spring(0.5f, 300f)，欠阻尼），由 VelocityTracker
-    // 对 **value**（页签序号量纲）逐帧采样驱动，而不是直接读 valueAnimatable.velocity
-    // —— 拖动路径是 snapValue（瞬时到位，Animatable.velocity 恒 ≈0），直接读它
-    // 等于拖动中没有任何拉伸（Wave 10 已申报的取舍）。逐帧 animateTo 一个
-    // 欠阻尼弹簧：拖动中真实跟手拉伸 + 松手后速度带过冲衰减 = 上游的弹性拖尾。
+    // 上游同款：独立的速度动画（spring(0.5f, 300f)，欠阻尼），由 VelocityTracker 对
+    // **value**（页签序号量纲）逐帧采样驱动，而不是直接读 valueAnimatable.velocity
+    // —— 拖动路径是 snapValue（瞬时到位，Animatable.velocity 恒 ≈0），直接读它等于
+    // 拖动中没有任何拉伸（Wave 10 已申报的取舍）。逐帧 animateTo 欠阻尼弹簧：
+    // 拖动中真实跟手拉伸 + 松手后速度带过冲衰减 = 上游的弹性拖尾。
     internal val velocityAnimatable = Animatable(0f, 5f)
     internal val velocityAnimationSpec =
         spring(dampingRatio = 0.5f, stiffness = 300f, visibilityThreshold = 0.01f)
     internal val velocityTracker = VelocityTracker()
 
-    // 刻意不用 `by` 委托：MutableFloatState 的
-    // getValue/setValue 是 androidx.compose.runtime 的扩展运算符，必须显式 import 才生效，
-    // 漏了 import 会报 "Type 'MutableFloatState' has no method 'getValue(...)'"（CI 实测踩过）。
-    // 此处直接持有 state 并手写 get/set，且一律走**原语访问器 `.floatValue`**：它是
-    // MutableFloatState 的成员（非扩展、无需 import）；而桥接的 `.value` 会装箱
-    //（lint 报 `AutoboxingStateValueProperty`）。既免了装箱，也不多一个隐式依赖。
+    // 刻意不用 `by` 委托：MutableFloatState 的 getValue/setValue 是 androidx.compose.runtime
+    // 的扩展运算符，必须显式 import 才生效，漏了 import 会报
+    // "Type 'MutableFloatState' has no method 'getValue(...)'"（CI 实测踩过）。此处直接
+    // 持有 state 并手写 get/set，且一律走**原语访问器 `.floatValue`**：它是 MutableFloatState
+    // 的成员（非扩展、无需 import）；桥接的 `.value` 会装箱（lint 报
+    // `AutoboxingStateValueProperty`）。既免了装箱，也不多一个隐式依赖。
     private val targetValueState = mutableFloatStateOf(initialValue)
 
     /** 当前目标值（手指/外部状态想去的地方）。拖拽增量基于它计算，避免累积漂移。 */
@@ -258,10 +244,7 @@ class DampedDragAnimation(
     /** 当前实际值（弹簧跟随 [targetValue]，所以会"慢半拍"——这就是阻尼）。 */
     val value: Float get() = valueAnimatable.value
 
-    /**
-     * 当前速度（value 量纲 / s，来自独立速度弹簧——见 [velocityAnimatable] 注释）。
-     * 用于各向异性拉伸。
-     */
+    /** 当前速度（value 量纲 / s，来自独立速度弹簧——见 [velocityAnimatable] 注释），用于各向异性拉伸。 */
     val velocity: Float get() = velocityAnimatable.value
 
     /** 按压进度 0~1。 */
@@ -274,32 +257,29 @@ class DampedDragAnimation(
      * 让位意味着我们**没有消费**事件，于是外层的 `toggleable` / `clickable` 不会
      * 因"事件被消费"而取消按压 —— 抬手时它仍会走一次 `onValueChange`。
      * 如果此时 `onDragStopped` 也提交（`draggedX≈0` 会落进"纯点击"分支），
-     * 就会**提交两次 = 状态翻两次 = 看起来完全没反应**。
-     * 这正是 P0「点了没反应」从另一条路复活，务必用这个标志挡住。
-     *
-     * 典型场景：设置页按在开关上纵向滑（想滚列表）→ 滚完抬手，开关不能突然翻转。
+     * 就会**提交两次 = 状态翻两次 = 看起来完全没反应** —— P0「点了没反应」
+     * 从另一条路复活，务必用这个标志挡住。典型场景：设置页按在开关上纵向滑
+     *（想滚列表）→ 滚完抬手，开关不能突然翻转。
      */
     val yieldedToParent: Boolean get() = yieldedToParentState
 
     internal var yieldedToParentState = false
 
     /**
-     * 本次手势是否是**完整走完**的：`true` = 手指按下过并抬起（正常结束）；
-     * `false` = 事件流断了（change 被移除 / 这根手指从未真正按下），
-     * 此时 [onDragStopped] 里不应再走业务提交。
-     *
-     * 判据是 `down.previousPressed`，不是 `change.isConsumed` —— 见赋值处的说明。
+     * 本次手势是否**完整走完**：`true` = 手指按下过并抬起（正常结束）；`false` =
+     * 事件流断了（change 被移除 / 这根手指从未真正按下），此时 [onDragStopped]
+     * 里不应再走业务提交。判据是 `down.previousPressed`，不是 `change.isConsumed`
+     * —— 见赋值处的说明。
      */
     val finishedNormally: Boolean get() = finishedNormallyState
 
     internal var finishedNormallyState = false
 
     /**
-     * 手势是否进行中（按下 → 抬起/让位/断流）。
-     *
-     * **可观测**（mutableStateOf）—— 调用方用它做**回显门禁**：拖动期间手势是
-     * 数值的唯一事实来源，外部状态（导航回压 / StateFlow 回流）此刻写入只会
-     * 与 `snapValue` 打架（2026-09-24 真机录屏实证的"胶囊两端乱飘"振荡）。
+     * 手势是否进行中（按下 → 抬起/让位/断流）。**可观测**（mutableStateOf）——
+     * 调用方用它做**回显门禁**：拖动期间手势是数值的唯一事实来源，外部状态
+     *（导航回压 / StateFlow 回流）此刻写入只会与 `snapValue` 打架
+     *（2026-09-24 真机录屏实证的"胶囊两端乱飘"振荡）。
      */
     val isDragging: Boolean get() = isDraggingState.value
 
@@ -307,17 +287,16 @@ class DampedDragAnimation(
 
     /**
      * 归一化进度 0~1（相对 [valueRange]）。轨道填充宽度、thumb 位移都用它。
-     *
-     * 判定式已外提为 [dampedDragProgress]（纯函数，可被 JVM 单测覆盖），
-     * 这里只负责把 [value] / [valueRange] 喂进去 —— 语义与外提前逐字节一致。
+     * 判定式已外提为 [dampedDragProgress]（纯函数，可被 JVM 单测覆盖），这里只负责
+     * 把 [value] / [valueRange] 喂进去 —— 语义与外提前逐字节一致。
      */
     val progress: Float
         get() = dampedDragProgress(value, valueRange)
 
     /**
-     * 按下时放大的 X 缩放（[initialScale] → [pressedScale]）。
-     * 2026-09-26 起读**独立欠阻尼弹簧**（不再随 pressProgress 线性走）——
-     * 按下微过冲、松手回弹，见 [scaleXAnimatable] 处注释。
+     * 按下时放大的 X 缩放（[initialScale] → [pressedScale]）。2026-09-26 起读
+     * **独立欠阻尼弹簧**（不再随 pressProgress 线性走）—— 按下微过冲、松手回弹，
+     * 见 [scaleXAnimatable] 处注释。
      */
     val scaleX: Float get() = scaleXAnimatable.value
 
@@ -354,7 +333,6 @@ class DampedDragAnimation(
      * [animationSpec] 默认 `spring()` —— 与历史行为一致（同一刚度 / 阻尼），既有调用点
      * 不受影响。页签点击切换显式传入 `LiquidMotion.TabSwitch`（2026-09-24 起与上游
      * 对齐的临界阻尼快弹簧，见其 KDoc 的真机证据）。
-     *
      * ⚠️ 拖动松手收敛（`onDragStopped`）刻意**不传** spec，保持默认的快收敛手感。
      */
     fun animateToValue(value: Float, animationSpec: AnimationSpec<Float> = spring()) {
@@ -369,7 +347,6 @@ class DampedDragAnimation(
      * 为什么拖动不能用弹簧：thumb 位置完全由 [valueAnimatable] 驱动，若拖动期间
      * 每帧都 `animateTo` 重启弹簧，弹簧永远追不上每帧更新的目标 → 永不收敛 →
      * thumb 恒定滞后于手指（"不跟手"）。拖动要求的是**瞬时相等**，不是缓动。
-     *
      * `snapTo` 与 `animateTo` 共用同一个 mutation 锁：每次调用会取消在途动画，
      * 所以逐帧调用是安全且预期的（旧目标直接作废）。
      *
@@ -385,13 +362,12 @@ class DampedDragAnimation(
      * **修正（Wave 10 Phase 2d）**：早前曾断言那次振荡是"双写者互搏、已由 `bf2bed4`
      * 的回显门禁切断"，这是**错的**。2026-09-25 15:01 录屏（tip `53656a5`，已含
      * `bf2bed4`）里振荡仍在，真因是**坐标反馈**（手势宿主与被平移节点是同一个 ⇒ 一阶
-     * 反馈，斜率 ≈0.489）叠加**本处的派发延迟**（`v_{t+1} = v_{t-1}` 二周期）。坐标反馈
-     * 由 `LiquidBottomTabs` 的 R1（手势宿主迁静态节点）修复；本处只负责消掉派发延迟那半边。
+     * 反馈，斜率 ≈0.489）叠加**本处的派发延迟**（`v_{t+1} = v_{t-1}` 二周期）。前者由
+     * `LiquidBottomTabs` 的 R1（手势宿主迁静态节点）修复；本处只消掉派发延迟那半边。
      *
      * ⚠️ **影响面申报（Wave 10）**：`snapValue` 是全仓共享 API，改动 `launch` →
      * `UNDISPATCHED` 会同时影响**全部 3 个调用点**，且它们**都在拖动路径**上：
-     *  - `GlassSegmented.kt:217`（分段控件拖动换项）
-     * `GlassSlider.kt:286`（滑块拖动）
+     * `GlassSegmented.kt:217`（分段控件拖动换项）/ `GlassSlider.kt:286`（滑块拖动）/
      * `LiquidBottomTabs.kt:366`（底栏页签拖动换页）
      * ⇒ 本次顺带改变了**已验收的滑块 / 分段跟手行为**。方向为**正向**（值同步生效、
      * 更跟手、无回归风险），但属"申报外的行为变更"，真机验收**必须回归滑块与分段**。
@@ -411,7 +387,6 @@ class DampedDragAnimation(
 
     /**
      * **弹簧跟随**（2026-09-26 果冻回弹恢复，对齐上游 `updateValue`）：拖动期专用。
-     *
      * ⚠️ 与 [snapValue] 的分工：[snapValue] 是**瞬时到位**（回显门禁 / 外部状态强同步
      * 用，值必须是权威的）；本函数是**弹簧追随**（手指路径专用）。
      *
@@ -421,7 +396,6 @@ class DampedDragAnimation(
      * `valueAnimatable.animateTo(target, spring(1f, 1000f, visibilityThreshold))` ——
      * 手指每帧把弹簧目标挪一格，值**追着手指跑**：快速拖动时胶囊略微滞后、松手后
      * 带着惯性收敛 —— 这就是**果冻般的弹动位移**（squash & stretch 之外的另一半）。
-     *
      * 本仓 Wave 10 为了根治"不跟手"把拖动期改成 `snapValue`（瞬时），位移变成**刚性**：
      * 手指到哪胶囊到哪、零滞后零拖尾 —— 跟手是跟手了，但果冻位移没了（用户以上游
      * demo 录屏对比实锤）。

@@ -39,10 +39,8 @@ import com.rickeal.liquidharness.core.design.liquid.shapes.Capsule
 import kotlin.random.Random
 
 /**
- * vibrancy 的饱和度系数。
- * Kyant0 默认 1.5，但我们的壁纸是浅色渐变 + 光斑（不是照片），
+ * vibrancy 的饱和度系数。Kyant0 默认 1.5，但我们的壁纸是浅色渐变 + 光斑（不是照片），
  * 1.5 会把浅色推成荧光色。降到 1.22 —— 提鲜但不失真。
- *
  * 全仓只有这一份（`LiquidBottomTabs.kt` 用的是同一个字面量，但它自带在 KDoc 里说明；
  * 同包再声明一份 internal 同名常量会直接编译冲突）。
  */
@@ -93,11 +91,10 @@ internal const val GLASS_TINT_DISABLED_INTENSITY = 0.6f
  *   悄悄吃掉 7 倍"，只有**小面积**控件扛得住 —— 大面积容器与列表 item 一律关。
  *   需要色散的极小控件显式传 `true`（Slider / Switch 的 thumb 不走本参数，它们直接
  *   在 `effects {}` 里写 `lens(..., chromaticAberration = true)`）。
- * @param pressProgress 按压进度 0~1 的**取值函数**。这是"液态"手感的关键一半 ——
+ * @param pressProgress 按压进度 0~1 的**取值函数**。这是"液态"手感的一半 ——
  *   静态看是玻璃，**按下去会变实**（模糊减弱、折射增强、高光变亮），
  *   对应 Kyant0 各组件里 `blur(8f.dp * (1f - progress))` + `lens(... * progress)` 的写法。
  *   默认 `{ 0f }` 表示无按压。
- *
  *   ⚠️ **必须是 lambda，不能是 Float**：按压进度来自 `Animatable.value` /
  *   `animateFloatAsState`，都是 snapshot state。如果在**调用点**直接读成 Float，
  *   就是**组合期订阅** —— 按下/拖拽动画每帧会重组整个 composable（顶栏里
@@ -112,10 +109,9 @@ internal const val GLASS_TINT_DISABLED_INTENSITY = 0.6f
  * @param refractionHeight / [refractionAmount] 覆盖材质的折射参数。传 null 用材质自带值。
  *   Kyant0 是**逐组件**调的（Button 12/24、Slider 10/14、Toggle 5/10、Tabs 24/24），
  *   全局固定一个值是"看着不像"的原因之一。
- * @param layerBlock **跟手形变**。iOS Liquid Glass 的标志性观感是"胶囊 + 按下去会跟着手指
- *   位移/拉伸"。它直接透传给 `drawBackdrop`，在玻璃节点的最外层 `graphicsLayer` 上生效，
- *   所以位移/缩放会连内容一起动（文本不会被单独拉扯）。
- *   见 `liquid/interactive/DampedDragAnimation` 与 `InteractiveHighlight`。
+ * @param layerBlock **跟手形变**（"胶囊 + 按下去跟手指位移/拉伸"的标志性观感）。
+ *   透传给 `drawBackdrop`，在玻璃节点最外层 `graphicsLayer` 上生效，位移/缩放连内容一起动
+ *  （文本不会被单独拉扯）。见 `liquid/interactive/DampedDragAnimation` 与 `InteractiveHighlight`。
  * @param overlayPanel 覆盖层面板模式（默认 **false**）。传 true 的场合：
  *   **表面恒深色的覆盖层面板** —— 左侧抽屉、工作区面板、推理参数 sheet。
  *   这些面板在浅色主题下也渲染为深灰板（THICK 玻璃 + 内 scrim + 平台 dim），
@@ -273,7 +269,6 @@ private fun photoGuardColorState(enabled: Boolean, colors: GlassColorScheme) = r
 
 /**
  * 玻璃本体（底色 / 描边）绘制用的圆角半径（px）。
- *
  * 胶囊形状必须走 `min(w, h) / 2` 分支 —— 用 [cornerRadius] 画的话，
  * 玻璃底色会是一个圆角矩形，而外层的 clip 是胶囊，四角就会露出没被填满的空隙。
  */
@@ -473,10 +468,9 @@ private fun BackdropEffectScope.glassEffects(
  * 噪点坐标缓存（外部审查报告1-A9）：旧实现 onDrawSurface 每帧
  * buildNoisePoints(150) —— 每帧 × 每个玻璃节点新建 Random 并分配 150 个 Offset。
  * liquidGlass 是 @Composable 工厂，remember 缓存 150 对**归一化**坐标（0..1），
- * 绘制时再乘以实际 size。
- * 等价性论证：与旧 buildNoisePoints 用同一个 Random(2026) 种子、按完全相同的
- * 调用顺序（先 x 后 y 交替 nextFloat）生成 —— 与现状像素级一致。
- * （W132 柔光波从 [liquidGlass] 体外提，守 G11 方法体积。）
+ * 绘制时再乘以实际 size。等价性论证：与旧 buildNoisePoints 用同一个 Random(2026) 种子、
+ * 按完全相同的调用顺序（先 x 后 y 交替 nextFloat）生成 —— 与现状像素级一致。
+ *（W132 柔光波从 [liquidGlass] 体外提，守 G11 方法体积。）
  */
 @Composable
 private fun rememberNoisePoints(): List<Offset> = remember {

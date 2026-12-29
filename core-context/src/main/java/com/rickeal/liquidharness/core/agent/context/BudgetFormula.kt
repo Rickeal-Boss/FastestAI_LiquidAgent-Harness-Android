@@ -12,24 +12,19 @@ import com.rickeal.liquidharness.core.model.RemoteEndpoint
 
 /**
  * 硬预算（token，估算量纲）：`windowEffective − maxOutputTokens`。**不乘水位线。**
- *
  * ```
  * windowEffective = min(endpoint.verifiedContextLength ?: endpoint.contextLength,
  *                       policy.maxContextTokens)
  * hardBudget      = windowEffective − endpoint.maxOutputTokens
  * ```
- *
  * ## 为什么必须与 [contextBudgetTokens] 分开（W5-02）
- *
  * 后者把「水位线 0.75」揉进了预算里，而 `ContextBudget.kt` 又拿 `budget − toolTokens` 当
  * **消息预算**喂压缩器 —— 硬预算若复用同一个数就会**少算 25% 的可用空间**，兜底形同虚设。
  * 软硬两条的分工与动作见 `PreStepBudget` 类头的表（此处不重复）。
- *
- * 三条口径订正（出处见各 policy 字段的 KDoc，防下一波照抄交接文档）：水位线 0.75 是**触发线**
- * 不是压缩目标（目标 0.6）；1 000 000 是**输入 + 输出共享**的上限，必须再减 `maxOutputTokens`；
- * `verifiedContextLength` 优先于声明值。
- *
- * 下限兜底：`windowEffective − maxOutputTokens` 可能 ≤ 0（maxOutputTokens 填得比窗口还大），
+ * 三条口径订正（出处见各 policy 字段的 KDoc，防下一波照抄交接文档）：水位线 0.75 是
+ * **触发线**不是压缩目标（目标 0.6）；1 000 000 是**输入 + 输出共享**的上限，必须再减
+ * `maxOutputTokens`；`verifiedContextLength` 优先于声明值。下限兜底：
+ * `windowEffective − maxOutputTokens` 可能 ≤ 0（maxOutputTokens 填得比窗口还大），
  * 那时按窗口一半算 —— 宁可收缩得激进，也不要发出一个必然 400 的请求。
  */
 fun hardContextBudgetTokens(endpoint: RemoteEndpoint, policy: AgentPolicy): Int {
@@ -51,14 +46,12 @@ fun contextBudgetTokens(endpoint: RemoteEndpoint, policy: AgentPolicy): Int =
 
 /**
  * 硬预算的**字符**量纲上限：`hardContextBudgetTokens × floor(chars/token)`。
- *
  * 字符量纲与估算器无关：只要「发出的字符数 ≤ 硬预算 × 下界字符/token」，无论对端
  * tokenizer 多激进都超不了窗口。`TokenEstimator` 对代码 / JSON 按 4 字符/token 估、
  * 实测 ≈2.0，所以「估算 16k < 软预算 20 928」与「实际发出 33 800 token」可以同时成立 ——
- * 用有偏的尺子量自己等于没量，这是 W5-01 的核心教训。
- *
- * ⚠️ 本函数用 **floor**（`policy.hardCharsPerToken`，默认 1.8），只在「还没有任何 provider
- * 真值」时才是实际生效的 cap。有真值时走 [charCapOf] + [effectiveCharsPerToken]。
+ * 用有偏的尺子量自己等于没量，这是 W5-01 的核心教训。⚠️ 本函数用 **floor**
+ * （`policy.hardCharsPerToken`，默认 1.8），只在「还没有任何 provider 真值」时才是
+ * 实际生效的 cap。有真值时走 [charCapOf] + [effectiveCharsPerToken]。
  */
 fun hardCharCap(endpoint: RemoteEndpoint, policy: AgentPolicy): Int =
     charCapOf(hardContextBudgetTokens(endpoint, policy), policy.hardCharsPerToken)
@@ -69,19 +62,15 @@ fun charCapOf(hardBudgetTokens: Int, charsPerToken: Float): Int =
 
 /**
  * 实际生效的 chars/token：**floor 与 ceiling 之间的标定值**。
- *
  * ```
  * effective = if (measured <= 0) floor else max(floor, min(ceiling, measured))
  * ```
- *
  * chars/token 是**内容相关**的，不是常数：英文散文实测 **5.73～5.75**
  * （dots-3-note-preview 五档，误差 <0.5%）、代码 / JSON **≈2.0**。固定 1.8 会把散文会话的
  * 可用字符空间砍到 1/3（可感知的信息损失）；而 `TokenEstimator` 的 4 字符/token 对散文
  * 高估 token、对代码低估 token ⇒ M1 是**内容相关偏差**，这也是拿同一个估算器写单测
- * 会永远绿的原因。
- *
- * `measured` 只会偏小（方向安全，推导见 `RunState.measuredCharsPerToken`）；上界由
- * [AgentPolicy.maxCalibratedCharsPerToken] 兜住，否则一次异常回报就能把兜底关掉。
+ * 会永远绿的原因。`measured` 只会偏小（方向安全，推导见 `RunState.measuredCharsPerToken`）；
+ * 上界由 [AgentPolicy.maxCalibratedCharsPerToken] 兜住，否则一次异常回报就能把兜底关掉。
  * `measured <= 0` = 本 run 还没有真值（首轮 / 刚压缩过）⇒ 回落 floor。
  */
 fun effectiveCharsPerToken(policy: AgentPolicy, measured: Float): Float {
@@ -92,20 +81,15 @@ fun effectiveCharsPerToken(policy: AgentPolicy, measured: Float): Float {
 
 /**
  * 状态条（`ChatContextMeter`）的**分母**：生效硬预算（token），不是端点声明窗口。
- *
  * ## 为什么必须是硬预算（W6 修的真实缺陷）
- *
  * 修前用 `endpoint.contextLength`（声明值）：端点 1M + 档位 32K 时占用率永远到不了 4%
  * ⇒ **状态条永不报警**，而内核其实已在 20 928 token 处压缩。这与 `ChatContextMeter`
  * 类头「一变色就精确对应压缩已经开始」正面矛盾；根因是档位在 settings、窗口在 endpoint。
- *
  * ## 为什么换成硬预算在数学上恰好对
- *
  * [contextBudgetTokens] `= hard × compressThreshold`，meter 的阈值也是 `compressThreshold`
- * ⇒ `used / hard >= 0.75` ⟺ `used >= softBudget` = **压缩触发点本身**。换别的分母只是巧合对齐。
- * 白拿的副作用：[hardContextBudgetTokens] 内部已是 `verifiedContextLength ?: contextLength`，
+ * ⇒ `used / hard >= 0.75` ⟺ `used >= softBudget` = **压缩触发点本身**。换别的分母只是巧合
+ * 对齐。白拿的副作用：[hardContextBudgetTokens] 内部已是 `verifiedContextLength ?: contextLength`，
  * 400 学到的真实窗口写回后分母自动跟着变，不需要刷新代码。
- *
  * @param maxContextTokens 档位（由 `:core-data` 的 `contextWindowCap` 从设置读出）。
  *   端点未配置时返回 0（meter 不渲染；0 是「还不知道」，不是「已满」）。
  */
@@ -127,7 +111,6 @@ fun promptCharCap(endpoint: RemoteEndpoint, policy: AgentPolicy, measured: Float
 
 /**
  * UI 侧（手动 / 自动压缩）的两个量纲预算：token 软预算 + 字符**水位线**。
- *
  * UI 拿不到内核的 `measuredCharsPerToken`，所以字符侧用 **floor** —— 那不是近似，
  * 而正是「压缩后 `measured` 置 0」那一刻 `PreStepBudget` 会采用的 cap。
  * 再乘 [DEFAULT_COMPRESS_TARGET_RATIO] 得到水位线：压缩目标与 token 侧（`× 0.6`）同构，
@@ -149,10 +132,9 @@ fun compressTargets(endpoint: RemoteEndpoint, policy: AgentPolicy): Pair<Int, In
  *    字符熔断。W63 修的真实缺陷是旧常数 `50 227`（= 32K 档的 cap 本身）⇒ 32K 档
  *    `committedChars > 50 227` 只在**已超 cap** 时成立，而那一步先被熔断 ⇒ 自动压缩
  *    结构上不可达。`cap = 1` 时不存在「严格低于 cap」的正整数取值，取 `1`
- *    （恒越线，唯一合理行为）。
- *    夹上限是为**将来开放** `policy.compressThreshold` 写点防退化：该字段目前全仓
- *    **无生产写点**（只有默认值与测试覆写，`AgentPolicy.kt:154`）；一旦有人把它设成 1.0，
- *    触发线会等于 cap，缺陷原样复活。
+ *    （恒越线，唯一合理行为）。夹上限是为**将来开放** `policy.compressThreshold` 写点
+ *    防退化：该字段目前全仓**无生产写点**（只有默认值与测试覆写，`AgentPolicy.kt:154`）；
+ *    一旦有人把它设成 1.0，触发线会等于 cap，缺陷原样复活。
  * 3. **随档位放大**：128K / 1M 档的触发线按同一比例升高 ⇒ 不会再在 ~50k 字符就压
  *    （旧常数在高档位触发过早，白付前缀缓存断点）。
  *

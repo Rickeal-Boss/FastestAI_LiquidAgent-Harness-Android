@@ -12,9 +12,7 @@ import com.rickeal.liquidharness.core.design.liquid.platform.RuntimeShaderCacheI
 
 /**
  * 液态玻璃的效果作用域：在 `effects { ... }` DSL 里取当前节点的尺寸/形状，
- * 注册 RenderEffect / RuntimeShader / lens / blur 等。
- *
- * 实现见 [BackdropEffectScopeImpl]。
+ * 注册 RenderEffect / RuntimeShader / lens / blur 等。实现见 [BackdropEffectScopeImpl]。
  */
 sealed interface BackdropEffectScope : Density, RuntimeShaderCache {
 

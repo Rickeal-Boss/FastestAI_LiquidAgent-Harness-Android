@@ -59,14 +59,13 @@ private const val VERTICAL_INTENT_TAN30 = 0.577f
 /**
  * 交互高光：`pressProgress`（按下 0→1，玻璃按实）与 `offset`（拖拽偏移，tanh 阻尼位移 +
  * 各向异性拉伸）供 layerBlock 读。`.clickable(...)` 在前、`.then(gestureModifier)` 在后。
- *
  * 纵向意图两条路径：`continuousOnVertical = false`（滑块/开关/页签，break 让位滚动）；
  * `true`（纯视觉控件：按钮/Chip/FAB/图标钮/设置行，不消费不 break，父级滚动照常）。
  * `reduceMotion` 去掉按压/归位弹簧。
- *
- * W171：触摸落点 [touchOffset] 只在 draw 阶段读取，改为普通字段 + [HighlightDrawNode.invalidateDraw]
- * （W163 抽屉同款纪律）—— 旧版 `mutableStateOf` 在每次 pointer move 写组合态，导致所有挂载
- * InteractiveHighlight 的玻璃按钮/图标钮/设置行逐帧重组；现仅重绘，零重组。
+ * W171：触摸落点 [touchOffset] 只在 draw 阶段读取，改为普通字段 +
+ * [HighlightDrawNode.invalidateDraw]（W163 抽屉同款纪律）—— 旧版 `mutableStateOf` 在每次
+ * pointer move 写组合态，导致所有挂载 InteractiveHighlight 的玻璃按钮/图标钮/设置行
+ * 逐帧重组；现仅重绘，零重组。
  */
 @Stable
 class InteractiveHighlight(

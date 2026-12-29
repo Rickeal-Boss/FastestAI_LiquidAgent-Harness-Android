@@ -44,23 +44,17 @@ internal fun mergeRetryMillis(httpRetryAfterMillis: Long?, sseRetryMillis: Long?
 
 /**
  * 远程 LLM 引擎。
- *
  * ## 与内核端口的关系
- *
  * `LlmEngine` 接口由 `core-agent` 定义，依赖方向 `core-agent ← core-engine`（00-brief A2），
  * 本模块**不能** import 它（反向依赖）。签名与 `docs/01-architecture.md` §3.1 对齐；
  * W78 增 `beginRun()`（默认空实现）；端口接线由 `RemoteEngineBridge` 委托（`core-data`）。
- *
  * ## 取消语义（硬契约，§3.1 四条）
- *
  * 1. 取消 collect ⇒ `finally` 关流 ⇒ 底层 `call.cancel()`（不依赖协程恢复）；
  * 2. 已 emit 的 TextDelta 由调用方保留（用于 `Cancelled(partialText)`）；
  * 3. 已完整收到但未执行的 ToolCall **不得**被执行 —— 这是内核的责任，但引擎
  *    保证取消后不再 emit 任何 `ToolCallDelta`；
  * 4. 取消幂等：对已结束的流再 `stop()` 是 no-op（`SseStream.close()` 用 CAS 挡重复）。
- *
  * ## 重试的边界（W24-02 修订，取代「首字节后一律不重试」）
- *
  * - **引擎内**只在尚未 emit 任何内容时重试（否则用户会看到两段拼接的回答）；
  * - **首字节后截断**不再落成「带 LENGTH 的完整回答」：转成
  *   `Failed(retryable=true, truncatedStream=true)`，由**内核**整段回滚
@@ -95,7 +89,6 @@ class RemoteLlmEngine(
 
     /**
      * 一次 run 开始时复位取消态。**只在这里复位**：retry 不复位，stop 才能跨重试生效。
-     *
      * 调用点在 `AgentRunner.run` 登记在途 run **之前**。若把这两行放回 [generate] 的
      * flow 体，「run 已登记、flow 尚未 collect」之间到达的 stop 会被抹掉（W78 P1-3）。
      */
@@ -118,9 +111,7 @@ class RemoteLlmEngine(
     )
 
     /**
-     * 冷流：collect 才开始发请求。
-     *
-     * 阻塞 IO 跑在 [Dispatchers.IO]（OkHttp `execute()` 是阻塞的），
+     * 冷流：collect 才开始发请求。阻塞 IO 跑在 [Dispatchers.IO]（OkHttp `execute()` 是阻塞的），
      * 所以 `flowOn` 放在最后 —— 它只影响上游，不影响 collector 的上下文。
      */
     fun generate(request: GenerationRequest): Flow<GenerationEvent> = flow {
@@ -188,7 +179,6 @@ class RemoteLlmEngine(
 
     /**
      * 主动停止。对已结束的 run 无即时效果，取消态**留到下一次 `beginRun()` 复位**（粘滞，W78）。
-     *
      * **必须**主动 `cancel()`：只关响应体时阻塞中的 `read()` 会等到 60s readTimeout 才返回，
      * 用户点「停止」表现为毫无反应（AGENTS.md §五.5）。
      */
@@ -318,8 +308,8 @@ class RemoteLlmEngine(
                 }
             }
 
-            // 两击确认会延迟一帧：流结束前必须补出待决帧，否则末帧永久丢失。
-            // 位置在 adapter.finish() **之前** —— 终帧裁决要看补发后的 hasEmittedAny
+            // 两击确认会延迟一帧：流结束前必须补出待决帧，否则末帧永久丢失。位置在
+            // adapter.finish() **之前** —— 终帧裁决要看补发后的 hasEmittedAny
             //（正文与思考都进 textChars、工具碎片走 toolCallFragments，W69 起终帧裁决看 hasEmittedAny）。
             emitFlushed(state)
 
@@ -407,8 +397,8 @@ class RemoteLlmEngine(
                 retryAfterMillis = mergeRetryMillis(headerRetryMillis, streamRetryMillis),
             )
         } finally {
-            // watcher 覆盖「建连 + 整段读流」；正常返回时父 Job 未被取消 ⇒ 不会误取消，
-            // 只清理监听。collect 取消时由 watcher 取消在途 Call（不置粘滞停止态，见登记处注释）。
+            // watcher 覆盖「建连 + 整段读流」；正常返回时父 Job 未被取消 ⇒ 不会误取消，只清理监听。
+            // collect 取消时由 watcher 取消在途 Call（不置粘滞停止态，见登记处注释）。
             cancelOnCompletion?.cancel()
             // 只清理自己这一个句柄：避免并发两条流时误清新流的引用。
             if (activeStream === stream) activeStream = null
@@ -418,7 +408,6 @@ class RemoteLlmEngine(
 
     /**
      * 补出因「两击确认」而暂缓的帧（[AdapterStreamState.flushPending]）。
-     *
      * 必须先 [track] 再 emit：`track` 累计 `textChars`（正文与思考都进 `textChars`、
      * 工具碎片走 `toolCallFragments`），而终帧裁决（`terminationReason`）看
      * `hasEmittedAny` 判「有没有内容」（W69：不能退回 `textChars` 口径）—— 漏记会把
@@ -436,11 +425,10 @@ class RemoteLlmEngine(
         copy(message = SecretRedactor.redact(message, listOfNotNull(secret)))
 
     /**
-     * 把事件回填进流状态。
-     *
-     * `textChars` 同时累计正文与思考通道：截断判定关心的是「模型有没有产出过东西」，
-     * 只思考不正文的流被掐断同样不该被当成正常结束。（终帧裁决本身看 `hasEmittedAny`，
-     * 见 `ProviderAdapter.terminationReason` —— 不要把本句读成「用 textChars 判终态」。）
+     * 把事件回填进流状态。`textChars` 同时累计正文与思考通道：截断判定关心的是
+     * 「模型有没有产出过东西」，只思考不正文的流被掐断同样不该被当成正常结束。
+     * （终帧裁决本身看 `hasEmittedAny`，见 `ProviderAdapter.terminationReason` ——
+     * 不要把本句读成「用 textChars 判终态」。）
      */
     private fun track(state: AdapterStreamState, event: GenerationEvent) {
         state.eventCount++

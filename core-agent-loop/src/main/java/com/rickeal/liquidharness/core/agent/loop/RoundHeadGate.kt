@@ -3,9 +3,7 @@ package com.rickeal.liquidharness.core.agent.loop
 import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 
 /**
- * 轮头闸门：每一轮生成**之前**的最后一道预算检查。
- *
- * ## 三条判据（每条都能指到出处）
+ * 轮头闸门：每一轮生成**之前的最后一道预算检查。三条判据（每条都能指到出处）：
  *
  * | 判据 | 阈值来源 | 触发后 |
  * |---|---|---|
@@ -13,18 +11,13 @@ import com.rickeal.liquidharness.core.agent.log.AgentLogStore
  * | 墙钟 HARD | `AgentPolicy.wallClockHardMillis`（旧仓 300s → 600s） | 熔断 |
  * | token 硬上限 | `AgentPolicy.maxRunPromptTokens`（新仓新增） | 熔断 |
  *
- * ## 为什么 SOFT 只记证据不打断
- *
- * 旧仓 `gateRoundHead`（`AgentRunner.kt:1052-1172`）把 SOFT 当「提醒模型收尾」的信号，
- * 而不是熔断点。理由：长任务里 3 分钟很常见，熔断会误杀正常的长工具链；真正该杀的是
- * HARD。新仓保留这个分工，**并且把「SOFT 只提醒一次」写死**（`RunState.softWarned`）——
- * 旧仓每轮都记一条，日志里 8 条一样的 warn 等于没有 warn（`AGENTS.md` §七：
- * 告警的量级本身就是判据）。
- *
- * ## 为什么 token 上限是熔断而不是提醒
- *
- * API 路径下 token 直接等于钱，「提醒模型省着点」对它没有约束力（模型看不见账单）。
- * 唯一有效的止损是断掉。见 `03-contracts.md` §五 #10 对旧仓 W73-01 判死的改判说明。
+ * SOFT 只记证据不打断：旧仓 `gateRoundHead`（`AgentRunner.kt:1052-1172`）把 SOFT 当
+ * 「提醒模型收尾」的信号而非熔断点 —— 长任务里 3 分钟很常见，熔断会误杀正常的长工具链；
+ * 真正该杀的是 HARD。新仓保留这个分工，**并且把「SOFT 只提醒一次」写死**
+ * （`RunState.softWarned`）—— 旧仓每轮都记一条，日志里 8 条一样的 warn 等于没有 warn
+ * （`AGENTS.md` §七：告警的量级本身就是判据）。token 上限是熔断而不是提醒：API 路径下
+ * token 直接等于钱，「提醒模型省着点」对它没有约束力（模型看不见账单），唯一有效的止损
+ * 是断掉（见 `03-contracts.md` §五 #10 对旧仓 W73-01 判死的改判说明）。
  */
 class RoundHeadGate {
 

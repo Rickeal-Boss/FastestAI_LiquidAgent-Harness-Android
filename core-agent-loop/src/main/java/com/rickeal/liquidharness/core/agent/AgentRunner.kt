@@ -12,10 +12,12 @@ import com.rickeal.liquidharness.core.agent.loop.RunTermination
 import com.rickeal.liquidharness.core.agent.loop.Step
 import com.rickeal.liquidharness.core.agent.loop.TurnContext
 import com.rickeal.liquidharness.core.agent.loop.TurnLoop
+import com.rickeal.liquidharness.core.agent.loop.reportUsage
 import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.TerminationReason
+import com.rickeal.liquidharness.core.model.UsageRecord
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +60,8 @@ class AgentRunner(
     private val termination: RunTermination = RunTermination(),
     private val journal: AgentRunJournal? = null,
     private val newFreezeClock: (() -> FreezeClock)? = null,
+    /** W206：run 收尾用量 sink（`finally` 内调用；null = 不记）。 */
+    private val usageSink: (suspend (UsageRecord) -> Unit)? = null,
 ) {
 
     private val runMutex = Mutex()
@@ -80,15 +84,13 @@ class AgentRunner(
      * 开一次 run。冷流：`collect` 才真正开始（不 collect 不花钱，与引擎契约一致）。
      *
      * [approval] 按 run 传入（不进构造参数，理由见 `ToolApprovalHandler` 的 KDoc）；
-     * `null` ⇒ 需要审批的工具一律拒绝（fail-closed）。
+     * `null` ⇒ 需要审批的工具一律拒绝（fail-closed）。[approvalCache] 是「本会话不再询问」
+     * 的授权存储：`null` ⇒ 本 run 内新建一个（范围 = 这次 run，单测 / 无宿主场景的默认）；
+     * 宿主传**会话级**实例 ⇒ 跨 run 生效，与 UI 文案一致。生命周期归调用方，**不得**挂
+     * 进程级单例（会把上一个会话的授权带进下一个）。
      *
-     * [approvalCache] 是「本会话不再询问」的授权存储。`null` ⇒ 本 run 内新建一个（范围 = 这次
-     * run，单测 / 无宿主场景的默认）；宿主传**会话级**实例 ⇒ 跨 run 生效，与 UI 文案一致。
-     * 生命周期归调用方，**不得**挂进程级单例（会把上一个会话的授权带进下一个）。
-     *
-     * `.buffer(BUFFERED)`：收集方退后台时 `send` 会挂起，突发事件（工具批）会被卡住。
+     * `.buffer(BUFFERED)`：收集方退后台时 `send` 会挂起，突发事件（工具批）会被卡住；
      * 缓冲吸收突发，配合 `ToolApprovalFlow` 的投递超时一起兜「审批卡发不出去」。
-     *
      * 终态事件由 [TurnLoop] 内部经 [RunTermination] 发出；本类只在**异常与取消路径**补发，
      * 因此正常路径不会出现两条 `Finished`。
      */
@@ -142,7 +144,11 @@ class AgentRunner(
             // 清理与 unlock 仍必达。
             try {
                 state?.let { s ->
-                    withContext(NonCancellable + Dispatchers.IO) { journal?.runSettled(s.runId, s.elapsedMillis(), s.executedToolCount, s.cancelled, s.frozenMillis()) }
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        journal?.runSettled(s.runId, s.elapsedMillis(), s.executedToolCount, s.cancelled, s.frozenMillis())
+                        // W206：用量上报与 journal 同出口（覆盖 finished/maxRounds/failed/cancelled）。
+                        reportUsage(s, request, usageSink)
+                    }
                 }
             } finally {
                 activeRun.set(null)
@@ -154,9 +160,8 @@ class AgentRunner(
 
     /**
      * 循环体。异常分类只做三件事：取消标记 / 失败事件 / 让出。
-     *
-     * 注意 `catch (c: CancellationException)` 必须前置：`catch (t: Throwable)` 吞掉它
-     * 会让 Job 从 cancelled 变 completed（`AGENTS.md` §五.4，旧仓真实事故）。
+     * 注意 `catch (c: CancellationException)` 必须前置：`catch (t: Throwable)` 吞掉它会让
+     * Job 从 cancelled 变 completed（`AGENTS.md` §五.4，旧仓真实事故）。
      */
     private suspend fun executeLoop(ctx: TurnContext) {
         try {

@@ -1570,7 +1570,7 @@ g15c() {
       done
       for p in 'harness/secrets/' 'harness/endpoints.json' 'harness/mcp-servers.json' \
                'harness/conversation.json' 'harness/memory.json' 'harness/memory.md' \
-               'harness/logs/' 'harness/diagnostics/' 'datastore/'; do
+               'harness/usage.json' 'harness/logs/' 'harness/diagnostics/' 'datastore/'; do
         esc="${p//./\\.}"
         missing=""
         for sect in cloud-backup device-transfer; do

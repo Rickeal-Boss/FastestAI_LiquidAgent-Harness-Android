@@ -175,9 +175,7 @@ private fun SegmentedIndicator(
     // 拖动的事实来源是**手势本身**，不是 `targetValue` 的异步回显链 —— 旧实现把
     //「当前目标值 + 本帧位移增量」交给 `updateValue`，而 `updateValue` 内部是
     // `animateTo(spring)`（收敛动画）：拖动期每帧重启弹簧 → 追不上每帧前移的目标 →
-    // 胶囊不跟手 / 越远越偏差 / 抽搐。
-    // 绝对映射 + snapValue（瞬时到位）解耦。
-    //
+    // 胶囊不跟手 / 越远越偏差 / 抽搐。绝对映射 + snapValue（瞬时到位）解耦。
     // ⚠️ 锚点用 **receiver 的实时 value**（胶囊此刻的真实位置，2026-09-24 Wave 6b
     // 与 LiquidBottomTabs 同批修正）——不能用 currentIndex：点击动画进行中按住
     // 胶囊时两者可能差出数项，旧锚点的第一帧 snapValue 会把胶囊瞬移。
@@ -250,7 +248,6 @@ private fun SegmentedIndicator(
                 // onSelected 在用户动作位点直发（见 onSelectedCallback 声明处注释）。
                 onSelectedCallback(targetIndex)
                 // 拖动换项提交 → 一次 tick（段间切换 = 离散档位跳跃）。
-                //
                 // ⚠️ 门禁与 GlassSlider / GlassSwitch 同规格，**不能省**：
                 // onDragStopped 是在手势循环的 `finally` 里执行的，两条非用户动作的
                 // 路径同样会走到这里 ——
@@ -308,10 +305,9 @@ private fun SegmentedIndicator(
             }
     }
 
-    // 注：不像 LiquidBottomTabs 那样配 InteractiveHighlight(position)——
-    // 那边的高光画在面板层（第 1 层 drawBackdrop 的 highlight），position 才有意义；
-    // 这边胶囊手势区是 matchParentSize 整个指示胶囊，无需 position 定制，
-    // dampedDragAnimation 自带的按压缩放已覆盖按压反馈。
+    // 注：不像 LiquidBottomTabs 那样配 InteractiveHighlight(position)——那边的高光画在
+    // 面板层（第 1 层 drawBackdrop 的 highlight），position 才有意义；这边胶囊手势区是
+    // matchParentSize 整个指示胶囊，无需 position 定制，DDA 自带按压缩放已覆盖按压反馈。
 
     Box(
         Modifier
@@ -326,9 +322,9 @@ private fun SegmentedIndicator(
         // 双影注册（W88）：胶囊按压时会被 DDA 放大到 60/48 = 1.25×，而折射层会把
         // 回显行按同一 compound 再画一遍 ⇒ 真实文字 1.0× 与折射拷贝 1.25× 错位，
         // 就是用户看到的"重影"。这里把胶囊的实时 scaleY 下发给可见行，
-        // 让真实文字跟着一起放大，两份逐帧对齐。
-        // 注册条件与 LiquidBottomTabs 同口径：**只有真选中格、且胶囊确实压在它上面**
-        // （拖动途中胶囊在别的格上，此时放大会让文字与胶囊一起"错位地变大"）。
+        // 让真实文字跟着一起放大，两份逐帧对齐。注册条件与 LiquidBottomTabs 同口径：
+        // **只有真选中格、且胶囊确实压在它上面**（拖动途中胶囊在别的格上，
+        // 此时放大会让文字与胶囊一起"错位地变大"）。
         CompositionLocalProvider(
             LocalPressScaleRegistration provides { registered ->
                 val capsuleOnSelected =

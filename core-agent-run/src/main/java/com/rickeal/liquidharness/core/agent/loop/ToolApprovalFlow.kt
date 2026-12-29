@@ -15,8 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 审批闸门：判定**单个** [ToolCall] 要不要弹卡、弹卡后怎么收尾。
- *
- * ## 判定顺序（顺序本身是判据，别重排）
+ * 判定顺序（顺序本身是判据，别重排）：
  *
  * 1. 静态判据 + 参数级闸门：`spec.dangerous || spec.requiresConfirmation`，
  *    或 [ParamGatedTool.requiresConfirmationFor]（`clipboard` 的 `get` 不弹 / `set` 弹 /
@@ -36,38 +35,31 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * ## 🔴 三个协程陷阱（外审逐条点名，改这段前先读完）
  *
- * ### 陷阱 1：审批超时**不能**升级成「取消整个 run」
- *
- * `withTimeout` 抛的 `TimeoutCancellationException` 是 `CancellationException` 的子类；
+ * **陷阱 1：审批超时不能升级成「取消整个 run」**。`withTimeout` 抛的
+ * `TimeoutCancellationException` 是 `CancellationException` 的子类；
  * 而内核的取消语义是「整轮终止」（`TurnContext.checkActive` 用 `ensureActive()`，
  * `RunTermination.emitCancelled` 收尾）。用 `withTimeout` 包住 `requestApproval`，
  * 用户只是**没点卡**，run 却会被整轮杀掉 —— 一个「拒绝这一个工具」被误升级成「停止」。
- *
  * 修法：`withTimeoutOrNull(...)`，`null` ⇒ 转成 [ToolApprovalDecision.Deny]（只拒这一个）。
  * `catch (c: CancellationException) { throw c }` 只处理**真取消**（用户点停止 / Job 被取消），
  * 且必须前置 —— `withTimeoutOrNull` 已吃掉自己的超时异常，能漏到这里的一定是真取消。
  *
- * ### 陷阱 2：收集方退后台时 `send` 挂起 ⇒ 卡发不出去
- *
- * `AgentRunner` 的 emit 是 `channelFlow` 的 `send`（挂起语义）。用户切后台 ⇒ 收集停止 ⇒
+ * **陷阱 2：收集方退后台时 `send` 挂起 ⇒ 卡发不出去**。`AgentRunner` 的 emit 是
+ * `channelFlow` 的 `send`（挂起语义）。用户切后台 ⇒ 收集停止 ⇒
  * `send` 挂起 ⇒ `ApprovalRequested` 永远发不出去，只能等满 [TurnContext.policy] 的
  * `approvalTimeoutMillis`（默认 5 分钟）。两处一起修：
  * ① `AgentRunner.run()` 的 Flow 追加 `.buffer(Channel.BUFFERED)`（吸收突发）；
  * ② 发 `ApprovalRequested` 这一步用 `approvalEmitTimeoutMillis`（5s）包住，
  * 投递失败 ⇒ 按拒绝处理 + `AgentLogStore.warn`。**绝不静默放行**。
  *
- * ### 陷阱 3：「拒绝」与「停止」在代码里必须走两条通道
- *
+ * **陷阱 3：「拒绝」与「停止」在代码里必须走两条通道**。
  * `Deny` 走**返回值**（本类的 [Decision.Denied]），由执行器产出
  * `ToolResult(ok=false, errorMessage="denied by user")`，循环继续 —— 模型还有机会换个办法。
  * 只有 `Aborted` 才向上抛取消（执行器里 `throw CancellationException`），由
  * `AgentRunner` 补发 `Cancelled(partialText)`。若把拒绝实现成异常，内核的
  * `catch (CancellationException)` 会把它当取消 ⇒ 用户看到「点了拒绝，回答直接没了」。
  *
- * ## 状态归属
- *
- * 两类状态，**作用域不同，别混在一起**：
- *
+ * ## 状态归属（两类状态作用域不同，别混在一起）
  * - **拒绝计数**（[denials]）是本实例字段，实例随 run 创建 ⇒ 生命周期 = 一次 run。
  *   这是对的：它是弹卡节流，跨 run 累积会让用户在新会话里莫名其妙不再被询问。
  * - **[ToolApprovalCache] 的生命周期由调用方决定**（`TurnContext.approvalCache`）：
@@ -108,25 +100,24 @@ class ToolApprovalFlow(
      * 无去重，重复发就弹两次卡）。
      */
     suspend fun decide(ctx: TurnContext, call: ToolCall, tool: Tool): Decision {
-        // ⚠️ 顺序不可换：**先判「要不要审批」，再判「有没有通道」**。
-        // 反过来（先 `ctx.approval ?: skip`）会让「无通道」把**所有**工具都拒掉 ——
-        // 包括 calculator / datetime 这类根本不需要授权的工具。真机上表现为
-        // 「宿主没接审批卡 ⇒ 模型连算个数都不行」，而判据 #3 的原文只要求
-        // 「`approvalHandler == null` + **危险工具** ⇒ 一律拒绝」。
-        // 这条被三条单测抓到过（ToolCallExecutorTest 的 breaker / invalid-args /
+        // ⚠️ 顺序不可换：**先判「要不要审批」，再判「有没有通道」**。反过来（先
+        // `ctx.approval ?: skip`）会让「无通道」把**所有**工具都拒掉 —— 包括 calculator /
+        // datetime 这类根本不需要授权的工具。真机上表现为「宿主没接审批卡 ⇒ 模型连算个数
+        // 都不行」，而判据 #3 的原文只要求「`approvalHandler == null` + **危险工具** ⇒ 一律
+        // 拒绝」。这条被三条单测抓到过（ToolCallExecutorTest 的 breaker / invalid-args /
         // paired-messages 全部拿到空结果列表），改回去会立刻复现。
         if (!needsApproval(call, tool)) return Decision.Allowed
         val handler = ctx.approval ?: return skip(ctx, call, NO_CHANNEL)
         // W99 工作区完全读写：只短路**审批入口**。三条边界（见 AgentRequest.workspaceFullAccess）：
-        // ① 集合固定三件，其余（memory_write / memory_delete / clipboard / MCP / 参数级闸门）一律原样走审批
-        //    —— W201 移出 memory_write：记忆是跨会话持久化影响面（每 run 进 system），不可信文本
-        //    诱导写入等于无确认持久化到未来所有对话，且「写免审 / 删逐次确认」处置不对称；
-        // ② 前提是 `mode.allows(spec)` —— Ask / Plan 下写类工具执行不到，放行也就不成立；
-        // ③ 放在通道判定**之后**：无通道的 run 仍然 fail-closed，不因开关而开洞。
-        // 不改工具 `dangerous` / `requiresConfirmation` 静态标志（设置页与执行闸门展示不得失真）。
-        // 免审放行**必须留痕**（W100）：此前这一支一行账都不落，事后无法区分
-        // 「用户批过的写」与「开关免审的写」—— 三种放行结果里唯一没有审计痕迹的
-        // 恰好是免审面最大的那条。形态固定（工具名是 `[a-z0-9_]+`），进 PROBE_FORMS 落盘。
+        // ① 集合固定三件，其余（memory_write / memory_delete / clipboard / MCP / 参数级闸门）
+        //    一律原样走审批 —— W201 移出 memory_write：记忆是跨会话持久化影响面（每 run 进
+        //    system），不可信文本诱导写入等于无确认持久化到未来所有对话，且「写免审 / 删逐次
+        //    确认」处置不对称；② 前提是 `mode.allows(spec)` —— Ask / Plan 下写类工具执行不到，
+        //    放行也就不成立；③ 放在通道判定**之后**：无通道的 run 仍然 fail-closed，不因开关
+        //    而开洞。不改工具 `dangerous` / `requiresConfirmation` 静态标志（设置页与执行闸门
+        //    展示不得失真）。免审放行**必须留痕**（W100）：此前这一支一行账都不落，事后无法
+        //    区分「用户批过的写」与「开关免审的写」—— 三种放行结果里唯一没有审计痕迹的
+        //    恰好是免审面最大的那条。形态固定（工具名是 `[a-z0-9_]+`），进 PROBE_FORMS 落盘。
         if (workspaceFullAllowed(ctx, call, tool)) {
             AgentLogStore.info("approval bypassed by workspace_full_access: " + call.name)
             return Decision.Allowed
@@ -185,7 +176,6 @@ class ToolApprovalFlow(
 
     /**
      * 投递审批卡。**陷阱 2 的 ②**：投递超时 ⇒ false（调用方按拒绝处理）。
-     *
      * 这里不用 `withTimeout`：超时不该变成异常，否则会被上层的取消分支接走。
      */
     private suspend fun deliver(ctx: TurnContext, call: ToolCall, spec: ToolSpec): Boolean {

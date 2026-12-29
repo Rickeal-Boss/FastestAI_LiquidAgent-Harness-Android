@@ -2,7 +2,7 @@ W205 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ===========================================
 
 wave = w205
-head = 3092f9e（批2 = 本波 tip）
+head = 5e6cf0c（收尾批 = W205 实际终态 tip；批2 3092f9e 为当时标称 tip，W206 首笔按契约㉒补登）
 at = 2026-12-29T13:3xZ（公开 API 实查）
 dirty = 0
 
@@ -22,8 +22,13 @@ dirty = 0
   Secret      52526207253  completed  success  push  2026-12-29T13:01:52Z  attempt 1
   **双绿**
 
-证据批 219ab44（evidence/raw/w205 九件 + 台账 W205 段 + handoff；本波 tip）：
+证据批 219ab44（evidence/raw/w205 九件 + 台账 W205 段 + handoff）：
   Build       52532673166  completed  success  push  2026-12-29T13:39:20Z  attempt 1
     五 job 全 success（verify-manifests 55 份 441 行 rc=0 随批入链）
   Secret      52532673173  completed  success  push  2026-12-29T13:39:20Z  attempt 1
-  **双绿**（本波 tip 双 run 由 W206 首笔按契约㉒补登）
+  **双绿**
+
+收尾批 5e6cf0c（仅 ci_runs_w205.txt + MANIFEST_w205.txt 重算；W205 实际终态 tip；W206 首笔按契约㉒补登）：
+  Build       52533349982  completed  success  push  2026-12-29T13:43:13Z  attempt 1
+  Secret      52533349851  completed  success  push  2026-12-29T13:43:12Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-29；W205 外审 P1-2：219ab44 非终态 tip，真正待补者即本批）

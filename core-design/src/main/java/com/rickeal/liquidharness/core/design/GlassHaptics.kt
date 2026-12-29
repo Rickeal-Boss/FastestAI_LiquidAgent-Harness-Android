@@ -42,10 +42,10 @@ enum class GlassHapticLevel {
  *    是两条路 —— **Manifest 不声明 `VIBRATE`**，arch-guard 的"纯端侧声明面"
  *    守卫也不会被触发。
  * 2. **自动尊重系统「触感反馈」设置**。用户在系统设置里关掉触感后，平台直接静默，
- *    App 侧拿不到也无需判断。
- *    ⚠️ **系统开关是总闸，本类的 [GlassHapticLevel] 只是 App 内的分档**：档位只在
- *    总闸开启时生效。用户在系统里关了触感，无论 App 档位调到哪都是静默 ——
- *    这也是 App 内**不做 on/off 开关、只做强度分档**的原因（做了就是第二个事实来源）。
+ *    App 侧拿不到也无需判断。⚠️ **系统开关是总闸，本类的 [GlassHapticLevel] 只是
+ *    App 内的分档**：档位只在总闸开启时生效。用户在系统里关了触感，无论 App 档位
+ *    调到哪都是静默 —— 这也是 App 内**不做 on/off 开关、只做强度分档**的原因
+ *   （做了就是第二个事实来源）。
  * 3. **API 等级分层**：`HapticFeedbackType` 只是 `HapticFeedbackConstants` 的 int 包装，
  *    最终由**平台**解释，低版本上未知常量是静默 no-op（不崩溃、不影响功能）。
  *    - `GestureEnd`(13) / `Confirm`(16) / `Reject`(17)：**API 30**，minSdk 31 全版本必响。
@@ -61,13 +61,11 @@ enum class GlassHapticLevel {
  *    外部状态回流）同样会触达收集器，于是"没点也震""返回上一页也震"。
  *
  * ## 档位 × 出口映射
+ * ## 档位 × 出口映射
  *
- * | 出口 | LIGHT | STANDARD | STRONG |
- * |---|---|---|---|
- * | toggle | TextHandleMove | ToggleOn/ToggleOff | LongPress |
- * | tick / tickForced | TextHandleMove | SegmentTick | ContextClick |
- * | confirm / reject | **Confirm / Reject（不变）** | 同左 | 同左 |
- * | gestureEnd | TextHandleMove | GestureEnd | LongPress |
+ * toggle: TextHandleMove / ToggleOn-ToggleOff / LongPress；
+ * tick·tickForced: TextHandleMove / SegmentTick / ContextClick；
+ * confirm·reject: **Confirm / Reject（不变）**；gestureEnd: TextHandleMove / GestureEnd / LongPress。
  *
  * 三条设计理由：
  * 1. **confirm / reject 不随档位升降**：它们是**语义事件**（授权成功 / 拒绝），

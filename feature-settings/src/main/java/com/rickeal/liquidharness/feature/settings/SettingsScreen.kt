@@ -63,6 +63,7 @@ fun SettingsScreen(
     onManageMemory: (() -> Unit)? = null,
     onManageTools: (() -> Unit)? = null,
     onManageSandbox: (() -> Unit)? = null,
+    onOpenUsage: (() -> Unit)? = null,
     onImportSession: ((List<ChatMessage>) -> Unit)? = null,
     onSetCompressContext: ((Boolean) -> Unit)? = null,
     /** W8：定稿气泡 Markdown 渲染（单一真值源 = DataStore，由 SettingsRoute collect 注入）。 */
@@ -114,7 +115,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(tokens.cardGap),
         ) {
             EndpointsCard(activeName, onManageEndpoints)
-            CapabilitiesCard(onManageSkills, onManageMcp, onManageMemory, onManageTools, onManageSandbox)
+            CapabilitiesCard(onManageSkills, onManageMcp, onManageMemory, onManageTools, onManageSandbox, onOpenUsage)
             // W126 批D：玻璃质感三预设档（互斥单值；写 DataStore + 进程 override 双写）。
             // W135：外观组同载自定义壁纸行（选图 / 恢复默认）。
             if (onSetGlassPreset != null || onPickWallpaper != null || onSetBackdropBlur != null) {
@@ -232,7 +233,7 @@ private fun SettingsHeader(
 @Composable
 private fun CapabilitiesCard(
     onManageSkills: (() -> Unit)?, onManageMcp: (() -> Unit)?, onManageMemory: (() -> Unit)?,
-    onManageTools: (() -> Unit)?, onManageSandbox: (() -> Unit)?,
+    onManageTools: (() -> Unit)?, onManageSandbox: (() -> Unit)?, onOpenUsage: (() -> Unit)?,
 ) {
     GlassCard(contentPadding = PaddingValues(14.dp)) {
         Column {
@@ -244,6 +245,7 @@ private fun CapabilitiesCard(
                 onManageMemory = onManageMemory,
                 onManageTools = onManageTools,
                 onManageSandbox = onManageSandbox,
+                onOpenUsage = onOpenUsage,
             )
         }
     }
@@ -413,6 +415,7 @@ private fun CapabilityRows(
     onManageMemory: (() -> Unit)?,
     onManageTools: (() -> Unit)?,
     onManageSandbox: (() -> Unit)?,
+    onOpenUsage: (() -> Unit)?,
 ) {
     val entries = listOfNotNull(
         onManageSkills?.let {
@@ -429,6 +432,9 @@ private fun CapabilityRows(
         },
         onManageSandbox?.let {
             Triple(R.string.settings_manage_sandbox, R.string.settings_manage_sandbox_hint, it)
+        },
+        onOpenUsage?.let {
+            Triple(R.string.settings_manage_usage, R.string.settings_manage_usage_hint, it)
         },
     )
     entries.forEachIndexed { index, (titleRes, hintRes, onClick) ->

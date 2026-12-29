@@ -24,13 +24,11 @@ import androidx.compose.ui.unit.sp
  * W79 收敛（时点值）：`extraSmall 8→7`、`large 28→24`（与 `GlassTokens.radiusXs/radiusLg` 同步，
  * 否则同屏两种曲率）；`small 12` / `medium 16` 本就与自绘侧一致，`extraLarge 48` 全仓零
  * 消费者，一律不动（压它纯属制造与 M3E 声明冲突）；W125 后 Md/Lg = 20/28。
- *
  * W81 审查 G-6：前四档从「又一份硬编码」改为**单源派生**自 `GlassDefaults.Tokens`
- * （radiusXs/Sm/Md/Lg 现况 7/12/20/28；W81 时 7/12/16/24，逐项同值、零行为变化）—— 把 W79「人肉三处同改」
- * 固化成代码，改 token 即同步。`extraLarge 48.dp` 按 W79 决策保持独立字面量。
- *
- * 这也是我们在 M3E 公开 API 仍为 internal 的情况下，
- * 自己实现 M3E 设计语言的一环（详见 [LiquidAgentTheme] 的 M3E 结论）。
+ *（radiusXs/Sm/Md/Lg 现况 7/12/20/28；W81 时 7/12/16/24，逐项同值、零行为变化）——
+ * 把 W79「人肉三处同改」固化成代码，改 token 即同步。`extraLarge 48.dp` 按 W79 决策
+ * 保持独立字面量。这也是我们在 M3E 公开 API 仍为 internal 的情况下自己实现 M3E
+ * 设计语言的一环（详见 [LiquidAgentTheme] 的 M3E 结论）。
  */
 val LiquidShapes = androidx.compose.material3.Shapes(
     // W81 审查 G-6：前四档派生自 GlassTokens（现况值 7/12/20/28；W81 时逐项不变），圆角单源。
@@ -44,12 +42,9 @@ val LiquidShapes = androidx.compose.material3.Shapes(
 )
 
 /**
- * SF 风格排版层级：
- *  - 大标题负字距（-0.6sp ~ -0.3sp）
- *  - 正文 +0.1sp
- *  - 次级文字降低对比（颜色）而非降低字号
- *
- * 负字距 + 大号标题也是 M3E 的排版主张（层级差异更明显、更有个性）。
+ * SF 风格排版层级：大标题负字距（-0.6sp ~ -0.3sp）、正文 +0.1sp、
+ * 次级文字降低对比（颜色）而非降低字号。负字距 + 大号标题也是 M3E 的排版主张
+ *（层级差异更明显、更有个性）。
  */
 val LiquidTypography = Typography(
     displayLarge = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
@@ -82,13 +77,11 @@ val LiquidTypography = Typography(
  * ## 权威与投影（取值原则）
  *
  * **玻璃色是权威、Material 是投影**：Material 角色只是把玻璃语义映射到 M3 组件消费的槽位，
- * 不是第二套独立配色。逐项：
- *  - `inverseSurface = glassTintElevated` —— 玻璃系统的「抬升面」色（深色 #22242E / 浅色
- *    #F2F3F8）。Snackbar 底色取它 ⇒ 深色下不再是浅色块，且观感与玻璃 elevated 面一致。
- *  - `inverseOnSurface = onGlass` —— 玻璃上的主文本色，保证在 `glassTintElevated` 上可读。
- *  - `onSurface = onGlass` / `onSurfaceVariant = onGlassMuted` —— 主/次文本映射。
- *  - `surfaceVariant = glassTintElevated` —— 次级容器面。
- *  - `outline = glassBorderBottom` —— 玻璃系统的描边色（底部暗内描边）。
+ * 不是第二套独立配色。逐项：`inverseSurface = glassTintElevated`（玻璃「抬升面」色，
+ * 深色 #22242E / 浅色 #F2F3F8；Snackbar 底色取它 ⇒ 深色下不再是浅色块，且观感与
+ * 玻璃 elevated 面一致）；`inverseOnSurface = onGlass`（保证在 glassTintElevated 上可读）；
+ * `onSurface = onGlass` / `onSurfaceVariant = onGlassMuted`（主/次文本）；
+ * `surfaceVariant = glassTintElevated`（次级容器面）；`outline = glassBorderBottom`（描边色）。
  *
  * ## 刻意**不**映射的角色（如实申报）
  *  - `error` / `onError` —— 早期版本曾映射成玻璃 `danger` / `onAccent`，Wave 51 复审**撤销**：
@@ -132,13 +125,9 @@ private fun bridgeGlassToMaterial(glassColors: GlassColorScheme, dark: Boolean):
  *     （解压 material3-android-1.4.0.aar → classes.jar 可 grep 到），
  *     但全部标记为 **`internal`** —— 编译器直接拒绝：
  *     "Cannot access 'fun MaterialExpressiveTheme(...)': it is internal in file"。
- *     错误里还顺带给出了它的完整签名：
- *     `MaterialExpressiveTheme(colorScheme?, motionScheme?, shapes?, typography?, content)`。
- *
  *  2. **1.5.0-alphaXX**：M3E 已作为 `ExperimentalMaterial3ExpressiveApi` 公开，
  *     但至今（2026-09）仍是 alpha，且升级会违反
  *     `libs.versions.toml` 顶部的「版本矩阵锁死、任何人不得升降级」铁律。
- *
  * **因此本项目的取法**：不引 M3E 的 alpha API，而是**用 M3E 的设计语言自己实现** ——
  * M3E 相对标准 M3 的核心差异就三处，我们都能自控：
  *  - **动效**：用弹簧（有过冲回弹）而非缓动曲线 → [LiquidMotion]（本来就是 spring）

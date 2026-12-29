@@ -20,7 +20,6 @@ data class GlassConfig(
     val reduceMotion: Boolean = false,
     /**
      * 全局材质强度 0.5~1.5，设置页「玻璃质感强度」可调。
-     *
      * 2026-09-26 接线补全（用户真机反馈"只调了背景壁纸"）：现乘入
      *  - 玻璃底色/描边/噪点/高光的 **alpha**（LiquidGlassModifier，原有）；
      *  - **模糊半径与折射量**（LiquidGlassModifier effects，新增 —— 最直观的两项）；
@@ -37,12 +36,10 @@ data class GlassConfig(
     val hapticLevel: GlassHapticLevel = GlassHapticLevel.STANDARD,
     /**
      * 覆盖层自身压实 scrim 的 alpha，0=纯玻璃 1=完全不透明。
-     *
      * 三类覆盖层（推理参数面板 / 新增记忆对话框 / 会话抽屉）共用；设置页
      * 「覆盖层不透明度」驱动。与 [intensity]（玻璃**材质**强度）正交：那条管
      * 模糊 / 折射 / 底色 alpha，这条只管覆盖层**背后那层压暗 scrim** 的浓度。
      * 默认 0.45：现状等效透出约 0.25，0.45 为可读性明显改善又不闷死玻璃的中点。
-     *
      * ⚠️ 对话框**另有 0.9 保底**（LiquidDialog 面板内 scrim 取
      * `maxOf(overlayOpacity, 0.9f)`，W128 双 Dialog 透字修复）—— 本参数对
      * LiquidDialog 不生效（抽屉仍读本值，见 ConversationDrawer）。
@@ -50,18 +47,14 @@ data class GlassConfig(
     val overlayOpacity: Float = 0.45f,
     /**
      * 覆盖层背景的**深度模糊半径**（dp，强度 1 时的满量程），默认 20f。
-     *
      * 2026-09-27 用户需求：「覆盖层打开时都需要把除了覆盖层以外的整个背景完全加入深度模糊
      * （随动画逐渐加强度）」。三类覆盖层（会话抽屉 / 对话框 / 推理参数面板）与
      * [overlayOpacity] 共用同一份判据，实施见 `OverlayBackdropBlur.kt`。
-     *
      * 与 [intensity] 正交：[intensity] 是**玻璃材质**的强度（底色/描边/模糊半径 alpha），
      * 这条是**背景被覆盖层压住时**的满量程模糊半径。
-     *
      * ⚠️ **不要拿 `GlassMaterial` 的 3~12dp 当标尺**：那是**玻璃自身**的模糊（刻意压低到
      * 「柔化」档，为的是让折射的像素位移还看得见）；这条是**覆盖层背后的景深隔离**，
      * 目的是让背景内容不可读 —— 两者目的相反，量级不同属正常。
-     *
      * 默认 20f 是**起点而非定论**：本机无法验证观感（无 SDK / 无真机），所以同步在设置页
      * 挂了「覆盖层背景模糊」滑条（8~32dp），真机上一档就准。若反馈「糊成一坨」往下调到
      * 12~16；若反馈「不够深」往上到 24~28。

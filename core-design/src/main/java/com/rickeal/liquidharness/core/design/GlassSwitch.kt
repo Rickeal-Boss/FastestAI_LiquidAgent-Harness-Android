@@ -54,14 +54,11 @@ import kotlin.math.abs
  *
  * 原来这里是 `androidx.compose.material3.Switch`（用户点名的"原生按钮"之一）：
  * 它是 M3 主题色的原生控件，放在玻璃上观感永远是"原生开关贴玻璃纸"。
- * 现在整个开关基于玻璃引擎自绘：
- *
- *  - 轨道与 thumb 都是**胶囊**；
- *  - thumb 是真玻璃：静止时 `blur(8dp)`，按下/拖动时模糊减弱、折射增强
- *    （`lens(5dp, 10dp, 色散开)`）—— 玻璃被"按实"了；
- *  - thumb 透过玻璃看得到**轨道的颜色**（`rememberCombinedBackdrop`，
- *    和 Kyant0 一致），这是"一块有厚度的玻璃"的关键；
- *  - 支持拖动切换（不只是点击），拖动时 thumb 沿拖动方向拉长。
+ * 现在整个开关基于玻璃引擎自绘：轨道与 thumb 都是**胶囊**；thumb 是真玻璃，
+ * 静止时 `blur(8dp)`，按下/拖动时模糊减弱、折射增强（`lens(5dp, 10dp, 色散开)`）
+ * —— 玻璃被"按实"了；thumb 透过玻璃看得到**轨道的颜色**（`rememberCombinedBackdrop`，
+ * 和 Kyant0 一致），这是"一块有厚度的玻璃"的关键；支持拖动切换（不只是点击），
+ * 拖动时 thumb 沿拖动方向拉长。
  *
  * ## 无障碍 / 触摸目标（自绘最容易丢的东西）
  *
@@ -105,9 +102,8 @@ fun GlassSwitch(
     val haptics = rememberGlassHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
 
-    // 拖拽引擎整块外提到 rememberSwitchDragAnimation（行数闸门 G11）：
-    // 回调里的 yieldedToParent / finishedNormally / draggedX 都是它内部状态，
-    // 主函数只拿回 DampedDragAnimation 实例。
+    // 拖拽引擎整块外提到 rememberSwitchDragAnimation（行数闸门 G11）：回调里的
+    // yieldedToParent / finishedNormally / draggedX 都是它内部状态，主函数只拿回实例。
     val dampedDragAnimation = rememberSwitchDragAnimation(
         animationScope = animationScope,
         fractionState = fractionState,
@@ -164,8 +160,7 @@ private fun rememberSwitchDragAnimation(
     var fraction by fractionState
     // 累积横向位移（关键：记"位移了多少"，不是记"有没有位移过"）。
     // 真机没有绝对静止的点击，手指抖 1px 也会产生 dragAmount；旧代码只要横向分量
-    // 非零就置"已拖动" → fraction 只漂移一点点 → 松手吸附回**原状态**
-    // → 点了开关不切换，只抖一下弹回去。这就是本条要修的 bug。
+    // 非零就置"已拖动" → fraction 漂移一点 → 松手吸附回**原状态** → 点了不切换只抖一下。
     var draggedX by remember { mutableFloatStateOf(0f) }
     // 回调里要读最新值，不能闭包住第一次组合时的旧引用。
     val currentChecked by rememberUpdatedState(checked)
@@ -197,20 +192,18 @@ private fun rememberSwitchDragAnimation(
                         currentHaptics.toggle(fraction == 1f)
                     }
                     // 纯点击**不在这里提交**：交给外层的 toggleable 统一走 onValueChange，
-                    // 否则同一次点击会回调 onCheckedChange 两次。
-                    // 值回来后由下面的 LaunchedEffect(checked) 把 fraction 动画过去 ——
-                    // 保持"checked 是唯一事实来源"，被外部驳回时视觉也不会先翻过去。
+                    // 否则同一次点击会回调两次。值回来后由 LaunchedEffect(checked) 把
+                    // fraction 动画过去 —— 保持"checked 是唯一事实来源"，驳回时视觉不先翻。
                 } else {
                     // 未提交路径（让位 / 事件流断 / 亚 slop 漂移）一律向当前 checked
-                    // 对应值归位，杜绝「触控停在哪开关卡在哪」（真机实锤）。三条路径
-                    // 分别对应：A yieldedToParent 纵向让位；B finishedNormally=false
-                    // 事件流断；C 拖动量 ≤slop 但 fraction 已被 onDrag 挪了亚 slop
-                    // 小量且 checked 不变 —— 原先三条路都不提交也不归位，fraction
-                    // 就卡在半程。提交分支不归位：提交后靠 LaunchedEffect(checked)
-                    // 回流动画，提前归位会先弹回再弹过去闪两下。
-                    // ⚠️ animateToValue 调的是**接收者**（onDragStopped 的 receiver
-                    // 就是这个 DampedDragAnimation 实例），不引用外层 val —— 那会在
-                    // remember{} 初始化器里前向捕获自身，Kotlin 直接编译红。
+                    // 对应值归位，杜绝「触控停在哪开关卡在哪」（真机实锤）。三条路径：
+                    // A yieldedToParent 纵向让位；B finishedNormally=false 事件流断；
+                    // C 拖动量 ≤slop 但 fraction 已被 onDrag 挪了亚 slop 小量且 checked
+                    // 不变 —— 原先三条路都不提交也不归位，fraction 就卡在半程。提交分支
+                    // 不归位：提交后靠 LaunchedEffect(checked) 回流动画，提前归位会先弹回
+                    // 再弹过去闪两下。⚠️ animateToValue 调的是**接收者**（onDragStopped
+                    // 的 receiver 就是本 DampedDragAnimation 实例），不引用外层 val ——
+                    // 那会在 remember{} 初始化器里前向捕获自身，Kotlin 直接编译红。
                     val target = if (currentChecked) 1f else 0f
                     if (fraction != target) {
                         fraction = target
@@ -408,7 +401,6 @@ private fun SwitchSurface(
             // 48dp 触摸目标。玻璃条只有 28dp 高，光看玻璃很难点准。
             // ⚠️ 手势必须挂在这一层，不能挂 thumb：否则上下各 10dp 的留白
             // "看得见点不到"，48dp 等于白给。
-            //
             // 用 `heightIn(min = tokens.minTouchTarget)` 而不是 foundation 的
             // `minimumInteractiveComponentSize()`：后者在 Compose BOM 2026.02.00 里
             // 已经不存在（CI 实测 `Unresolved reference`）。而且项目里 GlassSlider /

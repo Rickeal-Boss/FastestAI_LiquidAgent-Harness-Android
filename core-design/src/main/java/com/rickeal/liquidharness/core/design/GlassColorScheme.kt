@@ -34,8 +34,7 @@ data class GlassColorScheme(
      * **不是 onGlass 的直接搬运**：onGlass 随主题翻转（浅色深字 / 深色白字），
      * 而覆盖层表面**恒为深色** —— THICK 玻璃 + 内 scrim + 平台 dim 三层压暗，
      * 浅色模式下实测面板亮度仍只有 #59~#7F（overlayOpacity 0.02~0.45 全量程
-     * 几乎相同）⇒ 深色 onGlass 在这些面板上对比度仅约 3.9:1，标题 / 正文不可读。
-     * 故 onOverlay 恒取白色族，light / dark 两套同值；dark 模式原 onGlass 本就
+     * 故 onOverlay 恒取白色族，light / dark 两套同值（dark 原 onGlass 本就是白族，观感不变）。
      * 是白族，统一后观感不变（刻意收敛）。
      */
     val onOverlay: Color,
@@ -52,13 +51,11 @@ data class GlassColorScheme(
     val danger: Color,
     /**
      * 染色玻璃容器色三对（W132 用户裁决 → W135 柔光波 ⑥ 通透感重定）：
-     * 主操作蓝 / 谨慎放行橙 / 破坏性红。
-     *
-     * **不复用 accent/warning/danger 语义色**：染色填充走固定 0.88 alpha
-     * （[com.rickeal.liquidharness.core.design.GLASS_TINT_FILL_ALPHA]）叠壁纸，
-     * 语义色直接当染料复合后会跌破 4.5:1（accent 浅色实测 4.04）——
-     * 容器色按 WCAG 复合对比度反推（`GlassTintPairTest` 钉值 + 阈值双判据）。
-     * 内容色（on*）浅深两套各自核算：橙配深字（裁决 1），蓝红浅色配白字、深色配墨字。
+     * 主操作蓝 / 谨慎放行橙 / 破坏性红。**不复用 accent/warning/danger 语义色**：
+     * 染色填充走固定 0.88 alpha（[GLASS_TINT_FILL_ALPHA]）叠壁纸，语义色直接当
+     * 染料复合后会跌破 4.5:1（accent 浅色实测 4.04）—— 容器色按 WCAG 复合对比度
+     * 反推（`GlassTintPairTest` 钉值 + 阈值双判据）。内容色（on*）浅深两套各自核算：
+     * 橙配深字（裁决 1），蓝红浅色配白字、深色配墨字。
      */
     val accentContainer: Color,
     val onAccentContainer: Color,
@@ -102,13 +99,11 @@ fun lightGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     // 次级/弱文本的 alpha 不能再压：浅色玻璃叠在浅色壁纸上后，
     // 0x99（60%）≈ #8A8A8E、0x66（40%）≈ #96969A —— 后者对浅色底只有约 2.6:1，
     // 而它承担着大量 11sp labelSmall（小字号没有 3:1 的放宽，必须 4.5:1）。
-    // 提到 0xCC / 0xB3 后实测约 8:1 / 6.6:1，达标。
-    // 深色那套（0xB3 / 0x80 的白）本来就 ≈4.7:1，不动。
+    // 提到 0xCC / 0xB3 后实测约 8:1 / 6.6:1，达标；深色那套（0xB3/0x80 白）≈4.7:1 不动。
     onGlassMuted = Color(0xCC10121A),
     onGlassSubtle = Color(0xB310121A),
-    // 覆盖层文字恒白（UI-1019 Batch 1）：覆盖层面板实测亮度 #59~#7F
-    // （THICK 玻璃 + 内 scrim + 平台 dim，overlayOpacity 全量程几乎相同），
-    // 深色 onGlass 在其上对比度仅约 3.9:1。理由与判据见 onOverlay 的 KDoc。
+    // 覆盖层文字恒白（UI-1019 Batch 1）：覆盖层面板实测亮度 #59~#7F（THICK 玻璃 +
+    // 内 scrim + 平台 dim），深色 onGlass 在其上仅约 3.9:1。理由见 onOverlay 的 KDoc。
     onOverlay = Color(0xFFFFFFFF),
     onOverlayMuted = Color(0xCCFFFFFF),
     onOverlaySubtle = Color(0xA6FFFFFF),
@@ -149,9 +144,8 @@ fun darkGlassColorScheme(): GlassColorScheme = GlassColorScheme(
     onGlass = Color(0xFFF4F5FA),
     onGlassMuted = Color(0xB3F4F5FA),
     onGlassSubtle = Color(0x80F4F5FA),
-    // 覆盖层文字恒白：与 light 同值（覆盖层表面恒深色，见 onOverlay KDoc）。
-    // dark 原 onGlass 本就是白族（#F4F5FA / 0xB3 / 0x80），统一为纯白族后
-    // 主文本 #F4F5FA→#FFFFFF、弱文本 0x80→0x8F，亮度微升，属刻意收敛。
+    // 覆盖层文字恒白：与 light 同值（覆盖层表面恒深色，见 onOverlay KDoc）。dark 原
+    // onGlass 本就是白族，统一为纯白族后亮度微升，属刻意收敛。
     onOverlay = Color(0xFFFFFFFF),
     onOverlayMuted = Color(0xCCFFFFFF),
     onOverlaySubtle = Color(0xA6FFFFFF),
@@ -183,10 +177,8 @@ fun darkGlassColorScheme(): GlassColorScheme = GlassColorScheme(
  * #59~#7F，overlayOpacity 全量程几乎相同），onGlass 的深色文字对比度仅约
  * 3.9:1。只 copy onGlass 三件套 —— accent / glassShadow / glassTint 等一律
  * 不动，故 scrim、强调色、玻璃本体观感零变化。
- *
  * 典型用法（放在玻璃表面绘制之后、内容之前，不要包到玻璃修饰符外面）：
  * `CompositionLocalProvider(LocalGlassColors provides colors.asOverlayColors())`
- *
  * 幂等：对已覆盖化的 scheme 再调一次结果不变（onOverlay 字段不被 copy 触碰）。
  */
 fun GlassColorScheme.asOverlayColors(): GlassColorScheme =

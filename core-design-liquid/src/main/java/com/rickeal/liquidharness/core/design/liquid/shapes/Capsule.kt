@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * **胶囊形状**：圆角半径 = `min(width, height) / 2`，两端是正半圆。
- *
  * Kyant0 的所有交互组件（Button / Slider / Toggle / BottomTabs）一律用胶囊 ——
  * 这是 iOS Liquid Glass 的标志性轮廓，缺了它再怎么调折射都"不像"。
  *
@@ -44,7 +43,6 @@ import androidx.compose.ui.unit.LayoutDirection
  * `effects/Lens.kt` 的 `cornerRadii`。
  * 如果这里换成任意自定义 `Shape`，lens 会因为取不到角半径而**静默跳过**，
  * 玻璃直接退回"纯模糊"，没有任何报错。改这个文件时务必同步 Lens.kt。
- *
  * 对齐 Kyant0 `com.kyant.shapes.Capsule`（Apache-2.0）。
  */
 object Capsule : Shape {
@@ -71,9 +69,8 @@ object Capsule : Shape {
 }
 
 /**
- * 胶囊半径 = 短边的一半。
- *
- * 单独抽出来：[Capsule] 自己和 `effects/Lens.kt` 的角半径解析都要用，保证两处算法一致。
+ * 胶囊半径 = 短边的一半。单独抽出来：[Capsule] 自己和 `effects/Lens.kt` 的角半径
+ * 解析都要用，保证两处算法一致。
  */
 fun capsuleRadius(size: Size): Float {
     val shortSide = minOf(size.width, size.height)

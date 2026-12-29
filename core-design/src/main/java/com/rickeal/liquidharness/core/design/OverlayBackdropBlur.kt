@@ -46,43 +46,40 @@ import kotlin.math.roundToInt
  * ## 需求原文与落点
  *
  * 「覆盖层打开时都需要把除了覆盖层以外的**整个背景**完全加入深度模糊（**随动画逐渐加强度**）」
- * —— 用户给的三个实例是：会话抽屉（本地工作区）、对话框（添加附件）、推理参数面板。
- * 追加反馈：「更多级别的过渡」（也可直接使用**非常多级缩略图播放**以提高性能）。
+ * —— 三个实例：会话抽屉（本地工作区）、对话框（添加附件）、推理参数面板；追加反馈：
+ * 「更多级别的过渡」（也可直接使用**非常多级缩略图播放**以提高性能）。
  *
  * ## 为什么要一个「共享状态 + 修饰符」而不是各自为政
  *
- * 三类覆盖层的**宿主层级完全不同**，不能用同一处代码一刀切：
- *
- * | 覆盖层 | 与「要模糊的那块背景」的关系 | 模糊施加点 |
- * |---|---|---|
- * | 会话抽屉 | `ModalNavigationDrawer` 的 `drawerContent`，是 body 的**兄弟** | 外壳 body（[OverlayBlurScope.SHELL]） |
- * | 对话框 | **独立窗口**（`androidx.compose.ui.window.Dialog`），压在整个应用之上 | 外壳 body（[OverlayBlurScope.SHELL]） |
- * | 推理参数面板 | 活在 `ChatScreen` 里、**在 NavHost 内部**（是 NavHost 的孩子） | 本屏 `GlassScaffold`（[OverlayBlurScope.PANEL]） |
+ * 三类覆盖层的**宿主层级完全不同**，不能用同一处代码一刀切：会话抽屉是
+ * `ModalNavigationDrawer` 的 `drawerContent`（body 的**兄弟**）、对话框是**独立窗口**
+ *（`androidx.compose.ui.window.Dialog`，压在整个应用之上）、推理参数面板活在
+ * `ChatScreen` 里**在 NavHost 内部**（是 NavHost 的孩子）。施加点：前两者模糊整个
+ * 外壳 body（[OverlayBlurScope.SHELL]），面板由本屏 `GlassScaffold` 自己模糊
+ *（[OverlayBlurScope.PANEL]）。
  *
  * 关键约束：**Compose 里没有「反模糊」** —— 一旦父节点挂了 `RenderEffect`，子树全部跟着糊，
  * 没法在子节点上把它撤销。所以施加点必须选在「覆盖层刚好在它外面（绘制序在其后）」的那一层：
- *  - 抽屉与对话框都在 NavHost **外面/之上** ⇒ 模糊整个 `MainShell` body 是安全的；
- *  - 参数面板在 NavHost **里面** ⇒ 外壳那层模糊会把它自己也糊掉，只能由 `ChatScreen`
- *    模糊自己的 `GlassScaffold`（面板是它的兄弟节点，绘制序在后 ⇒ 不被糊），
- *    同时**单独**通知外壳把底部页签条也糊上（否则会剩一条清晰的玻璃页签浮在糊背景上，
- *    与本需求「整个背景」矛盾 —— 页签是 NavHost 的兄弟、在 ChatScreen 管辖范围之外）。
+ * 抽屉与对话框都在 NavHost **外面/之上** ⇒ 模糊整个 `MainShell` body 是安全的；参数面板在
+ * NavHost **里面** ⇒ 外壳那层模糊会把它自己也糊掉，只能由 `ChatScreen` 模糊自己的
+ * `GlassScaffold`（面板是它的兄弟节点，绘制序在后 ⇒ 不被糊），同时**单独**通知外壳把底部
+ * 页签条也糊上（否则会剩一条清晰的玻璃页签浮在糊背景上，与本需求「整个背景」矛盾 ——
+ * 页签是 NavHost 的兄弟、在 ChatScreen 管辖范围之外）。
  *
  * ## 强度「随动画逐渐加强度」怎么来
  *
- * 两条路，按覆盖层的动画宿主选：
- *  - **抽屉**：直接把抽屉自身的位移映射成进度（`drawerState.currentOffset`），**完全跟手**，
- *    拖拽 / 开合动画全程逐帧同步，比任何自绘动画都准；
- *  - **对话框 / 面板**：由 [rememberOverlayBlurProgress] 起一个弹簧，
- *    在覆盖层出现 / 消失时驱动 0→1 / 1→0（规格与覆盖层自身进出场弹簧同源
- *    `LocalLiquidMotion`，所以观感是同一步调）。
+ * 两条路，按覆盖层的动画宿主选：**抽屉**直接把抽屉自身位移映射成进度
+ *（`drawerState.currentOffset`），**完全跟手**，拖拽 / 开合动画全程逐帧同步，比任何自绘
+ * 动画都准；**对话框 / 面板**由 [rememberOverlayBlurProgress] 起一个弹簧，在覆盖层出现 /
+ * 消失时驱动 0→1 / 1→0（规格与覆盖层自身进出场弹簧同源 `LocalLiquidMotion`，所以观感是
+ * 同一步调）。
  *
  * ## 缩略图管线（为什么 + 取舍）
  *
  * 旧实现把 `BlurEffect` 直接挂在目标节点的全屏 `graphicsLayer` 上：高斯成本 ∝ 半径 × 面积，
  * 每改一次半径就是一次**全屏**离屏重建，所以只能把半径量化到粗台阶（约 10 级），
- * 级跳肉眼可辨 —— 这正是用户追加反馈要改的两件事。
- *
- * 新管线：**降采样捕获一次 + 缩小空间里做廉价逐帧模糊 + 放大铺回**。
+ * 级跳肉眼可辨 —— 这正是用户追加反馈要改的两件事。新管线：**降采样捕获一次 +
+ * 缩小空间里做廉价逐帧模糊 + 放大铺回**。
  *  - 面积比 scale²（256px 上限、夹在 1/16..1/4，典型手机宽 1080px ⇒ scale≈0.24，
  *    缩略图面积约为全屏的 1/18）—— 高斯在这么小的空间里逐帧重做也近乎免费，
  *    于是半径可以**逐帧连续**变化，0.25px 台阶换算回屏幕空间 ≈ 1px（@3x ≈ 0.35dp），
@@ -134,12 +131,11 @@ enum class OverlayBlurScope {
  * `CompositionLocal` 会照常继承进来）。
  *
  * 用**登记表**而不是一个 `Boolean`：对话框可能叠对话框、面板与对话框可能同时在，
- * 用计数语义（占位集合）才能保证「谁先释放都不会误清」。
- * 释放一律挂在 `DisposableEffect` 的 `onDispose` 上，覆盖层离开组合即自动归还 ——
- * 不留「卡在模糊」的僵尸状态。
- *
- * 读这两个派生值会订阅整张表（[mutableStateMapOf]），但**只在 draw 阶段的 lambda 里读**
- * （见 [rememberOverlayBlurProgress] 的用法），所以订阅触发的只是绘制失效，不是重组。
+ * 用计数语义（占位集合）才能保证「谁先释放都不会误清」。释放一律挂在
+ * `DisposableEffect` 的 `onDispose` 上，覆盖层离开组合即自动归还 —— 不留「卡在模糊」
+ * 的僵尸状态。读这两个派生值会订阅整张表（[mutableStateMapOf]），但**只在 draw 阶段的
+ * lambda 里读**（见 [rememberOverlayBlurProgress] 的用法），所以订阅触发的只是绘制失效，
+ * 不是重组。
  */
 @Stable
 class OverlayBlurState {
@@ -177,7 +173,6 @@ val LocalOverlayBlurState: ProvidableCompositionLocal<OverlayBlurState> =
  * 返回的是 **lambda 而不是 Float**：调用点把它塞进 draw block，
  * 于是弹簧每帧的变化只失效绘制，**不会重组外壳**（`animateFloatAsState` 会把值读回组合期，
  * 在这个量级的节点上是不可接受的 —— 见 `MainShell` 里 `DrawerBackHandler` 的同类记载）。
- *
  * [active] 也刻意是 lambda：`snapshotFlow` 在协程里读它，`MainShell` 连
  * 「覆盖层开了」这件事都不会因订阅而重组。
  *
@@ -227,15 +222,15 @@ private const val THUMB_MAX_WIDTH_PX = 256f
 /**
  * 缩略图空间的模糊量化台阶（px）。0.25px 在缩略图空间经 1/scale 放大后 ≈ 屏幕空间 1px
  * （宽 1080px 手机 scale≈0.24；@3x ≈ 0.35dp），20dp 满量程约 55~60 级过渡 ——
- * 旧全屏管线的 2dp 台阶只有 ~10 级且级跳可见。
- * 量化只用于 [BlurEffect] 实例复用（引用比较省重建），级差本身已不可辨。
+ * 旧全屏管线的 2dp 台阶只有 ~10 级且级跳可见。量化只用于 [BlurEffect] 实例复用
+ *（引用比较省重建），级差本身已不可辨。
  */
 private const val THUMB_BLUR_STEP_PX = 0.25f
 
 /**
- * 「缩略图完全盖住内容」的进度阈值**上限/下限**（见 [coverThresholdOf]）。
- * 推导给出的是连续值，夹在区间内只防两个退化：半径极小时阈值趋近 1（等于永不覆盖）、
- * 半径极大时阈值趋近 0（覆盖得太早，交叉淡入的两端差异变大）。
+ * 「缩略图完全盖住内容」的进度阈值**上限/下限**（见 [coverThresholdOf]）。推导给出的是
+ * 连续值，夹在区间内只防两个退化：半径极小时阈值趋近 1（等于永不覆盖）、半径极大时
+ * 阈值趋近 0（覆盖得太早，交叉淡入的两端差异变大）。
  */
 private const val COVER_FROM_MIN = 0.03f
 private const val COVER_FROM_MAX = 0.35f
@@ -273,11 +268,9 @@ internal fun coverThresholdOf(scale: Float, radiusPx: Float): Float {
 
 /**
  * 缩略图的不透明度：`p ∈ [0, coverFrom]` 上做 smoothstep 淡入，之后恒为 1。
- *
  * 抽成纯函数是为了能被 JVM 单测钉住三条性质（[OverlayBlurMathTest]）：
  * 端点精确（p=0 ⇒ 0、p≥coverFrom ⇒ 1）、区间内单调不减、`coverFrom ≤ 0` 时退化安全。
- * 这三条任一被改坏，表现都是"背景在某个进度上闪一下"——**没有任何报错**，
- * 只能靠单测拦住。
+ * 这三条任一被改坏，表现都是"背景在某个进度上闪一下"——**没有任何报错**，只能靠单测拦住。
  */
 internal fun thumbnailCoverAlpha(p: Float, coverFrom: Float): Float {
     if (coverFrom <= 0f) return 1f
@@ -317,7 +310,6 @@ internal fun foregroundRepaintEnabled(
 
 /**
  * 顶栏重绘条带在 `topBarHeight` 与状态栏之外的纵向余量（dp）。
- *
  * 覆盖 `GlassTopBar` 的 `padding(vertical = 6.dp)`（上下各 6dp）与液体玻璃折射/阴影的
  * 少量外溢。宁可多画几 dp（clipRect 内多画的仍是本节点子树，语义无损、只是条带略宽），
  * 不可少画（少画会在条带底缘留一条没被消隐的清晰线）。
@@ -326,10 +318,9 @@ private const val TOP_BAR_BAND_EXTRA_DP = 12f
 
 /**
  * 条带底缘**渐隐区**高度（dp，W134 P2-1）。
- *
  * W133 真机像素实测：`clipRect` 硬切在条带底缘留一条 5px 清晰亮带（条带内清晰页面底色
  * ≈(213,209,198)，条带外糊化缩略图 ≈202，台阶 Δ≈6.8~20）—— 条带重绘的是整个子树
- * （含列表背景），底缘从「清晰」硬切到「缩略图」必出亮线。修复：条带最下方这段高度
+ *（含列表背景），底缘从「清晰」硬切到「缩略图」必出亮线。修复：条带最下方这段高度
  * 内让清晰内容**线性让位**给缩略图（[bandFadeAlpha]），底缘无硬切。
  */
 internal const val TOP_BAR_BAND_FADE_DP = 12f
@@ -502,11 +493,10 @@ fun Modifier.overlayBackdropBlur(
 
 /**
  * 顶栏条带前景重绘（W132 / D 线；W134 P2-1 底缘渐隐版）。
- *
  * 条带内容画进一层离屏层后叠纵向梯度 DST_IN 掩码：渐隐区上方全清晰、最下方
  * [TOP_BAR_BAND_FADE_DP] 线性让位给已铺好的缩略图 —— 底缘无硬切亮线。必须显式
  * `this@repaintTopBarBand.drawContent()`：clipRect 的 lambda receiver 是 DrawScope
- * （带 @DrawScopeMarker），隐式访问外层 ContentDrawScope 成员会编译失败（同
+ *（带 @DrawScopeMarker），隐式访问外层 ContentDrawScope 成员会编译失败（同
  * recordLayer 处口径）。
  */
 /**

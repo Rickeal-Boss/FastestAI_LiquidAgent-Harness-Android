@@ -8,11 +8,9 @@ import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.TerminationReason
 
 /**
- * 一条**已定稿**的上屏气泡。
- *
- * 与 `core-model.ChatMessage` 刻意分开：`ChatMessage` 是**线上契约**（含 toolCalls /
- * toolResults，会被序列化进请求），本类是**视图状态**（含 reasoning / 折叠用工具轨迹）。
- * 混用会导致「把半截流式文本当成历史发回模型」。
+ * 一条**已定稿**的上屏气泡。与 `core-model.ChatMessage` 刻意分开：`ChatMessage` 是**线上契约**
+ * （含 toolCalls / toolResults，会被序列化进请求），本类是**视图状态**（含 reasoning / 折叠用
+ * 工具轨迹）；混用会导致「把半截流式文本当成历史发回模型」。
  *
  * @param streaming 历史气泡恒 false；true 只出现在 UI 侧用 [StreamingState] 临时拼出的在途气泡。
  * @param reasoning 思考通道内容：与正文分开展示、不回灌模型。
@@ -27,19 +25,16 @@ data class ChatBubble(
     val reasoning: String = "",
     val traces: List<ToolTrace> = emptyList(),
     /**
-     * 本气泡的附件（W3）。只有 USER 气泡会非空。
-     *
-     * 只用于**展示缩略图**与回灌 history：图片本体在 `Attachment.base64` 里，
-     * 随 `ChatMessage` 一起走请求体，不依赖这里的 `localPath`（缓存可能被系统清掉）。
+     * 本气泡的附件（W3）。只有 USER 气泡会非空。只用于**展示缩略图**与回灌 history：
+     * 图片本体在 `Attachment.base64` 里，随 `ChatMessage` 一起走请求体，不依赖这里的
+     * `localPath`（缓存可能被系统清掉）。
      */
     val attachments: List<Attachment> = emptyList(),
 )
 
 /**
- * 顶栏/输入区上方的一行状态提示。
- *
- * 用枚举而不是字符串：本模块不许出现中文硬编码（G16），文案由 `ChatScreen` 映射；
- * 枚举让「哪些状态值得提示」成为可枚举清单，而不是散落的布尔。
+ * 顶栏/输入区上方的一行状态提示。用枚举而不是字符串：本模块不许出现中文硬编码（G16），
+ * 文案由 `ChatScreen` 映射；枚举让「哪些状态值得提示」成为可枚举清单，而不是散落的布尔。
  */
 enum class ChatStatus {
     /** 同一 round 正在重发请求（网络抖动 / 5xx）。真机实测：没有这行提示时，
@@ -48,14 +43,12 @@ enum class ChatStatus {
 
     /**
      * 请求已发出、**首个字节还没到**。进入：`RoundStarted`；离开：首个正文 / 思考 /
-     * 工具调用帧，或任何终态事件。
-     *
-     * 与 [RETRYING] 分开：重试是「在动，只是重来」，等待是「一个字节都没回」——后者用户
-     * 可能需要查网络，混成一句话会让「卡死」看起来像「在重试」。
-     *
-     * 🔴 `UsageUpdated` **不解除**本状态（有意）：UI 语义 = 「模型开口」，usage 是计费账，
-     * 有些端点上先于正文到达，把它当开口会让状态行提前消失（像死机）。看门狗（内核）
-     * 另算「连接有产出」。归约器只行使前一条（见 `EventReducer` 的 `UsageUpdated` 分支）。
+     * 工具调用帧，或任何终态事件。与 [RETRYING] 分开：重试是「在动，只是重来」，
+     * 等待是「一个字节都没回」——后者用户可能需要查网络，混成一句话会让「卡死」
+     * 看起来像「在重试」。🔴 `UsageUpdated` **不解除**本状态（有意）：UI 语义 = 「模型开口」，
+     * usage 是计费账，有些端点上先于正文到达，把它当开口会让状态行提前消失（像死机）。
+     * 看门狗（内核）另算「连接有产出」。归约器只行使前一条（见 `EventReducer` 的
+     * `UsageUpdated` 分支）。
      */
     WAITING_FIRST_BYTE,
 
@@ -64,21 +57,18 @@ enum class ChatStatus {
     CANCELLED_EMPTY,
 
     /**
-     * 本轮回答**可能不完整**（`Finished` 带截断诊断卡，W24-02）。
-     *
-     * 触发判据只有一条：`Finished.report?.kind == TRUNCATED_KIND`（内核 `RunTermination`
-     * 在 `finishReason == LENGTH` 时落的诊断卡）。此时气泡仍然生成（已收到的内容不丢），
-     * 状态行额外提示「回答可能不完整」。
-     *
-     * ⚠️ 刻意**不**动 `terminatedBy`：自动压缩的闸门是 `terminatedBy == ModelStopped`
-     * （`SettledCompressPolicy.shouldEvaluate`），把截断改判成别的终止原因会**静默关掉**
-     * 正常结束后的自动压缩。截断只是「回答质量」的提示，不是新的终止原因。
+     * 本轮回答**可能不完整**（`Finished` 带截断诊断卡，W24-02）。触发判据只有一条：
+     * `Finished.report?.kind == TRUNCATED_KIND`（内核 `RunTermination` 在
+     * `finishReason == LENGTH` 时落的诊断卡）。此时气泡仍然生成（已收到的内容不丢），
+     * 状态行额外提示「回答可能不完整」。⚠️ 刻意**不**动 `terminatedBy`：自动压缩的闸门是
+     * `terminatedBy == ModelStopped`（`SettledCompressPolicy.shouldEvaluate`），把截断改判成
+     * 别的终止原因会**静默关掉**正常结束后的自动压缩。截断只是「回答质量」的提示，
+     * 不是新的终止原因。
      */
     TRUNCATED,
 
     /**
      * W193 · P2-1：回答被供应商内容过滤扣留（`Finished.report?.kind == FILTERED_KIND`）。
-     *
      * 与 [TRUNCATED] 分开：过滤不是「已达输出上限」，且过滤时通常**没有任何正文**——
      * 旧实现只看 `TRUNCATED_KIND`，FILTER 会落成 `CANCELLED_EMPTY`/`null`，与正常结束不可区分。
      * 同样**不改** `terminatedBy`（自动压缩闸门仍只看 `ModelStopped`）。
@@ -94,10 +84,9 @@ enum class ChatStatus {
 }
 
 /**
- * 等待态状态行的秒数：毫秒 → 整秒（向下取整，下限 0）。
- *
- * 抽成纯函数是为了能在 JVM 单测里断言「秒数怎么跳」（Compose 侧只负责每秒累加 1000ms）；
- * 文案本体（含中文）在 `strings.xml`（G16），本函数只产出数字。W66 跨模块搬迁 ⇒ public。
+ * 等待态状态行的秒数：毫秒 → 整秒（向下取整，下限 0）。抽成纯函数是为了能在 JVM 单测里
+ * 断言「秒数怎么跳」（Compose 侧只负责每秒累加 1000ms）；文案本体（含中文）在 `strings.xml`
+ * （G16），本函数只产出数字。W66 跨模块搬迁 ⇒ public。
  */
 fun waitingSeconds(elapsedMillis: Long): Int =
     (elapsedMillis / 1_000L).toInt().coerceAtLeast(0)
@@ -133,7 +122,6 @@ data class StreamingState(
 /**
  * 一次等待用户裁决的工具调用（只承载展示字段）。裁决句柄**刻意不在这里**（状态对象会被复制、
  * 进 Compose 快照、被日志打印，塞挂起句柄既泄漏又无展示价值），留在 [ChatViewModel] 私有字段。
- *
  * 🔴 **唯一写者 = ChatViewModel 的审批 handler**：写卡与存句柄必须同一处，否则「卡在、句柄不在」。
  */
 @Immutable
@@ -146,13 +134,10 @@ data class PendingApproval(
 )
 
 /**
- * 对话页状态。
- *
- * 全部字段不可变 + `copy` 更新 ⇒ [EventReducer] 可以是纯函数（旧仓把归约与副作用缠在
- * `ChatViewModel` 里，流式节流这类逻辑只能靠真机验证）。
- *
- * 刻意**不含** `availableModels` / `activeModel` / `capabilityMode` / `disclosureMode` /
- * `config`：本仓是纯 API 路径，没有「本机加载哪个模型」「能力档位」这些概念。
+ * 对话页状态。全部字段不可变 + `copy` 更新 ⇒ [EventReducer] 可以是纯函数（旧仓把归约与
+ * 副作用缠在 `ChatViewModel` 里，流式节流这类逻辑只能靠真机验证）。刻意**不含**
+ * `availableModels` / `activeModel` / `capabilityMode` / `disclosureMode` / `config`：
+ * 本仓是纯 API 路径，没有「本机加载哪个模型」「能力档位」这些概念。
  */
 @Immutable
 data class ChatUiState(
@@ -167,9 +152,9 @@ data class ChatUiState(
     /** 输入框草稿。 */
     val input: String = "",
     /**
-     * 会话上下文代次：每次 `resetForNewContext()`（新对话 / 分支 / 导入）自增。
-     * 输入栏以 `remember(inputEpoch)` 持有本地草稿——只跟 `draft` 值时，「空→空」重置
-     * （本地打字未同步、VM draft 仍为 ""）效应不重启，旧草稿会残留进新会话（W152-F1）。
+     * 会话上下文代次：每次 `resetForNewContext()`（新对话 / 分支 / 导入）自增。输入栏以
+     * `remember(inputEpoch)` 持有本地草稿——只跟 `draft` 值时，「空→空」重置（本地打字
+     * 未同步、VM draft 仍为 ""）效应不重启，旧草稿会残留进新会话（W152-F1）。
      */
     val inputEpoch: Int = 0,
     /** 是否有在途 run。发送按钮与停止按钮都看它。 */
@@ -202,19 +187,16 @@ data class ChatUiState(
      */
     val mode: AgentMode = AgentMode.AGENT,
     /**
-     * 会话级压缩的产物描述（W10/S3，尾部摘要前置形态）。
-     *
-     * 非空 = 压缩区 `[droppedFromId..droppedToId]` 段不再进 history，摘要追加在尾部。
-     * 只影响「发回模型的字节」：气泡本体仍留在 [bubbles] 里可回看。**不是第二份内容**，
-     * 只是指针描述；撤销 = 清空本字段（`ChatViewModel.undoCompress`），无需回滚数据。
+     * 会话级压缩的产物描述（W10/S3，尾部摘要前置形态）。非空 = 压缩区
+     * `[droppedFromId..droppedToId]` 段不再进 history，摘要追加在尾部。只影响「发回模型的
+     * 字节」：气泡本体仍留在 [bubbles] 里可回看。**不是第二份内容**，只是指针描述；
+     * 撤销 = 清空本字段（`ChatViewModel.undoCompress`），无需回滚数据。
      */
     val compression: SessionCompression? = null,
     /**
-     * 当前会话的计划（批 E）。
-     *
-     * **镜像，不是真值源**：真值在 `core-agent` 的 `PlanStateHolder`（per-session 工具表，
-     * W110 起随沙箱落盘），本字段只由 `AgentEvent.PlanUpdated` 单向刷新。UI 不反写 ——
-     * 反写会让「用户改了顺序但模型没看见」的分家成为可能。空 = 没有计划。
+     * 当前会话的计划（批 E）。**镜像，不是真值源**：真值在 `core-agent` 的 `PlanStateHolder`
+     * （per-session 工具表，W110 起随沙箱落盘），本字段只由 `AgentEvent.PlanUpdated` 单向刷新。
+     * UI 不反写 —— 反写会让「用户改了顺序但模型没看见」的分家成为可能。空 = 没有计划。
      */
     val plan: List<PlanStep> = emptyList(),
 ) {
@@ -225,10 +207,9 @@ data class ChatUiState(
             endpointLabel != null
 
     /**
-     * 被压缩区移出 history 的气泡数（分隔卡上的「已压缩 N 条」）。
-     *
-     * 派生而不是另存一个计数：多存一个数就多一处会与 [bubbles] 漂移的真值。
-     * 压缩区失效（id 不在列表里）时返回 0，与 `toHistoryMessages(compression)` 的回落一致。
+     * 被压缩区移出 history 的气泡数（分隔卡上的「已压缩 N 条」）。派生而不是另存一个计数：
+     * 多存一个数就多一处会与 [bubbles] 漂移的真值。压缩区失效（id 不在列表里）时返回 0，
+     * 与 `toHistoryMessages(compression)` 的回落一致。
      */
     val compressedBubbleCount: Int
         get() {

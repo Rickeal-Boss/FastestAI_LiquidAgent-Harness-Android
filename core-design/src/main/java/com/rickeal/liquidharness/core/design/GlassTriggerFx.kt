@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
  * 触发钮在开合弹窗时的「渐变 + 位移 + 放大」反馈（W134/C1 线）。
  *
  * ## 落点与形态
- *
  * - 开弹窗瞬间：spring 放大至 `1 + [TriggerFxSpec.SCALE_DELTA]`、向弹窗方向轻位移
  *   [TriggerFxSpec.DRIFT_DP]，白色高光全高渐变随进度淡入淡出（峰在中段，见
  *   [triggerHaloAlpha]）；收回反向。
@@ -27,7 +26,6 @@ import androidx.compose.ui.unit.dp
  * - `reduceMotion` 时 [snap] 直达（同 LiquidPopup / DrawerReveal 的无障碍纪律）。
  *
  * ## 判据（[GlassTriggerFxTest]）
- *
  * - [triggerHaloAlpha] 端点/峰值/单峰性（纯函数可 JVM 测）；
  * - [TriggerFxSpec.spec] 临界阻尼 + 刚度域（防退化成快档）；
  * - `liquidTriggerFx` 的 graphicsLayer 绑定 active、drawWithContent 高光、

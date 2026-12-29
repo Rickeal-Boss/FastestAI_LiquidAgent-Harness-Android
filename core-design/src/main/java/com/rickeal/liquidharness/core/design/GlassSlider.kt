@@ -206,7 +206,6 @@ private fun LiquidSliderTrack(
         val consumeSlopPx = with(density) { 8.dp.toPx() }
         var didDrag by remember { mutableStateOf(false) }
         // 拖动期的三条状态（按下快照 / 手势内累积 / 拖动中标记）。
-        //
         // ⚠️ 拖动的唯一事实来源是**手势本身**，不是调用方回传的 value：
         // onValueChange → ViewModel StateFlow → 重组 → snapshotFlow 回显，滞后 1~2 帧。
         // 若以回显值为增量基准（旧实现），慢拖时 `snapToStep(target + 0.1)` 会被
@@ -315,10 +314,8 @@ private fun LiquidSliderTrack(
                     // `dampedDragAnimation` 自己的初始化表达式，变量尚未在作用域里。
                     // lambda 类型是 `DampedDragAnimation.(value, dragAmount) -> Unit`，
                     // 带 receiver —— `yieldedToParent` / `snapValue` 直接走 receiver。
-                    //
                     // 让位期间彻底静默：不累积、不改值、不置 didDrag。
-                    // 手势已经让给父级滚动，这里的任何值变化都是
-                    // "一边滚页面一边改数值"。
+                    // 手势已经让给父级滚动，这里的任何值变化都是"一边滚页面一边改数值"。
                     if (!yieldedToParent) {
                         dragAccumPx += dragAmount.x
                         // didDrag 只在**确实改了值**时才置真。
@@ -381,9 +378,8 @@ private fun LiquidSliderTrack(
          *   键盘与无障碍路径会**高频重复**触发：长按方向键时系统以 20~30Hz 自动
          *   重复发 KeyDown、TalkBack 也会连续调 SetProgress —— 不节流就是本波要防的
          *   连震嗡鸣。false = 一次性离散动作（点轨道跳转），天然一次一发，
-         *   节流只会让它丢反馈。
-         *   ⚠️ 判定**不**用 `event.nativeKeyEvent.repeatCount`：该 API 在 Compose
-         *   1.10 的状态不确定，为一个 P2 引入新编译风险不值得。
+         *   节流只会让它丢反馈。⚠️ 判定**不**用 `event.nativeKeyEvent.repeatCount`：
+         *   该 API 在 Compose 1.10 的状态不确定，为一个 P2 引入新编译风险不值得。
          */
         fun commitValue(next: Float, throttled: Boolean = true): Boolean {
             if (!enabled) return false
@@ -444,10 +440,10 @@ private fun LiquidSliderTrack(
                 //  ① DDA：拖动越 8dp（consumeSlopPx）即 consume → tap 经 Final 帧消费检查取消；
                 //  ② 本控件自身：`if (yieldedToParent || didDrag) return@detectTapGestures`，
                 //     而 `didDrag` 阈值仅 0.5px（比 8dp 更早触发）⇒ [0.5px, 8dp] 窗口内即便
-                //     DDA 尚未 consume，tap 也被挡掉。
-                //  ②无害：`didDrag` 只在门禁放行（= 按在 thumb 内）时才可能置真，此时跳转
-                //  目标 ≈ thumb 当前位置、近似 no-op；按在轨道其它位置时门禁不放行 ⇒ onDrag
-                //  不跑 ⇒ `didDrag` 恒 false ⇒ tap 照常跳转。
+                //     DDA 尚未 consume，tap 也被挡掉。②无害：`didDrag` 只在门禁放行
+                //    （= 按在 thumb 内）时才可能置真，此时跳转目标 ≈ thumb 当前位置、
+                //    近似 no-op；按在轨道其它位置时门禁不放行 ⇒ onDrag 不跑 ⇒
+                //    `didDrag` 恒 false ⇒ tap 照常跳转。
                 .then(if (enabled) dampedDragAnimation.modifier else Modifier)
                 .pointerInput(animationScope) {
                     detectTapGestures { position ->

@@ -144,11 +144,9 @@ fun GlassTopBar(
  * 顶栏三段行（W134 定形）：`p` 0→1 时 ☰ 向右、actions 向左滑向屏幕水平中心，标题胶囊
  * 同时收窄到 [DRAWER_REVEAL_MERGE_WIDTH_DP]，三段**在可见窗内**（抽屉盖住中心前）融合
  * 为一个居中的小胶囊 —— nav/actions 边汇聚边淡出（[revealConvergeFadeOut]）、标题文字
- * 渐隐，终态只剩小胶囊。
- *
- * `p` 在 **layout 阶段**现读 provider（alpha/blur 另走 [drawerReveal] 的 draw 阶段）⇒
- * 零重组；无 provider ⇒ p=0，place 结果与原 Row（spacedBy 8dp + weight(1f)）逐像素
- * 等价（等价性由 [revealTopBarGeometry] 的 JVM 判据钉住，DrawerRevealTest）。
+ * 渐隐，终态只剩小胶囊。`p` 在 **layout 阶段**现读 provider（alpha/blur 另走 [drawerReveal]
+ * 的 draw 阶段）⇒ 零重组；无 provider ⇒ p=0，place 结果与原 Row（spacedBy 8dp +
+ * weight(1f)）逐像素等价（等价性由 [revealTopBarGeometry] 的 JVM 判据钉住，DrawerRevealTest）。
  */
 @Composable
 private fun RevealTopBarRow(

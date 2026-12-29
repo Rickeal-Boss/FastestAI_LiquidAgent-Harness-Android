@@ -57,14 +57,12 @@ enum class TabBarPlacement {
 
     /**
      * 横屏手机：**顶部横向条**（W89 用户需求）。
-     *
      * 为什么不是 Rail：横屏手机的高度只有 308~344dp，左侧竖栏虽然省高度，
      * 但它把正文的**横向**宽度切掉 88dp + 两侧内边距，而横屏恰恰是横向最富余、
-     * 纵向最紧张 —— 竖栏让整页看起来"不是全屏"。改成顶部横条后：
-     *  - 正文横向吃满（视觉全屏，与用户原话一致）；
-     *  - 页签形态与竖屏底部条**完全一致**（同一枚 [LiquidBottomTabs]），不引入第二套排版；
-     *  - 顶部让位由 `LocalTopBarOverlay` 下发给各屏 `GlassScaffold`，
-     *    内容不会钻到条下面。
+     * 纵向最紧张 —— 竖栏让整页看起来"不是全屏"。改成顶部横条后：正文横向吃满
+     *（视觉全屏，与用户原话一致）；页签形态与竖屏底部条**完全一致**（同一枚
+     * [LiquidBottomTabs]，不引入第二套排版）；顶部让位由 `LocalTopBarOverlay`
+     * 下发给各屏 `GlassScaffold`，内容不会钻到条下面。
      */
     Top,
 }
@@ -88,9 +86,8 @@ val LandscapeContentMaxWidth = 520.dp
 
 // ⚠️ 两个分档函数此前是 `private`：分档阈值（600/840 / 480/900）是 Material 3 的
 // 窗口尺寸等级断点，写错一档的后果是「平板被判成手机 → 两栏布局永不出现」，
-// 而这类错误在单手/折叠屏真机上才发现得到。改 `internal` 只为让 JVM 单测能直接
-// 钉住断点两侧，**函数体一字未动**（纯 Int → 枚举，零 Android / Compose 依赖，
-// 所以 :core-design 的 JVM 单测无需 Robolectric）。
+// 而这类错误在单手/折叠屏真机上才发现得到。改 `internal` 只为让 JVM 单测能直接钉住
+// 断点两侧，**函数体一字未动**（纯 Int → 枚举，零 Android / Compose 依赖，无需 Robolectric）。
 internal fun widthClassOf(widthDp: Int): WindowWidthClass = when {
     widthDp < 600 -> WindowWidthClass.COMPACT
     widthDp < 840 -> WindowWidthClass.MEDIUM

@@ -68,6 +68,20 @@ class FileMemoryStoreTest {
         assertEquals("", s.all().first { it.title == "fresh title" }.conversationId)
     }
 
+    /**
+     * W206（W205 外审 P2-1）：wrapper「一律覆写 origin()」× 数据层「空入参保留既有来源」的
+     * 叠加语义钉 —— 空 origin 的覆盖写沿用旧 conversationId（前提 (c) 见 MemoryOrigin KDoc；
+     * runOnce 身份快照写 32 位 hex 保证非空）。
+     */
+    @Test
+    fun emptyOriginWrapperKeepsExistingConversationIdOnOverwrite() = runBlocking {
+        val s = store()
+        s.upsert("units", "m", "conv-old")
+        val wrapped = com.rickeal.liquidharness.core.agent.memory.SessionOriginMemoryStore(s) { "" }
+        wrapped.upsert("units", "m2")
+        assertEquals("conv-old", s.all().single { it.title == "units" }.conversationId)
+    }
+
     @Test
     fun deleteReturnsFalseForMissing() = runBlocking {
         val s = store()

@@ -83,17 +83,12 @@ class RunState(
 
     /**
      * **上一次 provider 真实回报的** `prompt_tokens`（单次请求，不是累计）。0 = 还没有真值。
-     *
-     * ## 为什么它是独立字段，而不是复用 [promptTokens]
-     *
-     * [promptTokens] 是**本 run 累计**（门控真值，`maxRunPromptTokens` 用）。而估算校准要的是
-     * 「上一次发出去的那条请求实际多大」—— 累计值会把前几轮也算进来，锚点立刻失效。
-     *
-     * ## 为什么锚点 + 增量仍然不够（W6 写在这里，防下一个 agent 误判）
-     *
-     * 锚点修的是**静态部分**：历史里那一大段已经被 provider 数过一次，之后不再重复低估。
-     * 但 W5-01 事故的增量**本身就是被低估的那一段**（工具结果正文，估算 4 字符/token、
-     * 实际 ≈2）⇒ 锚点对本例**一次都拦不住**。真正的判据是字符量纲的
+     * 为什么是独立字段而不复用 [promptTokens]：[promptTokens] 是**本 run 累计**（门控真值，
+     * `maxRunPromptTokens` 用），而估算校准要的是「上一次发出去的那条请求实际多大」——
+     * 累计值会把前几轮也算进来，锚点立刻失效。为什么锚点 + 增量仍然不够（W6 写在这里，
+     * 防下一个 agent 误判）：锚点修的是**静态部分**（历史那一大段 provider 已数过一次，
+     * 之后不再重复低估），但 W5-01 事故的增量**本身就是被低估的那一段**（工具结果正文，
+     * 估算 4 字符/token、实际 ≈2）⇒ 锚点对本例**一次都拦不住**；真正的判据是字符量纲的
      * `HardBudgetShrinker` / `hardCharsPerToken`。别看到这里就以为修完了。
      */
     var lastReportedPrompt: Int = 0
@@ -101,7 +96,6 @@ class RunState(
 
     /**
      * [lastReportedPrompt] 那次请求的**消息条数**（已 sanitize 的整条请求，含 system）。
-     *
      * 估算式是 `lastReportedPrompt + estimate(本次请求.drop(lastReportedAtMessageCount))`，
      * 所以它必须与真值同源、同一时刻记下。压缩会改写历史 ⇒ 锚点必须置 0
      * （见 [invalidatePromptAnchor]），否则会拿压缩前的真值去估压缩后的历史。
@@ -122,19 +116,15 @@ class RunState(
      * **实测** chars/token：上次请求的 `发送字符数 ÷ provider 回报的 prompt_tokens`。
      * `0f` = 本 run 无真值（首轮 / 刚压缩过）⇒ 硬预算回落 `policy.hardCharsPerToken`（floor 1.8）。
      * 比值内容相关（英文散文 ≈5.75、代码/JSON ≈2.0），写死任一常数都会一边砍空间一边超窗，
-     * 故只能按**本 run 真实内容**标定。
-     *
-     * ## 为什么它偏小（方向安全）
-     *
-     * 分子只算 `messages` 的字符，分母含 `body.tools` 的 token ⇒ 比值偏低 ⇒ cap 偏小。
-     * 已知偏差，由 `policy.maxCalibratedCharsPerToken`（6.0）兜住上界。
+     * 故只能按**本 run 真实内容**标定。为什么它偏小（方向安全）：分子只算 `messages` 的字符，
+     * 分母含 `body.tools` 的 token ⇒ 比值偏低 ⇒ cap 偏小；已知偏差，由
+     * `policy.maxCalibratedCharsPerToken`（6.0）兜住上界。
      */
     var measuredCharsPerToken: Float = 0f
         private set
 
     /**
      * 本轮 system 文本缓存。**每 run 只渲染一次**（`00-brief.md` A8 硬规则 1）。
-     *
      * 缓存放这里而不是 `TurnLoop` 局部变量：压缩会改 `working`，但**不许**借机重渲染
      * system —— 一旦重渲染，整段前缀的 prompt cache 全部失效。这个字段的存在就是把
      * 「每轮重算」这条路堵死（想重算必须先清它，代码里只有一处能清）。
@@ -163,11 +153,10 @@ class RunState(
 
     /**
      * 思考通道字符数（只计数不存文本：思考内容不进历史、不回灌模型）。
-     *
-     * 存在理由：推理模型常常先吐一大段 thinking、正文还没开始就被中断。
-     * 引擎侧判「已产出内容」含 reasoning，内核侧若只看 `textLength()` 就会判
-     * 「空输出」并重试 —— 两层口径不一致，用户看到思考显示一半 + 一条
-     * `empty output` 失败（外审 P0-2）。两个判据必须同源。
+     * 存在理由：推理模型常常先吐一大段 thinking、正文还没开始就被中断。引擎侧判
+     * 「已产出内容」含 reasoning，内核侧若只看 `textLength()` 就会判「空输出」并重试
+     * —— 两层口径不一致，用户看到思考显示一半 + 一条 `empty output` 失败（外审 P0-2）。
+     * 两个判据必须同源。
      */
     private var reasoningChars: Int = 0
 
@@ -188,7 +177,6 @@ class RunState(
 
     /**
      * 仅终态事件投递抛非取消异常时回滚资格（事件未入队），让兜底失败终态仍能发出。
-     *
      * W203 拆分：原 `internal` 于 :core-agent-loop，随本类迁入 :core-agent-run 后唯一调用方
      * RunTermination（留守 core-agent-loop）跨模块 ⇒ 按 W95 拆分可见性放宽先例改 `public`，
      * 语义未变；只登记不加固守卫（W95 ClipboardTool 构造器同型裁量）。
@@ -241,7 +229,6 @@ class RunState(
 
     /**
      * 回滚思考通道计数到 [length]（W24-02 已知边界补完，W40）。
-     *
      * `truncateText` 回滚正文、本函数回滚思考计数——`prepareRetry` 的 `wroteOutput`
      * 判据含 `reasoningLength()`，若只回滚正文，第二次尝试新增的 reasoning 会把
      * 「截断前 vs 截断后」的差值判错（旧值残留 ⇒ 第二次尝试 0 增长被误判成没写过）。
@@ -269,10 +256,8 @@ class RunState(
     // ── 记账 ────────────────────────────────────────────────────────────────
 
     /**
-     * 记一次 provider 回报的 usage。
-     *
-     * 语义是**累加**：一轮一次 `Usage` 事件，一个 run 多轮 ⇒ 账本按轮累加。
-     * provider 漏报 usage 时由调用侧走 [recordEstimatedPrompt] 兜底。
+     * 记一次 provider 回报的 usage。语义是**累加**：一轮一次 `Usage` 事件，一个 run 多轮
+     * ⇒ 账本按轮累加；provider 漏报 usage 时由调用侧走 [recordEstimatedPrompt] 兜底。
      *
      * @param cachedPrompt `null` = provider 未上报该字段 ⇒ **不累加、也不把账本置 0**
      *   （置 0 就是把「不知道」写成「没命中」）。只要有任何一次上报过，账本从此有值。
@@ -316,14 +301,11 @@ class RunState(
     }
 
     /**
-     * 锚点与标定**同时**失效（压缩之后必须调）。
-     *
-     * 压缩改了历史的前半段，`lastReportedAtMessageCount` 指向的下标随之失去意义 ——
-     * 继续用它会让「新增部分」把压缩后重排的整段历史当成增量，估算暴涨到误熔断。
-     *
-     * chars/token 也一并置 0：压缩会大幅改变内容构成（旧的历史被摘要替换），
-     * 上一次测得的比值不再代表这一份内容。回落到 floor 是**保守**方向 ——
-     * 宁可多收缩一次，也不要在压缩后的第一轮就超窗。
+     * 锚点与标定**同时**失效（压缩之后必须调）。压缩改了历史的前半段，
+     * `lastReportedAtMessageCount` 指向的下标随之失去意义 —— 继续用它会让「新增部分」
+     * 把压缩后重排的整段历史当成增量，估算暴涨到误熔断。chars/token 也一并置 0：
+     * 压缩会大幅改变内容构成（旧的历史被摘要替换），上一次测得的比值不再代表这一份内容。
+     * 回落到 floor 是**保守**方向 —— 宁可多收缩一次，也不要在压缩后的第一轮就超窗。
      */
     fun invalidatePromptAnchor() {
         lastReportedPrompt = 0
@@ -359,15 +341,12 @@ class RunState(
     }
 
     /**
-     * 可运行时长（毫秒）。
-     *
-     * [freezeClock] 非空时返回**扣除设备冻结后**的活跃时长（R5 / W61 落地）；
-     * 为空时维持原单调墙钟口径 —— 单测 / 无宿主装配的行为与 W60 及之前逐字节一致。
-     *
-     * 冻结感知时钟解决的是「墙钟 HARD 误杀」：设备 cgroup 冻结期间单调时钟照走，
-     * 解冻后一算就是「超时」，而模型其实什么都没做。真机装配注入 [FreezeClock] 后
-     * 该段时间被剔除；`GenerationRound` 的首字节看门狗**刻意不接**本时钟（它防的是
-     * 远端不响应，扣冻结会漏判 provider 真的 120s 不吐字节），理由见 FreezeClock 类头。
+     * 可运行时长（毫秒）。[freezeClock] 非空时返回**扣除设备冻结后**的活跃时长
+     * （R5 / W61 落地）；为空时维持原单调墙钟口径 —— 单测 / 无宿主装配的行为与 W60 及
+     * 之前逐字节一致。冻结感知时钟解决的是「墙钟 HARD 误杀」：设备 cgroup 冻结期间
+     * 单调时钟照走，解冻后一算就是「超时」，而模型其实什么都没做；真机装配注入
+     * [FreezeClock] 后该段时间被剔除。`GenerationRound` 的首字节看门狗**刻意不接**本时钟
+     * （它防的是远端不响应，扣冻结会漏判 provider 真的 120s 不吐字节），理由见 FreezeClock 类头。
      */
     fun elapsedMillis(): Long =
         freezeClock?.activeElapsedMillis() ?: ((nowNanos() - startedAtNanos) / 1_000_000L)

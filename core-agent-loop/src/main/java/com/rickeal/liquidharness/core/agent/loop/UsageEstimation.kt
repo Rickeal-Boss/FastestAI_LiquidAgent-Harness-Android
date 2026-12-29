@@ -5,21 +5,17 @@ import com.rickeal.liquidharness.core.model.ChatMessage
 import com.rickeal.liquidharness.core.model.TokenEstimator
 
 /*
- * W39 外提：本函数原为 `GenerationRound` 的私有方法。外提的唯一理由是 G10 单文件
- * 400 行上限 —— W24-02 的「截断后整段回滚再重试」要在 `GenerationRound.prepareRetry`
- * 里落几行时序代码，而那个文件当时已 391/400。判据与逻辑**逐字未改**（含全部 KDoc）。
+ * W39 外提：本函数原为 `GenerationRound` 的私有方法，外提的唯一理由是 G10 单文件 400 行
+ * 上限（当时已 391/400）。判据与逻辑**逐字未改**（含全部 KDoc）。
  */
 
 /**
  * provider 未回报 usage 时的估算兜底。**在 [attemptOnce] 的 `finally` 里调用**，
  * 条件是「本次尝试确实把请求发出去了」—— 流正常结束、中途抛 IOException、被取消、
  * 首字节看门狗到点四条路径都会记账（取消与超时时请求已经发出去了，token 已经花了，
- * 不记就是漏账）。
- *
- * 只在「本轮**确实发了请求**（`promptTokens` 没有增长）」时记一次：
+ * 不记就是漏账）。只在「本轮**确实发了请求**（`promptTokens` 没有增长）」时记一次：
  * [RunState.recordEstimatedPrompt] 是**累加**，每轮都记会把同一条历史重复计进账本，
  * `maxRunPromptTokens` 门控会提前误触发 —— 那是「钱没花完但 run 被停」的假熔断。
- *
  * 每次尝试（含重试）各记一次是对的：每一次尝试都是一次真实请求。
  *
  * **残余不精确（如实记录，别当 bug 修）**：引擎先 emit 了 `Failed` 再抛异常 / 再断流的

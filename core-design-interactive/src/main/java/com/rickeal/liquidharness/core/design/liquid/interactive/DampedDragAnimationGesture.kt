@@ -23,7 +23,6 @@ internal fun DampedDragAnimation.gestureModifier(): Modifier = Modifier.pointerI
             // ⚠️ 每轮手势**最开头**就清掉让位标志（在 awaitFirstDown 之前）。
             // awaitEachGesture 的语义是一次手势 = down 到 up，up 之后才进下一轮；
             // 放在这里能保证"上一次让位过"绝不会残留到下一次手势。
-            //
             // 反过来，**不要在 finally 里清**：onDragStopped 是在 finally 里执行的，
             // 它必须读到 true 才能跳过提交（否则让位后仍会双重提交，状态翻两次）。
             // 也就是说这个标志的生命周期是"本次手势"，由下一轮的开头负责收尾。
@@ -40,11 +39,9 @@ internal fun DampedDragAnimation.gestureModifier(): Modifier = Modifier.pointerI
             // 来回拖动会让净位移归零、方向来回翻转，手势会在中途莫名其妙让位。
             var axisDecided = false
             // ⚠️ slop 必须在**循环外**取一次快照。
-            //
             // 为什么这行是安全的：`awaitFirstDown` / `awaitEachGesture` 的 lambda 与
             // `pointerInput` 的协程在同一个 continuation 里，进入 `awaitEachGesture`
             // 那一刻仍在 composition 内，所以这里读 CompositionLocal 合法。
-            //
             // 但**之后就不行了**：`awaitFirstDown` 返回后，当前 continuation 已经离开
             // composition；此后每次 `awaitPointerEvent()` 返回都会跑到下一个
             // `awaitPointerEvent()`，这中间不在 composition 内 —— 那时再读
@@ -121,9 +118,7 @@ internal fun DampedDragAnimation.gestureModifier(): Modifier = Modifier.pointerI
                         //   1. 手指**按下过又抬起** → 一次完整手势正常结束
                         //   2. 这根 change 从未真正按下（事件流断了 / change 被移除）
                         //      → 不是手势结束，不该走业务提交
-                        //
                         // ⚠️ 直接置 true，**不要用 down.previousPressed**。
-                        //
                         // 早期这里写成 `down.previousPressed`，并注释"恒为 true"——
                         // **两个都是错的**。源码（foundation 1.10.3 PointerEvent.kt）：
                         //   changedToDownIgnoreConsumed() = !previousPressed && pressed
@@ -131,7 +126,6 @@ internal fun DampedDragAnimation.gestureModifier(): Modifier = Modifier.pointerI
                         // 所以返回的 down **必定满足 previousPressed == false**
                         // → finishedNormally 恒为 false → 业务提交被永久关闭
                         // （滑块改完不落盘、开关拨不动，只能点）。
-                        //
                         // 能走到这个分支，说明我们确实看到了指针释放，即一次完整手势。
                         // 真正需要拦的是上面 `? : break` 那条路：change 被移除
                         // （事件流断了）时根本走不到这里，标志保持初始的 false。
@@ -154,11 +148,9 @@ internal fun DampedDragAnimation.gestureModifier(): Modifier = Modifier.pointerI
                         accumulatedY += dragAmount.y
 
                         // 轴向锁定：判定为纵向意图 → 让位给父级滚动。
-                        //
                         // ⚠️ 阈值必须跟 Compose 对齐（同 InteractiveHighlight）：
                         //   |dy| > |dx| * tan30°(0.577)
                         // 写成 |dy| > |dx|（45°）会在 30°~45° 斜滑留残余死区。
-                        //
                         // ⚠️ 必须 **break**，不能只"跳过本次 consume/onDrag"（源码依据）：
                         // verticalScroll / LazyColumn 的 startDragImmediately = false，
                         // 父级只在 **Main pass** 消费，而 Main 自下而上 —— 子级永远
@@ -197,20 +189,16 @@ internal fun DampedDragAnimation.gestureModifier(): Modifier = Modifier.pointerI
                         }
 
                         // 让位后留在循环里"吞掉"后续事件：既不消费也不 onDrag，但继续等 up。
-                        //
                         // 📌 机制澄清（早期这里写过一段**错误**的说明，已更正）：
                         //   曾认为「break 之后下一轮 awaitFirstDown 会立刻拿到同一根手指，
-                        //   反复走 onDragStopped → 落盘 N 次」。这不成立 ——
-                        //   awaitEachGesture 在 block() 返回后会调用 awaitAllPointersUp()，
-                        //   正是用来防止"手势还没结束就重开一轮"的，
-                        //   所以 break 之后协程会等到所有手指抬起才进下一轮。
-                        //
+                        //   反复走 onDragStopped → 落盘 N 次」—— 不成立，awaitEachGesture
+                        //   在 block() 返回后会调用 awaitAllPointersUp()（正是防止"手势
+                        //   还没结束就重开一轮"），break 后协程会等到所有手指抬起才进下一轮。
                         //   那为什么还保留吞事件、不退回 break？因为吞事件有一个
-                        //   break 做不到的好处：让 yieldedToParent 标志**活到 up 帧**。
+                        //   break 做不到的好处：让 yieldedToParent 标志**活到 up 帧** ——
                         //   GlassSlider 的 detectTapGestures 守卫
                         //   （`if (yieldedToParent) return@detectTapGestures`）在 up 帧读它；
                         //   若退回 break，finally 会在 up 之前就把标志清掉，跳值又会发生。
-                        //
                         //   代价是按压态要提前归位 —— 由上面那次显式 setPressed(false) 负责。
                         if (!yieldedToParentState) {
                             // 横向：越过 [consumeSlopPx] 才消费。
@@ -258,9 +246,8 @@ internal fun DampedDragAnimation.gestureModifier(): Modifier = Modifier.pointerI
                 // 速度弹簧终点归零（防御性，覆盖全部手势终点）：正常松手后消费方会在
                 // onDragStopped 里 animateToValue 收敛 value，但速度弹簧的目标若不显式
                 // 归零，会停在最后一次采样值上 —— layerBlock 的各向异性拉伸将永久卡住。
-                // 欠阻尼弹簧从当前速度带过冲衰减到 0 = 松手的弹性拖尾（上游经
-                // animateToValue 里的 velocity→0 达成同款观感，这里收口更严）。
-                // 让位 / 事件流断路径同样走到这里（finally 语义），不会残留拉伸。
+                // 欠阻尼弹簧从当前速度带过冲衰减到 0 = 松手的弹性拖尾；让位 / 事件流断
+                // 路径同样走到这里（finally 语义），不会残留拉伸。
                 animationScope.launch {
                     velocityAnimatable.animateTo(0f, velocityAnimationSpec)
                 }

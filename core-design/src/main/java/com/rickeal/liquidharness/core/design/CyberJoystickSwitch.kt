@@ -41,19 +41,13 @@ import kotlin.math.sin
 
 // ════════════════════════════════════════════════════════════════
 //  CyberJoystickSwitch — 赛博摇杆式开关
-//
 //  功能: 标准 on/off 二值开关 (强调位专用，见 KDoc)
 //  动画: 弧线轨迹 + 3D 倾斜 + 弹簧过冲 + 光晕拖尾 + 比例脉冲
 //  轨道: Komi Store 风格斜切平行四边形
-//
-//  初审修正 (2026-08-05):
-//  • trackHeight 28→32dp, thumbR 0.42→0.40 (与 M3 同尺寸, 上下边距 3.2dp)
-//  • arcHeight 6→4dp, maxTilt 18→24° (弧线更收敛, 倾斜更夸张)
-//  • skewRatio 0.22→0.15 (轻度斜切, 不与 app 圆形语言冲突)
-//  • 48dp 最小触控热区 (无障碍)
-//  • 关态轨道可见性提升 (描边 α 0.55→0.65)
-//  • ON 态内部色 → 深粉 (NeonDeepPink)
-//
+//  初审修正 (2026-08-05): trackHeight 28→32dp / thumbR 0.42→0.40（与 M3 同尺寸，
+//  上下边距 3.2dp）；arcHeight 6→4dp、maxTilt 18→24°（弧线更收敛、倾斜更夸张）；
+//  skewRatio 0.22→0.15（轻度斜切，不与 app 圆形语言冲突）；48dp 最小触控热区
+// （无障碍）；关态描边 α 0.55→0.65（关态更可见）；ON 态内部色 → 深粉。
 //  性能架构: State<Float> progress 仅在 lambda 中读 .value → 零重组
 //  ════════════════════════════════════════════════════════════════
 
@@ -73,8 +67,8 @@ import kotlin.math.sin
  *  3. **触感**：删 `HapticUtils` / `LocalContext`，改用本仓玻璃体系的
  *     [rememberGlassHaptics] —— 触感只在**用户提交位点**发（点击 / 拖拽提交分支），
  *     遵守 [GlassHaptics] KDoc 的「只在用户提交位点发」纪律；
- *  4. **import**：`androidx.compose.runtime.*` / `animation.core.*` 通配展开为显式
- *     import（与 GlassSwitch 同风格）；`kotlinx.coroutines.launch` 修复注释照搬；
+ *  4. **import**：通配展开为显式 import（与 GlassSwitch 同风格）；`kotlinx.coroutines.launch`
+ *     修复注释照搬；
  *  5. **无障碍**：clickable(role = Role.Switch) 之外补 `stateDescription`
  *     （「已开启/已关闭」中文文案）—— 与 GlassSwitch 走 `toggleable(value = checked)`
  *     自带的开关状态语义对齐，TalkBack 能念出当前开/关（审查 P2-2）。
@@ -260,9 +254,7 @@ private fun Modifier.joystickSwitchGestures(
         thumbEndX = thumbEndX,
     )
 
-// ════════════════════════════════════════════════════════════════
-//  轨道绘制 — 斜切平行四边形 (Komi Store 风格)
-// ════════════════════════════════════════════════════════════════
+// ── 轨道绘制 — 斜切平行四边形 (Komi Store 风格) ─────────────────────
 
 private fun DrawScope.drawJoystickTrack(
     width: Float,
@@ -332,9 +324,7 @@ private fun DrawScope.drawJoystickTrack(
     )
 }
 
-// ════════════════════════════════════════════════════════════════
-//  拇指绘制 — 玻璃球 (6 层)
-// ════════════════════════════════════════════════════════════════
+// ── 拇指绘制 — 玻璃球 (6 层) ───────────────────────────────────
 
 private fun DrawScope.drawJoystickThumb(
     radius: Float,
@@ -422,9 +412,7 @@ private fun DrawScope.drawJoystickThumb(
     )
 }
 
-// ════════════════════════════════════════════════════════════════
-//  工具
-// ════════════════════════════════════════════════════════════════
+// ── 工具 ──────────────────────────────────────────────────────────
 
 private fun lerpColor(start: Color, stop: Color, fraction: Float): Color {
     return Color(

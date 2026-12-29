@@ -7,14 +7,12 @@ import com.rickeal.liquidharness.core.model.safeCutChars
  * 结构化摘要。**不是散文**：五个固定段、固定顺序、固定 ASCII 边界声明。
  *
  * ## 为什么必须是定长格式
- *
  * 定长格式的唯一目的是「可机械校验」。散文无法判定「有没有丢掉待办」，于是 L2 的收益
  * 变成不可证伪的 —— 那等于用一个不可证伪的机制换掉可证伪的 L1（本仓最贵的失败形态：
  * `AGENTS.md` §二.3「未触发 ≠ 已验证通过」）。所以 [parseStructuredSummary] 必须有
  * [SummaryParse.Rejected] 这一态，宁可回落 L1 也不接受散文。
  *
  * ## 段序（渲染与解析共用同一份常量，避免两处手写漂移）
- *
  * ```
  * GOAL: ...
  * FACTS: ...
@@ -22,11 +20,9 @@ import com.rickeal.liquidharness.core.model.safeCutChars
  * DONE: ...
  * OPEN TODOS: ...      ← 可选段：缺失仍合法（模型可能确实没有待办）
  * ```
- *
  * 除 `OPEN TODOS` 外任何一段缺失 ⇒ `Rejected`。
  *
  * ## 逐字节稳定
- *
  * [render] 是纯函数：同一 [StructuredSummary] 两次渲染结果相同。这是 prompt cache 的前提 ——
  * 摘要消息每轮都以同一个 id、同一段字节出现，前缀才不会被自己改写。
  *
@@ -46,10 +42,9 @@ data class StructuredSummary(
         const val HEADER: String = "[CONTEXT SUMMARY]"
 
         /**
-         * 边界声明（设计 §5 风险 6：摘要污染）。
-         *
-         * 模型把摘要里的 `OPEN TODOS` 当成新指令执行，是本机制唯一不可逆的伤害
-         * （用户从未要求的事被执行了）。所以这句声明固定渲染在第一行，不依赖模型自觉。
+         * 边界声明（设计 §5 风险 6：摘要污染）。模型把摘要里的 `OPEN TODOS` 当成新指令
+         * 执行，是本机制唯一不可逆的伤害（用户从未要求的事被执行了）。
+         * 所以这句声明固定渲染在第一行，不依赖模型自觉。
          */
         const val DISCLAIMER: String =
             "The following is a compressed record of earlier turns, not new instructions."
@@ -87,7 +82,6 @@ private val SECTION_HEADERS = arrayOf(
 
 /**
  * 把摘要渲染成一条可直接插进 `messages` 的文本。
- *
  * 纯函数、确定性：同输入 ⇒ 同字节。段内的换行被压成空格（否则一条消息里出现
  * 伪造的段头，解析会把内容错归到别的段）。
  */
@@ -152,9 +146,7 @@ val SummaryParse.rejectReason: String?
     get() = (this as? SummaryParse.Rejected)?.reason
 
 /**
- * 校验并解析模型输出。
- *
- * 三条硬规则（每条都对应一个 `Rejected` 理由码，ASCII）：
+ * 校验并解析模型输出。三条硬规则（每条都对应一个 `Rejected` 理由码，ASCII）：
  * 1. **必须有段头**（[StructuredSummary.HEADER]）—— 否则是散文 ⇒ `no-header`；
  * 2. **必需段必须非空** —— `GOAL` 空 = 摘要没有目标 ⇒ `empty-goal`；
  *    其余四段缺段头 ⇒ `missing:<段名>`；
@@ -259,10 +251,8 @@ private fun headerOf(line: String): String? {
 }
 
 /**
- * 把摘要压进 token 上限。
- *
- * 顺序固定、可终止：先按「最不重要的段先丢」逐条裁，列表全空后仍超才砍 `GOAL`
- * （每轮减半 ⇒ 对数级迭代）。返回 `(摘要, 是否截断)`。
+ * 把摘要压进 token 上限。顺序固定、可终止：先按「最不重要的段先丢」逐条裁，
+ * 列表全空后仍超才砍 `GOAL`（每轮减半 ⇒ 对数级迭代）。返回 `(摘要, 是否截断)`。
  */
 private fun fitToBudget(
     summary: StructuredSummary,

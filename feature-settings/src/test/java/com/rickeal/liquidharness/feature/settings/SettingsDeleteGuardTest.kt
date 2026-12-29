@@ -280,10 +280,17 @@ class SettingsDeleteGuardTest {
         )
         val screen = settingsFile("MemoryScreen.kt")
         assertTrue(
-            "MemoryCard 必须按 conversationId 分支显示来源（非空=对话 / 空=设置页）",
-            screen.contains("row.conversationId.isNotEmpty()") &&
+            "MemoryCard 必须经 memoryOriginLabel 按 conversationId 分支显示来源（非空=对话 / 空=未记录）",
+            screen.contains("memoryOriginLabel(") &&
+                screen.contains("if (conversationId.isNotEmpty()) sessionText else unknownText") &&
                 screen.contains("R.string.settings_memory_origin_session") &&
                 screen.contains("R.string.settings_memory_origin_manual"),
+        )
+        val sessionIdx = screen.indexOf("R.string.settings_memory_origin_session")
+        val manualIdx = screen.indexOf("R.string.settings_memory_origin_manual")
+        assertTrue(
+            "来源两文案实参顺序：session 必须在 manual 之前（对调即来源整体反转，W206 加固）",
+            sessionIdx in 0 until manualIdx,
         )
         val strings = read(
             "../core-settings-extras/src/main/res/values/strings.xml",

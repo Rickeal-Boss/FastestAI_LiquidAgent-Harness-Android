@@ -22,10 +22,9 @@ internal fun lensCanvasIsSafe(minDimension: Float): Boolean =
  * 协作用例直接以数值样本驱动本函数（`Size(0,0)` / `Size(w,1)` / NaN / ±∞ / 负值），
  * 不再读源码文本 —— 旧形态 `guardCallSitePrecedesRefractionShader` 的 `indexOf` 匹配
  * 可被「`return` 换日志 / 改正向 `if`」绕过，且 `java.io.File` 依赖 Gradle 测试工作
- * 目录（跨 runner flaky），W43 已判其判别力有限。
- *
- * 调用点顺序由 [lens] 的结构保证：本函数为 false 时在 `obtainRuntimeShader` **之前**
- * return（NaN/零尺寸不进 AGSL `normalize`）；真机四态由 W69/W70/W72 判据级证据背书。
+ * 目录（跨 runner flaky），W43 已判其判别力有限。调用点顺序由 [lens] 的结构保证：
+ * 本函数为 false 时在 `obtainRuntimeShader` **之前** return（NaN/零尺寸不进 AGSL
+ * `normalize`）；真机四态由 W69/W70/W72 判据级证据背书。
  */
 internal fun lensApplyPlan(
     refractionHeight: Float,
@@ -37,10 +36,9 @@ internal fun lensApplyPlan(
 /**
  * 液态玻璃的**折射（lens）**效果 —— 让"毛玻璃"变成"液态玻璃"的核心。
  *
- * 与 [blur] 的区别：
- *  - `blur` 只是把背景**糊掉**，是"磨砂玻璃"；
- *  - `lens` 按圆角矩形的 SDF 高度场**弯折**背景采样坐标，
- *    边缘形成厚度渐变的弯折带 —— 这才是 iOS 26 Liquid Glass 那种"果冻/水滴"观感。
+ * 与 [blur] 的区别：`blur` 只是把背景**糊掉**，是"磨砂玻璃"；`lens` 按圆角矩形的
+ * SDF 高度场**弯折**背景采样坐标，边缘形成厚度渐变的弯折带 —— 这才是 iOS 26
+ * Liquid Glass 那种"果冻/水滴"观感。
  *
  * @param refractionHeight 折射带的像素高度（从边缘向内算）。典型 8~24 dp。
  * @param refractionAmount 折射强度（像素位移量）。典型 16~32 dp。越大越"鼓"。
@@ -59,7 +57,7 @@ fun BackdropEffectScope.lens(
 ) {
     if (!isRuntimeShaderSupported()) {
         // 复审成因 1（2026-09-26）：这是折射"消失"的最高频路径 —— API 31/32 设备
-        // （Android 12/12L）无 AGSL，模糊正常、折射静默降级，此前连一行日志都没有。
+        //（Android 12/12L）无 AGSL，模糊正常、折射静默降级，此前连一行日志都没有。
         // 降级本身正确（低版本没得选），但必须留痕：后人真机排查"卡片怎么没折射"
         // 时，第一件事就该看这条日志，而不是从参数开始猜。
         if (refractionSkippedLogged.compareAndSet(false, true)) {
@@ -113,10 +111,8 @@ fun BackdropEffectScope.lens(
 
 /**
  * 从当前 shape 提取四角半径（FloatArray: topLeft / topRight / bottomRight / bottomLeft）。
- *
  * 只支持 `AbsoluteRoundedCornerShape` 与 `CornerBasedShape`（Compose foundation 自带），
  * 返回 null 表示该形状不是圆角矩形 —— 此时 [lens] 直接跳过（不崩，退化为纯模糊）。
- *
  * 注：Kyant0 原版还支持 `com.kyant.shapes.RoundedRectangularShape`（第三方形状库），
  * 本项目按「禁止新增依赖」铁律不支持它。
  */

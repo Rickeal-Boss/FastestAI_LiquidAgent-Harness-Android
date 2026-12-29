@@ -100,8 +100,8 @@ fun LiquidGlassSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     // 按压进度 → 传给玻璃，让它在按下时"变实"（模糊减弱 + 折射增强 + 高光变亮）。
-    // 静态观感只是"像玻璃"，按下去的反馈才是"液态" —— 两者缺一不可。
-    // 可点击时才收集按压状态，纯展示的容器不引入无谓的重组。
+    // 静态观感只是"像玻璃"，按下去的反馈才是"液态" —— 两者缺一不可。可点击时才收集
+    // 按压状态，纯展示的容器不引入无谓的重组。
     val pressed by interactionSource.collectIsPressedAsState()
     // ⚠️ 刻意不用 `by` 委托：委托会在**组合期**把 State 读成 Float，于是按下动画
     // 每帧重组整个 LiquidGlassSurface（里面还包着调用方的 content —— 卡片/气泡
@@ -118,9 +118,9 @@ fun LiquidGlassSurface(
             if (onClick != null) {
                 Modifier
                     .then(
-                        // 传了 layerBlock 就**不再**叠 liquidPress：
-                        // liquidPress 是等比缩放（scaleX == scaleY），正是本轮要替掉的
-                        // "原生按钮"手感；而且两个缩放会叠乘，形变过头。
+                        // 传了 layerBlock 就**不再**叠 liquidPress：liquidPress 是等比缩放
+                        //（scaleX == scaleY），正是本轮要替掉的"原生按钮"手感；而且两个缩放会
+                        // 叠乘，形变过头。
                         if (layerBlock == null) {
                             Modifier.liquidPress(
                                 interactionSource = interactionSource,
@@ -155,8 +155,8 @@ fun LiquidGlassSurface(
             glowTier = glowTier, photoGuard = photoGuard,
         )
         // 手势挂在整个链的**最后**（与 GlassButton / Chip / Fab / Segmented 一致）：
-        // 它在内侧，真拖动时 consume 掉事件会让外层 clickable 取消按压；
-        // 纯点击时它不消费，clickable 正常触发。顺序反了就是横拖误触发跳转。
+        // 它在内侧，真拖动时 consume 掉事件会让外层 clickable 取消按压；纯点击时它不
+        // 消费，clickable 正常触发。顺序反了就是横拖误触发跳转。
         .then(gestureModifier)
     Box(
         modifier = glassModifier,
@@ -256,7 +256,6 @@ fun GlassBubble(
     usage: GlassBubbleUsage? = null,
     /**
      * 气泡下方的操作行插槽（复制等小动作键）。
-     *
      * 贴在气泡**外**、气泡 Box 之后渲染：玻璃内容 padding（14/10dp）不动，
      * 操作键与气泡本体解耦，不参与气泡的 widthIn(max) 宽度约束；
      * Row 的对齐跟随外层 Column 的 isUser 对齐（End/Start），与气泡同轴。

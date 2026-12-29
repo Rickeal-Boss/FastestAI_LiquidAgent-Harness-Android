@@ -47,7 +47,9 @@ class SessionOriginMemoryStore(
  * [SessionOriginMemoryStore] 的 origin 供给函数在写入时刻读取。「读取到的即本 run
  * 的会话」依赖两个前提（W205 · ⓓ-④ 登记）：
  * (a) 单活跃 run —— `startRun()` 只换代次不 cancel，`stop()` / `newConversation()` 才 cancel；
- * (b) memory_write 一律走审批且 `beginApproval` 只认当代次（跨 run 交错窗口被间接封住）。
+ * (b) memory_write 一律走审批且 `beginApproval` 只认当代次（跨 run 交错窗口被间接封住）；
+ * (c) origin() 在 run 内非空 —— 数据层「空入参保留既有来源」（W205）遇空 origin 会让新写入
+ *     沿用旧条目的 conversationId（静默归属旧会话）；runOnce 身份快照后写 32 位 hex 保证非空。
  * ⓓ-① 扩免审面前提 (b) 失效时，须改为 runIdentity 快照经 TurnContext 注入。
  * 非 `@Volatile`：写读两端都经协程切换（自带 happens-before），单写点单读链安全。
  */

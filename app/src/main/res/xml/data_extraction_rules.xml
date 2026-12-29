@@ -44,6 +44,8 @@
   是用户可见的产物目录，排除它等于让换机丢文件。W197（mcp-servers / conversation）
   与 W201（memory.json / memory.md）按「跨设备静默生效 / 半配置更难诊断」的同一
   理由逐项补入，属登记过的例外扩张，不是对 W99 裁决的无声明推翻。
+  W206（usage.json）：Token 用量账本含模型名与累计统计 —— 与 memory/endpoints 同族
+  排除（跨设备迁移会把模型使用痕迹静默带走，且统计与本机配置不再对应）。
 -->
 <data-extraction-rules>
     <!-- 云备份（Auto Backup，Android 12+ 的规则形态） -->
@@ -54,6 +56,7 @@
         <exclude domain="file" path="harness/conversation.json" />
         <exclude domain="file" path="harness/memory.json" />
         <exclude domain="file" path="harness/memory.md" />
+        <exclude domain="file" path="harness/usage.json" />
         <exclude domain="file" path="harness/logs/" />
         <exclude domain="file" path="harness/diagnostics/" />
         <exclude domain="file" path="datastore/" />
@@ -67,6 +70,7 @@
         <exclude domain="file" path="harness/conversation.json" />
         <exclude domain="file" path="harness/memory.json" />
         <exclude domain="file" path="harness/memory.md" />
+        <exclude domain="file" path="harness/usage.json" />
         <exclude domain="file" path="harness/logs/" />
         <exclude domain="file" path="harness/diagnostics/" />
         <exclude domain="file" path="datastore/" />

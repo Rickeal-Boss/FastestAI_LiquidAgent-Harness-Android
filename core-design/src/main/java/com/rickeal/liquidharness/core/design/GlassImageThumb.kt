@@ -24,7 +24,6 @@ import kotlinx.coroutines.withContext
 
 /**
  * 玻璃风格图片缩略图（Wave 20）：按 URI 解码出小图，未就绪/失败时显示占位图标。
- *
  * W200：解码结果进进程级 LRU（[thumbnailCache]，条目上限 [THUMBNAIL_CACHE_ENTRIES]）——
  * produceState 只在单次组合内记忆，LazyColumn 滑出再滑回会重新走 IO 解码；缓存后二次
  * 进入组合零解码。命中路径不切 IO 线程（纯内存读，含 @Synchronized 锁开销可忽略）。
@@ -40,12 +39,11 @@ import kotlinx.coroutines.withContext
  *  3. `content://`（导入失败回退 uriString 原值时的兜底形态）。
  *
  * ## 约定
- *
  *  - 刻意不引 Coil（架构约定：不引入图片库），RGB_565 省一半内存；
  *  - 解码在 Dispatchers.IO（content:// 可能是网盘 Provider，openInputStream 会同步走
  *    网络），组合期只出占位图标；
  *  - 消费方：聊天气泡附件条（GlassSurface.AttachmentThumb）与输入框附件缩略块
- *    （ChatInputBar），两处尺寸不同、由 modifier 决定。
+ *   （ChatInputBar），两处尺寸不同、由 modifier 决定。
  */
 @Composable
 fun GlassImageThumb(
@@ -128,10 +126,8 @@ private fun openSource(context: android.content.Context, uri: String): java.io.I
 
 /**
  * 缩略图解码：先读 bounds 算 inSampleSize，再按需缩放解码。
- *
  * **必须在后台线程调用**：`content://` 可能是网盘 Provider，`openInputStream`
  * 会同步走网络（调用点 [GlassImageThumb] 已切到 Dispatchers.IO）。
- *
  * W81 审查 F7：**单流两遍**—— 旧实现调 [openSource] 两次（bounds 一遍 + 实解一遍），
  * content:// 网盘 Provider 就是双 round-trip；现在开一次流，用 [java.io.BufferedInputStream]
  * 包裹 + mark/reset 跑两遍 decodeStream。mark 限内的字节由缓冲区保留，bounds 遍只读
@@ -147,8 +143,8 @@ private fun decodeThumbnail(context: android.content.Context, uri: String): Imag
         android.graphics.BitmapFactory.decodeStream(stream, null, bounds)
         val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
         // inJustDecodeBounds 失败（流不可读 / 非图片 / Provider 报错）时 outWidth/outHeight
-        // 会是 -1 或 0：不挡掉的话 maxOf(-1, -1) = -1 ⇒ 下面的 while 一次都不执行 ⇒
-        // sample 保持 1 ⇒ 整图解码，4000×3000 的照片就是 24~36MB ⇒ OOM。
+        // 会是 -1 或 0：不挡掉的话 maxOf(-1,-1)=-1 ⇒ while 一次不执行 ⇒ sample 保持 1 ⇒
+        // 整图解码，4000×3000 的照片就是 24~36MB ⇒ OOM。
         if (maxDim <= 0) return null
         var sample = 1
         while (maxDim / sample > THUMBNAIL_MAX_DIM) sample *= 2

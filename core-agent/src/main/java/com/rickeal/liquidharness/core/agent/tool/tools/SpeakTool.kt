@@ -50,19 +50,13 @@ sealed interface SpeakOutcome {
 }
 
 /**
- * `speak`：把文本读出来（设备本地 TTS）。
- *
- * ## 为什么用**本地** TTS 而不是让模型调一个语音合成 API
- *
- * 1. 零密钥、零成本、零网络 —— 语音输出是「锦上添花」能力，不该引入新的失败面
- *    （API 路径下每个外部依赖都是一个新的 401/429 来源）。
- * 2. 提供商侧的音频输出（如 `google/lyria-*`）是**音乐生成**，不是 TTS，不能读任意文本。
- *    这一点已在 W3 的供应商能力矩阵里实测并记档（`docs/notes/w3-provider-matrix.md`）。
- *
- * ## 效果声明
- *
- * `effect = WRITE`：朗读是**对外发声**的副作用（旁边有人会听到），在只读档位下应当
- * 被要求授权。`dangerous = false`（可逆、无数据外发）。
+ * `speak`：把文本读出来（设备本地 TTS）。为什么用**本地** TTS 而不是让模型调一个
+ * 语音合成 API：① 零密钥、零成本、零网络 —— 语音输出是「锦上添花」能力，不该引入
+ * 新的失败面（API 路径下每个外部依赖都是一个新的 401/429 来源）；② 提供商侧的音频输出
+ * （如 `google/lyria-*`）是**音乐生成**，不是 TTS，不能读任意文本（W3 供应商能力矩阵
+ * 实测记档：`docs/notes/w3-provider-matrix.md`）。效果声明：`effect = WRITE` ——
+ * 朗读是**对外发声**的副作用（旁边有人会听到），在只读档位下应当被要求授权；
+ * `dangerous = false`（可逆、无数据外发）。
  */
 class SpeakTool internal constructor(
     private val engineFactory: () -> SpeechEngine?,
@@ -132,41 +126,28 @@ class SpeakTool internal constructor(
 }
 
 /**
- * Android `TextToSpeech` 的最小封装。
- *
- * ## 初始化是异步的，必须等
- *
+ * Android `TextToSpeech` 的最小封装。初始化是异步的，必须等：
  * `TextToSpeech(context, listener)` 立刻返回，但 `speak()` 在 `onInit` 之前调用会返回
  * `ERROR`。所以这里用 `CountDownLatch` 等最多 [INIT_TIMEOUT_MS]，超时视为不可用。
- *
- * ## 为什么实例**不复用**、每次 invoke 新建
- *
- * `TextToSpeech` 持有系统服务绑定，长期持有会在应用退后台后被 OEM 冻结牵连
- * （本仓旧仓实测：ColorOS 灭屏 ~10s 进程冻结，绑定会一起失效并静默）。每次朗读新建、
- * 读完 `shutdown()`，代价是 ~100ms 初始化，换来「不会静默变哑」。
- *
- * ⚠️ W154-F2：「读完 shutdown」此前从未接线 —— `invoke` 拿到引擎说完就丢，无人调
- * `shutdown()`，且 `shutdown()` 自身也不退 Looper 线程 ⇒ 每次朗读泄漏一个 TTS 绑定 +
- * 一个 HandlerThread。现在：成功路径由 `UtteranceProgressListener` 读完自清，失败 /
- * 取消路径由 `invoke` 立即回收；`shutdown()` 连线程一起退。
+ * 为什么实例**不复用**、每次 invoke 新建：`TextToSpeech` 持有系统服务绑定，长期持有
+ * 会在应用退后台后被 OEM 冻结牵连（本仓旧仓实测：ColorOS 灭屏 ~10s 进程冻结，绑定会
+ * 一起失效并静默）。每次朗读新建、读完 `shutdown()`，代价是 ~100ms 初始化，换来
+ * 「不会静默变哑」。⚠️ W154-F2：「读完 shutdown」此前从未接线 —— `invoke` 拿到引擎
+ * 说完就丢，无人调 `shutdown()`，且 `shutdown()` 自身也不退 Looper 线程 ⇒ 每次朗读
+ * 泄漏一个 TTS 绑定 + 一个 HandlerThread。现在：成功路径由 `UtteranceProgressListener`
+ * 读完自清，失败 / 取消路径由 `invoke` 立即回收；`shutdown()` 连线程一起退。
  */
 internal class AndroidSpeechEngine(private val appContext: Context) : SpeechEngine {
 
     /**
-     * 专用 Looper 线程。
-     *
-     * ## 为什么必须有自己的 Looper（真机实测）
-     *
-     * 某 OPPO 机型 的默认 TTS 引擎是 `com.iflytek.speechsuite`。在**没有 Looper** 的
-     * IO 线程上构造 `TextToSpeech` 时，`bindService` 的内部回调无处投递，
-     * 真机上表现为 `speak()` 调用把 run 挂住 **>50s**（应用本身仍可响应，
-     * 是工具协程卡死）。给引擎一个自带 Looper 的线程后，绑定与回调都在该线程上完成。
-     *
-     * ## 为什么还要硬超时
-     *
-     * 即便线程模型正确，第三方引擎仍可能因为授权 / 网络检查卡住。语音是**可选的副作用**，
-     * 不该让整条 run 陪它等 —— 每次调用最多等 [CALL_TIMEOUT_MS]，超时返回
-     * `EnqueueFailed(TIMEOUT_CODE)`，run 继续。
+     * 专用 Looper 线程。为什么必须有自己的 Looper（真机实测）：某 OPPO 机型的默认 TTS
+     * 引擎是 `com.iflytek.speechsuite`。在**没有 Looper** 的 IO 线程上构造
+     * `TextToSpeech` 时，`bindService` 的内部回调无处投递，真机上表现为 `speak()` 调用
+     * 把 run 挂住 **>50s**（应用本身仍可响应，是工具协程卡死）。给引擎一个自带 Looper
+     * 的线程后，绑定与回调都在该线程上完成。为什么还要硬超时：即便线程模型正确，
+     * 第三方引擎仍可能因为授权 / 网络检查卡住。语音是**可选的副作用**，不该让整条 run
+     * 陪它等 —— 每次调用最多等 [CALL_TIMEOUT_MS]，超时返回 `EnqueueFailed(TIMEOUT_CODE)`，
+     * run 继续。
      */
     // W154-F2：由 `by lazy` 改为显式可空 —— shutdown() 必须能在「从未说过话」时安全调用
     // （不能为了退出线程而先把线程建出来），也便于朗读完成后整体拆除（线程 + 引擎一起退）。
@@ -268,7 +249,6 @@ internal class AndroidSpeechEngine(private val appContext: Context) : SpeechEngi
             return null
         }
         // 语言：先用系统默认，失败再退 en-US。
-        //
         // ⚠️ 真机教训：`setLanguage` 失败后直接 `speak` 会返回 ERROR，而错误码被压成
         // `tts_enqueue_failed` 后完全指向错误的方向 —— 看起来像引擎坏了，实际是语言包没装。
         val primary = runCatching { created.setLanguage(Locale.getDefault()) }

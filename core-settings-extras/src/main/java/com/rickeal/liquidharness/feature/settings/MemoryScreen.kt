@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -65,7 +64,7 @@ data class MemoryRow(
  *
  * 无状态：条目与动作全走参数，仅"展开集合"和"待删除项"是局部 UI 状态。
  * [renderedCount] = system 段实装条数（W201 · P2-3），小于条目数时副标题明示「已上屏 K/N」。
- * 来源标记（W205 · ⓓ-④）：卡片底部按 `conversationId` 显示「来源：对话 xxxxxxxx」或「来源：设置页」。
+ * 来源标记（W205 · ⓓ-④）：卡片底部按 `conversationId` 显示「来源：对话 xxxxxxxx」或「来源：未记录」。
  */
 @Composable
 fun MemoryScreen(
@@ -210,24 +209,28 @@ private fun MemoryCard(
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.settings_memory_updated, updatedText),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onGlassSubtle,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    // W205 · ⓓ-④：来源标记——模型写入带会话 id，设置页写入为空。
-                    text = if (row.conversationId.isNotEmpty()) {
-                        stringResource(R.string.settings_memory_origin_session, row.conversationId.take(8))
-                    } else {
-                        stringResource(R.string.settings_memory_origin_manual)
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onGlassSubtle,
-                    maxLines = 1,
-                )
-                Spacer(Modifier.weight(1f))
+                // W206（W205 外审 P2-1）：时间与来源独立成列 + weight，360dp / 大字号下不再挤压删除钮。
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_memory_updated, updatedText),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onGlassSubtle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        // W206（W205 外审 P3-1）：空来源 = 历史/未记录（不再误标「设置页」）；文案选择走纯函数。
+                        text = memoryOriginLabel(
+                            row.conversationId,
+                            stringResource(R.string.settings_memory_origin_session, row.conversationId.take(8)),
+                            stringResource(R.string.settings_memory_origin_manual),
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onGlassSubtle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 // W201 · P3-6：不再用 36dp 覆盖热区，回到组件默认 48dp 最小触控目标（iconSize 保持 16dp 视觉）。
                 GlassIconButton(
                     icon = Icons.Filled.Edit,
@@ -261,3 +264,10 @@ private fun NoticeCard(text: String, color: Color) {
 
 private fun formatTimestamp(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(millis))
+
+/**
+ * W206（W205 外审 P3-2）：来源标记文案选择提成纯函数（两态独立可测；交换分支必红）。
+ * 非空 conversationId → 会话标记（已格式化）；空 → 未记录（历史条目 / 无会话上下文写入）。
+ */
+internal fun memoryOriginLabel(conversationId: String, sessionText: String, unknownText: String): String =
+    if (conversationId.isNotEmpty()) sessionText else unknownText

@@ -17,23 +17,19 @@ import kotlin.math.hypot
 
 /**
  * 圆形揭示转场：从某个原点做圆形展开/收起（F3 风格），逐帧只有 draw 失效、**零重组**。
- *
  * 移植自 CAM-P `ui/effects/CircularRevealModifier.kt` + `CircularRevealState.kt`
- * （android-native-dev skill `references/animations.md` §2.1，Apache-2.0 自家产出）。
+ *（android-native-dev skill `references/animations.md` §2.1，Apache-2.0 自家产出）。
  *
  * ## 零重组的关键
- *
  * `progress` / `origin` 以 `() -> T` lambda 捕获 [CircularRevealState] 引用：
  * 数值变化只在 draw 阶段现读 `Animatable.value`，**不进入 modifier 链**——若解构成
  * `Float` 值传入，每次动画帧都会触发使用点重组（CAM-P 性能清单第 1 条）。
  *
  * ## 快速路径
- *
  *  - `t >= 1f` → 直接 `drawContent()`，无 `clipPath` 开销（动画结束后恒走此路）；
  *  - `t <= 0f` → 不绘制任何内容（完全收起）。
  *
  * ## 时序
- *
  * 进入/退出均为 700ms + FastOutSlowIn（Material 标准圆形展开曲线），刻意不用
  * spring——转场时序要可预测，回弹过冲会干扰后续动作的起点。
  */
@@ -69,9 +65,8 @@ fun Modifier.circularReveal(
 
 /**
  * [circularReveal] 的驱动状态：进入/退出双 tween（精确控时，无过冲）。
- *
  * `expand` / `collapse` 是挂起函数，需在协程里调用（`rememberCoroutineScope` /
- * `LaunchedEffect`）。[origin] 在 `expand` 时写入，draw 阶段经 lambda 现读。
+ * `LaunchedEffect`）；[origin] 在 `expand` 时写入，draw 阶段经 lambda 现读。
  */
 @Stable
 class CircularRevealState(

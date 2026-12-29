@@ -15,27 +15,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 用 [LlmEngine] 发**一次**一次性请求做摘要。不进 `TurnLoop`、不带工具、不压缩、不重试。
- *
- * ## 三条硬约束，每条都对应一种「账单翻倍」或「整 run 取消」
- *
- * 1. **不带工具**（`tools = emptyList()`）：带了工具，模型可能回 `tool_calls` 而不是摘要，
- *    于是拿到空文本、还要多花一次工具执行的判断 —— 摘要请求必须是纯文本补全。
- * 2. **不重试**：失败即回落 L1。重试会让「压缩一次」变成「压缩 1+N 次」，
- *    而摘要的收益只是「少丢几条历史」—— 重试的成本比收益大。
- * 3. **`withTimeoutOrNull` 而不是 `withTimeout`**：`TimeoutCancellationException` 是
+ * 三条硬约束，每条都对应一种「账单翻倍」或「整 run 取消」：
+ * ① **不带工具**（`tools = emptyList()`）：带了工具，模型可能回 `tool_calls` 而不是摘要，
+ *    于是拿到空文本、还要多花一次工具执行的判断 —— 摘要请求必须是纯文本补全；
+ * ② **不重试**：失败即回落 L1。重试会让「压缩一次」变成「压缩 1+N 次」，而摘要的收益
+ *    只是「少丢几条历史」—— 重试的成本比收益大；
+ * ③ **`withTimeoutOrNull` 而不是 `withTimeout`**：`TimeoutCancellationException` 是
  *    `CancellationException` 的子类，会被 `TurnContext.checkActive()` / `executeLoop`
  *    接走，把「摘要超时」升级成「整 run 取消」（`AGENTS.md` §五.4）。
  *
- * ## 为什么 system 段不允许进可摘要内容
- *
- * 传进来的 system 段是**本 run 的行为约束**（人格 / 技能 / 停止条件）。把它当素材摘要，
- * 等于让模型改写自己的约束 —— 而 system 段压缩前后逐字节相同是一条有 SHA-256 单测
- * 钉住的硬不变量。本类**自己再过滤一次** `Role.SYSTEM`：调用方漏过滤时也不至于违约。
- *
- * ## 超时之后底层连接怎么办
- *
- * `withTimeoutOrNull` 取消的是 `collect` 所在协程，而 `LlmEngine.generate` 的契约是
- * 「取消 `collect` ⇒ 立刻关闭底层连接」—— 所以超时不会留下僵尸连接。
+ * system 段不允许进可摘要内容：传进来的 system 段是**本 run 的行为约束**（人格 / 技能 /
+ * 停止条件），把它当素材摘要等于让模型改写自己的约束 —— 而 system 段压缩前后逐字节相同
+ * 是一条有 SHA-256 单测钉住的硬不变量。本类**自己再过滤一次** `Role.SYSTEM`：调用方漏
+ * 过滤时也不至于违约。超时之后底层连接：`withTimeoutOrNull` 取消的是 `collect` 所在协程，
+ * 而 `LlmEngine.generate` 的契约是「取消 `collect` ⇒ 立刻关闭底层连接」—— 超时不会留下
+ * 僵尸连接。
  *
  * @param timeoutMillis 硬超时。到点返回 [SummaryResult.Failed]，**不抛取消**。
  * @param maxOutputTokens 摘要输出上限（同时受 `targetTokens` 约束，取两者小值）。
@@ -45,25 +39,20 @@ class EngineBackedSummarizer(
     private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
     private val maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS,
     /**
-     * 缓存意图（W98 定性：意图位 / 可观测性账）。
+     * 缓存意图（W98 定性：意图位 / 可观测性账）。取值 = `ContextBudget` 算出的 ASCII 码：
+     * `intent` = ①② 皆过（端点声明 && 本 run 已观测 usage）；`cold:<reason>` = ①② 任一
+     * 不过，`<reason>` ∈ { `flag_off`, `usage_unobserved` }。
      *
-     * 取值 = `ContextBudget` 算出的 ASCII 码：
-     *  - `intent` —— ①② 皆过（端点声明 && 本 run 已观测 usage）；
-     *  - `cold:<reason>` —— ①② 任一不过，`<reason>` ∈ { `flag_off`, `usage_unobserved` }。
-     *
-     * ## 🔴 本类**只消费判定①**（③④ `NOT WIRED`，且**故意不设码**）
-     *
-     * 存在理由是把「有没有开」这条意图**如实记进账**，不是一条已实现的命中路径：
-     * 摘要请求的 system 段是它自己的 [INSTRUCTION]（与主请求的 system 段不是同一串字节），
-     * 逐字节前缀在第 0 段就分叉 ⇒ provider 的隐式前缀缓存本来也无从命中。
-     * 裁决 2「不复制 system/tools 快照」(D1) 使「构造同前缀摘要请求」不可能，两者不可兼得。
-     *
-     * ③ 主请求前缀本轮未变：`ContextBudget.observePrefix` 在 `prepare` 早期就把 `lastFingerprint`
-     *    覆盖为本轮值 ⇒ 之后任何 `changedLabel()` 恒 `none`（**时点错位**）。
-     * ④ 被丢段非空：被丢段由 `LayeredContextCompressor` 在 L1 切点之后才产生，而本类工厂在那之前
-     *    就被调用（**层级错位**）。
-     * 两条都**永久 `NOT WIRED`**、不设 reason 码 —— 设了就是两个恒不命中分支 = ⛔vacuous 缩微版，
-     * 与 W97 P1-1 同病。解锁点 = `core-context` 拆包（大改波）。
+     * 🔴 本类**只消费判定①**（③④ `NOT WIRED`，且**故意不设码**）：存在理由是把「有没有开」
+     * 这条意图**如实记进账**，不是一条已实现的命中路径 —— 摘要请求的 system 段是它自己的
+     * [INSTRUCTION]（与主请求的 system 段不是同一串字节），逐字节前缀在第 0 段就分叉 ⇒
+     * provider 的隐式前缀缓存本来也无从命中；裁决 2「不复制 system/tools 快照」(D1) 使
+     * 「构造同前缀摘要请求」不可能，两者不可兼得。③ 主请求前缀本轮未变：
+     * `ContextBudget.observePrefix` 在 `prepare` 早期就把 `lastFingerprint` 覆盖为本轮值 ⇒
+     * 之后任何 `changedLabel()` 恒 `none`（**时点错位**）；④ 被丢段非空：被丢段由
+     * `LayeredContextCompressor` 在 L1 切点之后才产生，而本类工厂在那之前就被调用
+     * （**层级错位**）。两条都**永久 `NOT WIRED`**、不设 reason 码 —— 设了就是两个恒不命中
+     * 分支 = ⛔vacuous 缩微版，与 W97 P1-1 同病。解锁点 = `core-context` 拆包（大改波）。
      */
     private val cacheIntent: String = "cold:flag_off",
 ) : ContextSummarizer {
@@ -84,8 +73,8 @@ class EngineBackedSummarizer(
             tools = emptyList(),
             sampling = SamplingParams(temperature = 0.0, maxTokens = outputCap),
         )
-        // 缓存意图账（ASCII，可机读）。W98 定性：这是**意图位 / 可观测性账**，
-        // 不是已实现的命中路径 —— 两条分支的 GenerationRequest 逐字节相同（见类头 KDoc）。
+        // 缓存意图账（ASCII，可机读）。W98 定性：**意图位 / 可观测性账**，不是已实现的命中
+        // 路径 —— 两条分支的 GenerationRequest 逐字节相同（见类头 KDoc）。
         // 账行 = `summary cache=intent mode=L2`（①② 皆过）或 `summary cache=cold reason=<code>`。
         if (cacheIntent == INTENT_ON) {
             AgentLogStore.info("summary cache=intent mode=L2")
@@ -129,16 +118,15 @@ class EngineBackedSummarizer(
 
     /**
      * 摘要提示词构造点（外提为单一来源，便于「六段改造」与可选 `/compact [focus]` 注入）。
+     * @param focus 可选聚焦主题（未来 `/compact <focus>` 注入）；null/空 = 现役五段行为，
+     *   逐字节不变；非空时在 [INSTRUCTION] 末尾追加一行 ASCII 聚焦指令 —— **只影响摘要
+     *   请求、不进主请求 wire、不碰前缀缓存**。
      *
-     * @param focus 可选聚焦主题（未来 `/compact <focus>` 注入）；null/空 = 现役五段行为，逐字节不变。
-     *   非空时在 [INSTRUCTION] 末尾追加一行 ASCII 聚焦指令 —— **只影响摘要请求、不进主请求 wire、不碰前缀缓存**。
-     *
-     * ## 🔴 射程（W98 补登记）：当前**未接线**
-     *
-     * 全树唯一调用是 `buildInstruction(null)` ⇒ `/compact [focus]` 目前是**预留位、不是已接的钩子**。
-     * 非空分支过去无转义、无长度上限（用户输入直拼 SYSTEM 段 = 注入面），本波补两道：
-     * ① 控制字符与 CR/LF 一律剔除（只留可打印 ASCII，非 ASCII 也剔除 ⇒ 段头 G16 不受影响）；
-     * ② 截断到 [MAX_FOCUS_CHARS]，超长以 `...` 收尾。
+     * 🔴 射程（W98 补登记）：当前**未接线**（全树唯一调用是 `buildInstruction(null)`）⇒
+     * `/compact [focus]` 是**预留位、不是已接的钩子**。非空分支过去无转义、无长度上限
+     * （用户输入直拼 SYSTEM 段 = 注入面），本波补两道：① 控制字符与 CR/LF 一律剔除
+     * （只留可打印 ASCII，非 ASCII 也剔除 ⇒ 段头 G16 不受影响）；② 截断到
+     * [MAX_FOCUS_CHARS]，超长以 `...` 收尾。
      */
     private fun buildInstruction(focus: String?): String {
         val base = INSTRUCTION

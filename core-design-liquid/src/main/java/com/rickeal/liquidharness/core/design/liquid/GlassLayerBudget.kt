@@ -2,18 +2,14 @@ package com.rickeal.liquidharness.core.design.liquid
 
 /**
  * 玻璃节点的**图层预算**：当前尺寸是否还允许创建离屏 / 带效果的 GraphicsLayer。
- *
  * 真机黑块根因（W62）：每个玻璃节点一次绘制建最多 5 个 GraphicsLayer（外阴影 / 内阴影 /
  * 高光 / 背景录制 / 内容 Offscreen），尺寸都按**节点自身**取。控件尺度没问题，但聊天气泡
  * 是单个 LazyColumn item，长回答正文可达数万 px（W62 实测 `984×48754`）—— record 按全高
  * 申请纹理超过 GL/显存预算时分配失败，真机表现**整块纯黑**（W24-01 双层玻璃零尺寸进 AGSL
- * 是另一条成因）。
- *
- * 阈值：单边 4096 px（API 33+ 实测 GL_MAX_TEXTURE_SIZE ≥ 8192 取半，留 RenderEffect 外扩
- * 与厂商差异余量）；面积 4_000_000 px²（ARGB8888 ≈ 16 MB/层，拦横竖都大的卡片）。
- *
+ * 是另一条成因）。阈值：单边 4096 px（API 33+ 实测 GL_MAX_TEXTURE_SIZE ≥ 8192 取半，留
+ * RenderEffect 外扩与厂商差异余量）；面积 4_000_000 px²（ARGB8888 ≈ 16 MB/层，拦横竖都大的卡片）。
  * 降级表现：超预算**不申请图层**——阴影/高光不画、背景不录制、内容改无 Offscreen 普通图层
- * （保留圆角裁剪）= 半透明实底。与用户关掉「背景模糊」语义一致：**降级，不是崩溃**。
+ *（保留圆角裁剪）= 半透明实底。与用户关掉「背景模糊」语义一致：**降级，不是崩溃**。
  */
 internal object GlassLayerBudget {
 

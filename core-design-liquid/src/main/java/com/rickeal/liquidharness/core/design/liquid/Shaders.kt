@@ -18,19 +18,16 @@ package com.rickeal.liquidharness.core.design.liquid
 
 /**
  * AGSL 着色器源码。
- *
  * 来源：Kyant0/AndroidLiquidGlass（`backdrop/src/commonMain/kotlin/com/kyant/backdrop/internal/Shaders.kt`，Apache-2.0）。
  * 本项目按 `libs.versions.toml` 的「禁止新增依赖」铁律，**不引入该库**，而是把着色器源码直接
  * 复制进来（用户明确允许"直接复用和抄"）。改动：包名 + 部分 uniform 命名对齐本工程。
- *
- * 四个着色器：
- *  1. [RoundedRectRefractionShader] —— 圆角矩形**折射**（lens）。液态玻璃的立身之本。
- *  2. [RoundedRectRefractionWithDispersionShader] —— 折射 + **色散**（RGB 分离，边缘彩虹）。
- *  3. [DefaultHighlightShader] —— 方向性高光（边缘一圈亮边，随光源角度）。
- *  4. [AmbientHighlightShader] —— 环境高光（柔和的整体提亮）。
- *
- * **运行期门控**：AGSL 需要 Android 13 (API 33)。API 31~32 上 [platform.LiquidGlassCapabilities.hasRuntimeShader]
- * 为 false，这些字符串不会被编译，调用方退回纯 `BlurEffect` + 静态渐变高光。
+ * 四个着色器：1. [RoundedRectRefractionShader] —— 圆角矩形**折射**（lens），液态玻璃的立身之本；
+ * 2. [RoundedRectRefractionWithDispersionShader] —— 折射 + **色散**（RGB 分离，边缘彩虹）；
+ * 3. [DefaultHighlightShader] —— 方向性高光（边缘一圈亮边，随光源角度）；
+ * 4. [AmbientHighlightShader] —— 环境高光（柔和的整体提亮）。
+ * **运行期门控**：AGSL 需要 Android 13 (API 33)。API 31~32 上
+ * [platform.LiquidGlassCapabilities.hasRuntimeShader] 为 false，这些字符串不会被编译，
+ * 调用方退回纯 `BlurEffect` + 静态渐变高光。
  */
 
 /** 圆角矩形 SDF（有符号距离场）：所有着色的公共前缀。 */
@@ -69,7 +66,6 @@ float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {
 
 /**
  * 圆角矩形折射（lens）。
- *
  * 原理：以圆角矩形的 SDF 为高度场，边缘处 `sd → 0`，中心处 `sd → -refractionHeight`。
  * 用 `circleMap` 把「离边缘的距离」映射成一条**圆弧曲线** —— 这正是玻璃边缘
  * 那种"厚度渐变、光线弯折"的观感来源（iOS 26 Liquid Glass 的精髓）。
@@ -111,7 +107,6 @@ half4 main(float2 coord) {
 
 /**
  * 折射 + 色散（chromatic aberration / dispersion）。
- *
  * 在 [RoundedRectRefractionShader] 基础上，把采样点沿梯度方向**按波长分离**：
  * 红光偏得最多、紫光偏得最少 —— 于是玻璃边缘出现一圈柔和的彩虹色带。
  * 这是"看起来真的像玻璃"的最强视觉信号。
@@ -191,7 +186,6 @@ half4 main(float2 coord) {
 
 /**
  * 方向性高光：沿光照方向在形状内缘画一圈渐变亮边。
- *
  * `dot(grad, lightDir)` —— 迎光侧（dot 接近 ±1）亮，背光侧（dot 接近 0）透明。
  * 这是玻璃"被光照到"的关键，也是当前旧实现（多遍同心描边）缺失的物理感。
  */

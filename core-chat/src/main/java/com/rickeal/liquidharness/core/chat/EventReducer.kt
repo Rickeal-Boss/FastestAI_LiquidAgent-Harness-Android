@@ -18,9 +18,7 @@ import java.util.Locale
 /**
  * `AgentEvent` → [ChatUiState] 的**纯函数**归约：流式 bug（重复气泡、半截落库、取消不收敛）
  * 只有在能构造任意事件序列时才测得出（旧仓与协程副作用写在一起，只能靠真机点）。
- *
- * ## 不变量（每条都有单测钉住）
- *
+ * 不变量（每条都有单测钉住）：
  * 1. `TextDelta` / `ReasoningDelta` 只改 streaming、不碰 bubbles；定稿事件才生成气泡。
  * 2. 三个终态**必定**清空 streaming 并置 `isStreaming=false`。
  * 3. `ToolResultReceived` / `ToolSkipped` **只更新不新建**轨迹（`AGENTS.md` §五.3）。
@@ -33,8 +31,8 @@ import java.util.Locale
 object EventReducer {
 
     fun reduce(state: ChatUiState, event: AgentEvent): ChatUiState = when (event) {
-        // 新一轮开始 ⇒ 请求已发出、一个字节都还没回。每轮都要重新进入：工具阶段之后的
-        // 第二轮同样要等首字节，不进入就会显示「上一轮的正文」而实际上什么都没在跑。
+        // 新一轮开始 ⇒ 请求已发出、一个字节都还没回。每轮都要重新进入：工具阶段之后的第二轮同样要等首字节，
+        // 不进入就会显示「上一轮的正文」而实际上什么都没在跑。
         is AgentEvent.RoundStarted -> state.copy(
             round = event.round,
             maxRounds = event.maxRounds,
@@ -45,10 +43,10 @@ object EventReducer {
         is AgentEvent.ToolCallStarted -> startTrace(state, event.call)
         is AgentEvent.ToolResultReceived -> finishTrace(state, event.result)
         is AgentEvent.ToolSkipped -> skipTrace(state, event.call, event.reason)
-        // 审批卡**不在归约器里写**：唯一写者是 `ChatViewModel` 的审批 handler —— 它写完
-        // state 还要把同一个句柄存进字段，两者配对。归约器再写一遍会形成隐式顺序依赖：
-        // `onEvent` 先跑 handler 再跑 reduce，谁最后写谁赢；handler 将来多一个字段会被这份
-        // 不带该字段的副本抹掉，而两边内容「看起来一样」，极难定位。
+        // 审批卡**不在归约器里写**：唯一写者是 `ChatViewModel` 的审批 handler —— 它写完 state 还要把
+        // 同一个句柄存进字段，两者配对。归约器再写一遍会形成隐式顺序依赖：`onEvent` 先跑 handler 再跑
+        // reduce，谁最后写谁赢；handler 将来多一个字段会被这份不带该字段的副本抹掉，而两边内容
+        // 「看起来一样」，极难定位。
         is AgentEvent.ApprovalRequested -> state
         is AgentEvent.UsageUpdated -> state.copy(
             contextTokens = event.prompt,
@@ -62,8 +60,8 @@ object EventReducer {
         is AgentEvent.Finished -> finish(state, event.text, event.terminatedBy, event.report?.kind)
         is AgentEvent.Failed -> fail(state, event.message, event.terminatedBy)
         is AgentEvent.Cancelled -> finish(state, event.partialText, null)
-        // 重发请求 ⇒ 服务端会从头再发一遍，旧文本必须丢弃，否则同一句话出现两遍。
-        // 重试必须可见：真机实测「只显示三个点」时，用户无法区分慢与死。
+        // 重发请求 ⇒ 服务端会从头再发一遍，旧文本必须丢弃，否则同一句话出现两遍。重试必须可见：
+        // 真机实测「只显示三个点」时，用户无法区分慢与死。
         is AgentEvent.Retrying -> state.copy(
             streaming = StreamingState(isStreaming = true),
             status = ChatStatus.RETRYING,
@@ -74,8 +72,7 @@ object EventReducer {
         )
         // W101/批E：计划是**单向镜像** —— 工具侧（PlanStateHolder）写，本分支只刷新 UI。
         is AgentEvent.PlanUpdated -> state.copy(plan = event.steps)
-        // 以下事件本仓 W1 无对应 UI：技能系统 / MCP 都还没接，
-        // 显式列出而不是 `else`，新增事件时编译期强制处理。
+        // 以下事件本仓 W1 无对应 UI：技能系统 / MCP 都还没接，显式列出而不是 `else`，新增事件时编译期强制处理。
         is AgentEvent.MessageCommitted,
         is AgentEvent.SkillLoaded,
         is AgentEvent.ToolSourceUpdated,
@@ -128,8 +125,7 @@ object EventReducer {
                 isStreaming = true,
             ),
             isStreaming = true,
-            // 思考也是「模型开口了」：等待态必须立刻退出，否则状态行会在思考块上方
-            // 一直涨秒数，看起来像「没响应」——用户会去点停止。
+            // 思考也是「模型开口了」：等待态必须立刻退出，否则状态行会在思考块上方一直涨秒数，看起来像「没响应」——用户会去点停止。
             status = null,
         )
     }
@@ -163,11 +159,9 @@ object EventReducer {
         }
 
     /**
-     * 新建轨迹。**唯一的创建点** —— [finishTrace] / [skipTrace] 只更新。
-     *
-     * id 取 `ToolCall.id`：它就是内核侧 `ToolResult.callId` 的回传键。
-     * 为空时补一个 `newId()`（坏 JSON 场景下模型可能给出空 id，补 id 好过让轨迹
-     * 永远停在 RUNNING —— 那样它既更新不到也折叠不了）。
+     * 新建轨迹。**唯一的创建点** —— [finishTrace] / [skipTrace] 只更新。id 取 `ToolCall.id`：
+     * 它就是内核侧 `ToolResult.callId` 的回传键。为空时补一个 `newId()`（坏 JSON 场景下模型可能
+     * 给出空 id，补 id 好过让轨迹永远停在 RUNNING —— 那样它既更新不到也折叠不了）。
      * 参数上屏前过 [SecretRedactor]（`api_key` 等形态不得原样上屏）。
      */
     private fun startTrace(state: ChatUiState, call: ToolCall): ChatUiState {
@@ -178,15 +172,14 @@ object EventReducer {
         )
         return state.copy(
             toolTraces = state.toolTraces + trace,
-            // 首个工具调用到达 = 模型已经开口（工具优先的模型常常一个正文字都不吐）。
-            // 不清掉等待态，这一轮会一直显示「正在等待模型响应」而工具卡已经在跑了。
+            // 首个工具调用到达 = 模型已经开口（工具优先的模型常常一个正文字都不吐）。不清掉等待态，
+            // 这一轮会一直显示「正在等待模型响应」而工具卡已经在跑了。
             status = null,
         )
     }
 
     /**
      * 回填结果。**只更新不新建**：找不到轨迹就原样返回（`AGENTS.md` §五.3 的第一条）。
-     *
      * 上屏一律用 [ToolResult.shown]（脱敏后的展示文本），不直接读 `output` ——
      * `output` 可能含 API Key 之类的原文（见 `ToolResult` KDoc）。
      */
@@ -212,12 +205,9 @@ object EventReducer {
     }
 
     /**
-     * 收敛：把在途内容定稿成一条气泡。
-     *
-     * [finalText] 为空时保留累积文本（服务端没给 `finish_reason` 的半截流场景，
-     * `AGENTS.md` §五.6）；正文、思考、工具轨迹**全空**时不生成气泡 ——
-     * 空气泡会让用户以为「模型回了但内容丢了」，而实际是什么都没发生。
-     *
+     * 收敛：把在途内容定稿成一条气泡。[finalText] 为空时保留累积文本（服务端没给
+     * `finish_reason` 的半截流场景，`AGENTS.md` §五.6）；正文、思考、工具轨迹**全空**时
+     * 不生成气泡 —— 空气泡会让用户以为「模型回了但内容丢了」，而实际是什么都没发生。
      * 工具轨迹在这里搬进气泡：run 结束后流式区整体消失，轨迹留在状态里就再也没人渲染。
      */
     private fun finish(
@@ -244,10 +234,8 @@ object EventReducer {
             bubbles = bubbles,
             streaming = StreamingState(),
             toolTraces = emptyList(),
-            // 一个字都没产出就被停止 ⇒ 明确告诉用户「已停止」，而不是留一个空落点。
-            // 有内容时不提示：气泡本身就是落点。
-            // W24-02：截断诊断卡 ⇒ 状态行提示「回答可能不完整」（气泡照常生成，内容不丢）。
-            // 正常结束必须**回落 null**，否则提示会永久挂着。
+            // 一个字都没产出就被停止 ⇒ 明确告诉用户「已停止」，而不是留一个空落点；有内容时不提示：气泡本身就是落点。
+            // W24-02：截断诊断卡 ⇒ 状态行提示「回答可能不完整」（气泡照常生成，内容不丢）；正常结束必须**回落 null**，否则提示会永久挂着。
             // W193 · P2-1：FILTER 排在最前（过滤常无正文，不能落成「已停止（本轮无产出）」）。
             status = when {
                 reportKind == FILTERED_KIND -> ChatStatus.FILTERED
@@ -262,10 +250,8 @@ object EventReducer {
     }
 
     /**
-     * 失败：保留已收到的部分文本（用户至少能看到模型说到哪了），并置错误文案。
-     *
-     * 部分文本不设 `errorMessage` 到气泡上 —— 错误条已经在状态区显示一次，
-     * 同一句话在气泡里再出现一次只是噪声。
+     * 失败：保留已收到的部分文本（用户至少能看到模型说到哪了），并置错误文案。部分文本不设
+     * `errorMessage` 到气泡上 —— 错误条已经在状态区显示一次，同一句话在气泡里再出现一次只是噪声。
      */
     private fun fail(
         state: ChatUiState,
@@ -291,29 +277,25 @@ object EventReducer {
             streaming = StreamingState(),
             toolTraces = emptyList(),
             isStreaming = false,
-            // W177：错误正文来自 provider / 引擎（HTTP 错误体、URL、异常消息），可能回显
-            // api_key 等敏感形态 —— 上屏前必须过脱敏（与轨迹卡 `shown` 同一契约面）。
+            // W177：错误正文来自 provider / 引擎（HTTP 错误体、URL、异常消息），可能回显 api_key 等
+            // 敏感形态 —— 上屏前必须过脱敏（与轨迹卡 `shown` 同一契约面）。
             errorMessage = SecretRedactor.redact(message),
             pendingApproval = null,
             terminatedBy = terminatedBy,
-            // 失败必须清状态行：首字节超时就是在等待态里失败的，不清的话
-            // 「正在等待模型响应… 120s」会一直跳，旁边还挂着一条错误 —— 用户不知道该信哪个。
+            // 失败必须清状态行：首字节超时就是在等待态里失败的，不清的话「正在等待模型响应… 120s」
+            // 会一直跳，旁边还挂着一条错误 —— 用户不知道该信哪个。
             status = null,
         )
     }
 
     /**
-     * 上下文用量标签。**纯 ASCII**（中文文案走 `strings.xml`，G16）。
-     *
-     * `cached` 走 [promptCacheStatus] 四态：`HIT`/`MISS` 给命中量 + 命中率；
-     * `CACHE_FIELDS_NOT_REPORTED` ⇒ `(cache n/a)`（查端点是否支持缓存字段，而不是显示
-     * 一个不存在命中率的 `0.0%`）；`USAGE_NOT_OBSERVED` ⇒ 空标签。
-     *
-     * W9-04：命中率**不自己算**（旧码 `cached * 100.0 / prompt` 与账本口径分叉），统一调
-     * [cacheHitRatio]，分母一次钉死（`prompt + cacheWrite`，写入也计费）。
-     *
-     * ⚠️ 能力边界：本标签只回答「**这次请求有没有命中**」，不回答「为什么没命中」——缓存
-     * 命中的最小前缀长度是**端点侧性质**，短前缀下 `0.0%` 是正确值。
+     * 上下文用量标签。**纯 ASCII**（中文文案走 `strings.xml`，G16）。`cached` 走
+     * [promptCacheStatus] 四态：`HIT`/`MISS` 给命中量 + 命中率；`CACHE_FIELDS_NOT_REPORTED`
+     * ⇒ `(cache n/a)`（查端点是否支持缓存字段，而不是显示一个不存在命中率的 `0.0%`）；
+     * `USAGE_NOT_OBSERVED` ⇒ 空标签。W9-04：命中率**不自己算**（旧码 `cached * 100.0 / prompt`
+     * 与账本口径分叉），统一调 [cacheHitRatio]，分母一次钉死（`prompt + cacheWrite`，写入也计费）。
+     * ⚠️ 能力边界：本标签只回答「**这次请求有没有命中**」，不回答「为什么没命中」——缓存命中的
+     * 最小前缀长度是**端点侧性质**，短前缀下 `0.0%` 是正确值。
      */
     private fun buildUsageLabel(prompt: Int, completion: Int, cached: Int?, cacheWrite: Int?): String {
         // usageObserved 的等价判据：本函数只在有 usage 时被调（prompt/completion 全 0 ⇒ 空标签）。
@@ -328,8 +310,8 @@ object EventReducer {
                     TokenUsage(prompt = prompt, cachedPromptTokens = cached, cacheWriteTokens = cacheWrite)
                 )
                 val rate = (ratio ?: 0.0) * 100.0
-                // W162：命中率前置 —— W162 起用量与上下文共用一行（排版优化），行宽不足时
-                // 从尾部截断，命中率（可操作的信号）必须比 cached 计数（细节）后消失。
+                // W162：命中率前置 —— W162 起用量与上下文共用一行（排版优化），行宽不足时从尾部截断，
+                // 命中率（可操作的信号）必须比 cached 计数（细节）后消失。
                 " (" + String.format(Locale.US, "%.1f", rate) + "%, " + cached + " cached)"
             }
         }
