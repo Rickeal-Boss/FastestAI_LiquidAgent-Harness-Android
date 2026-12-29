@@ -244,6 +244,51 @@ class SettingsDeleteGuardTest {
     }
 
     /**
+     * W201 外审 q2（绿探针转红）：设置页「已上屏 K/N」接线的生产形态钉。
+     * 日志侧 `memory_rendered=r/t` 账已由 w55 认领 23 钉住，但 UI 侧唯一可观测通道是
+     * 「路由传参 + 副标题分支」——任一被摘除即退回「设置页显示 N 条、system 只装 K 条」
+     * 的静默淘汰态。readSource 形态与 [W201AssemblyContractTest]（core-data）同款。
+     */
+    @Test
+    fun memoryRenderedCountWiredIntoMemoryScreenSubtitle() {
+        val route = settingsFile("SettingsRoute.kt")
+        assertTrue(
+            "SettingsRoute 必须把 state.memoryRenderedCount 传给 MemoryScreen（K/N 可观测唯一通道）",
+            route.contains("renderedCount = state.memoryRenderedCount,"),
+        )
+        val screen = settingsFile("MemoryScreen.kt")
+        assertTrue(
+            "MemoryScreen 副标题必须按 renderedCount < entries.size 分支明示「已上屏 K/N」",
+            screen.contains("renderedCount < entries.size") && screen.contains("R.string.settings_memory_partial"),
+        )
+    }
+
+    /**
+     * W202（外审 P2 裁决：真缺陷，非小冗余）：loadMemory 必须单次 all()。
+     * 双 all() 各自快照，两次之间插入写入（模型 memory_write / 设置页动作）即撕裂 ——
+     * rows 与 renderedCount 不同源，K/N 失真或该显不显；读失败 degradeTo(0) 会造
+     * 「已上屏 0/N」假淘汰提示（refreshMcp 同型已被判过红）。
+     */
+    @Test
+    fun loadMemoryReadsMemoryExactlyOnce() {
+        val vm = settingsFile("ExtrasViewModel.kt")
+        val load = bodyOf(vm, "suspend fun loadMemory()")
+        assertEquals(
+            "loadMemory 必须恰调一次 container.memory.all()（两次各自快照，中间写入即撕裂）",
+            1,
+            load.split("container.memory.all()").size - 1,
+        )
+        assertTrue(
+            "renderedCount 必须由同一 entries 列表算得（同源对账）",
+            load.contains("renderMemoryChecked(entries)"),
+        )
+        assertFalse(
+            "读失败不得 degradeTo(0)（「已上屏 0/N」是假淘汰提示）",
+            load.contains("degradeTo(0)"),
+        )
+    }
+
+    /**
      * W189/W190（外审 P3-1 / P3-2 + W190 失败面）：MCP 写/刷新失败面的块级判据。
      * - saveMcp 读成功但配置已不在清单（成功 null）必须早退 `mcp_missing`（W190：与刷新失败 read_failed 区分），
      *   不得以同 id 重建无认证配置；写失败 else 块只落 save_failed（不 onDone / 不 loadMcp）；

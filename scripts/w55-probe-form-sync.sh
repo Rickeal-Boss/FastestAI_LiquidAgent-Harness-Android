@@ -598,6 +598,10 @@ CLAIM_EXEMPT = {
     "session import: ",
     # W185：importConversation 切换在途 reset 未执行（诊断日志，非取证账行；不写气泡）
     "session import dropped: identity switching",
+    # W202：sweepLegacyMemoryMirrors 清扫失败留痕（IO/权限致 listFiles null / delete 失败；
+    # 诊断日志非取证账行——失败罕见且不进落盘白名单，登记豁免而非 PROBE_FORMS，认领数不变）
+    "legacy memory mirror sweep failed: listFiles returned null",
+    "legacy memory mirror sweep failed: ",
 }
 
 def candidates_for(tail):

@@ -88,17 +88,19 @@ class FileMemoryStoreTest {
         assertEquals("{not json", dir.resolve("memory.json").readText())
     }
 
-    // ── memory.md 工作副本（W99 批 C1）──────────────────────────────────────
+    // ── memory.md 工作副本（W99 批 C1 引入；W201 收敛为单一全局视图）────────────
 
     @Test
     fun upsertWritesMarkdownWorkingCopyIntoSandbox() = runBlocking {
         val dir = Files.createTempDirectory("mem-test").toFile()
+        // 测试自选 md 路径（生产装配是全局 harness/memory.md；此处验证行为不验证装配，
+        // 装配形态由 W201AssemblyContractTest 钉）。
         val md = java.io.File(dir, "sandboxes/sid1/memory.md")
         val s = FileMemoryStore(JsonFileStore(dir), markdownFile = md)
 
         s.upsert("Deploy Steps", "use blue-green")
 
-        assertTrue(md.isFile, "memory_write 后沙箱内 memory.md 必须存在")
+        assertTrue(md.isFile, "memory_write 后 memory.md（markdownFile 指向处）必须存在")
         val text = md.readText()
         assertTrue(text.contains("Deploy Steps"), "memory.md 必须含写入标题")
         assertTrue(text.contains("use blue-green"), "memory.md 必须含写入正文")
@@ -133,6 +135,7 @@ class FileMemoryStoreTest {
     @Test
     fun deleteRefreshesMarkdownWorkingCopy() = runBlocking {
         val dir = Files.createTempDirectory("mem-test").toFile()
+        // 同上：测试自选 md 路径（生产为全局单一视图，装配另钉）。
         val md = java.io.File(dir, "sandboxes/sid1/memory.md")
         val s = FileMemoryStore(JsonFileStore(dir), markdownFile = md)
 
@@ -146,7 +149,7 @@ class FileMemoryStoreTest {
         val dir = Files.createTempDirectory("mem-test").toFile()
         val s = FileMemoryStore(JsonFileStore(dir))
         s.upsert("a", "1")
-        // 默认不写 md（向后兼容）：目录里不该凭空出现 memory.md。
+        // markdownFile=null 不写 md（良性兼容：生产两实例均显式传全局 md，无不带 md 的实例）。
         assertFalse(java.io.File(dir, "memory.md").exists())
     }
 

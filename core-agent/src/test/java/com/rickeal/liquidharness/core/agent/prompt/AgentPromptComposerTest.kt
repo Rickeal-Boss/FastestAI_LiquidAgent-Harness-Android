@@ -129,6 +129,20 @@ class AgentPromptComposerTest {
         assertTrue(withMemoryTool.contains(AgentPromptComposer.MEMORY_MAINTENANCE))
     }
 
+    /**
+     * W201 外审 q3（绿探针转红）：第 3 条「更正驱动即时记忆」是行为承诺（调研报告缺口④），
+     * 之前只靠全 ASCII 判据间接存在——删掉该行全测仍绿。钉精确子串防重构静默丢失。
+     */
+    @Test
+    fun memoryMaintenanceCarriesCorrectionDrivenRule() {
+        assertTrue(
+            AgentPromptComposer.MEMORY_MAINTENANCE.contains(
+                "When the user corrects you or states a durable preference, remember it immediately with memory_write",
+            ),
+            "MEMORY_MAINTENANCE 必须保留第 3 条：用户纠正/持久偏好立即 memory_write（不等任务结束）",
+        )
+    }
+
     @Test
     fun composeJoinsSectionsWithBlankLine() {
         val text = AgentPromptComposer.compose(request(systemInstruction = "be brief"), emptyList())

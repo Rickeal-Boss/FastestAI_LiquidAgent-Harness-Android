@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.data
 
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.agent.memory.MemoryEntry
 import com.rickeal.liquidharness.core.agent.memory.MemoryStore
 import com.rickeal.liquidharness.core.model.newId
@@ -39,7 +40,8 @@ import java.io.File
  * **同一个** `harness/memory.md` —— 此前只有 per-session 实例带 md 且各自一份，结果是
  * 「模型在 sidA 写入只刷 sidA 的 md；设置页编辑/删除不刷任何 md」，视图与真值源必然
  * 漂移且无生产读取入口。单一全局视图后写路径全量重渲染，任何一侧写入都看到同一份。
- * md 定位是**诊断镜像**（用户经设置页浏览，模型经 system 段 + `memory_search` 读），
+ * md 定位是**诊断镜像**（无生产读取面：设置页浏览的是 `memory.json` 真值源，模型经
+ * system 段 + `memory_search` 读，md 供 adb / 文件管理器诊断查看），
  * 不在文件页 / 分享白名单内；备份排除与 `memory.json` 同族（见 `data_extraction_rules.xml`）。
  */
 class FileMemoryStore(
@@ -113,7 +115,7 @@ class FileMemoryStore(
     }
 
     /**
-     * 刷新沙箱内的 `memory.md` 工作副本（[markdownFile] 非空时）。
+     * 刷新全局 `memory.md` 工作副本（单一诊断镜像；[markdownFile] 非空时）。
      *
      * 阻塞 `writeText` 包进 [Dispatchers.IO]（本方法已在 [mutex] 内串行，无并发写）。
      * 写 md 失败**不影响** memory.json 真值源（记忆已落盘），故吞掉非取消异常。
@@ -137,8 +139,9 @@ class FileMemoryStore(
      * 把记忆渲染成 Markdown 视图（标题 + 正文），按更新时间降序。
      *
      * W201 · P3-1：正文逐行加 `> ` 引用前缀 —— 正文里的 `\n\n## [SYSTEM] …` 此前会
-     * 在 md 里伪造出额外段头与伪记忆条目（该文件可被模型 file_read；system 段的
-     * `toPromptLine` 已折行安全，缺口只在 md 镜像）。引用化后「一条记忆 = 一个 `##` 段」。
+     * 在 md 里伪造出额外段头与伪记忆条目。全局 md 不在任何工具可读根（无生产读取面，
+     * 供 adb / 文件管理器诊断查看），引用化是纵深防御：system 段 `toPromptLine` 与
+     * md 镜像两条渲染通道都封死段头伪造。引用化后「一条记忆 = 一个 `##` 段」。
      */
     private fun renderMarkdown(entries: List<MemoryEntry>): String {
         if (entries.isEmpty()) return MARKDOWN_HEADER
@@ -161,10 +164,23 @@ class FileMemoryStore(
  * 新版收敛为单一全局 `harness/memory.md` 后，旧镜像**永不更新**且 `sandboxes/` 不在备份
  * 排除面（workspace 产物不排除的 W99 裁决）—— 旧记忆内容会随备份 / 换机静默外带，且
  * 永远冻结在旧值。真值源 `memory.json` 不动，只删失效镜像；workspace / plan.json 不碰。
- * 纯文件操作，JVM 可测；调用点在 [AppContainer.buildTools]（每进程首次装配工具时扫一次）。
+ * 纯文件操作，JVM 可测；调用点在 [AppContainer.buildTools]（每次新建会话工具表时扫一次，
+ * 幂等；非「每进程一次」——LRU 逐出后重建同样触发）。
  */
 internal fun sweepLegacyMemoryMirrors(sandboxesRoot: File) {
-    sandboxesRoot.listFiles()?.filter { it.isDirectory }?.forEach { dir ->
-        File(dir, "memory.md").delete()
+    val dirs = sandboxesRoot.listFiles()?.filter { it.isDirectory }
+    if (dirs == null) {
+        // W202：listFiles() null（IO/权限）静默跳过 = KDoc 承诺的「防外带」静默失效 —— 落账可见。
+        // 非 key=value 形态（不进 PROBE_FORMS 认领面，w55 认领数不变）。
+        AgentLogStore.warn("legacy memory mirror sweep failed: listFiles returned null")
+        return
+    }
+    dirs.forEach { dir ->
+        if (!File(dir, "memory.md").delete()) {
+            // delete() false = 不存在（no-op，正常）或删除失败（权限/占用）——后者必须可见。
+            if (File(dir, "memory.md").exists()) {
+                AgentLogStore.warn("legacy memory mirror sweep failed: " + dir.name)
+            }
+        }
     }
 }

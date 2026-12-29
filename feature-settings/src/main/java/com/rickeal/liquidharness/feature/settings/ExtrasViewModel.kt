@@ -52,11 +52,11 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun loadMemory() {
         _state.update { it.copy(memoryLoading = true) }
-        val rows = degradeTo(emptyList()) {
-            container.memory.all().map { MemoryRow(it.id, it.title, it.content, it.updatedAtMillis) }
-        }
-        // W201 · P2-3：与 system 段同口径对账 —— rendered < rows.size = 有记忆被预算静默淘汰（此前零提示）。
-        val rendered = degradeTo(0) { com.rickeal.liquidharness.core.agent.memory.renderMemoryChecked(container.memory.all()).renderedCount }
+        // W202：单次 all() 供 rows 与 renderedCount 同源（双 all() 各自快照，中间插入写入即
+        // 撕裂 ⇒ K/N 失真）；读失败走空态（0 < 0 为假 ⇒ 不显 K/N），不再记成 0 造假淘汰提示。
+        val entries = degradeTo(emptyList()) { container.memory.all() }
+        val rows = entries.map { MemoryRow(it.id, it.title, it.content, it.updatedAtMillis) }
+        val rendered = com.rickeal.liquidharness.core.agent.memory.renderMemoryChecked(entries).renderedCount
         _state.update { it.copy(memory = rows, memoryLoading = false, error = null, memoryRenderedCount = rendered) }
     }
 
