@@ -2,7 +2,7 @@ W206 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ===========================================
 
 wave = w206
-head = ae0db7b（修复批 = W206 实际终态 tip；批1+批2 7c0bd28 / 证据批 786d947 见下）
+head = 958a1cc（收尾批 = W206 实际终态 tip；批1+批2 7c0bd28 / 证据批 786d947 / 修复批 ae0db7b 见下）
 at = 2026-12-29T17:1xZ（公开 API 实查）
 dirty = 0
 
@@ -18,7 +18,12 @@ dirty = 0
     真红留史不销：w46-ledger-symbol-check RED `mentionsWindow` —— 腾行压缩 KDoc 丢符号
     ⇒ 台账历史行反引号符号在 *.kt 不可寻（判据真响；见修复批 ae0db7b）。
 
-修复批 ae0db7b（恢复 OpenAiErrorFrame KDoc 的 mentionsWindow 符号指路；本波终态 tip）：
+修复批 ae0db7b（恢复 OpenAiErrorFrame KDoc 的 mentionsWindow 符号指路；当时标称 tip）：
   Build       52571343711  completed  success  push  2026-12-29T17:08:38Z  attempt 1
   Secret      52571343744  completed  success  push  2026-12-29T17:08:38Z  attempt 1
-  **双绿**（本波终态 tip 双 run 由 W207 首笔按契约㉒补登）
+  **双绿**
+
+收尾批 958a1cc（ci_runs 回填 + 台账/handoff CI 实况 + 重算 w206 MANIFEST；W206 实际终态 tip；W207 首笔按契约㉒补登）：
+  Build       52572474013  completed  success  push  2026-12-29T17:14:40Z  attempt 1
+  Secret      52572473884  completed  success  push  2026-12-29T17:14:40Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-29）
