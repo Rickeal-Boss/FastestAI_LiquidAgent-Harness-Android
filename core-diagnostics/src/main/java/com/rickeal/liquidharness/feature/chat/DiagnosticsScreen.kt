@@ -24,7 +24,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.rickeal.liquidharness.feature.chat.R
+import com.rickeal.liquidharness.feature.chat.diagnostics.R
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.data.DiagnosticsExporter
 import com.rickeal.liquidharness.core.data.DiagnosticsReport

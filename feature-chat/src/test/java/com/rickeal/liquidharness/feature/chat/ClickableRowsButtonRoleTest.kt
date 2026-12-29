@@ -19,7 +19,14 @@ class ClickableRowsButtonRoleTest {
     /** Gradle 单测工作目录 = 模块目录；IDE 里可能是仓库根 —— 候选按序试，全不可达则判红。 */
     private fun countButtonRoles(fileName: String, needle: String = "role = Role.Button"): Int {
         val relative = "src/main/java/com/rickeal/liquidharness/feature/chat/$fileName"
-        val file = listOf(File(relative), File("feature-chat/$relative")).firstOrNull { it.isFile }
+        // W203 拆分：ToolTraceGroup.kt 迁 :core-settings-extras 同款诊断域模块 :core-diagnostics
+        //（包名保留 feature.chat）⇒ 候选补新模块两种 cwd 口径。
+        val file = listOf(
+            File(relative),
+            File("feature-chat/$relative"),
+            File("../core-diagnostics/$relative"),
+            File("core-diagnostics/$relative"),
+        ).firstOrNull { it.isFile }
         val source = assertNotNull(file, "$fileName 源码不可达——本钉子不得静默跳过")
         return needle.toRegex().findAll(source.readText()).count()
     }

@@ -140,6 +140,7 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 | `:core-design-liquid` | 渲染内核（liquid/ + motion/） | 依赖任何模块（零 project 依赖） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条 | 只许依赖 `:core-design` / `:core-design-liquid`（唯一消费者 = `:app`） |
 | `:feature-chat` | 会话 UI + ViewModel | 依赖其它 `feature-*`、`app` |
+| `:core-diagnostics` | 会话诊断域：诊断页 + 工具轨迹卡（W203 自 feature-chat 拆出，包名保留） | 只许 `:core-model`/`:core-data`/`:core-chat`/`:core-design`；消费者 = `:feature-chat`、`:app` |
 | `:feature-settings` | 端点/MCP/审批/诊断 管理 UI | 依赖其它 `feature-*`、`app` |
 | `:core-settings-extras` | 设置附加域子页：MCP 管理双屏 + 记忆页 + ExtrasViewModel（W203 自 feature-settings 拆出，包名保留） | 只许 `:core-model`/`:core-data`/`:core-design`/`:core-log`/`:core-mcp`；消费者 = `:feature-settings` |
 | `:feature-tools` | 文件浏览页 + 工具页 | 依赖其它 `feature-*`、`app`、`core-data` |

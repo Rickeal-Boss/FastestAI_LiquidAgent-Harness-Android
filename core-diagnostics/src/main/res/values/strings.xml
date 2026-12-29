@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  会话诊断域（W203 自 :feature-chat 迁入）。
+
+  资源名保持 chat_tool_ / chat_trace_ / diagnostics_ 前缀不变（迁模块不迁名）：
+  · chat_tool_* / chat_trace_*（14 键）= ToolTraceGroup 工具轨迹卡消费；
+  · diagnostics_*（14 键）= DiagnosticsScreen 消费；其中 diagnostics_share_title /
+    diagnostics_share_failed 另被 :app 的 DiagnosticsShare 消费 —— app 的 R 是合并 R
+    （含全部依赖模块资源），键迁到本模块后 app 仍按名解析，无需双写。
+  与留守 :feature-chat 的键零交集（逐键实查）。
+-->
+<resources>
+
+    <!-- 工具轨迹（ToolTraceGroup） -->
+    <string name="chat_tool_running">执行中…</string>
+    <string name="chat_trace_skipped">%1$d 跳过</string>
+    <string name="chat_trace_failed">%1$d 失败</string>
+    <string name="chat_tool_file_read">读取文件</string>
+    <string name="chat_tool_file_write">写入文件</string>
+    <string name="chat_tool_file_list">浏览目录</string>
+    <string name="chat_tool_calculator">计算</string>
+    <string name="chat_tool_datetime">查询时间</string>
+    <string name="chat_tool_clipboard">剪贴板</string>
+    <string name="chat_tool_memory_read">翻记忆</string>
+    <string name="chat_tool_memory_write">写入记忆</string>
+    <string name="chat_tool_memory_search">检索记忆</string>
+    <string name="chat_tool_memory_delete">删除记忆</string>
+    <string name="chat_tool_ask_actor">询问子代理</string>
+
+    <!-- 诊断页（DiagnosticsScreen）。措辞红线：不得写「已安全脱敏」「保证不含」「可放心分享」「用后即焚」——
+         脱敏是刻意不完备的（SecretRedactor 只认前缀锚定形态），提醒是最后一层、不是安全承诺。 -->
+    <string name="diagnostics_title">诊断</string>
+    <string name="diagnostics_subtitle">脱敏产物 · 分享前请复核</string>
+    <string name="diagnostics_back">返回</string>
+    <string name="diagnostics_loading">正在读取本机日志…</string>
+    <string name="diagnostics_load_failed">读取日志失败：本次没有可导出的内容</string>
+    <string name="diagnostics_preview_title">逐行预览：产物 %1$d 行，被拒 %2$d 行</string>
+    <string name="diagnostics_empty">没有落在保留期（2 天）内的账行</string>
+    <string name="diagnostics_notice_title">分享前请确认</string>
+    <string name="diagnostics_notice_body">产物只含固定形态的诊断账行，但仍可能包含你自己写入日志的内容。请逐行复核；如有敏感信息，不要分享。分享后文件由接收方持有，本应用无法撤回。</string>
+    <string name="diagnostics_action_cancel">取消</string>
+    <string name="diagnostics_action_export">导出并分享</string>
+    <string name="diagnostics_share_title">分享诊断信息</string>
+    <string name="diagnostics_share_failed">导出失败：没找到可接收的应用，或产物不在可分享目录内</string>
+    <string name="diagnostics_export_failed">导出失败：写盘被拒（磁盘已满或目录不可写），产物未生成</string>
+</resources>

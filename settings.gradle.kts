@@ -25,7 +25,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "FastestAI-Harness"
 
-// ---- 24 个模块，按依赖拓扑排序（下层在前） ----
+// ---- 25 个模块，按依赖拓扑排序（下层在前） ----
 // W66 从 :feature-chat 拆出 :core-chat（UI 状态 + 事件归约，纯状态层），
 // W70 从 :app 拆出 :core-overlay（覆盖层 UI）⇒ 15 → 16 个模块。
 // W87 结构专波：从 :core-kernel 拆出 :core-log（AgentLogStore，C2）、
@@ -37,6 +37,8 @@ rootProject.name = "FastestAI-Harness"
 // ToolApprovalFlow / ToolResultCommit；core-agent-loop 3100/3100 顶格）⇒ 22 → 23 个模块。
 // W203 拆分总案第二批：从 :feature-settings 拆出 :core-settings-extras
 // （MCP 管理 + 记忆页 + ExtrasViewModel；feature-settings 3500/3500 顶格）⇒ 23 → 24 个模块。
+// W203 拆分总案第三批：从 :feature-chat 拆出 :core-diagnostics
+// （诊断页 + 工具轨迹卡；feature-chat 3520/3520 顶格）⇒ 24 → 25 个模块。
 include(":core-model")
 include(":core-net")
 // :core-engine 在 core-net 之后、core-agent 之前：依赖 core-model + core-net，
@@ -84,6 +86,10 @@ include(":core-design")
 // W70：从 :app 拆出覆盖层 UI（会话抽屉 / 页签导航条）为 :core-overlay。
 // 依赖方向单向：:core-design → :core-overlay → :app（只认 core-design，见 FORBIDDEN_EDGES）。
 include(":core-overlay")
+// W203 拆分总案第三批：诊断域（DiagnosticsScreen + ToolTraceGroup）从 :feature-chat 拆出
+// （3520/3520 顶格）。方向单向：:feature-chat / :app → :core-diagnostics；包名保留
+// feature.chat ⇒ 下游 import 零改动（R import 因 namespace 独立换/补 1 行）。
+include(":core-diagnostics")
 include(":feature-chat")
 include(":feature-settings")
 // W203 拆分总案第二批：附加域子页（MCP 管理 + 记忆页 + ExtrasViewModel）从

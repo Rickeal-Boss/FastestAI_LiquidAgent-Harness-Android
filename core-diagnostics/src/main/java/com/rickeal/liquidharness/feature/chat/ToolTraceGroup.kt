@@ -31,6 +31,7 @@ import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
 import com.rickeal.liquidharness.core.chat.ToolTrace
 import com.rickeal.liquidharness.core.chat.ToolTraceStatus
+import com.rickeal.liquidharness.feature.chat.diagnostics.R
 
 /**
  * 工具过程折叠组。分组规则（[toGroups]）：RUNNING 与 FAILED **永不折叠**（当前活动
@@ -49,9 +50,13 @@ data class ToolTraceGroup(
 /** 连续完结轨迹折叠成组的阈值。 */
 private const val MIN_GROUP_SIZE = 3
 
-/** 渲染序列元素：折叠组或独立轨迹。 */
+/** 渲染序列元素：折叠组或独立轨迹。
+ *
+ * W203 拆分：原 `internal` 于 :feature-chat，随本文件迁 :core-diagnostics 后消费者
+ * ChatMessageList / ChatBubble（留守 feature-chat）跨模块 ⇒ 按 W95 拆分可见性放宽先例
+ * 改 `public`，语义未变（只登记不加固守卫）。 */
 @Immutable
-internal sealed interface ToolTraceOrGroup {
+sealed interface ToolTraceOrGroup {
     data class Group(val group: ToolTraceGroup) : ToolTraceOrGroup
     data class Single(val trace: ToolTrace) : ToolTraceOrGroup
 }
@@ -95,9 +100,10 @@ internal fun List<ToolTrace>.toGroups(): List<ToolTraceOrGroup> {
     return out
 }
 
-/** 流式区轨迹渲染序列（remember 包裹：toolTraces 引用不变时跳过分组计算）。 */
+/** 流式区轨迹渲染序列（remember 包裹：toolTraces 引用不变时跳过分组计算）。
+ *  W203 拆分放宽 public（消费者 ChatMessageList 留守 feature-chat，见 [ToolTraceOrGroup] 注）。 */
 @Composable
-internal fun rememberTraceRenderItems(toolTraces: List<ToolTrace>): List<ToolTraceOrGroup> =
+fun rememberTraceRenderItems(toolTraces: List<ToolTrace>): List<ToolTraceOrGroup> =
     remember(toolTraces) { toolTraces.toGroups() }
 
 /**
@@ -124,9 +130,10 @@ private fun toolVerb(name: String): String = when (name) {
 /**
  * 折叠组卡片：头行 = 图标 + 任务动词 + 完成计数 + 展开/收起符号；展开体逐条复用
  * [ChatToolCard]。`animateContentSize` 让展开/收起平滑（纯尺寸动画，无时钟开销）。
+ * W203 拆分放宽 public（消费者 ChatMessageList 留守 feature-chat，见 [ToolTraceOrGroup] 注）。
  */
 @Composable
-internal fun ChatTraceGroupCard(
+fun ChatTraceGroupCard(
     group: ToolTraceGroup,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -205,9 +212,10 @@ internal fun ChatTraceGroupCard(
  * 单条工具卡：名称 + 状态 + 耗时 + 参数（≤3 行）+ 输出（≤6 行）。
  *
  * 材质取 THIN 而不是 REGULAR：本卡是 LazyColumn 的 item，模糊成本会 ×N，下限达标即止（判据见 `GlassMaterial` 文件头 KDoc）。
+ * W203 拆分放宽 public（消费者 ChatBubble / ChatMessageList 留守 feature-chat，见 [ToolTraceOrGroup] 注）。
  */
 @Composable
-internal fun ChatToolCard(trace: ToolTrace, modifier: Modifier = Modifier) {
+fun ChatToolCard(trace: ToolTrace, modifier: Modifier = Modifier) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
     val running = trace.status == ToolTraceStatus.RUNNING

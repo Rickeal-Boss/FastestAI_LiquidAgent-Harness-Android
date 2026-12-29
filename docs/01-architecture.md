@@ -98,7 +98,7 @@
 > `ToolApprovalFlow` 262 / `ToolResultCommit` 142 = 1211 行）拆出为 `:core-agent-run`
 > （400/1500，实占 1215，包名保留 `core.agent.loop` ⇒ 拆分开销 0；`TOTAL_LINE_CAP=49999` 一字未动）。
 > core-agent-loop 3100 → **1889**（余 1211）。依赖方向单向：`core-agent-loop → core-agent-run`。
-> 六模块顶格余五（core-settings-extras / core-diagnostics / core-design-interactive 分批随本波执行，
+> 六模块顶格余四（P2 core-diagnostics 已随本波批3 落地；P3 core-design-interactive 随批4；
 > core-overlay 腾挪、app 挂账见当波 handoff）。
 
 ### 依赖拓扑（硬边，由守卫 G9 机械校验）
@@ -119,6 +119,8 @@ core-agent, core-model, core-kernel, core-log ← core-agent-run （W203 拆出�
 core-agent-loop ← core-agent-run      （W203：TurnLoop/GenerationRound 消费工具管线；唯一消费者）
 core-model, core-data, core-design, core-log, core-mcp ← core-settings-extras （W203 拆出：MCP/记忆附加域子页）
 core-settings-extras ← feature-settings （W203：SettingsRoute 消费三屏 + VM；唯一消费者）
+core-model, core-data, core-chat, core-design ← core-diagnostics （W203 拆出：诊断页 + 工具轨迹卡）
+core-diagnostics ← feature-chat, app （W203：轨迹卡 + 诊断入口）
 core-agent-loop ← core-chat         （EventReducer 用 TRUNCATED_KIND）
 core-agent-loop, core-agent ← core-data （AppContainer.agentRunnerFor 返回 AgentRunner）
 core-model, core-agent, core-engine, core-skills, core-mcp ← core-data
@@ -167,6 +169,7 @@ app          ← 全部
 | `:core-chat-history` | 对话历史装配层：手动压缩（`compressBubbles`）/ 气泡↔线上 history 映射 / 流式节流缓冲（W107 从 `:core-chat-state` 拆出；424 行由 `:core-chat-state` 搬入，零 Android / 零 ViewModel / 零 IO） | 400 | 600 | 无（W107 新增，包名保留 `feature.chat`） |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条（W70 从 `:app` 拆出；TOTAL_LINE_CAP 不动） | 400 | 900 | 无（W70 新增，248+275 行由 `:app` 搬入） |
 | `:feature-chat` | 会话 UI（Compose）：消息列表 / 气泡 / 输入栏 / 附件选择（W95 拆出运行状态层后 2146 行；W153 迁出 MarkdownText 并补草稿持久化；W154 输入框高度封顶 + Markdown 记忆化后 3444 行） | 500 | 3520 | feature-chat 5650（参数面板 773 大部分丢弃） |
+| `:core-diagnostics` | 会话诊断域：诊断页（DiagnosticsScreen，自含 VM + Route）+ 工具轨迹卡（ToolTraceGroup：ChatTraceGroupCard / ChatToolCard / toGroups / rememberTraceRenderItems / ToolTraceOrGroup）（W203 拆分总案第三批自 `:feature-chat` 拆出；feature-chat 3520/3520 顶格；包名保留 `feature.chat`，namespace 另取 `...feature.chat.diagnostics` ⇒ R import 换/补 1 行） | 500 | 900 | 无（W203 新增，640 行由 `:feature-chat` 搬入） |
 | `:feature-settings` | 端点/Skill/审批/诊断 管理 UI（W203 拆出 MCP/记忆附加域子页后 2298 行） | 500 | 3500（W8 一次性例外，见 `docs/notes/w8-line-budget-ruling.md`；实占 3230，W101 技能页迁出后） | feature-settings + feature-models 合并 |
 | `:core-settings-extras` | 设置附加域子页：MCP 管理双屏 + 记忆页 + ExtrasViewModel（W203 拆分总案第二批自 `:feature-settings` 拆出；feature-settings 3500/3500 顶格；包名保留 `feature.settings`，namespace 另取 `...feature.settings.extras` ⇒ R import +4 行） | 500 | 1500 | 无（W203 新增，1206 行由 `:feature-settings` 搬入） |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
@@ -229,6 +232,7 @@ app          ← 全部
 | 对话历史装配 | `:core-chat-history` | `com.rickeal.liquidharness.feature.chat`（包名保留，W107 拆出；`namespace` 另取 `...feature.chat.history`） | `core-chat-history/src/main/java/com/rickeal/liquidharness/feature/chat/` |
 | 覆盖层 | `:core-overlay` | `com.rickeal.liquidharness.core.overlay` | `core-overlay/src/main/java/com/rickeal/liquidharness/core/overlay/` |
 | 会话 UI | `:feature-chat` | `com.rickeal.liquidharness.feature.chat` | `feature-chat/src/main/java/com/rickeal/liquidharness/feature/chat/` |
+| 会话诊断域 | `:core-diagnostics` | `com.rickeal.liquidharness.feature.chat`（包名保留，W203 拆出；`namespace` 另取 `...feature.chat.diagnostics`） | `core-diagnostics/src/main/java/com/rickeal/liquidharness/feature/chat/` |
 | 技能管理 | `:feature-skills` | `com.rickeal.liquidharness.feature.skills` | `feature-skills/src/main/java/com/rickeal/liquidharness/feature/skills/` |
 | 设置 UI | `:feature-settings` | `com.rickeal.liquidharness.feature.settings` | `feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/` |
 | 设置附加域 | `:core-settings-extras` | `com.rickeal.liquidharness.feature.settings`（包名保留，W203 拆出；`namespace` 另取 `...feature.settings.extras`） | `core-settings-extras/src/main/java/com/rickeal/liquidharness/feature/settings/` |

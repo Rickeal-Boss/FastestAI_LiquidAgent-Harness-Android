@@ -27,8 +27,13 @@ class GlassTintCallSitesTest {
 
     /** Gradle 单测工作目录 = 模块目录；IDE 里可能是仓库根 —— 两个候选都试。 */
     private fun readModuleSource(moduleDir: String, relative: String): String {
-        // W203 拆分：MCP/Memory 三屏迁 :core-settings-extras（包路径不变，模块根变化）。
-        val moduleDirs = if (moduleDir == "feature-settings") listOf(moduleDir, "core-settings-extras") else listOf(moduleDir)
+        // W203 拆分：MCP/Memory 三屏迁 :core-settings-extras、诊断域迁 :core-diagnostics
+        //（包路径不变，模块根变化）⇒ 模块目录候选补新模块。
+        val moduleDirs = when (moduleDir) {
+            "feature-settings" -> listOf(moduleDir, "core-settings-extras")
+            "feature-chat" -> listOf(moduleDir, "core-diagnostics")
+            else -> listOf(moduleDir)
+        }
         val candidates = moduleDirs.flatMap { listOf(File("../$it/$relative"), File("$it/$relative")) }
         val source = candidates.firstOrNull { it.isFile }?.readText()
         assertNotNull(

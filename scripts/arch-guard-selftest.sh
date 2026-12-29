@@ -907,10 +907,11 @@ preflight() { # $1 = 树
   # W107 结构专波：加入 :core-chat-history ⇒ 21 → 22 个模块。
   # W203 拆分总案第一批：加入 :core-agent-run（自 :core-agent-loop 拆出）⇒ 22 → 23 个模块。
   # W203 拆分总案第二批：加入 :core-settings-extras（自 :feature-settings 拆出）⇒ 23 → 24 个模块。
+  # W203 拆分总案第三批：加入 :core-diagnostics（自 :feature-chat 拆出）⇒ 24 → 25 个模块。
   # 这份清单是「副本结构完整性」的前置断言，漏项不会判红但会让该模块的 case 无人看守。
   for m in core-model core-net core-engine core-kernel core-log core-context core-agent \
            core-agent-loop core-agent-run core-chat core-skills core-mcp core-data core-chat-history core-chat-state \
-           core-design-liquid core-design core-overlay core-settings-extras \
+           core-design-liquid core-design core-overlay core-settings-extras core-diagnostics \
            feature-chat feature-settings feature-tools feature-skills app; do
     [ -f "$t/$m/build.gradle.kts" ] || miss+=("$m/build.gradle.kts")
   done
