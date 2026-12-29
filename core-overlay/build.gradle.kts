@@ -50,6 +50,9 @@ kotlin {
 
 dependencies {
     api(project(":core-design"))
+    // W203 拆分总案第四批：AppNavigationBars 消费阻尼拖拽动画（interactive 层）。
+    // W24 显式声明纪律：现经 core-design api 传递可见，显式化为本边。
+    implementation(project(":core-design-interactive"))
 
     // Compose 面与 core-design 现状同款：BOM 必须自声明一次（catalog 坐标不带版本，
     // 不能指望上游传递）；ui / foundation / material3 直接可用（组件签名里出现 M3 类型）。

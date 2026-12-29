@@ -67,6 +67,9 @@ dependencies {
     // core-design 仍可见 liquid 符号，app / core-overlay 的 import 零改动）。
     // 反向边由 G6 禁止边钉住：core-design-liquid ↛ core-design / 任何业务模块。
     api(project(":core-design-liquid"))
+    // W203 拆分总案第四批：interactive/（阻尼拖拽 + 交互高亮）迁 :core-design-interactive
+    //（Glass* 组件消费；零 project 依赖的交互动效层）。implementation：签名不泄漏。
+    implementation(project(":core-design-interactive"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

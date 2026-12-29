@@ -25,7 +25,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "FastestAI-Harness"
 
-// ---- 25 个模块，按依赖拓扑排序（下层在前） ----
+// ---- 26 个模块，按依赖拓扑排序（下层在前） ----
 // W66 从 :feature-chat 拆出 :core-chat（UI 状态 + 事件归约，纯状态层），
 // W70 从 :app 拆出 :core-overlay（覆盖层 UI）⇒ 15 → 16 个模块。
 // W87 结构专波：从 :core-kernel 拆出 :core-log（AgentLogStore，C2）、
@@ -39,6 +39,8 @@ rootProject.name = "FastestAI-Harness"
 // （MCP 管理 + 记忆页 + ExtrasViewModel；feature-settings 3500/3500 顶格）⇒ 23 → 24 个模块。
 // W203 拆分总案第三批：从 :feature-chat 拆出 :core-diagnostics
 // （诊断页 + 工具轨迹卡；feature-chat 3520/3520 顶格）⇒ 24 → 25 个模块。
+// W203 拆分总案第四批：从 :core-design-liquid 拆出 :core-design-interactive
+// （interactive/ 交互动效三文件；core-design-liquid 4500/4500 顶格）⇒ 25 → 26 个模块。
 include(":core-model")
 include(":core-net")
 // :core-engine 在 core-net 之后、core-agent 之前：依赖 core-model + core-net，
@@ -82,6 +84,10 @@ include(":core-chat-history")
 // core-design 12600/12600 顶格）。方向单向：core-design → core-design-liquid
 // （Glass 组件用 liquid 渲染原语），反向边由 G6 禁止边钉住。
 include(":core-design-liquid")
+// W203 拆分总案第四批：interactive/（阻尼拖拽 + 交互高亮，1017 行）从 :core-design-liquid
+// 拆出（4500/4500 顶格）。零 project 依赖；消费者 core-design / core-overlay 显式声明边；
+// 包名保留 core.design.liquid.interactive ⇒ 下游 import 零改动。
+include(":core-design-interactive")
 include(":core-design")
 // W70：从 :app 拆出覆盖层 UI（会话抽屉 / 页签导航条）为 :core-overlay。
 // 依赖方向单向：:core-design → :core-overlay → :app（只认 core-design，见 FORBIDDEN_EDGES）。

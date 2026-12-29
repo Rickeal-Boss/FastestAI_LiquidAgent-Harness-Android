@@ -43,12 +43,6 @@ import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.asOverlayColors
 
 /**
- * 抽屉宽度（300dp，与 M3 默认 360dp 同量级）。`public` 供 AppScaffold 同源换算背景模糊进度；
- * ⚠️ 不要改成 fillMaxWidth()（抽屉会占满整屏）。
- */
-val DRAWER_WIDTH: Dp = 300.dp
-
-/**
  * 抽屉「新建对话」信号（W196 接线）：抽屉与 ChatViewModel 分属外壳 / NavHost 两棵子树，
  * 由外壳（AppScaffold）以 Int 计数下发、对话页对计数变化触发 `newConversation()`
  * （仿 core-design 的 `LocalDrawerRevealProgress` 下发通道惯例；0 = 从未触发）。

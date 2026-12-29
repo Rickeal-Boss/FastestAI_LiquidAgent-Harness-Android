@@ -138,6 +138,7 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 | `:core-data` | 持久化（端点/密钥/会话） | 依赖 `feature-*` |
 | `:core-design` | 设计系统（Glass 组件层） | 依赖业务模块 |
 | `:core-design-liquid` | 渲染内核（liquid/ + motion/） | 依赖任何模块（零 project 依赖） |
+| `:core-design-interactive` | 交互动效层：阻尼拖拽 + 交互高亮（W203 自 core-design-liquid 拆出，包名保留） | 零 project 依赖（只认 androidx/kotlinx）；消费者 = `:core-design`、`:core-overlay` |
 | `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条 | 只许依赖 `:core-design` / `:core-design-liquid`（唯一消费者 = `:app`） |
 | `:feature-chat` | 会话 UI + ViewModel | 依赖其它 `feature-*`、`app` |
 | `:core-diagnostics` | 会话诊断域：诊断页 + 工具轨迹卡（W203 自 feature-chat 拆出，包名保留） | 只许 `:core-model`/`:core-data`/`:core-chat`/`:core-design`；消费者 = `:feature-chat`、`:app` |

@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.DRAWER_REVEAL_MERGE_WIDTH_DP
 import com.rickeal.liquidharness.core.design.LocalDrawerRevealConvergeWindow
@@ -52,6 +53,16 @@ import kotlin.math.roundToInt
 
 /** 抽屉开合动画时长。v3 蓝本（相册左抽屉）：0.2-0.24s 平滑 ease、无弹性过冲、背后内容静止。 */
 const val LIQUID_DRAWER_ANIM_MS = 220
+
+/**
+ * 抽屉宽度（300dp，与 M3 默认 360dp 同量级）。`public` 供 AppScaffold 同源换算背景模糊进度；
+ * ⚠️ 不要改成 fillMaxWidth()（抽屉会占满整屏）。
+ *
+ * W203 腾挪：原于 :core-overlay 的 ConversationDrawer.kt，本壳层迁 :core-design 时随行
+ * （core-design ↛ core-overlay，常量必须落在依赖上游；ConversationDrawer 经既有
+ * core-overlay → core-design 边继续按同包名解析）。
+ */
+val DRAWER_WIDTH: Dp = 300.dp
 
 /** 边缘起拖带宽度（dp）：W133 加宽到 64dp（扣系统手势区后仍 ≥40dp，见 [edgeSwipeUsablePx]）；W134 起 internal 供测试直读。 */
 internal val EDGE_SWIPE_WIDTH = 64.dp
