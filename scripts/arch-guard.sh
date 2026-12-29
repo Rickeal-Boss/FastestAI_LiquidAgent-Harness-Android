@@ -407,10 +407,11 @@ FORBIDDEN_EDGES=(
   # 不认识网络、引擎实现、持久化与 UI。反向边（core-agent → loop）由上一行列禁。
   "core-agent-loop|core-net,core-engine,core-chat,core-skills,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,core-overlay,feature-chat,feature-settings,feature-tools,app,feature-skills,core-chat-history,core-settings-extras,core-diagnostics,core-design-interactive"
   # W203 拆分总案第一批新增 :core-agent-run —— run 载体 + 工具执行管线，只许依赖
-  # core-agent / core-model / core-kernel / core-log（core-context 允许但仅限
-  # testImplementation：ToolResultCommitTest 用 sanitizeForProvider，生产代码零 context
-  # 依赖，G6 按声明形态全查故不列禁）；消费者 = core-agent-loop（唯一，上一行已放行）。
-  "core-agent-run|core-net,core-engine,core-agent-loop,core-skills,core-mcp,core-data,core-chat,core-chat-state,core-chat-history,core-design,core-design-liquid,core-overlay,feature-chat,feature-settings,feature-tools,feature-skills,app,core-settings-extras,core-diagnostics,core-design-interactive"
+  # core-agent / core-model / core-kernel / core-log；core-context 已列禁（W205：本模块
+  # 零 src/test 文件，ToolResultCommitTest 实际留守 core-agent-loop/src/test，其
+  # api(:core-context) 自给；将来建独立测试源集确需 core-context 时移出禁边并注明仅限 test）；
+  # 消费者 = core-agent-loop（唯一，上一行已放行）。
+  "core-agent-run|core-net,core-engine,core-agent-loop,core-skills,core-mcp,core-data,core-chat,core-chat-state,core-chat-history,core-design,core-design-liquid,core-overlay,feature-chat,feature-settings,feature-tools,feature-skills,app,core-settings-extras,core-diagnostics,core-design-interactive,core-context"
   "core-skills|core-net,core-engine,core-agent-loop,core-mcp,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills,core-chat-history,core-agent-run,core-settings-extras,core-diagnostics,core-design-interactive"
   "core-mcp|core-engine,core-agent-loop,core-skills,core-data,core-chat-state,core-design,core-design-liquid,feature-chat,core-chat,feature-settings,feature-tools,core-overlay,app,feature-skills,core-chat-history,core-agent-run,core-settings-extras,core-diagnostics,core-design-interactive"
   # W95：AppContainer.agentRunnerFor() 的返回类型 AgentRunner 来自 :core-agent-loop ⇒ 该边放行；

@@ -491,7 +491,8 @@ env:
   # W202：1648 + 6 = 1654（W201AssemblyContract 装配形态钉 2 + 清扫失败可见化钉 1；SettingsDeleteGuard K/N 接线钉 1 + loadMemory 单次 all() 钉 1；AgentPromptComposer 更正驱动第 3 条钉 1）
   # W203：1654 + 1 = 1655（拆分总案：批1 纯搬移 @Test 守恒；批2 +1 SettingsSharedStringsEqualityTest 共享键等值钉）
   # W204：1655 + 4 = 1659（SessionOriginMemoryStore 会话来源覆写 1 + origin 写入时读取 1；AgentPromptComposer 压缩前沉淀第 4 条钉 1；W204AssemblyContract 装配源码钉 1）
-  EXPECTED_TESTS: '1659'
+  # W205：1659 + 3 = 1662（ⓓ-④ 设置页记忆来源标记：T1 upsert 空入参保留既有来源 1 / T2 来源标记接线源码钉 1 / T3 sweep 首装静默 1）
+  EXPECTED_TESTS: '1662'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若
@@ -499,7 +500,7 @@ env:
   #  一起 bump，忘 bump ⇒ 新证据目录被判「未登记未来波」。
   #  （W152 起 CI 不再通过 env 引用它：--expect-wave / --selftest-paper-latest /
   #   number-reconcile 全链随开荒简化下线，旧注释的 --wave $CURRENT_WAVE 已不适用。）
-  CURRENT_WAVE: '204'
+  CURRENT_WAVE: '205'
   # 【已退役·W152 开荒简化】RECONCILE_CHECKS / RECONCILE_TARGETS / RECONCILE_SPEC_SHA
   #  原为 number-reconcile / verify_spec_truth 的覆盖锚；旧仓 40 位 SHA-1 交付链在新仓
   #  不适用，两脚本已不在 CI 调用（脚本内注明退役），CI 对它们的引用为零。
@@ -834,7 +835,7 @@ jobs:
         #   ② 全量在仓证据 MANIFEST 的哈希/字节复算（verify-manifests 默认模式）。
         # 主门禁不降级：全量 JVM 单测（EXPECTED_TESTS 精确对账）、arch-guard 29 条判据
         # （28 OK + 1 VACUOUS）+
-        # 52 例变异自证、lint、密钥扫描（gitleaks + trufflehog + 3b-ext 三路）保持不变。
+        # 55 例变异自证、lint、密钥扫描（gitleaks + trufflehog + 3b-ext 三路）保持不变。
         run: |
           set -uo pipefail
           python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v

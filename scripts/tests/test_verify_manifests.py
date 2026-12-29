@@ -195,7 +195,7 @@ class SelftestPaperGuardTests(unittest.TestCase):
     """W113（外审 P1）：--selftest-paper 的 PASS 去重 + CASES 对账判据。
 
     W112 g6 纸实锤：缺 G1、末尾重复 G9 仍凑够 52 条，旧判据只数 PASS 行数放行。
-    新判据必须：① CASES 解析 48 条（含 `\\"` 转义还原）；② 真缺陷纸必红（正控）；
+    新判据必须：① CASES 解析 51 条（W205 起 48+3，含 `\\"` 转义还原）；② 真缺陷纸必红（正控）；
     ③ 补齐后的纸放行（不误伤）。
     """
 
@@ -212,10 +212,10 @@ class SelftestPaperGuardTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         return str(paper)
 
-    def test_cases_parse_yields_48_with_unescaped_quotes(self):
+    def test_cases_parse_yields_51_with_unescaped_quotes(self):
         cases = VM.parse_selftest_cases(self.root)
         self.assertIsNotNone(cases)
-        self.assertEqual(48, len(cases))
+        self.assertEqual(51, len(cases))
         g19 = [c for c in cases if c[0] == "G19"]
         self.assertEqual(1, len(g19))
         # shell 双引号内的 \" 已还原，与 selftest 实际 print 的 PASS 行同形

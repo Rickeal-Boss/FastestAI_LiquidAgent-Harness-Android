@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.data
 
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.agent.memory.MemoryStore
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -45,6 +46,26 @@ class FileMemoryStoreTest {
         val all = s.all()
         assertEquals(1, all.size)
         assertEquals("v2", all.first().content)
+    }
+
+    /**
+     * W205 · ⓓ-④：设置页路径（空 conversationId 入参）不得改写来源——新建为空、
+     * 编辑保留既有值；模型路径（非空入参）以入参为准。
+     * 必红变异 m1：保留逻辑退回 `conversationId = conversationId` ⇒ 红。
+     */
+    @Test
+    fun upsertKeepsExistingOriginWhenConversationIdBlank() = runBlocking {
+        val s = store()
+        s.upsert("units", "m", "conv-204")
+        // 空第三参（设置页 updateMemory 形态）：同键覆盖写必须保留既有来源。
+        s.upsert("units", "m2")
+        assertEquals("conv-204", s.all().first { it.title == "units" }.conversationId)
+        // 非空第三参（模型 memory_write 形态）：以入参为准（覆盖写正控）。
+        s.upsert("units", "m3", "conv-205")
+        assertEquals("conv-205", s.all().first { it.title == "units" }.conversationId)
+        // 新标题（无 existing）+ 空入参 ⇒ 空串正控。
+        s.upsert("fresh title", "m4")
+        assertEquals("", s.all().first { it.title == "fresh title" }.conversationId)
     }
 
     @Test
@@ -241,5 +262,26 @@ class FileMemoryStoreTest {
         assertTrue(userFile.exists(), "workspace 产物不得被碰")
         assertTrue(plan.exists(), "plan.json 不得被碰")
         assertTrue(sid1.isDirectory, "沙箱目录本身保留")
+    }
+
+    /**
+     * W205 · 报告2 P3-4：sandboxes 根不存在 = 首装正常态，sweep 必须静默（不落 WARN）。
+     * 「目录存在但 listFiles null」= 真 IO 失败才 WARN —— Windows 权限语义不可构造该形态，
+     * 该分支由源码钉承重（W201AssemblyContractTest.legacyMirrorSweepSurfacesDeletionFailure），
+     * 如实申报 ⛔vacuous。必红变异 m3：null 分支退回无条件 WARN ⇒ 红。
+     */
+    @Test
+    fun sweepSkipsWarnForMissingSandboxesRoot() {
+        AgentLogStore.clear()
+        try {
+            val root = Files.createTempDirectory("mem-sweep-missing").toFile()
+            sweepLegacyMemoryMirrors(java.io.File(root, "sandboxes"))
+            assertTrue(
+                AgentLogStore.recent().none { it.message.contains("listFiles returned null") },
+                "sandboxes 根不存在（首装正常态）不得落 listFiles null WARN：${AgentLogStore.recent().map { it.message }}",
+            )
+        } finally {
+            AgentLogStore.clear()
+        }
     }
 }

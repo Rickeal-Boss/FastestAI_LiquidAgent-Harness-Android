@@ -1,0 +1,5 @@
+# MANIFEST W205 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+4622f2e2c8c0059ffb9208b82e4718b8f0d3b968cc750be1a34221a6dedea42c  705  evidence/raw/w205/ci_runs_w205.txt

@@ -23,7 +23,7 @@ data class MemoryEntry(
     val content: String = "",
     /** 写入时刻（epoch millis）。渲染进 system 时只用于排序，不进正文（省 token）。 */
     val updatedAtMillis: Long = 0L,
-    /** 来源会话 id，便于「这条记忆是哪次对话写的」追溯。空 = 未知。 */
+    /** 最后一次带会话上下文写入的会话 id（跨会话覆盖写会改写；设置页写入不改：新建为空、编辑保留既有值，W205）。空 = 设置页路径或早于 W204 的历史条目。 */
     val conversationId: String = "",
 ) {
     /** 渲染进 system 的一行。换行折叠为空格（W192 · M-1：防标题/正文伪造新段头注入）。 */

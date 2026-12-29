@@ -41,13 +41,19 @@ class W201AssemblyContractTest {
      * W202（外审 P3）：清扫失败必须可见。KDoc 承诺「防旧记忆外带」—— listFiles null 静默
      * 跳过或 delete() 失败被忽略时该承诺静默失效且无信号。行为测受 Windows 目录权限语义
      * 不可靠限制，本钉以源码形态承重（断言返回值判定 + WARN 账在位），变异去掉判定即红。
+     * W205 订正（报告2 P3-4）：null 判定必须带 `sandboxesRoot.exists()` 前提 —— 目录不存在
+     * （首装正常态）静默；存在但 listFiles null（真 IO 失败）才 WARN，并补 WARN 完整消息钉。
      */
     @Test
     fun legacyMirrorSweepSurfacesDeletionFailure() {
         val src = readSource("core-data/src/main/java/com/rickeal/liquidharness/core/data/FileMemoryStore.kt")
         assertTrue(
-            "sweep 必须判定 listFiles null（IO/权限失败不得静默跳过）",
-            src.contains("if (dirs == null) {"),
+            "sweep 必须以「dirs == null && sandboxesRoot.exists()」判定（目录不存在=首装静默；存在但 null=真失败）",
+            src.contains("if (dirs == null && sandboxesRoot.exists()) {"),
+        )
+        assertTrue(
+            "null 分支 WARN 必须携带完整消息（listFiles returned null）",
+            src.contains("AgentLogStore.warn(\"legacy memory mirror sweep failed: listFiles returned null\")"),
         )
         assertTrue(
             "sweep 必须判定 delete() 返回值（失败落 WARN 账，防静默失效）",

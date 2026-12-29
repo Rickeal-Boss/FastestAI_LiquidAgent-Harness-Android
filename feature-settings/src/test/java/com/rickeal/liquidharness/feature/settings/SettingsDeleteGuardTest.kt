@@ -265,6 +265,38 @@ class SettingsDeleteGuardTest {
     }
 
     /**
+     * W205 · ⓓ-④：设置页记忆卡「来源」标记接线钉（源码钉 + 资源键登记）。
+     * loadMemory 必须把 conversationId 带进 MemoryRow（数据源）；MemoryCard 必须按
+     * conversationId 分支显示「来源：对话 xxxxxxxx」/「来源：设置页」（上屏面）；
+     * 两键必须在 :core-settings-extras strings.xml 登记。
+     * 必红变异 m2：MemoryCard 来源分支删 ⇒ ② 红。
+     */
+    @Test
+    fun memoryOriginSourceLabelWiredIntoMemoryCard() {
+        val load = bodyOf(settingsFile("ExtrasViewModel.kt"), "suspend fun loadMemory()")
+        assertTrue(
+            "loadMemory 必须把 conversationId 带进 MemoryRow（来源标记数据源）",
+            load.contains("it.conversationId"),
+        )
+        val screen = settingsFile("MemoryScreen.kt")
+        assertTrue(
+            "MemoryCard 必须按 conversationId 分支显示来源（非空=对话 / 空=设置页）",
+            screen.contains("row.conversationId.isNotEmpty()") &&
+                screen.contains("R.string.settings_memory_origin_session") &&
+                screen.contains("R.string.settings_memory_origin_manual"),
+        )
+        val strings = read(
+            "../core-settings-extras/src/main/res/values/strings.xml",
+            "core-settings-extras/src/main/res/values/strings.xml",
+        )
+        assertTrue(
+            "来源两键必须登记（settings_memory_origin_session / settings_memory_origin_manual）",
+            strings.contains("name=\"settings_memory_origin_session\"") &&
+                strings.contains("name=\"settings_memory_origin_manual\""),
+        )
+    }
+
+    /**
      * W202（外审 P2 裁决：真缺陷，非小冗余）：loadMemory 必须单次 all()。
      * 双 all() 各自快照，两次之间插入写入（模型 memory_write / 设置页动作）即撕裂 ——
      * rows 与 renderedCount 不同源，K/N 失真或该显不显；读失败 degradeTo(0) 会造

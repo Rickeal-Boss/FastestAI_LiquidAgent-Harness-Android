@@ -1,0 +1,13 @@
+W205 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w205
+head = （首笔 = 本波代码提交，推送后回填）
+at = 2026-12-29T1x:xxZ（公开 API 实查）
+dirty = 0
+
+首笔（本波代码提交，契约㉒补登 W204 终态 tip f2dc94b 双 run + 重算 w204 MANIFEST）：
+  Build       52503450510  completed  success  push  2026-12-29T10:42:50Z  attempt 1
+  Secret      52503450504  completed  success  push  2026-12-29T10:42:50Z  attempt 1
+  **双绿**（W204 终态 tip 双 run 已由本波首笔补登；首笔自身双 run 由本表登记）
+  （f2dc94b = W204 收尾批；Build 终态 10:44:31Z / Secret 终态 10:43:32Z）

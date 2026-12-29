@@ -59,6 +59,7 @@ class FileMemoryStore(
     override suspend fun all(): List<MemoryEntry> =
         mutex.withLock { load().sortedByDescending { it.updatedAtMillis } }
 
+    /** 口径：conversationId = 最后一次带会话上下文写入的会话 id（空入参不改来源，见实现内 W205 注）。 */
     override suspend fun upsert(
         title: String,
         content: String,
@@ -78,7 +79,8 @@ class FileMemoryStore(
             // W201 · P2-1：上限唯一执行点在存储层 —— 设置页编辑路径此前完全绕过 2000 字上限。
             content = MemoryStore.sanitizeContent(content),
             updatedAtMillis = now,
-            conversationId = conversationId,
+            // W205 · ⓓ-④：设置页路径空入参不改来源——新建为空、编辑保留既有值；模型路径非空入参以入参为准。
+            conversationId = if (conversationId.isEmpty()) existing?.conversationId ?: "" else conversationId,
         )
         val next = current.filterNot { MemoryStore.normalizeTitle(it.title) == key } + entry
         persist(next)
@@ -165,17 +167,19 @@ class FileMemoryStore(
  * 排除面（workspace 产物不排除的 W99 裁决）—— 旧记忆内容会随备份 / 换机静默外带，且
  * 永远冻结在旧值。真值源 `memory.json` 不动，只删失效镜像；workspace / plan.json 不碰。
  * 纯文件操作，JVM 可测；调用点在 [AppContainer.buildTools]（每次新建会话工具表时扫一次，
- * 幂等；非「每进程一次」——LRU 逐出后重建同样触发）。
+ * 幂等；非「每进程一次」——LRU 逐出后重建同样触发）。W205：sandboxes 根不存在（首装）
+ * 静默跳过；存在但 listFiles null（真 IO 失败）才 WARN。
  */
 internal fun sweepLegacyMemoryMirrors(sandboxesRoot: File) {
     val dirs = sandboxesRoot.listFiles()?.filter { it.isDirectory }
-    if (dirs == null) {
-        // W202：listFiles() null（IO/权限）静默跳过 = KDoc 承诺的「防外带」静默失效 —— 落账可见。
+    if (dirs == null && sandboxesRoot.exists()) {
+        // W205 · 报告2 P3-4 订正：目录**存在**但 listFiles() null（IO/权限）= 真失败 ⇒ WARN 落账
+        //（W202 的「静默 = 防外带失效」判据只对该形态成立）；目录不存在 = 首装正常态静默。
         // 非 key=value 形态（不进 PROBE_FORMS 认领面，w55 认领数不变）。
         AgentLogStore.warn("legacy memory mirror sweep failed: listFiles returned null")
         return
     }
-    dirs.forEach { dir ->
+    dirs?.forEach { dir ->
         if (!File(dir, "memory.md").delete()) {
             // delete() false = 不存在（no-op，正常）或删除失败（权限/占用）——后者必须可见。
             if (File(dir, "memory.md").exists()) {

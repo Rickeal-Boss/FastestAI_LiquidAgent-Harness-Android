@@ -2,6 +2,7 @@ package com.rickeal.liquidharness.core.data
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -28,6 +29,16 @@ class W204AssemblyContractTest {
             "runOnce 必须在 runIdentity 快照后写 memoryOrigin.conversationId（恰 1 处：唯一同时持有 runIdentity 与 container 的启动点）",
             1,
             vmSrc.split("memoryOrigin.conversationId =").size - 1,
+        )
+        // W205 订正（报告2 P3-2）：只数写点数不够 —— 右值回退成 `= ""`（q2）/ `{ "" }`（q3）
+        // 形态时计数不变而溯源语义全丢，补右值 contains 断言钉死。
+        assertTrue(
+            "ChatViewModel 侧必须把 runIdentity.conversationId 写入 memoryOrigin（右值钉，回退 = \"\" 必红）",
+            vmSrc.contains("container.memoryOrigin.conversationId = runIdentity.conversationId"),
+        )
+        assertTrue(
+            "AppContainer 侧 origin 供给函数必须读 memoryOrigin.conversationId（右值钉，回退 { \"\" } 必红）",
+            appSrc.contains(") { memoryOrigin.conversationId }"),
         )
     }
 

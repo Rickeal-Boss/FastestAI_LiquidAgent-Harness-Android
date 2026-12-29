@@ -7,7 +7,8 @@ package com.rickeal.liquidharness.core.agent.memory
  *
  * `memory_write` 工具只传 title + content（`MemoryStore.upsert` 第三参默认 ""），
  * 模型写的每条记忆 conversationId 恒为空串 —— 「这条记忆是哪次对话写的」追溯通道
- * 实际未开。本层在 upsert 时用 [origin] 的返回值**覆写** conversationId，其余方法纯委托。
+ * 实际未开。本层在 upsert 时用 [origin] 的返回值**覆写** conversationId，其余方法纯委托；
+ * 入参第三参被 wrapper 忽略（一律覆写 origin()）；数据层另有「空入参保留既有来源」语义（W205）。
  *
  * ## 为什么是供给函数而不是构造期快照
  *
@@ -43,8 +44,12 @@ class SessionOriginMemoryStore(
  * 当前 run 的会话来源持有者（W204，进程一个实例，随 `AppContainer` 持有）。
  *
  * 写读两端：`ChatViewModel.runOnce` 在身份快照后写入本 run 的 conversationId；
- * [SessionOriginMemoryStore] 的 origin 供给函数在写入时刻读取。每个 run 启动时
- * 都会先覆写再跑工具，读取到的即本 run 的会话。
+ * [SessionOriginMemoryStore] 的 origin 供给函数在写入时刻读取。「读取到的即本 run
+ * 的会话」依赖两个前提（W205 · ⓓ-④ 登记）：
+ * (a) 单活跃 run —— `startRun()` 只换代次不 cancel，`stop()` / `newConversation()` 才 cancel；
+ * (b) memory_write 一律走审批且 `beginApproval` 只认当代次（跨 run 交错窗口被间接封住）。
+ * ⓓ-① 扩免审面前提 (b) 失效时，须改为 runIdentity 快照经 TurnContext 注入。
+ * 非 `@Volatile`：写读两端都经协程切换（自带 happens-before），单写点单读链安全。
  */
 class MemoryOrigin {
     var conversationId: String = ""

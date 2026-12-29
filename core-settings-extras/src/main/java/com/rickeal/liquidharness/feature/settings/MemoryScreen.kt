@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -55,6 +56,7 @@ data class MemoryRow(
     val title: String,
     val content: String,
     val updatedAtMillis: Long,
+    val conversationId: String,
 )
 
 /**
@@ -63,6 +65,7 @@ data class MemoryRow(
  *
  * 无状态：条目与动作全走参数，仅"展开集合"和"待删除项"是局部 UI 状态。
  * [renderedCount] = system 段实装条数（W201 · P2-3），小于条目数时副标题明示「已上屏 K/N」。
+ * 来源标记（W205 · ⓓ-④）：卡片底部按 `conversationId` 显示「来源：对话 xxxxxxxx」或「来源：设置页」。
  */
 @Composable
 fun MemoryScreen(
@@ -211,6 +214,18 @@ private fun MemoryCard(
                     text = stringResource(R.string.settings_memory_updated, updatedText),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onGlassSubtle,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    // W205 · ⓓ-④：来源标记——模型写入带会话 id，设置页写入为空。
+                    text = if (row.conversationId.isNotEmpty()) {
+                        stringResource(R.string.settings_memory_origin_session, row.conversationId.take(8))
+                    } else {
+                        stringResource(R.string.settings_memory_origin_manual)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onGlassSubtle,
+                    maxLines = 1,
                 )
                 Spacer(Modifier.weight(1f))
                 // W201 · P3-6：不再用 36dp 覆盖热区，回到组件默认 48dp 最小触控目标（iconSize 保持 16dp 视觉）。

@@ -127,6 +127,11 @@ CASES=(
   "G4b|禁依赖黑名单(toml)：版本目录加 retrofit 条目|m_g4b|retrofit = \"2.11.0\""
   "G5a|禁 jitpack：settings 里加 jitpack 仓库|m_g5a|jitpack.io"
   # W201：G5b 判据改行首形态（注释免疫）后，失败消息携带新正则前缀，证据串同步。
+  # W205（报告2 P3-3）：注释化（而非删行）也必须红 —— 行首锚对 `// ` 前缀行不命中。
+  # ⚠️ comment 变异必须排在对应 drop 变异**之前**：batch 同树，drop 先跑会把行删掉，
+  # comment 就找不到注入点；comment 先跑，drop 的 ERE 仍匹配已注释的行并删掉，两 case
+  # 共享同一红证据串。逐条模式（--only）下一 case 一棵树，注释化形态独立成立。
+  "G5b|仓库收口声明：repositoriesMode 行注释化（行首锚不中必红）|m_g5b_comment|缺少必需声明：^[[:space:]]*repositoriesMode"
   "G5b|仓库收口声明：删掉 repositoriesMode.FAIL_ON_PROJECT_REPOS|m_g5b|缺少必需声明：^[[:space:]]*repositoriesMode"
   "G6|模块边界：core-model 依赖 :core-net（禁止边）|m_g6|core-model/build.gradle.kts -> :core-net"
   # W94（ⓒ 到期收口）：W89 补入的三条新禁边此前无 selftest 回归 case —— 若有人误删
@@ -141,6 +146,9 @@ CASES=(
   #   证据串取守卫 details 的「$f -> :$dep」形态（与 mutation_w95.txt 实测一致）。
   "G6|模块边界：core-agent 依赖 :core-agent-loop（W95 回环禁边）|m_g6_agent_loop|core-agent/build.gradle.kts -> :core-agent-loop"
   "G6|模块边界：core-data 依赖 :core-chat-state（W95 回环禁边）|m_g6_data_chat_state|core-data/build.gradle.kts -> :core-chat-state"
+  # W205（报告1 P3-2）：core-agent-run ↛ core-context 禁边（随本波摘除
+  # testImplementation :core-context 落地）；module|dep 对与既有六条 G6 变异互异（batch 同树不撞）。
+  "G6|模块边界：core-agent-run 依赖 :core-context（W205 禁边）|m_g6_agent_run_context|core-agent-run/build.gradle.kts -> :core-context"
   "G7|设计系统零业务：core-design 引用 core.model|m_g7|__SelftestG7.kt:3:import com.rickeal.liquidharness.core.model.GenerationRequest"
   # W89（外审 P1-1）：G7 扩面第二态 —— 违规注入 :core-design-liquid 必红。
   "G7|设计系统零业务：core-design-liquid 引用 core.agent|m_g7_liquid|__SelftestG7Liquid.kt:3:import com.rickeal.liquidharness.core.agent.AgentRunner"
@@ -205,6 +213,10 @@ CASES=(
   # W201：G15a/G15b 判据改行首形态（注释免疫）后，失败消息携带新正则原文，
   # 证据串同步（assert_case 用 grep -qF 字面匹配，必须是守卫输出里的连续子串）。
   "G15a|INTERNET 权限：从 manifest 删掉该权限|m_g15a|缺少必需声明：^[[:space:]]*<uses-permission[^>]*android\\.permission\\.INTERNET"
+  # W205（报告2 P3-3）：注释化形态 —— `<!-- ` 前缀使行首锚不中 ⇒ 守卫必须仍红（该形态
+  # 本身非法 XML，selftest 只判红绿不编译，仅判据用）。与 G5b_comment 同理必须排在
+  # m_g15b（删行）之前，理由见 G5b_comment 条目上方的 batch 同树注。
+  "G15b|禁明文流量：usesCleartextTraffic 行注释化（行首锚不中必红）|m_g15b_comment|缺少必需声明：^[[:space:]]*android:usesCleartextTraffic=\"false\""
   "G15b|禁明文流量：从 manifest 删掉 usesCleartextTraffic=false|m_g15b|缺少必需声明：^[[:space:]]*android:usesCleartextTraffic=\"false\""
   "G15c|禁备份：把 manifest 的 allowBackup=false 改成 true|m_g15c|缺少必需声明：android:allowBackup=\"false\"  （文件：app/src/main/AndroidManifest.xml）"
   "G15c|禁备份排除面：从 manifest 删掉 dataExtractionRules 属性|m_g15c_rules|缺少必需声明：android:dataExtractionRules=\"@xml/data_extraction_rules\""
@@ -381,6 +393,20 @@ m_g5b() {
   drop_line "$1" "settings.gradle.kts" 'repositoriesMode\.set\(RepositoriesMode\.FAIL_ON_PROJECT_REPOS\)'
 }
 
+# W205（报告2 P3-3）：G5b 的**注释化**形态 —— 行首锚 `^[[:space:]]*repositoriesMode`
+# 对 `// ` 前缀行不命中 ⇒ 守卫必须仍红。与 m_g5b（删行）同证据串；batch 同树时本函数
+# 必须先于 m_g5b 注入（CASES 顺序已保证，见该表注）。
+m_g5b_comment() {
+  local abs="$1/settings.gradle.kts" content
+  [ -f "$abs" ] || return 1
+  grep -qE '^[[:space:]]*repositoriesMode\.set\(RepositoriesMode\.FAIL_ON_PROJECT_REPOS\)[[:space:]]*$' "$abs" 2>/dev/null || return 1
+  content="$(sed 's|^\([[:space:]]*\)\(repositoriesMode\.set(RepositoriesMode\.FAIL_ON_PROJECT_REPOS)\)|\1// \2|' "$abs")" || return 1
+  printf '%s\n' "$content" > "$abs" || return 1
+  # 变异必须真的生效（行首已成注释 ⇒ 守卫行首锚必不中）
+  grep -qE '^[[:space:]]*// repositoriesMode\.set\(RepositoriesMode\.FAIL_ON_PROJECT_REPOS\)' "$abs" 2>/dev/null || return 1
+  return 0
+}
+
 m_g6() {
   append_line "$1" "core-model/build.gradle.kts" 'implementation(project(":core-net"))'
 }
@@ -409,6 +435,13 @@ m_g6_agent_loop() {
 
 m_g6_data_chat_state() {
   append_line "$1" "core-data/build.gradle.kts" 'implementation(project(":core-chat-state"))'
+}
+
+# W205（报告1 P3-2）：core-agent-run ↛ core-context 禁边的变异。注入点在本模块
+# build.gradle.kts（dependencies 块外追加即可 —— 守卫只按行内 project(":x") 形态扫描，
+# 不编译），与既有六条 G6 变异的 module|dep 对互异（batch 同树不撞）。
+m_g6_agent_run_context() {
+  append_line "$1" "core-agent-run/build.gradle.kts" 'implementation(project(":core-context"))'
 }
 
 m_g7() {
@@ -757,6 +790,20 @@ m_g15a() {
 
 m_g15b() {
   drop_line "$1" "$APP_MANIFEST" 'android:usesCleartextTraffic="false"'
+}
+
+# W205（报告2 P3-3）：G15b 的**注释化**形态 —— `<!-- ` 前缀使行首锚不中 ⇒ 守卫必须仍红。
+# 该形态本身非法 XML（未闭合），selftest 只判守卫红绿不编译，仅判据用。batch 同树时
+# 本函数必须先于 m_g15b 注入（CASES 顺序已保证，见该表注）。
+m_g15b_comment() {
+  local abs="$1/$APP_MANIFEST" content
+  [ -f "$abs" ] || return 1
+  grep -qE '^[[:space:]]*android:usesCleartextTraffic="false">' "$abs" 2>/dev/null || return 1
+  content="$(sed 's|^\([[:space:]]*\)\(android:usesCleartextTraffic="false">\)|\1<!-- \2|' "$abs")" || return 1
+  printf '%s\n' "$content" > "$abs" || return 1
+  # 变异必须真的生效（行首已成注释 ⇒ 守卫行首锚必不中）
+  grep -qE '^[[:space:]]*<!-- android:usesCleartextTraffic="false">' "$abs" 2>/dev/null || return 1
+  return 0
 }
 
 # G15c 的变异必须是**改值**而不是删行：allowBackup 的默认值就是 true，
@@ -1218,10 +1265,11 @@ run_g10_exc_control() {
     return
   fi
   run_guard "$T" "$OUT" > /dev/null
-  # ⚠️ 本控制**不走 assert_case / pass_case**（W117 计数口径）：CASES 48 与循环外控制 4
-  # 是 ⑨ 独立锚（EXPECTED_SELFTEST_TOTAL=52）的冻结参照系，任何新增计数控件都会把
-  # 输出总数顶到 53 ⇒ 纸面「= 52」与历史纸 ⑧⑨ 全部判红。故成功只打印 OK 行（可见、
-  # 不计数），**失败仍走 fail_case（计数、必红）** —— 判据行使不受影响，只是簿记不进 52。
+  # ⚠️ 本控制**不走 assert_case / pass_case**（W117 计数口径）：CASES 51 与循环外控制 4
+  # 是 ⑨ 独立锚（EXPECTED_SELFTEST_TOTAL=55；W205：+3 = G6 core-agent-run 禁边 /
+  # G5b 注释化 / G15b 注释化）的冻结参照系，任何新增计数控件都会把
+  # 输出总数顶到 56 ⇒ 纸面「= 55」与历史纸 ⑧⑨ 全部判红。故成功只打印 OK 行（可见、
+  # 不计数），**失败仍走 fail_case（计数、必红）** —— 判据行使不受影响，只是簿记不进 55。
   local state sec
   state="$(guard_state "G10" "$OUT")"
   sec="$(guard_section "G10" "$OUT")"

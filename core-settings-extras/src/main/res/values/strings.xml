@@ -49,6 +49,8 @@
     <string name="settings_memory_empty">模型还没有写入任何长期记忆</string>
     <string name="settings_memory_loading">正在加载记忆…</string>
     <string name="settings_memory_updated">更新于 %1$s</string>
+    <string name="settings_memory_origin_session">来源：对话 %1$s</string>
+    <string name="settings_memory_origin_manual">来源：设置页</string>
     <string name="settings_memory_edit">编辑记忆</string>
     <string name="settings_memory_delete_title">删除这条记忆？</string>
     <string name="settings_memory_delete_message">「%1$s」将从本机删除，模型不再记得它。</string>
