@@ -1,0 +1,23 @@
+W207 g5 真机冒烟（W206 观察收口：cacheWrite 上屏 + 位置钉）
+wave = w207
+head = b7675b4b5ca2593e7370409041045313ec6ba5cedf317194931d4f832c107e6b（终态 APK 由该树构建）
+at = 2026-12-29T17:45Z（统一 UTC）
+dirty = no
+============================================
+
+终态包 70741992 B，sha256 db2b4950794b6f7f5fbe512616710cec56b78801178993846e1b9962f01996f0，
+装机三步法 Success（session 117122609）；pm path 回读 exec-out cat sha256 逐字节一致。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1318ms。
+
+Token 用量屏（W206 数据跨重装保留；冒烟正控）：
+- 「共 7.9k（输入 7.7k / 输出 188）」「3 次运行（含估算 0 次）」「自 2026-12-30 00:09 起」
+- 模型行「输入 7.7k · 188 · 3 次」+「缓存命中 2.4k」
+- cacheWrite=0 ⇒ 「缓存写入」新行不显示（条件 >0 才显示；正控：条件为假不渲染）
+- 脚注：仅统计对话 run（端点探测不计），不含压缩摘要；provider 未回报时按字符估算
+
+usage.json run-as 回读：runs=3 / prompt=7740 / completion=188 / cachedPrompt=2464（与屏幕一致）。
+journal：138 行 run_started / 138 run_settled 配平；logcat FATAL EXCEPTION = 0、ANR = 0。
+
+未行使（如实）：cacheWrite>0 的真机显示（provider 未上报 cacheWrite；条件分支行为由代码审查 +
+JVM 判据承重）。

@@ -1,0 +1,14 @@
+W207 g4 终态 APK
+wave = w207
+head = b7675b4b5ca2593e7370409041045313ec6ba5cedf317194931d4f832c107e6b（批1 = 本波代码提交，干净树构建）
+at = 2026-12-29T17:44Z
+dirty = no
+============================================
+
+本地构建：localbuild.sh（:app:assembleDebug）BUILD SUCCESSFUL。
+产物 app/build/outputs/apk/debug/app-debug.apk：
+  bytes  = 70741992
+  sha256 = db2b4950794b6f7f5fbe512616710cec56b78801178993846e1b9962f01996f0
+
+装机三步法 Success（session 117122609）；pm path 回读 exec-out cat sha256 逐字节一致
+（详见 g5_device_w207.txt）。
