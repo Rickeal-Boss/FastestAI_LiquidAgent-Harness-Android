@@ -2826,7 +2826,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 70741992 B sha256 `db2b4950…`，装机三步法 Success（session 117122609）；pm path 回读 sha256 逐字节一致；冷启 COLD 1318ms。Token 用量屏：『共 7.9k（输入 7.7k / 输出 188）』『3 次运行（含估算 0 次）』『缓存命中 2.4k』（cacheWrite=0 ⇒ 新行不显示；条件为真才显示）；usage.json 回读 runs=3；journal 138/138 配平；logcat FATAL/ANR 0。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；ⓓ-④ 已落地；core-chat-state 1484/1500 余 16、app 1600/1600 ⓓ 维持。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49315/49999（26 模块）**；`fulltest` **1675/0/0/0**；APK **70741992** B sha256 `db2b4950…`；`verify_contract_status` rc=0；scripts 单测 224 OK；`w55` OK 认领 23；`w46` 终值见 aux_gates_w207.txt；`verify-manifests` 终值见 aux_gates_w207.txt 与收尾批重算。
-> **CI 实况**：首笔 `384d990` + 批1 `b7675b4`（同推，head=b7675b4）；本波 tip 双 run 由 W208 首笔按契约㉒补登。
+> **CI 实况**：`384d990`（首笔）+ `b7675b4`（批1）+ `dd9ff59`（证据批）一次推送（dd9ff59 = push head）→ 双绿（Build `52579338341` / Secret `52579338466`，created 2026-12-29T17:52:12Z）；本波终态 tip 双 run 由 W208 首笔按契约㉒补登。
 
 ### W206 段（2026-12-29）— Token 用量落码（账本/存储/sink/设置页）+ 极致压缩冗余注释腾行 + W205 外审修复面（功能+审查混合波；后期阶段第 64 波）
 

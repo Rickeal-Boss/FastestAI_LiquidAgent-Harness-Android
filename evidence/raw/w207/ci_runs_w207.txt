@@ -11,5 +11,8 @@ dirty = 0
   Secret      52572473884  completed  success  push  2026-12-29T17:14:40Z  attempt 1
   **双绿**（W206 实际终态 tip 958a1cc 收尾批）
 
-本波代码批（384d990 + b7675b4 同推；head=b7675b4）：
-  （push 后公开 API 实查回填，见下）
+本波代码批（384d990 + b7675b4 + 证据批 dd9ff59 一次推送；Actions 只为 push head 触发 ⇒ 384d990/b7675b4 无独立 run）：
+  dd9ff59（证据批，push head）：
+  Build       52579338341  completed  success  push  2026-12-29T17:52:12Z  attempt 1
+  Secret      52579338466  completed  success  push  2026-12-29T17:52:13Z  attempt 1
+  **双绿**（本波终态 tip 双 run 由 W208 首笔按契约㉒补登）
