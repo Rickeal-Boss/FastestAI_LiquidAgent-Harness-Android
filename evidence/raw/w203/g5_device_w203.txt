@@ -1,0 +1,36 @@
+W203 g5 真机实测
+wave = w203
+head = edd1939（批4 = 本波最后提交；终态 APK 由该树构建）
+at = 2026-12-29T08:4x-09:0xZ（统一 UTC）
+dirty = no
+============================================
+
+终态包 71391960 B，sha256 d2b9c0d365d18150b076639ab60fcfff4cacc1f7257dbc5d2f88388110e895f4，
+装机三步法 Success（session 276887797）；pm path 回读 sha256 与本地逐字节一致。
+
+冷启：force-stop + sleep 2 + am start -W → Status: ok / LaunchState: COLD / TotalTime 1339ms。
+
+主链（行使拆分后的 :core-agent-run 工具管线）：
+- 输入 7777*13=（input text 直接输入 = 号）→ 发送
+- calculator 工具卡 {"expression":"7777*13"} → 101101（29ms）
+- 思考过程块正常渲染；回答 101101
+- Token：2.5k in / 235 out（95.9%，2464 cached）
+
+UI 视觉核对（拆分面逐屏）：
+- 抽屉（LiquidDrawerShell 自 :core-overlay 腾挪 :core-design）：本地工作区 / 新建对话 /
+  会话列表 / 底部「会话尚未持久化」提示全部正常渲染，抽屉手势开合正常
+- 设置页（:feature-settings 留守）：端点 / 能力 / 技能 / MCP 服务器 / 长期记忆 /
+  Agent 工具 / 沙箱文件全部在位
+- 长期记忆页（MemoryScreen 自 :feature-settings 迁 :core-settings-extras）：标题 + 副标题
+  正常；W202 持久化记忆条目「user prefers window seats」保留（install -r 数据未丢）；
+  编辑/删除按钮 48dp 在位
+- 会话页轨迹卡（ToolTraceGroup 自 :feature-chat 迁 :core-diagnostics）：calculator 卡
+  29ms + 思考过程折叠块 + 复制/检查 JSON 动作全部正常
+
+journal：266 行 run_started=133 / run_settled=133 配平；最近 run f435bfdc…（inputChars=8
+tools=1 activeMs=12814 cancelled=false）= 本次主链 run。
+logcat：FATAL EXCEPTION = 0、ANR in com.rickeal.liquidharness.debug = 0。
+
+未真机行使（如实）：MCP 屏编辑流（无远端 server 可连）、诊断页导出流（属 :core-diagnostics
+拆分面，页面入口经 AppNavHost 未逐屏点检——由 JVM 判据 + 装包启动背书）；滚动/打字
+gfxinfo 未复测（本波零热路径改动，W169/W195 基线维持）。

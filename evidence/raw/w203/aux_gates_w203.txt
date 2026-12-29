@@ -1,0 +1,25 @@
+W203 辅助闸门
+wave = w203
+head = edd1939de5d55db6f55c8096a97f19438a393b91964f8d3333187396753ed607
+at = 2026-12-29T09:07Z
+dirty = no
+====
+===== w55 =====
+[w59-sync] PROBE_FORMS 区域提取 26 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+===== w46 =====
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=1639 legacy_exempt=796 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+===== verify-manifests =====
+  evidence/raw/w202/MANIFEST_w202.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+summary: manifests=52 rows=418 ok=418 bad=0 selfref=0 faults=0 backslash=0  rc=0
+===== verify_contract_status =====
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+===== scripts 单测 =====
+Ran 224 tests in 22.820s
+OK
+OK   evidence/raw/w99/a.txt
+OK   evidence/raw/w99/a.txt
+OK   evidence/raw/w99/a.txt

@@ -1,0 +1,39 @@
+W203 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w203
+head = edd1939（批4 = 本波 tip）
+at = 2026-12-29T09:1xZ（公开 API 实查）
+dirty = 0
+
+首笔 fe6c95b（契约㉒补登 W202 终批 05d09d5 双 run + 重算 w202 MANIFEST）：
+  Build       52467015479  completed  success  push  2026-12-29T06:45:46Z  attempt 1
+  Secret      52467015544  completed  success  push  2026-12-29T06:45:46Z  attempt 1
+  **双绿**（本波首笔自身双 run 由本表登记）
+
+批1 542749f（P0 :core-agent-run 拆分 + CURRENT_WAVE 203）：
+  Build       52474437945  completed  failure  push  2026-12-29T07:38:06Z  attempt 1
+    Unit tests 162333628786 failure —— test_real_matrix_passes（verify_contract_status
+    真实仓测试）FAIL：#8 行路径措辞改 core-agent-run 但 LIVE_STATUS_TOKEN_BASELINE 未同步。
+    **判据真响**（机读对账抓到契约文本与基线漂移），红 run 留史不销；批2 同步基线后消解。
+  Secret      52474437820  completed  failure  push  2026-12-29T07:38:06Z  attempt 1
+    契约矩阵对账 step failure（同根因）。
+
+批2 8130d4d（P1 :core-settings-extras 拆分 + 批1 基线修复）：
+  Build       52478988768  completed  success  push  2026-12-29T08:09:48Z  attempt 1
+    五 job 全 success
+  Secret      52478988555  completed  success  push  2026-12-29T08:09:48Z  attempt 1
+  **双绿**
+
+批3 6f9f6c9（P2 :core-diagnostics 拆分）：
+  Build       52482127506  completed  success  push  2026-12-29T08:30:25Z  attempt 1
+    五 job 全 success
+  Secret      52482127388  completed  success  push  2026-12-29T08:30:25Z  attempt 1
+  **双绿**
+
+批4 edd1939（P3 :core-design-interactive + P4 LiquidDrawerShell 腾挪；本波 tip）：
+  Build       52484555876  completed  success  push  2026-12-29T08:46:06Z  attempt 1
+    五 job 全 success（check-runs 实查：Assemble Debug / Secret scan / Lint / Arch guard /
+    Unit tests 全 success）
+  Secret      52484555967  completed  success  push  2026-12-29T08:46:06Z  attempt 1
+  **双绿**（本波 tip 双 run 由 W204 首笔按契约㉒补登）

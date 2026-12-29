@@ -1,0 +1,9 @@
+W203 g4 APK 产物
+wave = w203
+head = edd1939de5d55db6f55c8096a97f19438a393b91964f8d3333187396753ed607
+at = 2026-12-29T09:07Z
+dirty = no
+====
+apk = /e/_newrepo_work/app/build/outputs/apk/debug/app-debug.apk
+size = 71391960
+sha256 = d2b9c0d365d18150b076639ab60fcfff4cacc1f7257dbc5d2f88388110e895f4
