@@ -8,6 +8,7 @@ import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.agent.tool.ToolRegistry
 import com.rickeal.liquidharness.core.model.AgentEvent
 import com.rickeal.liquidharness.core.model.ToolSpec
+import com.rickeal.liquidharness.core.model.UsageRecord
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -54,6 +55,11 @@ class TurnContext(
      * **禁止**把它做成进程级单例：那会把上一个会话的授权带进下一个会话。
      */
     val approvalCache: ToolApprovalCache? = null,
+    /**
+     * W209：用量 sink（与 `AgentRunner.usageSink` 同一个）。`ContextBudget` 把它传给
+     * `EngineBackedSummarizer`，让 L2 压缩摘要的 usage 也进账本（l2Runs 单列）。
+     */
+    val usageSink: (suspend (UsageRecord) -> Unit)? = null,
 ) {
 
     /**

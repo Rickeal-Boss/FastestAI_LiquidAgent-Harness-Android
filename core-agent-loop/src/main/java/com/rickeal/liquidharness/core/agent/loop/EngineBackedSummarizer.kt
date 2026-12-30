@@ -10,6 +10,7 @@ import com.rickeal.liquidharness.core.model.GenerationRequest
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.SamplingParams
 import com.rickeal.liquidharness.core.model.TokenEstimator
+import com.rickeal.liquidharness.core.model.UsageRecord
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -55,6 +56,9 @@ class EngineBackedSummarizer(
      * 分支 = ⛔vacuous 缩微版，与 W97 P1-1 同病。解锁点 = `core-context` 拆包（大改波）。
      */
     private val cacheIntent: String = "cold:flag_off",
+    /** W209：L2 摘要 usage 上报（modelId 归属 + 账本 sink；null = 不记）。 */
+    private val modelId: String = "",
+    private val usageSink: (suspend (UsageRecord) -> Unit)? = null,
 ) : ContextSummarizer {
 
     override suspend fun summarize(messages: List<ChatMessage>, targetTokens: Int): SummaryResult {
@@ -84,6 +88,7 @@ class EngineBackedSummarizer(
 
         val collected = StringBuilder()
         var failure: String? = null
+        var usage: GenerationEvent.Usage? = null
         val completed: Unit? = try {
             // 硬约束 3：withTimeoutOrNull —— 超时是返回值，不是异常。
             withTimeoutOrNull(timeoutMillis) {
@@ -91,6 +96,8 @@ class EngineBackedSummarizer(
                     when (event) {
                         is GenerationEvent.TextDelta -> collected.append(event.text)
                         is GenerationEvent.Failed -> failure = "engine:" + event.kind.name
+                        // W209：L2 摘要 usage 此前被 else 丢弃 —— 记下并在收尾上报（l2Runs 单列）。
+                        is GenerationEvent.Usage -> usage = event
                         else -> Unit
                     }
                 }
@@ -103,6 +110,7 @@ class EngineBackedSummarizer(
             return SummaryResult.Failed("engine-error:" + error.javaClass.simpleName)
         }
 
+        reportSummaryUsage(usage)
         if (completed == null) return SummaryResult.Failed("timeout:" + timeoutMillis + "ms")
         val failureReason = failure
         if (failureReason != null) return SummaryResult.Failed(failureReason)
@@ -114,6 +122,29 @@ class EngineBackedSummarizer(
             summaryTokens = TokenEstimator.estimate(text),
             elapsedMillis = System.currentTimeMillis() - startedAt,
         )
+    }
+
+    /** W209：L2 摘要 usage 上报（usage 观测到才报；sink 异常吞掉，CE 前置上抛）。 */
+    private suspend fun reportSummaryUsage(usage: GenerationEvent.Usage?) {
+        val u = usage ?: return
+        val sink = usageSink ?: return
+        try {
+            sink(
+                UsageRecord(
+                    modelId = modelId,
+                    prompt = u.prompt,
+                    completion = u.completion,
+                    cachedPrompt = u.cachedPrompt,
+                    cacheWrite = u.cacheWrite,
+                    estimated = false,
+                    l2 = true,
+                ),
+            )
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            // 统计失败不影响摘要结果
+        }
     }
 
     /**

@@ -54,13 +54,14 @@ class UsageWiringTest {
             "core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/AgentRunner.kt",
         )
         assertTrue("AgentRunner 必须持有 usageSink 参数", runner.contains("usageSink"))
-        // W207（W206 审查 P2-3）：reportUsage 必须落在 finally 的 NonCancellable + IO 块内
-        // （移出即取消路径用量丢失）；位置钉而非裸 contains。
-        val ncIdx = runner.indexOf("withContext(NonCancellable + Dispatchers.IO)")
+        // W207（W206 审查 P2-3）+ W209 加固：reportUsage 必须在 finally 的 NonCancellable
+        // + IO 块内（三阶位置钉：finally → withContext → reportUsage；移出即取消路径用量丢失）。
+        val finallyIdx = runner.indexOf("} finally {")
+        val ncIdx = runner.indexOf("withContext(NonCancellable + Dispatchers.IO)", finallyIdx)
         val reportIdx = runner.indexOf("reportUsage(", ncIdx)
         assertTrue(
-            "finally 的 NonCancellable 块内必须调用 reportUsage（移出块即 red）",
-            ncIdx >= 0 && reportIdx > ncIdx && reportIdx - ncIdx < 300,
+            "reportUsage 必须在 finally 的 NonCancellable 块内（移出块 / 移出 finally 即 red）",
+            finallyIdx >= 0 && ncIdx > finallyIdx && reportIdx > ncIdx && reportIdx - ncIdx < 600,
         )
     }
 

@@ -57,6 +57,7 @@
         <exclude domain="file" path="harness/memory.json" />
         <exclude domain="file" path="harness/memory.md" />
         <exclude domain="file" path="harness/usage.json" />
+        <exclude domain="file" path="harness/usage.json.corrupt" />
         <exclude domain="file" path="harness/logs/" />
         <exclude domain="file" path="harness/diagnostics/" />
         <exclude domain="file" path="datastore/" />
@@ -71,6 +72,7 @@
         <exclude domain="file" path="harness/memory.json" />
         <exclude domain="file" path="harness/memory.md" />
         <exclude domain="file" path="harness/usage.json" />
+        <exclude domain="file" path="harness/usage.json.corrupt" />
         <exclude domain="file" path="harness/logs/" />
         <exclude domain="file" path="harness/diagnostics/" />
         <exclude domain="file" path="datastore/" />

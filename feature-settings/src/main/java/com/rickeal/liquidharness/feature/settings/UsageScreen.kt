@@ -36,7 +36,7 @@ import java.util.Locale
 
 /**
  * 各模型 Token 用量页（W206）。只读展示总用量 + 按 `modelId` 聚合明细；
- * 空态 / 加载态与记忆页同款。统计口径：仅对话 run（不含压缩摘要），估算项单列。
+ * 空态 / 加载态与记忆页同款。统计口径：对话 run 与 L2 压缩摘要（`l2Runs` 另计），估算项单列。
  * 缓存命中 / 缓存写入 > 0 时各显示一行（W207 起 `cacheWrite` 也上屏）。
  */
 @Composable
@@ -123,6 +123,13 @@ private fun UsageTotalCard(ledger: UsageLedger) {
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onGlassSubtle,
             )
+            if (total.l2Runs > 0) {
+                Text(
+                    text = stringResource(R.string.settings_usage_l2_runs, total.l2Runs.toInt()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onGlassSubtle,
+                )
+            }
             val first = ledger.firstAtMillis
             if (first != null) {
                 Text(

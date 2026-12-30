@@ -54,7 +54,8 @@
     <string name="settings_usage_model_cached">缓存命中 %1$s</string>
     <string name="settings_usage_model_cache_write">缓存写入 %1$s</string>
     <string name="settings_usage_unknown_model">未知模型</string>
-    <string name="settings_usage_footnote">仅统计对话 run（端点探测不计），不含压缩摘要；provider 未回报时按字符估算。</string>
+    <string name="settings_usage_l2_runs">压缩摘要 %1$d 次（另计）</string>
+    <string name="settings_usage_footnote">统计对话 run 与压缩摘要（另计）；端点探测不计；provider 未回报时按字符估算。</string>
     <string name="settings_active_endpoint">当前：%1$s</string>
     <string name="settings_active_endpoint_none">尚未配置端点</string>
     <string name="settings_about_app">应用</string>

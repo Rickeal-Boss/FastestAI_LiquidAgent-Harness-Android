@@ -327,7 +327,7 @@ class ContextBudgetTest {
         }
         val systemText = "s".repeat(32_000)
         val ctx = context(messages)
-        val budget = ContextBudget(summarizerFactory = { _, _ -> FixedSummarizer(SAMPLE_SUMMARY) })
+        val budget = ContextBudget(summarizerFactory = { _, _, _ -> FixedSummarizer(SAMPLE_SUMMARY) })
 
         val prepared = runBlocking { budget.prepare(ctx, systemText) }
 
@@ -365,7 +365,7 @@ class ContextBudgetTest {
             ChatMessage(id = "u1", role = Role.USER, text = "ok"),
         )
         val ctx = context(messages)
-        val budget = ContextBudget(summarizerFactory = { _, _ -> FixedSummarizer(SAMPLE_SUMMARY) })
+        val budget = ContextBudget(summarizerFactory = { _, _, _ -> FixedSummarizer(SAMPLE_SUMMARY) })
 
         val prepared = runBlocking { budget.prepare(ctx, "s".repeat(34_000)) }
 
@@ -739,7 +739,7 @@ class ContextBudgetTest {
         // 捕获 ContextBudget 真正传出的 intent 码（不是测试自己写死），
         // 再交给真摘要器渲染账行 ⇒ 判据钉在 ContextBudget 的与运算点上。
         var captured: String? = null
-        val budget = ContextBudget(summarizerFactory = { e, intent ->
+        val budget = ContextBudget(summarizerFactory = { e, intent, _ ->
             captured = intent
             EngineBackedSummarizer(e, cacheIntent = intent)
         })

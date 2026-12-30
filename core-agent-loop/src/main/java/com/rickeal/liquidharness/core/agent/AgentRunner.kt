@@ -123,6 +123,7 @@ class AgentRunner(
                 approval = approval,
                 emit = { event -> send(event) },
                 approvalCache = approvalCache,
+                usageSink = usageSink,
             )
             busyState.value = true
 

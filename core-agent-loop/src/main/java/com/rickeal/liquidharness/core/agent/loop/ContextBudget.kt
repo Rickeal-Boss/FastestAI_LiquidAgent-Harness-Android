@@ -69,8 +69,13 @@ class ContextBudget(
         targetRatio = DEFAULT_COMPRESS_TARGET_RATIO,
         cutPolicy = CutPolicy.TURN_ALIGNED,
     ),
-    private val summarizerFactory: ((LlmEngine, String) -> ContextSummarizer)? = { engine, intent ->
-        EngineBackedSummarizer(engine, cacheIntent = intent)
+    private val summarizerFactory: ((LlmEngine, String, TurnContext) -> ContextSummarizer)? = { engine, intent, ctx ->
+        EngineBackedSummarizer(
+            engine,
+            cacheIntent = intent,
+            modelId = ctx.request.endpoint.modelId,
+            usageSink = ctx.usageSink,
+        )
     },
 ) {
 
@@ -94,7 +99,7 @@ class ContextBudget(
             // （旧版恒 flag_off，排障时误导）。
             val intent = if (!ctx.request.endpoint.supportsImplicitPrefixCache) "cold:flag_off"
             else if (!ctx.state.usageEverObserved) "cold:usage_unobserved" else "intent"
-            LayeredContextCompressor(delegate = compressor, summarizer = factory(ctx.engine, intent))
+            LayeredContextCompressor(delegate = compressor, summarizer = factory(ctx.engine, intent, ctx))
         }
         layeredForRun = built
         return built

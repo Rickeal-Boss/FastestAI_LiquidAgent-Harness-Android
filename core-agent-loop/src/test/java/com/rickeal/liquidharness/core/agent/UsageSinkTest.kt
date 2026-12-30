@@ -4,6 +4,7 @@ import com.rickeal.liquidharness.core.agent.engine.LlmEngine
 import com.rickeal.liquidharness.core.agent.loop.FakeEngine
 import com.rickeal.liquidharness.core.agent.loop.testRequest
 import com.rickeal.liquidharness.core.model.EngineCapabilities
+import com.rickeal.liquidharness.core.model.EngineErrorKind
 import com.rickeal.liquidharness.core.model.FinishReason
 import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.GenerationRequest
@@ -77,6 +78,26 @@ class UsageSinkTest {
         val r = records.single()
         assertEquals(7, r.prompt)
         assertEquals(2, r.completion)
+    }
+
+    /** failed 终止路径：usage 已观测则 finally 的 sink 仍须收到（W209 复检 P2-4）。 */
+    @Test
+    fun usageSinkReceivesUsageOnFailedRun() = runBlocking {
+        val records = mutableListOf<UsageRecord>()
+        val script = listOf(
+            GenerationEvent.Usage(prompt = 9, completion = 1, cachedPrompt = null),
+            GenerationEvent.Failed(kind = EngineErrorKind.AUTH, message = "auth failed", retryable = false),
+        )
+        val runner = AgentRunner(
+            engine = FakeEngine(scripts = listOf(script)),
+            usageSink = { records += it },
+        )
+
+        runner.run(testRequest()).collect { }
+
+        val r = records.single()
+        assertEquals(9, r.prompt)
+        assertEquals(1, r.completion)
     }
 
     /** 吐一条 Usage 后挂住，等外部取消。 */

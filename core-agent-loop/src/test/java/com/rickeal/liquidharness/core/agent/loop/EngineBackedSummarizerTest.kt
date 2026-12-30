@@ -11,6 +11,7 @@ import com.rickeal.liquidharness.core.model.FinishReason
 import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.GenerationRequest
 import com.rickeal.liquidharness.core.model.Role
+import com.rickeal.liquidharness.core.model.UsageRecord
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -215,5 +216,30 @@ class EngineBackedSummarizerTest {
         assertTrue(result is SummaryResult.Failed, "expected Failed, got $result")
         assertEquals("empty-input", (result as SummaryResult.Failed).reason)
         assertEquals(0, engine.generateCount)
+    }
+
+    /** W209：L2 摘要的 usage 上报 —— 此前 `GenerationEvent.Usage` 被 else 丢弃（l2Runs 单列）。 */
+    @Test
+    fun reportsSummaryUsageToSinkAsL2Record() {
+        val script = listOf(
+            GenerationEvent.Usage(prompt = 120, completion = 30, cachedPrompt = null),
+        ) + okScript()
+        val engine = FakeEngine(scripts = listOf(script))
+        val records = mutableListOf<UsageRecord>()
+
+        runBlocking {
+            EngineBackedSummarizer(
+                engine,
+                modelId = "m-l2",
+                usageSink = { records += it },
+            ).summarize(dropped(), 512)
+        }
+
+        val r = records.single()
+        assertEquals("m-l2", r.modelId)
+        assertEquals(120, r.prompt)
+        assertEquals(30, r.completion)
+        assertTrue(r.l2)
+        assertTrue(!r.estimated)
     }
 }

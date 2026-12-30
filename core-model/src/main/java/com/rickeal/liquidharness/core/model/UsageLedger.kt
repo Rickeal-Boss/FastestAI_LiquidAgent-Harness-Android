@@ -12,6 +12,8 @@ data class UsageRecord(
     val cachedPrompt: Int?,
     val cacheWrite: Int?,
     val estimated: Boolean,
+    /** W209：L2 压缩摘要的用量（另计 l2Runs，不计入 runs）。 */
+    val l2: Boolean = false,
 )
 
 /** 累计桶（Long 防溢出）。cached / cacheWrite 单列，不计入 total（W11-05 口径）。 */
@@ -23,6 +25,8 @@ data class UsageTotals(
     val cacheWrite: Long = 0,
     val runs: Long = 0,
     val estimatedRuns: Long = 0,
+    /** W209：L2 压缩摘要次数（单列，不计入 [runs]）。 */
+    val l2Runs: Long = 0,
 ) {
     operator fun plus(other: UsageTotals): UsageTotals = UsageTotals(
         prompt = prompt + other.prompt,
@@ -31,6 +35,7 @@ data class UsageTotals(
         cacheWrite = cacheWrite + other.cacheWrite,
         runs = runs + other.runs,
         estimatedRuns = estimatedRuns + other.estimatedRuns,
+        l2Runs = l2Runs + other.l2Runs,
     )
 }
 
@@ -50,8 +55,9 @@ data class UsageLedger(
             completion = record.completion.toLong(),
             cachedPrompt = (record.cachedPrompt ?: 0).toLong(),
             cacheWrite = (record.cacheWrite ?: 0).toLong(),
-            runs = 1,
-            estimatedRuns = if (record.estimated) 1 else 0,
+            runs = if (record.l2) 0 else 1,
+            estimatedRuns = if (!record.l2 && record.estimated) 1 else 0,
+            l2Runs = if (record.l2) 1 else 0,
         )
         val model = byModel[record.modelId] ?: UsageTotals()
         return copy(
