@@ -1,0 +1,15 @@
+W210 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w210
+head = 269b936（批3 审查修复 = 本波最后代码批；首笔 0e58107 / 批1 0047bd8 / 批2 51af82d / 批3 a244638 / 批4 c01696c / f2243e7 见下）
+at = 2026-12-30T06:1xZ（公开 API 实查）
+dirty = 0
+
+首笔（契约㉒补登 W209 终态 tip d5d74ba 双 run；公开 API 实查 2026-12-30T03:36Z）：
+  Build       52666520063  completed  success  push  2026-12-30T02:54:01Z  attempt 1
+  Secret      52666519845  completed  success  push  2026-12-30T02:54:01Z  attempt 1
+  **双绿**（W209 实际终态 tip d5d74ba 收尾批）
+
+本波代码批 + 证据批（一次推送，push head 见下；推送后回填）：
+  （待回填）

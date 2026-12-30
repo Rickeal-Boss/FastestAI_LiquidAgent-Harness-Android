@@ -1,0 +1,32 @@
+W210 g5 真机冒烟（Token 用量 v2 全量件：按端点 / 最近记录 / 导出 / 清空）
+wave = w210
+head = 269b9364901f66bc24449daeea14a453f6aa6c5e8dfeb7413e71edcaa22fe8cf（终态 APK 由该树构建）
+at = 2026-12-30T06:0xZ（统一 UTC）
+dirty = no
+============================================
+
+终态包 70741904 B，sha256 baa2b1e0f163fc53e113970d8288e6330a28943bb2c342e58df93589f7651e47，
+装机三步法 Success（session 629003371）；pm path 回读 exec-out cat sha256 逐字节一致。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1301ms。
+
+旧账本兼容（W206~W209 数据跨重装保留，旧 usage.json 无 byEndpoint/recent 键）：
+- Token 用量屏：「共 7.9k（输入 7.7k / 输出 188）」「3 次运行（含估算 0 次）」「自 2026-12-30 00:09 起」
+- 按模型行「输入 7.7k · 输出 188 · 3 次」+「缓存命中 2.4k」；按端点/最近记录区不渲染（空字段，条件隐藏）
+- 新脚注上屏：「统计对话 run 与压缩摘要（摘要 token 已并入输入/输出，次数另计）；端点探测不计；provider 未回报时按字符估算。」
+
+发一轮对话后（w210usage 文本，provider 未回报 usage ⇒ 估算兜底 estimated=true）：
+- 总用量「共 20.9k（输入 19.3k / 输出 1.6k）」「4 次运行（含估算 1 次）」
+- 按端点区：端点卡「<endpoint-label>」（label 取自端点 name）「输入 11.5k · 输出 1.4k · 1 次」「缓存命中 7.8k」
+- 最近记录区：「2026-12-30 14:00 · <model> · 输入 11.5k · 输出 1.4k · 估算」
+- usage.json run-as 回读：byEndpoint（键=endpointId）与 recent 字段在位；total.runs=4 / estimatedRuns=1
+
+导出：点顶栏「导出」→ 系统分享面板（标题 usage.txt 可选应用列表）；run-as 回读
+files/harness/diagnostics/usage.txt：头行 `# LiquidHarness usage schema=1`，含 runs=4 / estimated_runs=1 /
+l2_runs=0 与 model / endpoint / recent 三类行（数据与 usage.json 一致）。
+
+清除：点顶栏「清除」→ 确认框「清除用量记录？/ 将删除本机累计的用量账本（不可恢复）。」→ 点「清除」
+→ 屏回空态「还没有用量记录：完成一次对话后开始累计」；run-as ls files/harness/ 确认 usage.json 已删除。
+
+收尾：run journal started/settled = 139/139 配平；logcat FATAL EXCEPTION 0。
+未真机行使（如实，⛔vacuous）：L2 摘要真机触发 / l2Runs>0 上屏行（JVM 测承重）；导出→分享目标实际接收。

@@ -2818,6 +2818,20 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W210 段（2026-12-30）— Token 用量 v2 全量件（清空/最近 N/按端点/导出）+ 极致压缩冗余注释腾行（−1531）+ 外审 P3 收口（功能+修复混合波；后期阶段第 68 波）
+
+> **波次定性**：功能+修复波（用户 2026-12-30 字面「继续。依旧自主自审自修，外审报告可供辅助；先第一批腾行，极致压缩冗余注释，然后再进行第二批全面落地；自主深度审查并修复及真机实测；推仓库，暂不发正式签名版」）。BASE = `d5d74ba`（W209 收尾批 tip）。提交链：首笔 `0e58107`（契约㉒补登 W209 终态 tip d5d74ba 双 run Build `52666520063` / Secret `52666519845`）→ 批1 `0047bd8`（腾行）→ 批2 `51af82d`（数据层）→ 批3 `a244638`（UI）→ 批4 `c01696c` + `f2243e7`（闸门面）→ 批3 审查修复 `269b936`。判据 1678→1691（+13 @Test；EXPECTED_TESTS 1691 / CURRENT_WAVE 210）。不发正式版。
+> **批1（腾行）**：4 路并行（core-model/data / core-design 系 / core-agent 系 / app+feature），113 个 src/main .kt 纯注释压缩：全仓 **49379→47848（−1531，余 2151）**；剥注释代码序列比对 113 文件 0 差异；w46 端点名 legacy_exempt 795 持平；w46-ledger-symbol-check OK。
+> **批2（数据层）**：`UsageLedger` v2 —— `byEndpoint`（键 = endpointId，空串不入桶）/ `recent`（MAX_RECENT=50 明细）/ `UsageRecord.endpointId`，旧账本默认值向后兼容；`FileUsageStore.clear()` + 写失败 WARN；`FileMemoryStore` 损坏备份 `.corrupt`；`EngineBackedSummarizer` 无 usage 估算兜底（estimated=true）+ endpointId；`ContextBudget` 默认工厂透传 endpointId。
+> **批3（UI 全量件）**：用量页 按端点区 / 最近记录 / 清空（AlertDialog 确认）/ 导出（`UsageExporter` + app `UsageShare` 走 diagnostics 子树 FileProvider）；`usageIsEmpty`（runs + l2Runs 双条件）；分模型 l2Runs 行；脚注口径；Long 去 toInt；strings 新增；`UsageViewModel` 端点标签映射 + clear + export。
+> **批4（闸门面）**：finalize-evidence verify 失败传播用例（坏 w207 清单注入）；G15c 受保护清单第三锚（`G15C_PROTECTED_PATHS` 数组 + `scripts/fixtures/g15c-protected-paths.sha256` + selftest `m_g15c_anchor`）；XML 两段 + `harness/memory.json.corrupt` + 注释；EXPECTED_TESTS 1678→1691 / CURRENT_WAVE 209→210 / selftest 锚 51/55→52/56；w55 CLAIM_EXEMPT 登记 usage WARN 首字面量。
+> **审查席**：diff 全量审查 ✅ 通过（0 P0/P1/P2；4 P3 建议，已落 3：导出失败 Toast / loading 门控 / 行锚断言）。
+> **判据**：+13（1678→1691：UsageLedger 3 / FileUsageStore 2 / FileMemoryStore 1 / EngineBackedSummarizer 1 / ContextBudget 1 / UsageExporter 2 / UsageWiring 3）；变异 **8/8 RED**（m1 byEndpoint / m2 recent 裁剪 / m3 clear / m4 L2 估算 / m5 工厂 sink / m6 usageIsEmpty / m7 memory 备份 / m8 finalize verify 传播；注入后 sha 变化、原字节还原一致）；干净树 fulltest **1691/0/0/0**；arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；G10 **47848/49999**；selftest **56/56 PASS**；scripts 单测 230 OK。
+> **真机行使（简化治理不回灌截图）**：终态 APK 70741904 B sha256 `baa2b1e0…`，装机三步法 Success（session 629003371）；pm path 回读 sha256 逐字节一致；冷启 COLD 1301ms。旧账本读回 7.9k/3 次 ✅；发一轮后 按端点卡 + 最近记录上屏；usage.json 回读 byEndpoint/recent 在位；导出→系统分享面板 + diagnostics/usage.txt 回读；清除确认框→空态 + usage.json 消失；journal 139/139 配平；logcat FATAL 0。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；Token v2 全量件已落地。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**47848/49999（26 模块）**；`fulltest` **1691/0/0/0**；APK **70741904** B sha256 `baa2b1e0…`；`verify_contract_status` rc=0；scripts 单测 230 OK；`w55` OK 认领 23；`w46` 终值见 aux_gates_w210.txt；`verify-manifests` 终值见 aux_gates_w210.txt 与收尾批重算。
+> **CI 实况**：待本波推送后回填（首笔 0e58107 后各批与证据批一次推送；收尾批 tip 双 run 由下一波首笔按契约㉒补登）。
+
 ### W209 段（2026-12-30）— L2 压缩摘要 usage 并入（Token 用量 v2 最小件）+ W206 复检 P2 小修（功能+修复波；后期阶段第 67 波）
 
 > **波次定性**：功能+修复波（用户 2026-12-30 字面「继续」）。BASE = `2f3d328`（W208 收尾批 tip）。首笔 `1087046`（契约㉒补登 W208 终态 tip 2f3d328 双 run Build `52589574321` / Secret `52589574259` 双 success，公开 API 实查）+ 批1 `2a93fe8`。判据 1675→1678（+3 @Test；EXPECTED_TESTS 1678 / CURRENT_WAVE 209）。不发正式版。

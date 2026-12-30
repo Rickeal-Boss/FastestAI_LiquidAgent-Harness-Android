@@ -1,0 +1,35 @@
+W210 辅助闸门
+wave = w210
+head = 269b9364901f66bc24449daeea14a453f6aa6c5e8dfeb7413e71edcaa22fe8cf
+at = 2026-12-30T06:09:15Z
+============
+===== w55 =====
+[w59-sync] PROBE_FORMS 区域提取 26 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+W55_RC=0
+===== w46 =====
+w46-local-secret-gate: head = 269b9364901f66bc24449daeea14a453f6aa6c5e8dfeb7413e71edcaa22fe8cf  at = 2026-12-30T06:09:25Z
+w46-local-secret-gate: dirty = yes
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=1725 legacy_exempt=795 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+W46_RC=0
+===== verify_contract_status =====
+verify_contract_status（docs/03-contracts.md §五 现役状态列机读对账）
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+===== w46-ledger-symbol-check =====
+w46-ledger-symbol-check: test-class refs=102 test-method refs=135 kt-files=528
+OK all backticked test symbols (with test context) resolvable in *.kt
+===== scripts 单测 ====
+Ran 230 tests in 32.824s
+OK
+===== check-row-annotations 210 =====
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK NO_IDS: W210 段未提及任何挂账 ID（纯裁决段，合法；常驻载体已单独校验）
+ROWANN_RC=0
+===== verify-manifests =====
+  evidence/raw/w208/MANIFEST_w208.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w209/MANIFEST_w209.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+summary: manifests=59 rows=470 ok=470 bad=0 selfref=0 faults=0 backslash=0  rc=0
+VERIFY_RC=0

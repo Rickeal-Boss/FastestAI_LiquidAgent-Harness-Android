@@ -1,0 +1,14 @@
+W210 g4 终态 APK
+wave = w210
+head = 269b9364901f66bc24449daeea14a453f6aa6c5e8dfeb7413e71edcaa22fe8cf（批3 审查修复 = 本波代码提交，干净树构建）
+at = 2026-12-30T05:52Z
+dirty = no
+============================================
+
+本地构建：localbuild.sh（:app:assembleDebug）BUILD SUCCESSFUL。
+产物 app/build/outputs/apk/debug/app-debug.apk：
+  bytes  = 70741904
+  sha256 = baa2b1e0f163fc53e113970d8288e6330a28943bb2c342e58df93589f7651e47
+
+装机三步法 Success（session 629003371）；pm path 回读 exec-out cat sha256 逐字节一致
+（详见 g5_device_w210.txt）。

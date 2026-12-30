@@ -1,0 +1,19 @@
+W210 变异必红实测（8 条）— 注入 → 实跑对应模块/单测 → 原字节还原
+wave = w210
+head = 269b9364901f66bc24449daeea14a453f6aa6c5e8dfeb7413e71edcaa22fe8cf（实测时点 tip，干净树）
+at = 2026-12-30T05:5xZ（统一 UTC）
+dirty = no
+============================================
+
+m1 byEndpoint 聚合行删除（byEndpoint = byEndpoint）→ :core-model:test rc=1 RED
+m2 recent 裁剪删除（去掉 takeLast(MAX_RECENT)）→ :core-model:test rc=1 RED
+m3 FileUsageStore.clear 空转（files.delete → Unit）→ :core-data:test rc=1 RED
+m4 EngineBackedSummarizer 估算兜底调用删（if (usage == null) Unit）→ :core-agent-loop:test rc=1 RED
+m5 ContextBudget 默认工厂 usageSink 改 null → :core-agent-loop:test rc=1 RED
+m6 usageIsEmpty 退回单条件（只判 runs）→ :feature-settings:test rc=1 RED
+m7 FileMemoryStore 损坏备份删 → :core-data:test rc=1 RED
+m8 finalize-evidence.sh `|| exit $?` 改 `|| true` → test_finalize_evidence.py rc=1 RED
+
+每条：注入后文件 sha256 必须变化；执行对应测试判红；还原用备份原字节写回，
+回写后 sha256 逐字节相等（restored sha_equal=True ×8 实测）。
+另：G15c 受保护清单第三锚由 arch-guard-selftest 的 m_g15c_anchor case 承重（selftest 56/56 PASS，含该 case 实跑 PASS）。
