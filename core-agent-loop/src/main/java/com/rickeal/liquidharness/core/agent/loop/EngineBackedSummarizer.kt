@@ -12,6 +12,8 @@ import com.rickeal.liquidharness.core.model.SamplingParams
 import com.rickeal.liquidharness.core.model.TokenEstimator
 import com.rickeal.liquidharness.core.model.UsageRecord
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -105,17 +107,28 @@ class EngineBackedSummarizer(
                 }
             }
         } catch (cancel: CancellationException) {
-            // 用户取消必须原样上抛（`AGENTS.md` §五.4：吞取消会让 Job 从 cancelled 变 completed）。
+            // W212：用户取消同样不得漏账（请求已发出可能已消耗 token）。NonCancellable 内补报一次
+            //（usage 已观测报 observed，否则估算兜底），再原样上抛（`AGENTS.md` §五.4：吞取消会让
+            // Job 从 cancelled 变 completed）。记账自身失败不得改变取消语义 ⇒ 原 cancel 必达。
+            try {
+                withContext(NonCancellable) {
+                    reportUsageOnce(usage, request, collected.toString().trim())
+                }
+            } catch (t: Throwable) {
+                // 统计失败不影响摘要结果；原 cancel 在下方必达。
+            }
             throw cancel
         } catch (error: Exception) {
             // 硬约束 2：任何异常都只回落，不重试。
             // W211：异常路径同样不得静默漏账 —— usage 非空报 observed，否则估算兜底。
-            reportUsageOnce(usage, request, collected.toString().trim())
+            // W212：同样包 NonCancellable（取消窗口内也要写完账）。
+            withContext(NonCancellable) { reportUsageOnce(usage, request, collected.toString().trim()) }
             return SummaryResult.Failed("engine-error:" + error.javaClass.simpleName)
         }
 
         // W211：usage 上报前移到所有早退之前（失败 / 超时 / 空输出 / 异常都覆盖），只报一次。
-        reportUsageOnce(usage, request, collected.toString().trim())
+        // W212：包 NonCancellable —— collect 完成与上报之间遭外部取消时同样不漏账。
+        withContext(NonCancellable) { reportUsageOnce(usage, request, collected.toString().trim()) }
         if (completed == null) return SummaryResult.Failed("timeout:" + timeoutMillis + "ms")
         val failureReason = failure
         if (failureReason != null) return SummaryResult.Failed(failureReason)
@@ -132,6 +145,7 @@ class EngineBackedSummarizer(
     /**
      * W211：收尾统一上报 —— usage 观测到报 observed（只报一次），没有则按 request + 已收集文本
      * 估算兜底（失败 / 超时 / 空输出 / 异常路径同样入账，不重复）。
+     * W212：用户取消路径（catch CancellationException）同样在 NonCancellable 内补报一次再上抛。
      */
     private suspend fun reportUsageOnce(
         usage: GenerationEvent.Usage?,

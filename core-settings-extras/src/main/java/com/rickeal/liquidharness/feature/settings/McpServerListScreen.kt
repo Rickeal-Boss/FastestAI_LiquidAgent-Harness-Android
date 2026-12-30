@@ -43,6 +43,7 @@ import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.GlassMaterial
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.GlassSwitch
+import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LiquidDialog
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
@@ -170,6 +171,8 @@ fun McpServerListScreen(
                 )
                 GlassButton(
                     text = stringResource(R.string.settings_action_delete),
+                    // W212：破坏性确认键补 Danger 染色（与 MemoryScreen / SandboxFilesScreen 同款）。
+                    tint = GlassTint.Danger,
                     onClick = {
                         // dismiss 播完出场动画后回调 onDismissRequest 清状态；target 已局部快照。
                         if (!acted) { acted = true; dismiss(); onDelete(target.id) }

@@ -12,7 +12,14 @@ import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.GenerationRequest
 import com.rickeal.liquidharness.core.model.Role
 import com.rickeal.liquidharness.core.model.UsageRecord
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
@@ -390,5 +397,122 @@ class EngineBackedSummarizerTest {
         assertTrue(r.estimated, "异常路径无 usage 时必须走估算兜底")
         assertTrue(r.l2)
         assertTrue(r.prompt > 0)
+    }
+
+    /** W212：抛取消的引擎（可先吐一条 Usage 再抛 CE，模拟「请求已发出可能已消耗 token」）。 */
+    private class CancellingEngine(
+        private val emitUsage: Boolean,
+        override val endpointId: String = "cancel",
+    ) : LlmEngine {
+        override suspend fun capabilities(): EngineCapabilities = EngineCapabilities()
+        override fun generate(request: GenerationRequest): Flow<GenerationEvent> = flow {
+            if (emitUsage) emit(GenerationEvent.Usage(prompt = 120, completion = 30, cachedPrompt = null))
+            throw CancellationException("cancel")
+        }
+        override suspend fun stop() = Unit
+    }
+
+    /** W212：取消路径已观测 usage 时 —— 补报 observed 一次（l2），CE 原样上抛。 */
+    @Test
+    fun cancelledSummaryReportsObservedUsageOnce() {
+        val engine = CancellingEngine(emitUsage = true)
+        val records = mutableListOf<UsageRecord>()
+        var thrown = false
+        try {
+            runBlocking {
+                EngineBackedSummarizer(engine, modelId = "m-l2", usageSink = { records += it })
+                    .summarize(dropped(), 512)
+            }
+        } catch (c: CancellationException) {
+            thrown = true
+        }
+
+        assertTrue(thrown, "取消必须原样上抛 CancellationException")
+        val r = records.single()
+        assertTrue(!r.estimated, "已观测 usage 的取消路径必须报 observed（estimated=false）")
+        assertTrue(r.l2)
+        assertEquals(120, r.prompt)
+        assertEquals(30, r.completion)
+    }
+
+    /** W212：取消路径无 usage 时 —— 估算兜底报一次（estimated=true，l2），CE 原样上抛。 */
+    @Test
+    fun cancelledSummaryWithoutUsageReportsEstimatedOnce() {
+        val engine = CancellingEngine(emitUsage = false)
+        val records = mutableListOf<UsageRecord>()
+        var thrown = false
+        try {
+            runBlocking {
+                EngineBackedSummarizer(
+                    engine,
+                    modelId = "m-l2",
+                    endpointId = "ep-cancel",
+                    usageSink = { records += it },
+                ).summarize(dropped(), 512)
+            }
+        } catch (c: CancellationException) {
+            thrown = true
+        }
+
+        assertTrue(thrown, "取消必须原样上抛 CancellationException")
+        val r = records.single()
+        assertTrue(r.estimated, "无 usage 回报的取消路径必须走估算兜底")
+        assertTrue(r.l2)
+        assertTrue(r.prompt > 0)
+        assertEquals("ep-cancel", r.endpointId)
+    }
+
+    /** W212：引擎抛 CE ⇒ 原样上抛，绝不能被吞成 SummaryResult.Failed。 */
+    @Test
+    fun cancellationExceptionIsRethrown() {
+        val engine = CancellingEngine(emitUsage = false)
+        var thrown = false
+        var result: SummaryResult? = null
+        try {
+            result = runBlocking { EngineBackedSummarizer(engine).summarize(dropped(), 512) }
+        } catch (c: CancellationException) {
+            thrown = true
+        }
+
+        assertTrue(thrown, "引擎抛 CancellationException 时必须原样上抛")
+        assertTrue(result !is SummaryResult.Failed, "取消不得被吞成 SummaryResult.Failed")
+    }
+
+    /**
+     * W212：真实取消（Job 被 cancel，不是假引擎同步抛 CE）下仍补报一次 —— 钉 NonCancellable 元素。
+     * sink 自带真实挂起点（withContext(Dispatchers.IO)）：去掉 NonCancellable 包裹的变异在
+     * 已取消 Job 上会于挂起点即抛 CE ⇒ records 为空 ⇒ 本用例必红（审查席 W212 要求）。
+     */
+    @Test
+    fun realCancellationStillReportsUsageOnce() {
+        val usageSeen = CompletableDeferred<Unit>()
+        val engine = object : LlmEngine {
+            override val endpointId: String = "cancel-real"
+            override suspend fun capabilities(): EngineCapabilities = EngineCapabilities()
+            override fun generate(request: GenerationRequest): Flow<GenerationEvent> = flow {
+                emit(GenerationEvent.Usage(prompt = 120, completion = 30, cachedPrompt = null))
+                usageSeen.complete(Unit)
+                awaitCancellation()
+            }
+            override suspend fun stop() = Unit
+        }
+        val records = mutableListOf<UsageRecord>()
+        runBlocking {
+            val job = launch {
+                EngineBackedSummarizer(
+                    engine,
+                    modelId = "m-l2",
+                    usageSink = { withContext(Dispatchers.IO) { records += it } },
+                ).summarize(dropped(), 512)
+            }
+            usageSeen.await()
+            job.cancelAndJoin()
+        }
+
+        val r = records.single()
+        assertTrue(!r.estimated, "真实取消路径已观测 usage 必须报 observed（estimated=false）")
+        assertTrue(r.l2)
+        assertEquals(120, r.prompt)
+        assertEquals(30, r.completion)
     }
 }

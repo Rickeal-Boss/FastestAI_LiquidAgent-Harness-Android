@@ -101,7 +101,7 @@ class UsageWiringTest {
             "src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt",
             "feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt",
         )
-        assertTrue("清空必须走确认框", screen.contains("AlertDialog("))
+        assertTrue("清空必须走共享确认弹窗", screen.contains("GlassConfirmDialog("))
         assertTrue("清空确认框标题必须走字符串资源", screen.contains("R.string.settings_usage_clear_confirm_title"))
     }
 
@@ -159,6 +159,19 @@ class UsageWiringTest {
         assertTrue(
             "导出必须用 container.usage.snapshot() 重读盘",
             viewModel.contains("UsageExporter.write(container.diagnosticsDir(), container.usage.snapshot())"),
+        )
+    }
+
+    /** W212：脚注必须说明 estimatedRuns 口径（「含估算 N 次」只统计对话 run；L2 估算只计入摘要次数）。 */
+    @Test
+    fun usageFootnoteExplainsEstimatedRunsScope() {
+        val strings = read(
+            "src/main/res/values/strings.xml",
+            "feature-settings/src/main/res/values/strings.xml",
+        )
+        assertTrue(
+            "脚注必须说明「含估算 N 次」只统计对话 run（W211 外审 P3-3 口径说明）",
+            strings.contains("只统计对话 run") && strings.contains("只计入摘要次数"),
         )
     }
 

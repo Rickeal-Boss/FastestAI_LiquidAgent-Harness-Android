@@ -206,6 +206,18 @@ class GlassTintCallSitesTest {
             ),
             "GlassConfirmDialog：确认按钮 = 1 处 Danger（W181 共享删除确认）",
         )
+        // W212：MCP 删除确认键补 Danger 染色（此前缺；与 Memory / 沙箱两屏同款）。
+        assertEquals(
+            1,
+            count(
+                readModuleSource(
+                    "core-settings-extras",
+                    "src/main/java/com/rickeal/liquidharness/feature/settings/McpServerListScreen.kt",
+                ),
+                "tint = GlassTint.Danger",
+            ),
+            "McpServerListScreen：删除 = 1 处 Danger（W212 补齐）",
+        )
     }
 
     // ---- 负控：发送键维持实心 accent；取消类零 tint ----

@@ -6,6 +6,7 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -38,14 +39,14 @@ class UsageExporterTest {
         assertTrue(target.readText().contains("schema=1"))
     }
 
-    /** W211：modelId / endpointId 含换行与制表符时不得注入伪造行（字段净化）。 */
+    /** W211：modelId / endpointId 含换行与制表符时不得注入伪造行（字段净化）；W212 加 CR。 */
     @Test
     fun renderSanitizesInjectedFields() {
         val ledger = UsageLedger()
             .plus(
                 UsageRecord(
-                    "m\nruns=999\tx", 10, 5, null, null, false,
-                    l2 = false, endpointId = "ep\nruns=999\tx",
+                    "m\r\nruns=999\tx", 10, 5, null, null, false,
+                    l2 = false, endpointId = "ep\r\nruns=999\tx",
                 ),
                 1000L,
             )
@@ -53,9 +54,34 @@ class UsageExporterTest {
         val text = UsageExporter.render(ledger)
         val lines = text.lines()
         assertTrue(!text.contains("\nruns=999"), "字段内换行不得产生伪造行")
+        assertTrue(!text.contains("\r"), "字段内 CR 也必须被净化")
         assertEquals(1, lines.count { it.startsWith("model\t") }, "model 行数必须稳定为 1")
         assertEquals(1, lines.count { it.startsWith("endpoint\t") }, "endpoint 行数必须稳定为 1")
         assertEquals(1, lines.count { it.startsWith("recent\t") }, "recent 行数必须稳定为 1")
+        // W212：制表符分支也必须有必红 —— 字段内 \t 未净化会让列数从 6 变 7。
+        assertEquals(
+            6,
+            lines.first { it.startsWith("model\t") }.split("\t").size,
+            "model 字段内制表符必须被净化（列数恒 6）",
+        )
+        assertEquals(
+            6,
+            lines.first { it.startsWith("endpoint\t") }.split("\t").size,
+            "endpoint 字段内制表符必须被净化（列数恒 6）",
+        )
+    }
+
+    /** W212：write 的 catch 面必须仍是 Exception（收窄为 IOException 即红）。 */
+    @Test
+    fun writeCatchFaceDoesNotSwallowError() {
+        val source = listOf(
+            "src/main/java/com/rickeal/liquidharness/core/data/UsageExporter.kt",
+            "core-data/src/main/java/com/rickeal/liquidharness/core/data/UsageExporter.kt",
+        ).map { File(it) }.firstOrNull { it.isFile }?.readText()
+        assertNotNull(source, "UsageExporter.kt 源码不可达 —— 本钉子不得静默跳过")
+        val code = source!!.lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")
+        assertTrue(code.contains("catch (t: Exception)"), "write 的 catch 面必须仍是 catch (t: Exception)")
+        assertTrue(!code.contains("catch (t: IOException)"), "write 的 catch 面不得收窄为 IOException")
     }
 
     /** W211：目标目录是已存在的普通文件时 write 返回 null（不抛异常）。 */

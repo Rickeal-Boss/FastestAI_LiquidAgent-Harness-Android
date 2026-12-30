@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rickeal.liquidharness.core.design.GlassCard
+import com.rickeal.liquidharness.core.design.GlassConfirmDialog
 import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.GlassScaffold
 import com.rickeal.liquidharness.core.design.GlassTopBar
@@ -113,21 +113,13 @@ fun UsageScreen(
         }
     }
     if (confirmClear) {
-        AlertDialog(
+        GlassConfirmDialog(
+            title = stringResource(R.string.settings_usage_clear_confirm_title),
+            message = stringResource(R.string.settings_usage_clear_confirm_body),
+            cancelText = stringResource(R.string.settings_action_cancel),
+            confirmText = stringResource(R.string.settings_usage_clear_confirm_ok),
             onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(R.string.settings_usage_clear_confirm_title)) },
-            text = { Text(stringResource(R.string.settings_usage_clear_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmClear = false
-                    onClear()
-                }) { Text(stringResource(R.string.settings_usage_clear_confirm_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmClear = false }) {
-                    Text(stringResource(R.string.settings_action_cancel))
-                }
-            },
+            onConfirm = { onClear() },
         )
     }
 }
