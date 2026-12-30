@@ -2831,7 +2831,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **导航异常登记（不修，留证待裁决）**：页签回落根语义失效——restoreState 稳定恢复最后子路由（用量页/MCP 列表），back 从子路由直接退对话根跳过设置首页，W164 挂账描述反向复现（冷启/重启后均同）；导航域独立缺陷，不属本波修复面。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；方案席候选 2（SwitchDialogs LiquidDialog 直组 + 扫描 C 白名单收窄）与候选 3（AppNavHost 恢复卡玻璃化前置 :app 腾行）登记待后续波；McpServerEditScreen trailingIcon 玻璃化待 GlassTextField 密码态组件扩展（另立波）；LiquidDialog KDoc「唯一对话框组件」宣称失实随候选 2 订正。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48296/49999（26 模块）**；`fulltest` **1719/0/0/0**；APK **72379848** B sha256 `987f8160…`；`verify_contract_status` rc=0；scripts 单测 230 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w213.txt 与收尾批重算。
-> **CI 实况**：批1 + 证据批一次推送（push head 见收尾批回填）；本波收尾批 tip 双 run 由 W214 首笔按契约㉒补登。
+> **CI 实况**：批1 `8f6e629`（F1/F2/F3 修复 + w213 九件证据 + 台账/handoff，一次推送 push head = 8f6e629）→ 双绿（Build `52792683146` / Secret `52792682984`，created 2026-12-30T16:33:16Z，attempt 1）；本波收尾批 tip 双 run 由 W214 首笔按契约㉒补登。
 
 ### W212 段（2026-12-30）— W211 外审 P2/P3 收口：取消路径补报 + 判据补齐 + 裁决 A（清空确认框并入 GlassConfirmDialog）+ 破坏性确认弹窗清单（修复波；后期阶段第 70 波）
 
