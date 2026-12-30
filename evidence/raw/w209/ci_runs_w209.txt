@@ -2,8 +2,8 @@ W209 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ===========================================
 
 wave = w209
-head = 80f65ee（证据批；W209 收尾批前 tip；首笔 1087046 / 批1 2a93fe8 见下）
-at = 2026-12-30T02:4xZ（公开 API 实查）
+head = d5d74ba（收尾批 = W209 实际终态 tip；首笔 1087046 / 批1 2a93fe8 / 证据批 80f65ee 见下）
+at = 2026-12-30T03:36Z（公开 API 实查）
 dirty = 0
 
 首笔（契约㉒补登 W208 终态 tip 2f3d328 双 run；公开 API 实查）：
@@ -15,4 +15,9 @@ dirty = 0
   80f65ee（证据批，push head）：
   Build       52665657088  completed  success  push  2026-12-30T02:47:25Z  attempt 1
   Secret      52665657093  completed  success  push  2026-12-30T02:47:26Z  attempt 1
-  **双绿**（本波收尾批 tip 双 run 由 W210 首笔按契约㉒补登）
+  **双绿**（当时标称 tip）
+
+收尾批 d5d74ba（ci_runs 回填 + finalize-evidence 209 重算；W209 实际终态 tip；W210 首笔按契约㉒补登）：
+  Build       52666520063  completed  success  push  2026-12-30T02:54:01Z  attempt 1
+  Secret      52666519845  completed  success  push  2026-12-30T02:54:01Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-30）
