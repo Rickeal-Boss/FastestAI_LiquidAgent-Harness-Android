@@ -2827,7 +2827,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 71401520 B sha256 `94c15970…`，装机三步法 Success（session 1839375314）；pm path 回读 sha256 逐字节一致；冷启 COLD 1341ms。Token 用量屏：7.9k / 3 次 / 缓存命中 2.4k，新脚注上屏；l2Runs=0 ⇒「压缩摘要 N 次（另计）」行不显示（条件 >0 才显示）。未真机行使 ⛔vacuous：L2 摘要真机触发（JVM 测承重）。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；Token v2 全量件（清空/最近 N/按端点/导出）维持待排。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49379/49999（26 模块）**；`fulltest` **1678/0/0/0**；APK **71401520** B sha256 `94c15970…`；`verify_contract_status` rc=0；scripts 单测 229 OK；`w55` OK 认领 23；`w46` 终值见 aux_gates_w209.txt；`verify-manifests` 终值见 aux_gates_w209.txt 与收尾批重算。
-> **CI 实况**：`1087046`（首笔）+ `2a93fe8`（批1）+ 证据批 一次推送；本波 tip 双 run 由 W210 首笔按契约㉒补登。
+> **CI 实况**：`1087046`（首笔）+ `2a93fe8`（批1）+ 证据批 `80f65ee` 一次推送（80f65ee = push head）→ 双绿（Build `52665657088` / Secret `52665657093`，created 2026-12-30T02:47:25Z）；本波收尾批 tip 双 run 由 W210 首笔按契约㉒补登。
 
 ### W208 段（2026-12-30）— verify-manifests 同型 slip 断根（finalize-evidence 一体化）+ 外审遗留文档四件收口（文档+工具波；后期阶段第 66 波）
 
