@@ -602,6 +602,9 @@ CLAIM_EXEMPT = {
     # 诊断日志非取证账行——失败罕见且不进落盘白名单，登记豁免而非 PROBE_FORMS，认领数不变）
     "legacy memory mirror sweep failed: listFiles returned null",
     "legacy memory mirror sweep failed: ",
+    # W210：FileUsageStore.record 写失败留痕（外审 C-P3-1；统计域诊断日志，非取证账行，
+    # 登记豁免而非 PROBE_FORMS，认领数不变）
+    "usage ledger write failed",
 }
 
 def candidates_for(tail):
