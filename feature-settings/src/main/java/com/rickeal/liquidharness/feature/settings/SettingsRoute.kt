@@ -297,13 +297,27 @@ private fun NavGraphBuilder.extrasGraph(
         val state by viewModel.state.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { viewModel.load() }
 
+        val context = androidx.compose.ui.platform.LocalContext.current
         UsageScreen(
             ledger = state.ledger,
             loading = state.loading,
             onBack = { navController.popBackStack() },
             endpointLabels = state.endpointLabels,
             onClear = viewModel::clear,
-            onExport = { viewModel.export { file -> if (file != null) onShareUsage?.invoke(file) } },
+            onExport = {
+                viewModel.export { file ->
+                    if (file != null) {
+                        onShareUsage?.invoke(file)
+                    } else {
+                        // W210 审查 P3-2：写盘失败 UI 不得零反馈（与 shareUsage 内部失败 Toast 对称）。
+                        android.widget.Toast.makeText(
+                            context,
+                            R.string.settings_usage_export_failed,
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            },
         )
     }
 }

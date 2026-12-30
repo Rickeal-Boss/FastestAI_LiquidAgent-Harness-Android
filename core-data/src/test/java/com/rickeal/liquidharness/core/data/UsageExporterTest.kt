@@ -18,8 +18,9 @@ class UsageExporterTest {
     fun renderIncludesAllSections() {
         val text = UsageExporter.render(ledger())
         assertTrue(text.startsWith("# LiquidHarness usage schema=1"))
-        assertTrue(text.contains("runs=1"))
-        assertTrue(text.contains("l2_runs=1"))
+        // W210 审查 P3-1：行锚形态（裸 "runs=1" 会被 "l2_runs=1" 子串命中，弱断言）
+        assertTrue(text.contains("\nruns=1\n"))
+        assertTrue(text.contains("\nl2_runs=1\n"))
         assertTrue(text.contains("model\tm1\t"))
         assertTrue(text.contains("endpoint\tep-1\t"))
         assertTrue(text.contains("recent\t1000\tm1"))

@@ -67,6 +67,7 @@
     <string name="settings_usage_unknown_endpoint">未知端点</string>
     <string name="settings_usage_clear">清除</string>
     <string name="settings_usage_export">导出</string>
+    <string name="settings_usage_export_failed">导出失败：无法写入导出文件</string>
     <string name="settings_usage_clear_confirm_title">清除用量记录？</string>
     <string name="settings_usage_clear_confirm_body">将删除本机累计的用量账本（不可恢复）。</string>
     <string name="settings_usage_clear_confirm_ok">清除</string>

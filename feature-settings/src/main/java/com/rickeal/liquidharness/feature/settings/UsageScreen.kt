@@ -74,8 +74,8 @@ fun UsageScreen(
                     )
                 },
                 actions = {
-                    TextButton(onClick = onExport) { Text(stringResource(R.string.settings_usage_export)) }
-                    TextButton(onClick = { confirmClear = true }) { Text(stringResource(R.string.settings_usage_clear)) }
+                    TextButton(onClick = onExport, enabled = !loading) { Text(stringResource(R.string.settings_usage_export)) }
+                    TextButton(onClick = { confirmClear = true }, enabled = !loading) { Text(stringResource(R.string.settings_usage_clear)) }
                 },
             )
         },
