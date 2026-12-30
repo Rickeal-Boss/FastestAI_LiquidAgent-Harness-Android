@@ -2830,7 +2830,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 70741904 B sha256 `baa2b1e0…`，装机三步法 Success（session 629003371）；pm path 回读 sha256 逐字节一致；冷启 COLD 1301ms。旧账本读回 7.9k/3 次 ✅；发一轮后 按端点卡 + 最近记录上屏；usage.json 回读 byEndpoint/recent 在位；导出→系统分享面板 + diagnostics/usage.txt 回读；清除确认框→空态 + usage.json 消失；journal 139/139 配平；logcat FATAL 0。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；Token v2 全量件已落地。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**47848/49999（26 模块）**；`fulltest` **1691/0/0/0**；APK **70741904** B sha256 `baa2b1e0…`；`verify_contract_status` rc=0；scripts 单测 230 OK；`w55` OK 认领 23；`w46` 终值见 aux_gates_w210.txt；`verify-manifests` 终值见 aux_gates_w210.txt 与收尾批重算。
-> **CI 实况**：待本波推送后回填（首笔 0e58107 后各批与证据批一次推送；收尾批 tip 双 run 由下一波首笔按契约㉒补登）。
+> **CI 实况**：`0e58107` + 批1 `0047bd8` + 批2 `51af82d` + 批3 `a244638` + 批4 `c01696c`/`f2243e7` + 审查修复 `269b936` + 证据批 `32ae038` 一次推送（32ae038 = push head）→ 双绿（Build `52692837216` 五 job 全 success / Secret `52692837159` success，created 2026-12-30T06:13:15Z）；本波收尾批 tip 双 run 由 W211 首笔按契约㉒补登。
 
 ### W209 段（2026-12-30）— L2 压缩摘要 usage 并入（Token 用量 v2 最小件）+ W206 复检 P2 小修（功能+修复波；后期阶段第 67 波）
 

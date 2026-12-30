@@ -11,5 +11,8 @@ dirty = 0
   Secret      52666519845  completed  success  push  2026-12-30T02:54:01Z  attempt 1
   **双绿**（W209 实际终态 tip d5d74ba 收尾批）
 
-本波代码批 + 证据批（一次推送，push head 见下；推送后回填）：
-  （待回填）
+本波代码批 + 证据批（0e58107 / 0047bd8 / 51af82d / a244638 / c01696c / f2243e7 / 269b936 / 32ae038 连续提交一次推送，push head = 32ae038）：
+  Build       52692837216  completed  success  push  2026-12-30T06:13:15Z  attempt 1
+  Secret      52692837159  completed  success  push  2026-12-30T06:13:15Z  attempt 1
+  **双绿**（5 job 全 success：Lint / Secret scan / Arch guard / Assemble / Unit tests）
+  （本波收尾批 tip 双 run 由 W211 首笔按契约㉒补登）
