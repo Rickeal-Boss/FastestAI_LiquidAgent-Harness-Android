@@ -1,0 +1,131 @@
+W211 变异必红（注入 → 实跑定向测试 → 原字节还原）
+wave = w211
+head = 7e7116d10f3a57ea3c9337ce3ddb4bd00a27a123b53f69492d7d41ad42103c50（批1 代码终态；被注入文件 sha 与提交内容一致）
+at = 2026-12-30T07:59:39Z
+dirty = no（每次注入后均以备份原字节还原，restored_ok=True）
+============
+[m1] EngineBackedSummarizer 收尾上报调用删除（失败/超时/空输出/成功漏账）
+  file=core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizer.kt
+  sha_before=0958f31324b54305 sha_mutated=99a67e9a81262d0e sha_restored=0958f31324b54305 restored_ok=True
+  cmd=localbuild.sh :core-agent-loop:test --tests "EngineBackedSummarizerTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 31s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m2] EngineBackedSummarizer 异常路径上报删除
+  file=core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizer.kt
+  sha_before=0958f31324b54305 sha_mutated=0d8cc64eabde7803 sha_restored=0958f31324b54305 restored_ok=True
+  cmd=localbuild.sh :core-agent-loop:test --tests "EngineBackedSummarizerTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 10s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m3] UsageExporter.sanitizeField 恒等（转义失效）
+  file=core-data/src/main/java/com/rickeal/liquidharness/core/data/UsageExporter.kt
+  sha_before=bed6e393b68bd5dc sha_mutated=9b435913012cc406 sha_restored=bed6e393b68bd5dc restored_ok=True
+  cmd=localbuild.sh :core-data:test --tests "UsageExporterTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 9s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m4] FileUsageStore 写失败 WARN 删除
+  file=core-data/src/main/java/com/rickeal/liquidharness/core/data/FileUsageStore.kt
+  sha_before=c0a1a7258a9e0dd0 sha_mutated=fbb1c4df6ada211a sha_restored=c0a1a7258a9e0dd0 restored_ok=True
+  cmd=localbuild.sh :core-data:test --tests "FileUsageStoreTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 31s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m5] UsageViewModel.export 退回内存快照
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageViewModel.kt
+  sha_before=f8514436806e65a4 sha_mutated=5e117c0d517b7b22 sha_restored=f8514436806e65a4 restored_ok=True
+  cmd=localbuild.sh :feature-settings:test --tests "UsageWiringTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 10s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m6] usageEndpointLabel 恒 null（端点标签映射失效）
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt
+  sha_before=2e2ddef0a94e0579 sha_mutated=7dcfc5dabc2b198b sha_restored=2e2ddef0a94e0579 restored_ok=True
+  cmd=localbuild.sh :feature-settings:test --tests "UsageWiringTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 10s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m7] usageRecentRows 去掉倒序（最近记录变正序）
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt
+  sha_before=2e2ddef0a94e0579 sha_mutated=1e93d41d4e65c120 sha_restored=2e2ddef0a94e0579 restored_ok=True
+  cmd=localbuild.sh :feature-settings:test --tests "UsageWiringTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 31s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m8] UsageScreen 导出按钮 loading 门控删除
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt
+  sha_before=2e2ddef0a94e0579 sha_mutated=d7f1b76517ecace2 sha_restored=2e2ddef0a94e0579 restored_ok=True
+  cmd=localbuild.sh :feature-settings:test --tests "UsageWiringTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 10s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m9] SettingsRoute 导出失败 Toast 字符串键替换
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt
+  sha_before=e835ffb045cd23e1 sha_mutated=b9d9fee073c5525b sha_restored=e835ffb045cd23e1 restored_ok=True
+  cmd=localbuild.sh :feature-settings:test --tests "UsageWiringTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 10s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m10] UsageLedger.MAX_RECENT 50→5（字面值漂移）
+  file=core-model/src/main/java/com/rickeal/liquidharness/core/model/UsageLedger.kt
+  sha_before=e71fd24a6170dd87 sha_mutated=7c8dd919098d6b14 sha_restored=e71fd24a6170dd87 restored_ok=True
+  cmd=localbuild.sh :core-model:test --tests "UsageLedgerTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 31s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+[m11] UsageLedger estimatedRuns 去掉 !l2 条件（口径漂移）
+  file=core-model/src/main/java/com/rickeal/liquidharness/core/model/UsageLedger.kt
+  sha_before=e71fd24a6170dd87 sha_mutated=cb4e6b6983658971 sha_restored=e71fd24a6170dd87 restored_ok=True
+  cmd=localbuild.sh :core-model:test --tests "UsageLedgerTest" rc=1
+  RESULT=RED
+  | BUILD FAILED in 10s
+  | -------------------------------------------------------------------
+  | [localbuild] 失败 (rc=1)
+  | [localbuild] 排障顺序：① grep -A20 '^\* What went wrong' 日志 —— 真实失败点在那一行
+  | [localbuild]           （别用不带锚点的 grep：本脚本自身也打印过那句提示，会先命中它）
+  | [localbuild]           ② 确认失败是否既有基线；③ 确认 JAVA_HOME/ANDROID_HOME 与上面回显一致。
+============
+summary: mutations=11 RED=11 GREEN=0
+
+另：arch-guard-selftest 终值 56/56 PASS（本机实跑 1007s，rc=0；CASES 52，含 m_g15c_anchor 等全部 case PASS）。

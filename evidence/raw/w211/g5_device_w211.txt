@@ -1,0 +1,26 @@
+W211 g5 真机冒烟（Token 用量链回归：空态 / 按端点标签 / 导出 / 清空）
+wave = w211
+head = 7e7116d10f3a57ea3c9337ce3ddb4bd00a27a123b53f69492d7d41ad42103c50（终态 APK 由该树构建）
+at = 2026-12-30T08:24Z（统一 UTC）
+dirty = no
+============================================
+
+终态包 71626212 B，sha256 553773438e6c7cee3e19ef01c07e29ce443650f5b3119e03df11969794fd1b8e，
+装机三步法 Success（session 1966617877）；pm path 回读 exec-out cat sha256 逐字节一致。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1318ms。
+
+入口链路：切换页签 → 设置 → Token 用量。
+旧账本（W210 清空后）→ 空态「还没有用量记录：完成一次对话后开始累计」。
+发一轮对话（w211usage；工具 2 次）后：
+- 总用量「共 18.7k（输入 16.4k / 输出 2.3k）」「1 次运行（含估算 0 次）」「自 2026-12-30 16:19 起」
+- 按端点区：端点卡标签 <endpoint-label>（W211 usageEndpointLabel 纯函数路径）「输入 16.4k · 输出 2.3k · 1 次」「缓存命中 13.3k」
+- 按模型 + 最近记录区；最近记录仅 1 条（倒序判据由 JVM 用例承重）
+导出：点顶栏「导出」→ 系统分享面板（usage.txt）；run-as 回读 files/harness/diagnostics/usage.txt：
+  头行 `# LiquidHarness usage schema=1`；runs=1 / estimated_runs=0 / l2_runs=0；
+  model / endpoint / recent 三类行各 1 行（model=<model>，endpoint=<endpoint-id>，recent 尾字段 false/false）。
+清除：点顶栏「清除」→ 确认框「清除用量记录？/ 将删除本机累计的用量账本（不可恢复）。」→ 点「清除」
+  → 屏回空态；run-as ls files/harness 确认 usage.json 已删除。
+收尾：run journal started/settled = 140/140 配平；logcat FATAL EXCEPTION 0。
+未真机行使（如实，⛔vacuous）：L2 摘要真机触发 / l2Runs>0 上屏（JVM 测承重）；导出→分享目标实际接收；
+多条最近记录倒序的 UI 对比（usageRecentRowsPutsNewestFirst 承重）。

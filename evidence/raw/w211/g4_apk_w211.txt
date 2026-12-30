@@ -1,0 +1,12 @@
+W211 g4 终态 APK
+wave = w211
+head = 7e7116d10f3a57ea3c9337ce3ddb4bd00a27a123b53f69492d7d41ad42103c50（批1 代码提交，干净树构建）
+at = 2026-12-30T08:11Z
+dirty = no
+============================================
+
+本地构建：localbuild.sh（:app:assembleDebug）BUILD SUCCESSFUL。
+产物 app/build/outputs/apk/debug/app-debug.apk：
+  bytes  = 71626212
+  sha256 = 553773438e6c7cee3e19ef01c07e29ce443650f5b3119e03df11969794fd1b8e
+  build  = localbuild.sh rc=0

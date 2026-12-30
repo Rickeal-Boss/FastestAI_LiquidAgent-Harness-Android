@@ -2818,6 +2818,19 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W211 段（2026-12-30）— 外审 P2-1/P3 修复收口：L2 摘要估算兜底全路径 + 导出净化/快照重读 + 判据群补齐（修复波；后期阶段第 69 波）
+
+> **波次定性**：修复波（用户 2026-12-30 字面「继续。依旧自主自审自修；自主深度审查并修复及真机实测；推仓库，暂不发正式签名版」）。BASE = `d17dd742`（W210 收尾批 tip）。提交链：首笔 `265ef68`（契约㉒补登 W210 终态 tip d17dd742 双 run Build `52693589424` / Secret `52693589508` + ci_runs_w210 head 订正）+ 批1 `7e7116d`（P2-1/P3 修复 + 15 @Test）。判据 1691→1706（EXPECTED_TESTS 1706 / CURRENT_WAVE 211）。不发正式版。
+> **P2-1（L2 摘要估算兜底全路径）**：`EngineBackedSummarizer` 收尾改 `reportUsageOnce` 前移到全部早退之前 —— usage 观测到报 observed（只报一次），否则按 request + 已收集文本估算（estimated=true / l2=true）；覆盖 timeout / Failed 事件 / 空输出 / engine-error 异常四路径；CE 仍前置上抛，不重复入账。
+> **P3（导出 / 快照 / 判据）**：`UsageExporter.render` 字段净化（制表/CR/LF→空格，防伪造行）；`write` 收窄 `catch (Exception) → null`；`UsageViewModel.export` 改导出瞬间重读盘 `container.usage.snapshot()`；`UsageScreen` 抽纯函数 `usageEndpointLabel` / `usageRecentRows`；判据群 +15：失败/超时/空输出/异常估算 4 + 失败路径 observed usage 1 + 导出净化/写失败 null 2 + 写失败 WARN 1 + MAX_RECENT 字面 50 1 + L2 estimatedRuns 口径 1 + 端点标签/最近倒序/Toast 键/enabled 门控/快照重读 5。
+> **四席并行**：方案席裁决 P2-1 修法成立（catch(Exception) 应报估算，与主路径同构）；审查席独立复核外审条目全部属实（读数一致）；CI 席核对契约㉒四字段与常量面；实现席落码（白名单 9 文件）后主会话补 N2 口径钉 / N5 失败路径 observed 用例。
+> **判据**：干净树 fulltest **1706/0/0/0**；arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；G10 **48232/49999**（余 1767）；变异 **11/11 RED**（m1–m11，注入后 sha 变化、原字节还原一致）；selftest **56/56 PASS**；scripts 单测 230 OK；w55 认领 23；verify_contract_status rc=0。
+> **真机行使（简化治理不回灌截图）**：终态 APK 71626212 B sha256 `55377343…`，装机三步法 Success（session 1966617877）；pm path 回读 sha256 逐字节一致；冷启 COLD 1318ms。空态 → 发一轮（工具 2 次）后总用量 / 按端点标签 / 最近记录上屏 → 导出 usage.txt 回读（runs=1、model/endpoint/recent 各 1 行）→ 清除确认框 → 空态 + usage.json 删除；journal 140/140 配平；logcat FATAL 0。未真机行使（⛔vacuous）：L2 摘要真机触发 / l2Runs>0 上屏 / 分享目标实际接收 / 多条最近记录倒序 UI（JVM 判据承重）。
+> **勘误（W210 汇总面 G10 终值）**：W210 段判据行与锚句、handoff-20261230-wave210.md:36、index.md:10 所记 `47848/49999（余 2151）` 系批1 腾行后时点值；干净树终值以 `g1_guard_w210.txt` 为准为 **48201/49999（余 1798）**，W211 起引用实测值（W207→W208 勘误先例；历史纸不回改）。另 W210 `aux_gates_w210.txt` 的 verify 段为中间态（59 份 470 行），终值 60 份 478 行见收尾批与 W211 aux 复核。W210 审查席「4 条 P3 已落 3」第 4 条原记录未留名（Android 外审 P3-②），结合 W210 深度审查报告唯一需字面项为「清空确认框并入共享弹窗纪律」，登记维持待用户字面。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；清空确认框弹窗形态（Material3 AlertDialog）维持待字面；`FileUsageStore.backup(overwrite=true)` 覆盖旧 `.corrupt` 与 `formatUsageTimestamp` 每次新建格式化器维持观察；接线判据裸 `contains` 可被注释伪造（审查席 N4）维持观察。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48232/49999（26 模块）**；`fulltest` **1706/0/0/0**；APK **71626212** B sha256 `55377343…`；`verify_contract_status` rc=0；scripts 单测 230 OK；`w55` OK 认领 23；`w46` 终值见 aux_gates_w211.txt；`verify-manifests` 终值见 aux_gates_w211.txt 与收尾批重算。
+> **CI 实况**：`265ef68`（首笔）+ `7e7116d`（批1）+ 证据批待推（推送后回填）；本波终态 tip 双 run 由 W212 首笔按契约㉒补登。
+
 ### W210 段（2026-12-30）— Token 用量 v2 全量件（清空/最近 N/按端点/导出）+ 极致压缩冗余注释腾行（−1531）+ 外审 P3 收口（功能+修复混合波；后期阶段第 68 波）
 
 > **波次定性**：功能+修复波（用户 2026-12-30 字面「继续。依旧自主自审自修，外审报告可供辅助；先第一批腾行，极致压缩冗余注释，然后再进行第二批全面落地；自主深度审查并修复及真机实测；推仓库，暂不发正式签名版」）。BASE = `d5d74ba`（W209 收尾批 tip）。提交链：首笔 `0e58107`（契约㉒补登 W209 终态 tip d5d74ba 双 run Build `52666520063` / Secret `52666519845`）→ 批1 `0047bd8`（腾行）→ 批2 `51af82d`（数据层）→ 批3 `a244638`（UI）→ 批4 `c01696c` + `f2243e7`（闸门面）→ 批3 审查修复 `269b936`。判据 1678→1691（+13 @Test；EXPECTED_TESTS 1691 / CURRENT_WAVE 210）。不发正式版。
