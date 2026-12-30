@@ -15,7 +15,7 @@ dirty = 0
   Build       52692837216  completed  success  push  2026-12-30T06:13:15Z  attempt 1
   Secret      52692837159  completed  success  push  2026-12-30T06:13:15Z  attempt 1
   **双绿**（5 job 全 success：Lint / Secret scan / Arch guard / Assemble / Unit tests）
-  （本波收尾批 tip 双 run 由 W211 首笔按契约㉒补登）
+  （以上为 32ae038 证据批双 run；W210 收尾批 = d17dd742，其双 run 见下段，由 W211 首笔按契约㉒补登）
 
 收尾批 d17dd742（仅 ci_runs_w210.txt + MANIFEST_w210.txt 重算；W210 实际终态 tip；W211 首笔按契约㉒补登）：
   Build       52693589424  completed  success  push  2026-12-30T06:18:51Z  attempt 1
