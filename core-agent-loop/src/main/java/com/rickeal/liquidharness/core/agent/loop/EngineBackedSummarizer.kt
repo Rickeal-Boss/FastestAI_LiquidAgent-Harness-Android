@@ -109,22 +109,40 @@ class EngineBackedSummarizer(
             throw cancel
         } catch (error: Exception) {
             // 硬约束 2：任何异常都只回落，不重试。
+            // W211：异常路径同样不得静默漏账 —— usage 非空报 observed，否则估算兜底。
+            reportUsageOnce(usage, request, collected.toString().trim())
             return SummaryResult.Failed("engine-error:" + error.javaClass.simpleName)
         }
 
-        reportSummaryUsage(usage)
+        // W211：usage 上报前移到所有早退之前（失败 / 超时 / 空输出 / 异常都覆盖），只报一次。
+        reportUsageOnce(usage, request, collected.toString().trim())
         if (completed == null) return SummaryResult.Failed("timeout:" + timeoutMillis + "ms")
         val failureReason = failure
         if (failureReason != null) return SummaryResult.Failed(failureReason)
 
         val text = collected.toString().trim()
         if (text.isEmpty()) return SummaryResult.Failed("empty-output")
-        if (usage == null) reportEstimatedSummaryUsage(request, text)
         return SummaryResult.Ok(
             text = text,
             summaryTokens = TokenEstimator.estimate(text),
             elapsedMillis = System.currentTimeMillis() - startedAt,
         )
+    }
+
+    /**
+     * W211：收尾统一上报 —— usage 观测到报 observed（只报一次），没有则按 request + 已收集文本
+     * 估算兜底（失败 / 超时 / 空输出 / 异常路径同样入账，不重复）。
+     */
+    private suspend fun reportUsageOnce(
+        usage: GenerationEvent.Usage?,
+        request: GenerationRequest,
+        collectedText: String,
+    ) {
+        if (usage != null) {
+            reportSummaryUsage(usage)
+        } else {
+            reportEstimatedSummaryUsage(request, collectedText)
+        }
     }
 
     /** W209：L2 摘要 usage 上报（usage 观测到才报；sink 异常吞掉，CE 前置上抛）。 */

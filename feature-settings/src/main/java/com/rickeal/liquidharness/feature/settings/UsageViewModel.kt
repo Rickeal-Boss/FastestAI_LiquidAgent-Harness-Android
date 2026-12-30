@@ -41,10 +41,10 @@ class UsageViewModel(private val container: AppContainer) : ViewModel() {
         _state.value = _state.value.copy(ledger = UsageLedger(), loading = false)
     }
 
-    /** W210：导出账本到诊断导出目录（W99 黄金链）；`onReady(null)` = 写失败。 */
+    /** W210：导出账本到诊断导出目录（W99 黄金链）；`onReady(null)` = 写失败。W211：导出瞬间重读盘。 */
     fun export(onReady: (File?) -> Unit) = viewModelScope.launch {
         val file = withContext(Dispatchers.IO) {
-            UsageExporter.write(container.diagnosticsDir(), _state.value.ledger)
+            UsageExporter.write(container.diagnosticsDir(), container.usage.snapshot())
         }
         onReady(file)
     }

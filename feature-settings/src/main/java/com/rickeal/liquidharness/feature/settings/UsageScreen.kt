@@ -99,7 +99,7 @@ fun UsageScreen(
                 if (endpointRows.isNotEmpty()) {
                     item { UsageSectionTitle(stringResource(R.string.settings_usage_endpoints_title)) }
                     items(endpointRows, key = { "ep:" + it.first }) { (endpointId, totals) ->
-                        UsageEndpointCard(endpointLabels[endpointId], totals)
+                        UsageEndpointCard(usageEndpointLabel(endpointId, endpointLabels), totals)
                     }
                 }
                 item { UsageSectionTitle(stringResource(R.string.settings_usage_models_title)) }
@@ -147,6 +147,14 @@ internal fun usageEndpointRows(ledger: UsageLedger): List<Pair<String, UsageTota
     ledger.byEndpoint.entries
         .sortedByDescending { it.value.prompt + it.value.completion }
         .map { it.key to it.value }
+
+/** W211：端点显示标签（未知端点或空白标签一律视为 null）。 */
+internal fun usageEndpointLabel(endpointId: String, labels: Map<String, String>): String? =
+    labels[endpointId]?.takeIf { it.isNotBlank() }
+
+/** W211：最近明细展示序（时间升序的账本反转成新在上）。 */
+internal fun usageRecentRows(entries: List<RecentUsageEntry>): List<RecentUsageEntry> =
+    entries.asReversed()
 
 @Composable
 private fun UsageSectionTitle(text: String) {
@@ -282,7 +290,7 @@ private fun UsageRecentCard(entries: List<RecentUsageEntry>) {
     val colors = LocalGlassColors.current
     GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
         Column {
-            entries.asReversed().forEach { entry ->
+            usageRecentRows(entries).forEach { entry ->
                 val model = entry.modelId.ifBlank { stringResource(R.string.settings_usage_unknown_model) }
                 val line = formatUsageTimestamp(entry.atMillis) + " · " + model + " · " +
                     stringResource(

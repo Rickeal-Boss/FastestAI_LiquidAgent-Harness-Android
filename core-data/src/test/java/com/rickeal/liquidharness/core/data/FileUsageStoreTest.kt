@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.data
 
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.model.UsageRecord
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -55,6 +56,23 @@ class FileUsageStoreTest {
 
         assertEquals(0L, store.snapshot().total.prompt)
         assertTrue(!java.io.File(dir, "usage.json").exists(), "clear 后 usage.json 应被删除")
+    }
+
+    /** W211：写失败落 WARN "usage ledger write failed"（把 usage.json 建成目录制造写失败）。 */
+    @Test
+    fun writeFailureLogsWarn() = runBlocking {
+        val dir = Files.createTempDirectory("usage-warn").toFile()
+        dir.mkdirs()
+        assertTrue(java.io.File(dir, "usage.json").mkdirs(), "usage.json 必须建成目录以制造写失败")
+        AgentLogStore.clear()
+        val store = FileUsageStore(JsonFileStore(dir), nowMillis = { 1000L })
+
+        store.record(rec("m1", 10, 5))
+
+        assertTrue(
+            AgentLogStore.recent().any { it.message.contains("usage ledger write failed") },
+            "写失败必须落 WARN usage ledger write failed",
+        )
     }
 
     @Test

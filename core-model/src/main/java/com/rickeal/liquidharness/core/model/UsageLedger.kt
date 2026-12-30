@@ -39,6 +39,7 @@ data class UsageTotals(
     val cachedPrompt: Long = 0,
     val cacheWrite: Long = 0,
     val runs: Long = 0,
+    /** W211：估算次数只统计非 L2 的对话 run（L2 估算只入 [l2Runs]，不重复计）。 */
     val estimatedRuns: Long = 0,
     /** W209：L2 压缩摘要次数（单列，不计入 [runs]）。 */
     val l2Runs: Long = 0,

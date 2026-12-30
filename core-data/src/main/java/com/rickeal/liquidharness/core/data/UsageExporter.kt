@@ -2,7 +2,6 @@ package com.rickeal.liquidharness.core.data
 
 import com.rickeal.liquidharness.core.model.UsageLedger
 import java.io.File
-import java.io.IOException
 
 /**
  * W210：Token 用量导出件（W99 诊断导出链同款形态：`core-data` 生成纯文本 + `:app` 分享）。
@@ -38,29 +37,34 @@ object UsageExporter {
         append("cache_write=").append(ledger.total.cacheWrite).append('\n')
         append(UsageExportFormat.META_END).append('\n')
         for ((modelId, t) in ledger.byModel) {
-            append("model\t").append(modelId).append('\t').append(t.prompt).append('\t')
+            append("model\t").append(sanitizeField(modelId)).append('\t').append(t.prompt).append('\t')
                 .append(t.completion).append('\t').append(t.runs).append('\t').append(t.l2Runs).append('\n')
         }
         for ((endpointId, t) in ledger.byEndpoint) {
-            append("endpoint\t").append(endpointId).append('\t').append(t.prompt).append('\t')
+            append("endpoint\t").append(sanitizeField(endpointId)).append('\t').append(t.prompt).append('\t')
                 .append(t.completion).append('\t').append(t.runs).append('\t').append(t.l2Runs).append('\n')
         }
         for (e in ledger.recent) {
-            append("recent\t").append(e.atMillis).append('\t').append(e.modelId).append('\t')
-                .append(e.endpointId).append('\t').append(e.prompt).append('\t')
+            append("recent\t").append(e.atMillis).append('\t').append(sanitizeField(e.modelId)).append('\t')
+                .append(sanitizeField(e.endpointId)).append('\t').append(e.prompt).append('\t')
                 .append(e.completion).append('\t').append(e.l2).append('\t').append(e.estimated).append('\n')
         }
     }
 
+    /** W211：字段净化 —— 制表 / CR / LF 替换为空格，防字段内注入伪造行（model / endpoint / recent 共用）。 */
+    private fun sanitizeField(value: String): String =
+        value.replace('\t', ' ').replace('\r', ' ').replace('\n', ' ')
+
     /** 覆盖写 `usage.txt` 到 [dir]（不存在则建目录）；返回 null = 写失败。 */
-    fun write(dir: File, ledger: UsageLedger): File? {
-        if (!dir.exists() && !dir.mkdirs()) return null
-        val target = File(dir, UsageExportFormat.FILE_NAME)
-        return try {
+    fun write(dir: File, ledger: UsageLedger): File? = try {
+        if (!dir.exists() && !dir.mkdirs()) {
+            null
+        } else {
+            val target = File(dir, UsageExportFormat.FILE_NAME)
             target.writeText(render(ledger), Charsets.UTF_8)
             target
-        } catch (e: IOException) {
-            null
         }
+    } catch (t: Exception) {
+        null
     }
 }

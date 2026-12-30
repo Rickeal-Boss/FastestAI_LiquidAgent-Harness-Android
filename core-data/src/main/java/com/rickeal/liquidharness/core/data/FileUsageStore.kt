@@ -18,7 +18,7 @@ class FileUsageStore(
 ) {
     private val mutex = Mutex()
 
-    /** 只读快照（用量页用）。 */
+    /** 只读快照（用量页用）；不触发坏文件备份（备份只在 [record] 写路径发生）。 */
     suspend fun snapshot(): UsageLedger = mutex.withLock { read() ?: UsageLedger() }
 
     /** 记一条 run 用量（累加到 total / byModel / byEndpoint / recent）。写失败落 WARN（统计域不抛）。 */

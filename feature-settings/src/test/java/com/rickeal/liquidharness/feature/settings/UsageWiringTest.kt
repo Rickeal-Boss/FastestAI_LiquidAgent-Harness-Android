@@ -1,9 +1,11 @@
 package com.rickeal.liquidharness.feature.settings
 
+import com.rickeal.liquidharness.core.model.RecentUsageEntry
 import com.rickeal.liquidharness.core.model.UsageLedger
 import com.rickeal.liquidharness.core.model.UsageTotals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -101,6 +103,63 @@ class UsageWiringTest {
         )
         assertTrue("清空必须走确认框", screen.contains("AlertDialog("))
         assertTrue("清空确认框标题必须走字符串资源", screen.contains("R.string.settings_usage_clear_confirm_title"))
+    }
+
+    /** W211：端点标签解析 —— 已知端点→标签、未知→null、空白标签→null。 */
+    @Test
+    fun usageEndpointLabelResolvesKnownAndRejectsBlank() {
+        val labels = mapOf("ep-1" to "Primary", "ep-blank" to "   ")
+        assertEquals("Primary", usageEndpointLabel("ep-1", labels))
+        assertNull(usageEndpointLabel("ep-unknown", labels))
+        assertNull(usageEndpointLabel("ep-blank", labels))
+        assertNull(usageEndpointLabel("ep-1", emptyMap()))
+    }
+
+    /** W211：最近明细按新在上（账本时间升序反转）。 */
+    @Test
+    fun usageRecentRowsPutsNewestFirst() {
+        val entries = listOf(
+            RecentUsageEntry(atMillis = 1L, modelId = "old", prompt = 1, completion = 1),
+            RecentUsageEntry(atMillis = 2L, modelId = "new", prompt = 2, completion = 2),
+        )
+        assertEquals(listOf("new", "old"), usageRecentRows(entries).map { it.modelId })
+    }
+
+    /** W211：导出失败 Toast 必须走专用字符串键。 */
+    @Test
+    fun exportFailureToastUsesDedicatedString() {
+        val route = read(
+            "src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt",
+            "feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt",
+        )
+        assertTrue(
+            "导出失败 Toast 必须走 R.string.settings_usage_export_failed",
+            route.contains("R.string.settings_usage_export_failed"),
+        )
+    }
+
+    /** W211：UsageScreen 两个顶栏按钮都带 enabled = !loading（源码锚）。 */
+    @Test
+    fun usageScreenTopBarButtonsDisabledWhileLoading() {
+        val screen = read(
+            "src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt",
+            "feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt",
+        )
+        val enabledCount = Regex("enabled = !loading").findAll(screen).count()
+        assertEquals("导出与清空两个顶栏按钮都必须带 enabled = !loading", 2, enabledCount)
+    }
+
+    /** W211：导出瞬间必须重读盘（container.usage.snapshot()，源码锚）。 */
+    @Test
+    fun exportReadsFreshSnapshotAtExportTime() {
+        val viewModel = read(
+            "src/main/java/com/rickeal/liquidharness/feature/settings/UsageViewModel.kt",
+            "feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageViewModel.kt",
+        )
+        assertTrue(
+            "导出必须用 container.usage.snapshot() 重读盘",
+            viewModel.contains("UsageExporter.write(container.diagnosticsDir(), container.usage.snapshot())"),
+        )
     }
 
     private fun read(vararg candidates: String): String {

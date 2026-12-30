@@ -86,6 +86,22 @@ class UsageLedgerTest {
         assertEquals((UsageLedger.MAX_RECENT + 1).toLong(), ledger.recent.last().atMillis)
     }
 
+    /** W211：MAX_RECENT 钉字面 50（导出件与 UI 明细条数口径依赖它，改值必须显式过审）。 */
+    @Test
+    fun maxRecentIsPinnedToFifty() {
+        assertEquals(50, UsageLedger.MAX_RECENT)
+    }
+
+    /** W211（N2）：L2 估算记录只入 l2Runs，不计入 estimatedRuns（仅对话 run 计估算次数）。 */
+    @Test
+    fun l2EstimatedDoesNotCountAsEstimatedConversationRun() {
+        val ledger = UsageLedger().plus(rec("m-l2", 10, 0, estimated = true, l2 = true), 1000L)
+
+        assertEquals(0L, ledger.total.runs)
+        assertEquals(1L, ledger.total.l2Runs)
+        assertEquals(0L, ledger.total.estimatedRuns)
+    }
+
     /** W210：旧版 usage.json（无 byEndpoint / recent 键）必须按默认值反序列化（向后兼容）。 */
     @Test
     fun legacyLedgerWithoutV2FieldsDeserializes() {

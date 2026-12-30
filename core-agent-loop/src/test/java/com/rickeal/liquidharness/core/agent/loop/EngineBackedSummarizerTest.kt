@@ -265,4 +265,130 @@ class EngineBackedSummarizerTest {
         assertTrue(r.l2)
         assertEquals("ep-1", r.endpointId)
     }
+
+    /** W211：失败早退路径（Failed 事件、无 usage）也必须产出 estimated 记录。 */
+    @Test
+    fun estimatesSummaryUsageOnFailurePath() {
+        val engine = FakeEngine(
+            scripts = listOf(
+                listOf(GenerationEvent.Failed(EngineErrorKind.NETWORK, "connection reset", true))
+            )
+        )
+        val records = mutableListOf<UsageRecord>()
+
+        val result = runBlocking {
+            EngineBackedSummarizer(
+                engine,
+                modelId = "m-l2",
+                endpointId = "ep-fail",
+                usageSink = { records += it },
+            ).summarize(dropped(), 512)
+        }
+
+        assertTrue(result is SummaryResult.Failed, "expected Failed, got $result")
+        val r = records.single()
+        assertTrue(r.estimated, "失败路径无 usage 时必须走估算兜底")
+        assertTrue(r.l2)
+        assertTrue(r.prompt > 0)
+        assertEquals("ep-fail", r.endpointId)
+    }
+
+    /** W211：超时早退路径（无 usage）也必须产出 estimated 记录。 */
+    @Test
+    fun estimatesSummaryUsageOnTimeoutPath() {
+        val engine = SlowEngine(delayMillis = 5_000)
+        val records = mutableListOf<UsageRecord>()
+        val summarizer = EngineBackedSummarizer(
+            engine,
+            timeoutMillis = 20L,
+            modelId = "m-l2",
+            endpointId = "ep-timeout",
+            usageSink = { records += it },
+        )
+
+        val result = runBlocking { summarizer.summarize(dropped(), 512) }
+
+        assertTrue(result is SummaryResult.Failed, "expected Failed, got $result")
+        val r = records.single()
+        assertTrue(r.estimated, "超时路径无 usage 时必须走估算兜底")
+        assertTrue(r.l2)
+        assertTrue(r.prompt > 0)
+        assertEquals("ep-timeout", r.endpointId)
+    }
+
+    /** W211：空输出早退路径（无 usage）也必须产出 estimated 记录。 */
+    @Test
+    fun estimatesSummaryUsageOnEmptyOutputPath() {
+        val engine = FakeEngine(scripts = listOf(emptyList<GenerationEvent>()))
+        val records = mutableListOf<UsageRecord>()
+
+        val result = runBlocking {
+            EngineBackedSummarizer(
+                engine,
+                modelId = "m-l2",
+                endpointId = "ep-empty",
+                usageSink = { records += it },
+            ).summarize(dropped(), 512)
+        }
+
+        assertTrue(result is SummaryResult.Failed, "expected Failed, got $result")
+        val r = records.single()
+        assertTrue(r.estimated, "空输出路径无 usage 时必须走估算兜底")
+        assertTrue(r.l2)
+        assertTrue(r.prompt > 0)
+        assertEquals("ep-empty", r.endpointId)
+    }
+
+    /** W211（N5）：已观测 usage 在失败路径仍上报（不因早退丢失）。 */
+    @Test
+    fun reportsObservedUsageOnFailurePath() {
+        val script = listOf(
+            GenerationEvent.Usage(prompt = 120, completion = 30, cachedPrompt = null),
+            GenerationEvent.Failed(EngineErrorKind.NETWORK, "connection reset", true),
+        )
+        val engine = FakeEngine(scripts = listOf(script))
+        val records = mutableListOf<UsageRecord>()
+
+        val result = runBlocking {
+            EngineBackedSummarizer(engine, modelId = "m-l2", usageSink = { records += it })
+                .summarize(dropped(), 512)
+        }
+
+        assertTrue(result is SummaryResult.Failed, "expected Failed, got $result")
+        val r = records.single()
+        assertEquals(120, r.prompt)
+        assertEquals(30, r.completion)
+        assertTrue(r.l2)
+        assertTrue(!r.estimated)
+    }
+
+    /** W211：引擎抛异常（engine-error）路径不得静默漏账 —— 无 usage 时报估算。 */
+    @Test
+    fun estimatesSummaryUsageWhenEngineThrows() {
+        val engine = object : LlmEngine {
+            override val endpointId: String = "throw"
+            override suspend fun capabilities(): EngineCapabilities = EngineCapabilities()
+            override fun generate(request: GenerationRequest): Flow<GenerationEvent> = flow {
+                throw IllegalStateException("boom")
+            }
+            override suspend fun stop() = Unit
+        }
+        val records = mutableListOf<UsageRecord>()
+
+        val result = runBlocking {
+            EngineBackedSummarizer(
+                engine,
+                modelId = "m-l2",
+                endpointId = "ep-err",
+                usageSink = { records += it },
+            ).summarize(dropped(), 512)
+        }
+
+        assertTrue(result is SummaryResult.Failed, "expected Failed, got $result")
+        assertTrue((result as SummaryResult.Failed).reason.startsWith("engine-error:"))
+        val r = records.single()
+        assertTrue(r.estimated, "异常路径无 usage 时必须走估算兜底")
+        assertTrue(r.l2)
+        assertTrue(r.prompt > 0)
+    }
 }
