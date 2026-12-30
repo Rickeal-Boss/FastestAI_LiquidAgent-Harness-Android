@@ -23,4 +23,8 @@
          脱敏是刻意不完备的（SecretRedactor 只认前缀锚定形态），提醒是最后一层、不是安全承诺。 -->
     <string name="diagnostics_share_title">分享诊断信息</string>
     <string name="diagnostics_share_failed">导出失败：没找到可接收的应用，或产物不在可分享目录内</string>
+
+    <!-- W210：Token 用量导出件的系统分享（同一棵 diagnostics 子树白名单）。 -->
+    <string name="usage_share_title">分享用量</string>
+    <string name="usage_share_failed">导出失败：没找到可接收的应用，或产物不在可分享目录内</string>
 </resources>

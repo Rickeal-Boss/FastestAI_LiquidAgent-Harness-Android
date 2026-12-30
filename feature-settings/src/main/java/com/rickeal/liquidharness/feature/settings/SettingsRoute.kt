@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.model.ChatMessage
+import java.io.File
 
 /**
  * 设置一级目的地。route 前缀刻意保持 `settings`：`app` 的 `routeTop()` 按**最长前缀**把子路由
@@ -81,6 +82,8 @@ fun NavGraphBuilder.settingsGraph(
     /** W99 诊断导出页（页面与生成器都在 `:app`，reason 见 `DiagnosticsViewModel` 类头）。 */
     onOpenDiagnostics: (() -> Unit)? = null,
     onImportSession: ((List<ChatMessage>) -> Unit)? = null,
+    /** W210：用量导出件的系统分享（:app 的 FileProvider lambda 注入；null = 不提供分享入口）。 */
+    onShareUsage: ((File) -> Unit)? = null,
     debugTools: Boolean = false,
 ) {
     composable(route = SettingsRoute.ROUTE) {
@@ -132,7 +135,7 @@ fun NavGraphBuilder.settingsGraph(
     }
     // 子图拆分只为守 G11（单方法 ≤120 行）；路由语义不变，仍挂在同一个 graph 下。
     endpointGraph(navController, container)
-    extrasGraph(navController, container)
+    extrasGraph(navController, container, onShareUsage)
 }
 
 /** 端点子图（列表 + 编辑）。单独成函数是 G11 要求（方法 ≤120 行），不是分层：仍挂同一 graph 下。 */
@@ -209,6 +212,7 @@ private fun NavGraphBuilder.endpointGraph(
 private fun NavGraphBuilder.extrasGraph(
     navController: NavHostController,
     container: AppContainer,
+    onShareUsage: ((File) -> Unit)? = null,
 ) {
     composable(route = McpListRoute.ROUTE) {
         val viewModel: ExtrasViewModel = viewModel(factory = ExtrasViewModel.Factory(container))
@@ -297,6 +301,9 @@ private fun NavGraphBuilder.extrasGraph(
             ledger = state.ledger,
             loading = state.loading,
             onBack = { navController.popBackStack() },
+            endpointLabels = state.endpointLabels,
+            onClear = viewModel::clear,
+            onExport = { viewModel.export { file -> if (file != null) onShareUsage?.invoke(file) } },
         )
     }
 }

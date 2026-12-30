@@ -65,6 +65,44 @@ class UsageWiringTest {
         )
     }
 
+    /** W210：L2-only 账本不是空（空态判据 runs + l2Runs 双条件）。 */
+    @Test
+    fun usageEmptyStateRequiresNoRunsAndNoL2() {
+        assertTrue(usageIsEmpty(UsageLedger()))
+        assertTrue(!usageIsEmpty(UsageLedger(total = UsageTotals(l2Runs = 1, prompt = 10))))
+        assertTrue(!usageIsEmpty(UsageLedger(total = UsageTotals(runs = 1, prompt = 10))))
+    }
+
+    /** W210：按端点行按总用量降序（纯函数）。 */
+    @Test
+    fun usageEndpointRowsSortByTotalDescending() {
+        val ledger = UsageLedger(
+            byEndpoint = mapOf(
+                "ep-small" to UsageTotals(prompt = 10),
+                "ep-big" to UsageTotals(prompt = 100),
+            ),
+        )
+        assertEquals(listOf("ep-big", "ep-small"), usageEndpointRows(ledger).map { it.first })
+    }
+
+    /** W210：清空 / 导出接线（route 传回调；screen 有确认框）。 */
+    @Test
+    fun usageClearAndExportWiredIntoTheRoute() {
+        val route = read(
+            "src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt",
+            "feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt",
+        )
+        assertTrue("路由必须传 onClear", route.contains("onClear = viewModel::clear"))
+        assertTrue("路由必须接线导出回调", route.contains("viewModel.export"))
+        assertTrue("路由必须透传 endpointLabels", route.contains("endpointLabels = state.endpointLabels"))
+        val screen = read(
+            "src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt",
+            "feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt",
+        )
+        assertTrue("清空必须走确认框", screen.contains("AlertDialog("))
+        assertTrue("清空确认框标题必须走字符串资源", screen.contains("R.string.settings_usage_clear_confirm_title"))
+    }
+
     private fun read(vararg candidates: String): String {
         val source = candidates.map { File(it) }.firstOrNull { it.isFile }?.readText()
         assertNotNull("源码不可达（已试 ${candidates.toList()}）—— 本钉子不得静默跳过", source)

@@ -102,6 +102,8 @@ internal fun AppNavHost(
             // W99 诊断导出：预览页已迁 :feature-chat，设置模块仍只留一行入口 —— 与上面两个入口同一套回调注入。
             onOpenDiagnostics = { navController.navigate(DiagnosticsRoute.ROUTE) },
             onOpenSkills = { navController.navigate(SkillRoute.ROUTE) },
+            // W210：用量导出件的系统分享（FileProvider lambda，同 W99 诊断导出的注入方式）。
+            onShareUsage = { file -> com.rickeal.liquidharness.shareUsage(context, file) },
             // 会话导入（W6）：解析在设置页，落点是对话页的 ChatViewModel ⇒ 外壳转交；仅 debuggable 注入。
             onImportSession = if (importEnabled) {
                 { messages ->

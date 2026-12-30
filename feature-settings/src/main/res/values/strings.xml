@@ -55,7 +55,21 @@
     <string name="settings_usage_model_cache_write">缓存写入 %1$s</string>
     <string name="settings_usage_unknown_model">未知模型</string>
     <string name="settings_usage_l2_runs">压缩摘要 %1$d 次（另计）</string>
-    <string name="settings_usage_footnote">统计对话 run 与压缩摘要（另计）；端点探测不计；provider 未回报时按字符估算。</string>
+    <string name="settings_usage_footnote">统计对话 run 与压缩摘要（摘要 token 已并入输入/输出，次数另计）；端点探测不计；provider 未回报时按字符估算。</string>
+    <!-- W210：Token 用量 v2 全量件（按端点 / 最近 N / 清空 / 导出）。 -->
+    <string name="settings_usage_endpoints_title">按端点</string>
+    <string name="settings_usage_models_title">按模型</string>
+    <string name="settings_usage_recent_title">最近记录</string>
+    <string name="settings_usage_recent_line">输入 %1$s · 输出 %2$s</string>
+    <string name="settings_usage_recent_l2">摘要</string>
+    <string name="settings_usage_recent_estimated">估算</string>
+    <string name="settings_usage_model_l2_runs">摘要 %1$d 次</string>
+    <string name="settings_usage_unknown_endpoint">未知端点</string>
+    <string name="settings_usage_clear">清除</string>
+    <string name="settings_usage_export">导出</string>
+    <string name="settings_usage_clear_confirm_title">清除用量记录？</string>
+    <string name="settings_usage_clear_confirm_body">将删除本机累计的用量账本（不可恢复）。</string>
+    <string name="settings_usage_clear_confirm_ok">清除</string>
     <string name="settings_active_endpoint">当前：%1$s</string>
     <string name="settings_active_endpoint_none">尚未配置端点</string>
     <string name="settings_about_app">应用</string>

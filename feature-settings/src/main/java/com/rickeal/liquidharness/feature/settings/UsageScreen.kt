@@ -13,9 +13,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +33,7 @@ import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.model.RecentUsageEntry
 import com.rickeal.liquidharness.core.model.UsageLedger
 import com.rickeal.liquidharness.core.model.UsageTotals
 import com.rickeal.liquidharness.core.model.compactCount
@@ -35,9 +42,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 各模型 Token 用量页（W206）。只读展示总用量 + 按 `modelId` 聚合明细；
- * 空态 / 加载态与记忆页同款。统计口径：对话 run 与 L2 压缩摘要（`l2Runs` 另计），估算项单列。
- * 缓存命中 / 缓存写入 > 0 时各显示一行（W207 起 `cacheWrite` 也上屏）。
+ * 各模型 Token 用量页（W206；W210 起加按端点 / 最近 N / 清空 / 导出）。
+ * 空态判据见 [usageIsEmpty]（L2-only 账本不是空）；口径：对话 run 与 L2 压缩摘要，估算项单列。
  */
 @Composable
 fun UsageScreen(
@@ -45,9 +51,14 @@ fun UsageScreen(
     loading: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    endpointLabels: Map<String, String> = emptyMap(),
+    onClear: () -> Unit = {},
+    onExport: () -> Unit = {},
 ) {
     val tokens = LocalGlassTokens.current
     val rows = usageModelRows(ledger)
+    val endpointRows = usageEndpointRows(ledger)
+    var confirmClear by remember { mutableStateOf(false) }
     GlassScaffold(
         modifier = modifier,
         topBar = {
@@ -61,6 +72,10 @@ fun UsageScreen(
                         contentDescription = stringResource(R.string.settings_back),
                         onClick = onBack,
                     )
+                },
+                actions = {
+                    TextButton(onClick = onExport) { Text(stringResource(R.string.settings_usage_export)) }
+                    TextButton(onClick = { confirmClear = true }) { Text(stringResource(R.string.settings_usage_clear)) }
                 },
             )
         },
@@ -77,22 +92,70 @@ fun UsageScreen(
         ) {
             if (loading) {
                 item { UsageNotice(text = stringResource(R.string.settings_usage_loading)) }
-            } else if (ledger.total.runs == 0L) {
+            } else if (usageIsEmpty(ledger)) {
                 item { UsageNotice(text = stringResource(R.string.settings_usage_empty)) }
             } else {
                 item { UsageTotalCard(ledger) }
-                items(rows, key = { it.first }) { (modelId, totals) -> UsageModelCard(modelId, totals) }
+                if (endpointRows.isNotEmpty()) {
+                    item { UsageSectionTitle(stringResource(R.string.settings_usage_endpoints_title)) }
+                    items(endpointRows, key = { "ep:" + it.first }) { (endpointId, totals) ->
+                        UsageEndpointCard(endpointLabels[endpointId], totals)
+                    }
+                }
+                item { UsageSectionTitle(stringResource(R.string.settings_usage_models_title)) }
+                items(rows, key = { "model:" + it.first }) { (modelId, totals) -> UsageModelCard(modelId, totals) }
+                if (ledger.recent.isNotEmpty()) {
+                    item { UsageSectionTitle(stringResource(R.string.settings_usage_recent_title)) }
+                    item { UsageRecentCard(ledger.recent) }
+                }
                 item { UsageNotice(text = stringResource(R.string.settings_usage_footnote)) }
             }
         }
     }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(R.string.settings_usage_clear_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_usage_clear_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    onClear()
+                }) { Text(stringResource(R.string.settings_usage_clear_confirm_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text(stringResource(R.string.settings_action_cancel))
+                }
+            },
+        )
+    }
 }
+
+/** W210：空态判据 —— 对话 run 与 L2 摘要都为 0 才算空（L2-only 账本不是空）。 */
+internal fun usageIsEmpty(ledger: UsageLedger): Boolean =
+    ledger.total.runs == 0L && ledger.total.l2Runs == 0L
 
 /** 按总用量降序的模型行（W206 纯函数，排序可测）。 */
 internal fun usageModelRows(ledger: UsageLedger): List<Pair<String, UsageTotals>> =
     ledger.byModel.entries
         .sortedByDescending { it.value.prompt + it.value.completion }
         .map { it.key to it.value }
+
+/** 按总用量降序的端点行（W210 纯函数，排序可测）。 */
+internal fun usageEndpointRows(ledger: UsageLedger): List<Pair<String, UsageTotals>> =
+    ledger.byEndpoint.entries
+        .sortedByDescending { it.value.prompt + it.value.completion }
+        .map { it.key to it.value }
+
+@Composable
+private fun UsageSectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = LocalGlassColors.current.onGlassMuted,
+    )
+}
 
 @Composable
 private fun UsageTotalCard(ledger: UsageLedger) {
@@ -119,13 +182,13 @@ private fun UsageTotalCard(ledger: UsageLedger) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.settings_usage_runs, total.runs.toInt(), total.estimatedRuns.toInt()),
+                text = stringResource(R.string.settings_usage_runs, total.runs, total.estimatedRuns),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onGlassSubtle,
             )
             if (total.l2Runs > 0) {
                 Text(
-                    text = stringResource(R.string.settings_usage_l2_runs, total.l2Runs.toInt()),
+                    text = stringResource(R.string.settings_usage_l2_runs, total.l2Runs),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onGlassSubtle,
                 )
@@ -143,6 +206,60 @@ private fun UsageTotalCard(ledger: UsageLedger) {
 }
 
 @Composable
+private fun UsageEndpointCard(label: String?, totals: UsageTotals) {
+    val colors = LocalGlassColors.current
+    val title = label?.takeIf { it.isNotBlank() } ?: stringResource(R.string.settings_usage_unknown_endpoint)
+    GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onGlass,
+            )
+            Spacer(Modifier.height(4.dp))
+            UsageTotalsLines(totals)
+        }
+    }
+}
+
+@Composable
+private fun UsageTotalsLines(totals: UsageTotals) {
+    val colors = LocalGlassColors.current
+    Text(
+        text = stringResource(
+            R.string.settings_usage_model_line,
+            compactCount(totals.prompt),
+            compactCount(totals.completion),
+            totals.runs,
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.onGlassMuted,
+    )
+    if (totals.l2Runs > 0) {
+        Text(
+            text = stringResource(R.string.settings_usage_model_l2_runs, totals.l2Runs),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onGlassSubtle,
+        )
+    }
+    if (totals.cachedPrompt > 0) {
+        Text(
+            text = stringResource(R.string.settings_usage_model_cached, compactCount(totals.cachedPrompt)),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onGlassSubtle,
+        )
+    }
+    if (totals.cacheWrite > 0) {
+        Text(
+            text = stringResource(R.string.settings_usage_model_cache_write, compactCount(totals.cacheWrite)),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onGlassSubtle,
+        )
+    }
+}
+
+@Composable
 private fun UsageModelCard(modelId: String, totals: UsageTotals) {
     val colors = LocalGlassColors.current
     val title = if (modelId.isBlank()) stringResource(R.string.settings_usage_unknown_model) else modelId
@@ -155,29 +272,27 @@ private fun UsageModelCard(modelId: String, totals: UsageTotals) {
                 color = colors.onGlass,
             )
             Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(
-                    R.string.settings_usage_model_line,
-                    compactCount(totals.prompt),
-                    compactCount(totals.completion),
-                    totals.runs.toInt(),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onGlassMuted,
-            )
-            if (totals.cachedPrompt > 0) {
-                Text(
-                    text = stringResource(R.string.settings_usage_model_cached, compactCount(totals.cachedPrompt)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onGlassSubtle,
-                )
-            }
-            if (totals.cacheWrite > 0) {
-                Text(
-                    text = stringResource(R.string.settings_usage_model_cache_write, compactCount(totals.cacheWrite)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onGlassSubtle,
-                )
+            UsageTotalsLines(totals)
+        }
+    }
+}
+
+@Composable
+private fun UsageRecentCard(entries: List<RecentUsageEntry>) {
+    val colors = LocalGlassColors.current
+    GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
+        Column {
+            entries.asReversed().forEach { entry ->
+                val model = entry.modelId.ifBlank { stringResource(R.string.settings_usage_unknown_model) }
+                val line = formatUsageTimestamp(entry.atMillis) + " · " + model + " · " +
+                    stringResource(
+                        R.string.settings_usage_recent_line,
+                        compactCount(entry.prompt),
+                        compactCount(entry.completion),
+                    ) +
+                    (if (entry.l2) " · " + stringResource(R.string.settings_usage_recent_l2) else "") +
+                    (if (entry.estimated) " · " + stringResource(R.string.settings_usage_recent_estimated) else "")
+                Text(text = line, style = MaterialTheme.typography.labelSmall, color = colors.onGlassSubtle)
             }
         }
     }
