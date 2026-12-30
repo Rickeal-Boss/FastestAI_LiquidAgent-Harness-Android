@@ -1,0 +1,11 @@
+# MANIFEST W209 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+25a91368ee3d3334481223062cf8d7ede1e8bf1de73bbd24d1308869fd80c2e9  1914  evidence/raw/w209/aux_gates_w209.txt
+8bf9182968057c526ebff2f9f3c0ce20e7dbdbfc28eccdfa79b32cae9a944aea  656  evidence/raw/w209/ci_runs_w209.txt
+b298354a0d6b974fb686f256c016ed74844fa170a0ff0b9f42d66de4c491e6a4  4973  evidence/raw/w209/g1_guard_w209.txt
+39a2e2a21c5848aefe99b67a20003b6c08867fce50e6cfbf27c5a82a2e35c91b  39499  evidence/raw/w209/g3_fulltest_w209.txt
+d7a18570ffdb99320f5051c37d3cdccf8359fc9c95ae51c1bac360cb167fc364  589  evidence/raw/w209/g4_apk_w209.txt
+55ce84c2b5a684c2e2581d5c89a1889d0f2ed46441927252125a75bb236b3ffc  1313  evidence/raw/w209/g5_device_w209.txt
+943907b2d826a0f0cb06bebb270ae6084c26d3d2a862c515339b3801d7166c86  918  evidence/raw/w209/index.md

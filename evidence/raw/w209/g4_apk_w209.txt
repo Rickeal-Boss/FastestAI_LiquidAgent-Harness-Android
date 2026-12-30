@@ -1,0 +1,14 @@
+W209 g4 终态 APK
+wave = w209
+head = 2a93fe810fea2a82018526be604f2b7882097d7ebdc75696ab8cba4907ccbc83（批1 = 本波代码提交，干净树构建）
+at = 2026-12-30T02:3xZ
+dirty = no
+============================================
+
+本地构建：localbuild.sh（:app:assembleDebug）BUILD SUCCESSFUL。
+产物 app/build/outputs/apk/debug/app-debug.apk：
+  bytes  = 71401520
+  sha256 = 94c1597097f156a97a3428cb9201dc594e5dc11f5014a7511ca03bde0f5759da
+
+装机三步法 Success（session 1839375314）；pm path 回读 exec-out cat sha256 逐字节一致
+（详见 g5_device_w209.txt）。

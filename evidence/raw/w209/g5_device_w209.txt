@@ -1,0 +1,20 @@
+W209 g5 真机冒烟（L2 摘要 usage 并入 + 复检 P2 小修）
+wave = w209
+head = 2a93fe810fea2a82018526be604f2b7882097d7ebdc75696ab8cba4907ccbc83（终态 APK 由该树构建）
+at = 2026-12-30T02:4xZ（统一 UTC）
+dirty = no
+============================================
+
+终态包 71401520 B，sha256 94c1597097f156a97a3428cb9201dc594e5dc11f5014a7511ca03bde0f5759da，
+装机三步法 Success（session 1839375314）；pm path 回读 exec-out cat sha256 逐字节一致。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1341ms。
+
+Token 用量屏（冒烟正控，W206~W208 数据跨重装保留）：
+- 「共 7.9k（输入 7.7k / 输出 188）」「3 次运行（含估算 0 次）」「自 2026-12-30 00:09 起」
+- 模型行「输入 7.7k · 见 输出 188 · 3 次」+「缓存命中 2.4k」
+- 新脚注上屏：「统计对话 run 与压缩摘要（另计）；端点探测不计；provider 未回报时按字符估算。」
+- l2Runs=0 ⇒ 「压缩摘要 N 次（另计）」行不显示（条件 >0 才显示；正控：条件为假不渲染）
+
+未真机行使（如实）：L2 摘要真机触发（需长会话触发压缩；JVM 测 EngineBackedSummarizerTest
+reportsSummaryUsageToSinkAsL2Record 承重）；l2Runs>0 的上屏行（同上理由，⛔vacuous）。

@@ -2818,6 +2818,17 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W209 段（2026-12-30）— L2 压缩摘要 usage 并入（Token 用量 v2 最小件）+ W206 复检 P2 小修（功能+修复波；后期阶段第 67 波）
+
+> **波次定性**：功能+修复波（用户 2026-12-30 字面「继续」）。BASE = `2f3d328`（W208 收尾批 tip）。首笔 `1087046`（契约㉒补登 W208 终态 tip 2f3d328 双 run Build `52589574321` / Secret `52589574259` 双 success，公开 API 实查）+ 批1 `2a93fe8`。判据 1675→1678（+3 @Test；EXPECTED_TESTS 1678 / CURRENT_WAVE 209）。不发正式版。
+> **主车 A（L2 摘要 usage 并入）**：`UsageRecord.l2`（默认 false）/ `UsageTotals.l2Runs`（l2Runs 单列、不计入 runs）；`UsageLedger.plus` 分流（l2 记录 runs 不 +1）；`EngineBackedSummarizer` 接 `GenerationEvent.Usage` → `reportSummaryUsage`（l2=true、estimated=false；CE 前置上抛）；`ContextBudget.summarizerFactory` 扩三参（传 modelId + ctx.usageSink）；`TurnContext.usageSink` + `AgentRunner` 传参；`UsageScreen` l2Runs 行（>0）+ strings（`settings_usage_l2_runs`）+ footnote/KDoc 口径订正。
+> **副车 B（W206 复检 P2 小修）**：UsageWiringTest 三阶位置钉（finally → withContext → reportUsage，窗口 600）；`harness/usage.json.corrupt` 备份排除（data_extraction_rules 两段 + G15c 清单）；`UsageSinkTest` 补 failed 路径。
+> **判据**：+3（1675→1678：UsageLedgerTest `plusCountsL2RunsSeparately` / EngineBackedSummarizerTest `reportsSummaryUsageToSinkAsL2Record` / UsageSinkTest `usageSinkReceivesUsageOnFailedRun`）；干净树 fulltest **1678/0/0/0**；arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；G10 **49379/49999**（+56）。
+> **真机行使（简化治理不回灌截图）**：终态 APK 71401520 B sha256 `94c15970…`，装机三步法 Success（session 1839375314）；pm path 回读 sha256 逐字节一致；冷启 COLD 1341ms。Token 用量屏：7.9k / 3 次 / 缓存命中 2.4k，新脚注上屏；l2Runs=0 ⇒「压缩摘要 N 次（另计）」行不显示（条件 >0 才显示）。未真机行使 ⛔vacuous：L2 摘要真机触发（JVM 测承重）。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；Token v2 全量件（清空/最近 N/按端点/导出）维持待排。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49379/49999（26 模块）**；`fulltest` **1678/0/0/0**；APK **71401520** B sha256 `94c15970…`；`verify_contract_status` rc=0；scripts 单测 229 OK；`w55` OK 认领 23；`w46` 终值见 aux_gates_w209.txt；`verify-manifests` 终值见 aux_gates_w209.txt 与收尾批重算。
+> **CI 实况**：`1087046`（首笔）+ `2a93fe8`（批1）+ 证据批 一次推送；本波 tip 双 run 由 W210 首笔按契约㉒补登。
+
 ### W208 段（2026-12-30）— verify-manifests 同型 slip 断根（finalize-evidence 一体化）+ 外审遗留文档四件收口（文档+工具波；后期阶段第 66 波）
 
 > **波次定性**：文档+工具波（用户 2026-12-30 字面「继续，依旧分派多个 子智能体」）。BASE = `245f004`（W207 收尾批 tip）。首笔 `e16f62b`（契约㉒补登 W207 终态 tip 245f004 双 run Build `52580269036` / Secret `52580268797` 双 success，公开 API 实查）+ 批1 `82e0496`（主车 A/B）。判据 1675 不变（EXPECTED_TESTS 1675）；scripts 单测 224→229。不发正式版。
