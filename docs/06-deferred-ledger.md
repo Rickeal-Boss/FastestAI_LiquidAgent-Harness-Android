@@ -2829,7 +2829,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 71408268 B sha256 `3a96b762…`，装机三步法 Success（session 1102026499）；pm path 回读 sha256 逐字节一致；冷启 COLD 1304ms。清空确认框为共享 GlassConfirmDialog（玻璃面板 + 取消中性 + 清除 Danger 红）→ 取消保持空态；发一轮对话（w212usage，2.5k in / 338 out）后总用量 / 按端点 / 按模型 / 最近记录 + 新脚注上屏 → 清除 → GlassConfirmDialog → 确认 → 空态 + usage.json 删除；journal 141/141 配平；logcat FATAL 0。未真机行使（⛔vacuous）：MCP 删除确认键 Danger 染色（JVM 承重）；取消路径补报（JVM 真取消用例承重）；L2 摘要真机触发 / l2Runs>0 上屏；导出→分享目标实际接收。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；清空确认框弹窗形态（W211 待字面项）由裁决 A 收口；`FileUsageStore.backup(overwrite=true)` / `formatUsageTimestamp` / 裸 contains 维持观察。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48232/49999（26 模块）**；`fulltest` **1713/0/0/0**；APK **71408268** B sha256 `3a96b762…`；`verify_contract_status` rc=0；scripts 单测 230 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w212.txt 与收尾批重算。
-> **CI 实况**：首笔 `24514be` + 批1 `f54e3c9` + 证据批一次推送（push head = 证据批）→ 待回填；本波收尾批 tip 双 run 由 W213 首笔按契约㉒补登。
+> **CI 实况**：首笔 `24514be` + 批1 `f54e3c9` + 证据批 `56fd750` 一次推送（push head = 56fd750）→ 双绿（Build `52735545607` / Secret `52735545669`，created 2026-12-30T10:57:25Z，attempt 1）；本波收尾批 tip 双 run 由 W213 首笔按契约㉒补登。
 
 ### W211 段（2026-12-30）— 外审 P2-1/P3 修复收口：L2 摘要估算兜底全路径 + 导出净化/快照重读 + 判据群补齐（修复波；后期阶段第 69 波）
 

@@ -2,8 +2,12 @@ W212 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ===========================================
 
 wave = w212
-head = f54e3c9（批1 代码提交 = 本波最后代码批；首笔 24514be；证据批 = 本波 tip）
-at = 待推送后回填
+head = f54e3c9（批1 代码提交 = 本波最后代码批；首笔 24514be；证据批 56fd750 = 本波 push head）
+at = 2026-12-30T11:05Z（公开 API 实查）
 dirty = 0
 
-（本波推送后按契约㉒回填本波 push head 的双 run 四字段；本波收尾批 tip 双 run 由 W213 首笔按契约㉒补登）
+首笔 24514be（契约㉒补登 W211 终态 tip f5d6f01 双 run；ci_runs_w210 注释订正；finalize 210/211）+ 批1 f54e3c9（P2-1 取消路径 + P3 判据 + 裁决 A + 审查席补强）+ 证据批 56fd750（w212 九件 + 台账/handoff/README）一次推送（push head = 56fd750）：
+  Build       52735545607  completed  success  push  2026-12-30T10:57:25Z  attempt 1
+  Secret      52735545669  completed  success  push  2026-12-30T10:57:25Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-30）
+  （本波收尾批 tip 双 run 由 W213 首笔按契约㉒补登）
