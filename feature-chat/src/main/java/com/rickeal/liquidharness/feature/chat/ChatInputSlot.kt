@@ -24,9 +24,9 @@ import com.rickeal.liquidharness.core.design.TabDockButtonBottomMargin
 import com.rickeal.liquidharness.core.design.dockBottomReservePx
 
 /**
- * 对话页底部槽位（W100 从 `ChatScreen` 外提，守 G11）。
- * W129 贴坞对齐：收起态底垫 = [TabDockButtonBottomMargin] − [GlassBottomBarVerticalMargin]（4dp）；展开态随
- * [LocalDockProgress] 逐帧抬到 [LocalBottomBarOverlay]（84dp），布局期读进度不重组；无坞保持 0dp，IME 可见时底垫归 0
+ * 对话页底部槽位（W100 从 `ChatScreen` 外提，守 G11）。W129 贴坞对齐：收起态底垫 =
+ * [TabDockButtonBottomMargin] − [GlassBottomBarVerticalMargin]（4dp）；展开态随 [LocalDockProgress]
+ * 逐帧抬到 [LocalBottomBarOverlay]（84dp），布局期读进度不重组；无坞保持 0dp，IME 可见时底垫归 0
  * （`WindowInsets.ime` 先取实例再在 `derivedStateOf` 读 `getBottom`，旧仓 Wave 51 F1）。
  * W140 C 移除全宽守底带；W141：ChatBottomArea 包进 520dp 限宽列共列居中。
  */

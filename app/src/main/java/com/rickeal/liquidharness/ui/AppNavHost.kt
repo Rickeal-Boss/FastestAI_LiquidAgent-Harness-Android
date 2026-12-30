@@ -53,8 +53,8 @@ import com.rickeal.liquidharness.feature.tools.ToolsRoute
 import com.rickeal.liquidharness.feature.tools.toolsGraph
 
 /**
- * 导航宿主：一级目的地（对话 / 设置）+ 子图（settingsGraph / toolsGraph / skillsGraph）
- * 与诊断导出页。@param recordBackdrop 非 null 时录进该 LayerBackdrop（竖栏传 null）。
+ * 导航宿主：一级目的地（对话 / 设置）+ 子图（settingsGraph / toolsGraph / skillsGraph）与诊断导出页。
+ * @param recordBackdrop 非 null 时录进该 LayerBackdrop（竖栏传 null）。
  */
 @Composable
 internal fun AppNavHost(
@@ -83,8 +83,7 @@ internal fun AppNavHost(
             .then(
                 if (recordBackdrop != null) Modifier.layerBackdrop(recordBackdrop) else Modifier,
             ),
-        // 页签切换 = 1:1 整页平移（W130：两页同速、无缝贴边，去视差与交叉淡入）；
-        // 四个方向都显式给值；reduceMotion 时 tween(0)（近瞬时切页，保留层级变化）。
+        // 页签切换 = 1:1 整页平移（W130：两页同速、无缝贴边，去视差与交叉淡入）；四方向显式给值；reduceMotion 时 tween(0)（近瞬时切页，保留层级变化）。
         enterTransition = { pushEnter(reduceMotion) },
         exitTransition = { pushExit(reduceMotion) },
         popEnterTransition = { popEnter(reduceMotion) },
@@ -97,8 +96,7 @@ internal fun AppNavHost(
             navController = navController,
             container = container,
             appVersion = appVersion,
-            // 工具页 / 沙箱页在 :feature-tools（W4 因 G10 行数闸门从设置模块拆出）；
-            // feature ↛ feature 是 G6 硬边 ⇒ 由外壳把「跳到那一页」作为回调注入设置页。
+            // 工具页 / 沙箱页在 :feature-tools（W4 因 G10 行数闸门从设置模块拆出）；feature ↛ feature 是 G6 硬边 ⇒ 由外壳把「跳到那一页」作为回调注入设置页。
             onOpenTools = { navController.navigate(ToolsRoute.ROUTE) },
             onOpenSandbox = { navController.navigate(SandboxFilesRoute.ROUTE) },
             // W99 诊断导出：预览页已迁 :feature-chat，设置模块仍只留一行入口 —— 与上面两个入口同一套回调注入。
@@ -122,8 +120,7 @@ internal fun AppNavHost(
             registryProvider = container::toolRegistryWhenReady,
             // W101/P1-1 按当前会话取沙箱根（组合期求值）+ W118 awaitSettled 门闩（外审 P1）。
             sandboxRoot = container::activeSandboxRootWhenReady,
-            // W99：工作区完全读写开关（只免三件工作区工具的审批卡；W201 起 memory_write 不在内）；与 registryProvider
-            // 同一纪律：feature-tools 不依赖 core-data，外壳翻译成最小输入。
+            // W99：工作区完全读写开关（只免三件工作区工具的审批卡；W201 起 memory_write 不在内）；与 registryProvider 同一纪律：feature-tools 不依赖 core-data，外壳翻译成最小输入。
             workspaceFullAccess = container.settings.workspaceFullAccess,
             onSetWorkspaceFullAccess = { container.settings.setWorkspaceFullAccess(it) },
         )
@@ -177,8 +174,6 @@ private fun rememberAppVersion(context: Context): String =
             .getOrNull()
             .orEmpty()
     }
-
-/* ---------------------------------------------------------------- 转场 */
 
 /** 转场偏移纯函数（W131 P3）：整页宽 × 视差 × 方向（行为判据见 AppNavigationTest）。 */
 internal fun slideOffsetPx(fullWidth: Int, parallax: Float, dir: Int): Int =

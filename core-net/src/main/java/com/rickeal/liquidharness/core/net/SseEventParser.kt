@@ -3,9 +3,7 @@ package com.rickeal.liquidharness.core.net
 import java.io.InputStream
 
 /**
- * 一帧 SSE。
- *
- * [data] 已按规范把多行 `data:` 用 `\n` 拼好。**它已经是解码后的字符串** ——
+ * 一帧 SSE。[data] 已按规范把多行 `data:` 用 `\n` 拼好，且是**解码后的字符串** ——
  * 解码时机是「整帧字节齐全之后」，这是本类存在的全部理由。
  */
 data class SseEvent(
@@ -16,45 +14,30 @@ data class SseEvent(
 )
 
 /**
- * SSE 字节级分帧器。
+ * SSE 字节级分帧器。**为什么必须字节级**：一个汉字 3 字节，TCP chunk 边界任意，
+ * 「中」「文」之间被切开是常态；`BufferedReader.readLine()` 会把半字符替换成 U+FFFD
+ * 且不可恢复（上层看到的是「模型输出乱码」，实际是传输层缺陷）。因此顺序是
+ * **先按字节切帧 → 整帧齐全 → 再一次性 UTF-8 解码**。
  *
- * ## 为什么必须字节级
+ * 支持的分帧形态：`\n\n`、`\r\n\r\n`、`\r\n\n`、`\n\r\n`（混合换行）、`\r\r`；
+ * 帧内字段行 `field: value`，冒号后**一个**可选空格按规范剥掉；`data:` 多行 ⇒ 用 `\n`
+ * 拼接；`:` 开头的注释 / 心跳整行丢弃；未知字段忽略（规范要求）；流末尾没有空行时，
+ * [finish] 把残留字节当最后一帧。
  *
- * 一个汉字在 UTF-8 里是 3 字节。TCP chunk 边界是任意的，所以
- * 「中」「文」之间被切开是**常态而不是异常**。若用 `BufferedReader.readLine()`
- * 逐行解码，被切开的半个字符会被解码器替换成 U+FFFD（`�`）且**不可恢复** ——
- * 上层看到的是「模型输出了乱码」，而实际是传输层缺陷。
- * 因此本类的顺序是：**先按字节切帧 → 整帧齐全 → 再一次性 UTF-8 解码**。
- *
- * ## 支持的分帧形态
- *
- * - `\n\n`、`\r\n\r\n`、`\r\n\n`、`\n\r\n`（混合换行）、`\r\r`；
- * - 帧内字段行 `field: value`，冒号后**一个**可选空格按规范剥掉；
- * - `data:` 多行 ⇒ 用 `\n` 拼接（不是空格，也不是直接相连）；
- * - `:` 开头的行是注释 / 心跳，整行丢弃；
- * - 未知字段忽略（规范要求）；
- * - 流末尾没有空行时，[finish] 把残留字节当最后一帧处理。
- *
- * ## `[DONE]` 之后
- *
- * [closeOnDone] 为 true（默认）时，收到 `data: [DONE]` 后立即置 [isTerminated]，
- * **之后喂进来的任何字节都被丢弃且不抛异常**。现实动因：部分代理在 `[DONE]`
- * 之后仍会发 keep-alive 或半截 JSON，若继续解析会把垃圾当事件。
- *
- * 非线程安全：一个实例只服务一条流，在同一个线程上 feed。
+ * [closeOnDone] 为 true（默认）时收到 `data: [DONE]` 后立即置 [isTerminated]，
+ * **之后喂进来的任何字节都被丢弃且不抛异常**（部分代理在 `[DONE]` 后仍发 keep-alive
+ * 或半截 JSON，继续解析会把垃圾当事件）。非线程安全：一个实例只服务一条流。
  */
 class SseEventParser(
     private val closeOnDone: Boolean = true,
     /**
-     * 单帧字节上限。W77：持续不闭合的流不得让缓冲无界增长。
-     * 它是**帧**的上限而非单次 [feed] 入参的上限 —— 切段逻辑见 [feed]。
-     *
-     * W79 口径钉死（W80 订正字节数）：这里的「帧」= **帧内容 + 结束分隔空行**，即
-     * [append] 断言的活跃字节数（`size - start`，W198 游标化后有效数据 = `buf[start until size]`）。
-     * 分隔符最坏情况是 **4 字节**（`\r\n\r\n`；`\n\n` 2 字节、
-     * `\r\n\n` / `\n\r\n` 3 字节）。所以一条内容恰好 N 字节的帧，在 `N + 4 > 上限` 时会判超限；
-     * 反过来说上限内最多能放 `上限 - 4` 字节的内容。这是**有意的保守**，避免把无界流放到
-     * 上限 + 4 才熔断。正常帧（KB 级）距 1 MiB 上限极远，仅人工构造的极边界受影响。
+     * 单帧字节上限。W77：持续不闭合的流不得让缓冲无界增长。它是**帧**的上限而非单次
+     * [feed] 入参的上限（切段逻辑见 [feed]）。W79 口径钉死（W80 订正字节数）：这里的
+     * 「帧」= **帧内容 + 结束分隔空行**，即 [append] 断言的活跃字节数
+     * （`size - start`，W198 游标化后有效数据 = `buf[start until size]`）。分隔符最坏
+     * **4 字节**（`\r\n\r\n`；`\n\n` 2 字节、`\r\n\n` / `\n\r\n` 3 字节），故内容恰好
+     * N 字节的帧在 `N + 4 > 上限` 时判超限 —— 有意的保守，避免把无界流放到上限 + 4
+     * 才熔断。正常帧（KB 级）距 1 MiB 上限极远，仅人工构造的极边界受影响。
      */
     private val maxFrameBytes: Int = DEFAULT_MAX_FRAME_BYTES,
 ) {
@@ -78,12 +61,11 @@ class SseEventParser(
     /**
      * 喂入一段字节，返回**因此凑齐**的所有完整帧。
      * @param length 默认整块；允许调用方复用大缓冲区只喂有效长度。
-     *
-     * 上限是**单帧**字节数，不是单次 [feed] 的字节数：因此这里分段喂入 —— 每次只
-     * append 到「剩余额度」（`maxFrameBytes - (size - start)`，W198 游标化后按活跃字节计），
+     * 上限是**单帧**字节数，不是单次 [feed] 的字节数：因此分段喂入 —— 每次 append 到
+     * 「剩余额度」（`maxFrameBytes - (size - start)`，W198 游标化后按活跃字节计），
      * append 后立刻 drain 出帧，消费掉的字节让活跃字节数下降，下一段才有额度继续。
-     * 一个 chunk 里含多个帧（甚至「完整小帧 + 下一帧开头」）因此不会被误判超限（W78 外审 P2-2）。
-     * 只有「缓冲已满且这一段内凑不出任何帧」才抛 [SseFrameTooLargeException]。
+     * 一个 chunk 里含多个帧（甚至「完整小帧 + 下一帧开头」）因此不会被误判超限
+     * （W78 外审 P2-2）；只有「缓冲已满且这一段内凑不出任何帧」才抛 [SseFrameTooLargeException]。
      */
     fun feed(chunk: ByteArray, offset: Int = 0, length: Int = chunk.size): List<SseEvent> {
         if (isTerminated || length <= 0) return emptyList()
@@ -134,11 +116,7 @@ class SseEventParser(
     // ---------------------------------------------------------------- 分帧
 
     /**
-     * 从缓冲头部切出一帧。
-     *
-     * 扫到「空行」即一帧结束：空行 = 当前行长度为 0，即换行符紧跟在上一行的换行符之后。
-     * 帧内容不含任何行尾换行符。
-     *
+     * 从缓冲头部切出一帧：扫到「空行」（当前行长度为 0）即一帧结束，帧内容不含任何行尾换行符。
      * @return 帧字节；缓冲里还没有完整帧（或尾部是孤立的 `\r`，可能是 `\r\n` 的前半）返回 null。
      */
     private fun extractFrame(): ByteArray? {
@@ -259,10 +237,8 @@ class SseEventParser(
         private const val LF = 0x0A
 
         /**
-         * 便捷入口：从一个输入流持续解析。
-         *
-         * **不关闭** [input] —— 流的生命周期归调用方（`SseStream.close()`）。
-         * 序列在 EOF 或 `[DONE]` 时结束；若最后没有空行，用 [finish] 补一帧。
+         * 便捷入口：从一个输入流持续解析。**不关闭** [input] —— 流的生命周期归调用方
+         * （`SseStream.close()`）。序列在 EOF 或 `[DONE]` 时结束；若最后没有空行，用 [finish] 补一帧。
          */
         fun parse(input: InputStream, closeOnDone: Boolean = true): Sequence<SseEvent> = sequence {
             val parser = SseEventParser(closeOnDone)

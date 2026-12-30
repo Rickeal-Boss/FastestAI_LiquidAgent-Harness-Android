@@ -4,9 +4,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * 附件类型。**只收三类**：图片（进多模态 content）、音频（转写 / 播放）、纯文本（拼进正文）。
- *
- * 刻意没有 `FILE`（任意二进制）：那等于给模型开一条「读任意本地文件」的通道，
- * 而审批卡上只能显示一个文件名 —— 与 `DefaultTools` 里「不提供任意出站通道」同一条纪律。
+ * 刻意没有 `FILE`（任意二进制）：那等于给模型开「读任意本地文件」的通道，而审批卡上只能显示
+ * 一个文件名 —— 与 `DefaultTools`「不提供任意出站通道」同一条纪律。
  */
 @Serializable
 enum class AttachmentKind {
@@ -16,25 +15,14 @@ enum class AttachmentKind {
 }
 
 /**
- * 一条用户附件。
- *
- * ## 为什么 base64 直接放在契约里（而不是只存 uri）
- *
- * 请求体构造在 `core-engine`，它拿不到 Android `ContentResolver`（模块边界禁止）。
- * 若契约只存 `content://` 或绝对路径，引擎就得反过来依赖 `core-data` 去做解码，
- * 或者内核在发送前塞一个「已解码」的旁路参数 —— 两者都比「在导入时解码一次、
- * 把字节随消息携带」更糟。代价是历史里会留一份 base64；因此：
- *
- * - **导入侧负责压缩**（`AttachmentImporter`：最长边 1568px、JPEG q=85），
- *   保证单张 ≤ [MAX_IMAGE_BYTES]；
- * - 超限的附件在构造时就被拒绝（fail-closed），不靠发送侧再判一次。
- *
- * ## 字段语义
- *
- * - [base64] 空 ⇒ 该附件**不可发送**（只有本地预览），引擎必须整条丢弃而不是发空串；
- * - [localPath] 只用于 UI 缩略图，绝不进请求体（路径是设备信息）；
- * - [textContent] 仅 [AttachmentKind.TEXT] 使用，由导入侧读成 UTF-8（超长按
- *   [MAX_TEXT_CHARS] 截断并留标记）。
+ * 一条用户附件。为什么 base64 直接放在契约里（而不是只存 uri）：请求体构造在 `core-engine`，
+ * 它拿不到 Android `ContentResolver`（模块边界禁止）；若契约只存 `content://` 或绝对路径，引擎就得
+ * 反向依赖 `core-data` 解码，或内核发送前塞「已解码」旁路参数 —— 都比「导入时解码一次、字节随消息携带」
+ * 更糟。代价是历史里留一份 base64，因此：**导入侧负责压缩**（`AttachmentImporter`：最长边 1568px、
+ * JPEG q=85），保证单张 ≤ [MAX_IMAGE_BYTES]；超限附件构造时即拒绝（fail-closed），不靠发送侧再判一次。
+ * 字段语义：[base64] 空 ⇒ **不可发送**（只有本地预览），引擎必须整条丢弃而不是发空串；
+ * [localPath] 只用于 UI 缩略图，绝不进请求体（路径是设备信息）；[textContent] 仅 [AttachmentKind.TEXT]
+ * 使用，由导入侧读成 UTF-8（超长按 [MAX_TEXT_CHARS] 截断并留标记）。
  */
 @Serializable
 data class Attachment(

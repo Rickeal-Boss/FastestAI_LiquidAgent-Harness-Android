@@ -2,9 +2,7 @@ package com.rickeal.liquidharness.core.model
 
 import kotlinx.serialization.Serializable
 
-/**
- * 一次 run 的用量快照（W206）。仅内存传递、不落盘；字段避开 G17 精确禁名（无 `token`）。
- */
+/** 一次 run 的用量快照（W206）。仅内存传递、不落盘；字段避开 G17 精确禁名（无 `token`）。 */
 data class UsageRecord(
     val modelId: String,
     val prompt: Int,

@@ -42,9 +42,9 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
     override val kind: ProviderKind = ProviderKind.OPENAI_COMPATIBLE
 
     /**
-     * `baseUrl` 不含路径后缀（契约规定），这里补 `/chat/completions`。
-     * 若用户已经把完整路径粘进 baseUrl（常见误操作），不再重复追加 ——
-     * 否则会得到 `/chat/completions/chat/completions` 的 404，而报错信息完全不指向病因。
+     * `baseUrl` 不含路径后缀（契约规定），这里补 `/chat/completions`。若用户已把完整路径
+     * 粘进 baseUrl（常见误操作）则不再重复追加 —— 否则会得到
+     * `/chat/completions/chat/completions` 的 404，而报错信息完全不指向病因。
      */
     override fun endpointUrl(endpoint: RemoteEndpoint): String {
         val base = endpoint.baseUrl.trim().trimEnd('/')
@@ -121,13 +121,13 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
     private fun coerceScalar(raw: String): JsonElement = when {
         raw.equals("true", ignoreCase = true) -> JsonPrimitive(true)
         raw.equals("false", ignoreCase = true) -> JsonPrimitive(false)
-        // NaN / Inf / Infinity 经 toDoubleOrNull() 会成非有限 Double，
-        // JsonPrimitive(Double.NaN) 在 encodeToString 时抛异常 ⇒ 一条 extraBody 让整次 run 崩（P1-3）。
+        // NaN / Inf / Infinity 经 toDoubleOrNull() 会成非有限 Double，JsonPrimitive(Double.NaN)
+        // 在 encodeToString 时抛异常 ⇒ 一条 extraBody 让整次 run 崩（P1-3）。
         raw.trim().lowercase() in NON_FINITE_SCALARS -> JsonPrimitive(raw)
         raw.toLongOrNull() != null -> JsonPrimitive(raw.toLong())
-        // 科学计数法溢出（"1e999" ⇒ +Infinity）经 toDouble() 得非有限 Double，
-        // 编码时抛异常 ⇒ 整次 run 崩（W9-NEW-1）。isFinite 守卫把溢出值也按字符串保留，
-        // 与 NON_FINITE_SCALARS 形成双保险（后者只挡字面的 "inf"/"nan"）。
+        // 科学计数法溢出（"1e999" ⇒ +Infinity）经 toDouble() 得非有限 Double，编码时抛异常
+        // ⇒ 整次 run 崩（W9-NEW-1）。isFinite 守卫把溢出值也按字符串保留，与
+        // NON_FINITE_SCALARS 形成双保险（后者只挡字面的 "inf"/"nan"）。
         raw.toDoubleOrNull()?.isFinite() == true -> JsonPrimitive(raw.toDouble())
         else -> JsonPrimitive(raw)
     }
@@ -180,9 +180,9 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
             val details = usage["prompt_tokens_details"] as? JsonObject
             // W9-04：三套厂商字段归一（原 TODO(W6) 只认第一套 ⇒ DeepSeek 平铺族恒 null）。
             // 顺序 = 协议族优先级；显式 0 会短路 Elvis，不会被后面的字段覆盖成「未上报」。
-            // 缺失 ⇒ null（未上报），不是 0（未命中）：这两件事的处置相反，
-            // 在解析层压平之后下游再也不可能分开（design §2.4 的三处失真之一）。
-            // 第四态「整个 usage 未到达」不由这里表达，见 promptCacheStatus(usageObserved=false)。
+            // 缺失 ⇒ null（未上报），不是 0（未命中）：这两件事的处置相反，在解析层压平之后
+            // 下游再也不可能分开（design §2.4 的三处失真之一）。第四态「整个 usage 未到达」
+            // 不由这里表达，见 promptCacheStatus(usageObserved=false)。
             val cached = AgentJson.intOrNull(details, "cached_tokens")
                 ?: AgentJson.intOrNull(usage, "cache_read_input_tokens")
                 ?: AgentJson.intOrNull(usage, "prompt_cache_hit_tokens")
@@ -225,10 +225,9 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
     // ------------------------------------------------------------------ 请求体
 
     /**
-     * 四种思考参数风格（[ReasoningStyle.NONE] = 不写任何字段）。
-     * 后两种（Anthropic / Gemini 的形态）在这里**故意不写**：它们不是本族协议，
-     * 由 W2 的 AnthropicAdapter / GeminiAdapter 消费。写在这里只会造出一个
-     * 「看起来支持、实际被服务端忽略」的字段。
+     * 四种思考参数风格（[ReasoningStyle.NONE] = 不写任何字段）。后两种（Anthropic / Gemini
+     * 的形态）在这里**故意不写**：它们不是本族协议，由 W2 的 AnthropicAdapter /
+     * GeminiAdapter 消费，写在这里只会造出一个「看起来支持、实际被服务端忽略」的字段。
      *
      * W8 新增 [ReasoningStyle.OPENROUTER_REASONING_OBJECT]：OpenRouter 统一 `reasoning` 对象，
      * 由 `ReasoningBody.buildReasoningObject` 按端点 `thinkingMode` 决定线上形态；
@@ -330,18 +329,14 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
     }
 
     /**
-     * `content` 字段的线上形态。
-     * ## 为什么图片必须走数组（W3 多模态）
-     * OpenAI 兼容族的视觉输入是 `content: [{type:"text"}, {type:"image_url",...}]`；
-     * 纯字符串形态**不会**被解释成多模态，模型只会看到一段文本（实测：把 base64 塞进
-     * 字符串，模型回答「我没有看到图片」）。
-     * ## 三条纪律
-     * 1. **只有 USER 消息可带附件**（`sendableAttachments` 已按 role 过滤）——
-     *    给 assistant 消息塞 image part 会被部分端点 400。
-     * 2. **文本附件拼进正文，图片走 part**：文本附件（txt/md）没有对应的 part 类型，
-     *    拼进 `text` 段是唯一通用形态；拼的时候带上文件名，模型才知道来源。
-     * 3. **无附件时逐字节等于旧行为**（返回 `JsonPrimitive(String)`），
-     *    保证既有单测与 prompt cache 的前缀字节不变。
+     * `content` 字段的线上形态。为什么图片必须走数组（W3 多模态）：OpenAI 兼容族的视觉
+     * 输入是 `content: [{type:"text"}, {type:"image_url",...}]`；纯字符串形态**不会**被
+     * 解释成多模态，模型只会看到一段文本（实测：把 base64 塞进字符串，模型回答
+     * 「我没有看到图片」）。三条纪律：① 只有 USER 消息可带附件（`sendableAttachments`
+     * 已按 role 过滤）—— 给 assistant 消息塞 image part 会被部分端点 400；② 文本附件
+     * 拼进正文、图片走 part —— 文本附件（txt/md）没有对应的 part 类型，拼进 `text` 段是
+     * 唯一通用形态，拼的时候带上文件名，模型才知道来源；③ 无附件时逐字节等于旧行为
+     * （返回 `JsonPrimitive(String)`），保证既有单测与 prompt cache 的前缀字节不变。
      */
     private fun contentElement(message: ChatMessage): JsonElement {
         val text = contentText(message)

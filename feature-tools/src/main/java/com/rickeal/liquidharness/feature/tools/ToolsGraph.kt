@@ -15,14 +15,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
- * 工具清单子页（只读）。
- *
- * route 前缀刻意保持 `settings`：`:app` 的 `routeTop()` 按**最长前缀**把子路由归到
- * 所属页签（见 `AppNavigation.routeTop`），因此 `settings/tools` 天然继承设置的选中态
- * 与滑动方向 —— 它本来就是设置页的一个入口。
- *
- * 路由常量住在本模块而不是 `:feature-settings`：feature ↛ feature 是 G6 的硬边，
- * 「谁拥有页面谁拥有路由」，`:app` 只做两边的粘合（把入口回调传给设置页）。
+ * 工具清单子页（只读）。route 前缀刻意保持 `settings`：`:app` 的 `routeTop()` 按**最长前缀**
+ * 把子路由归到所属页签（见 `AppNavigation.routeTop`），因此 `settings/tools` 天然继承设置的
+ * 选中态与滑动方向——它本来就是设置页的一个入口。路由常量住在本模块而不是 `:feature-settings`：
+ * feature ↛ feature 是 G6 的硬边，「谁拥有页面谁拥有路由」，`:app` 只做两边的粘合（把入口回调传给设置页）。
  */
 object ToolsRoute {
     const val ROUTE = "settings/tools"
@@ -34,29 +30,19 @@ object SandboxFilesRoute {
 }
 
 /**
- * 工具 / 沙箱子图。
- *
- * 由 `:app` 的 NavHost 调用（外壳持有唯一的 NavHostController）。
- *
- * ## 两个入参为什么是「lambda + File」而不是 `AppContainer`
- *
- * 本模块**刻意不依赖 `:core-data`**（见 `feature-tools/build.gradle.kts` 的模块边界注释）。
- * 外壳负责把 core-data 的东西翻译成两个最小输入：
- *  - [registryProvider]：延迟求值，因为 `AppContainer.toolRegistry()` 首次调用会
- *    `mkdirs()` + `getSystemService()`（阻塞），必须在 ViewModel 的 IO 段内触发，
- *    不能在组装导航时触发；B8 起它读的是「当前会话」指针（会话层在身份切换同刻拨定，
- *    见 `core-data` 的 `ActiveSessionRegistry`），切完会话先开工具页也不会读到旧工具面；
- *    W117 起它是 suspend —— 首次取表前先等会话引导收口（冷启指针未拨定不得读 default 表）。
- *  - [sandboxRoot]：**按当前会话**取沙箱根（`filesDir/harness/sandboxes/<sid>/workspace`）。
- *    必须是 provider 而不是 `File`：W99 把工具根换成 per-session 之后，文件页仍拿旧全局根，
- *    新沙箱写的文件在页面上看不到（W101 修 P1-1）。provider 在**目的地的组合期**求值，
- *    进页面时才读「当前 sid」，不会把导航组装那一刻的根固化下来；W118 起它是 suspend ——
- *    首次取根前先等会话引导收口（冷启窗口与工具页同型，外审 P1：W117 只修了工具页）。
- *
- * ## ViewModel 的生命周期
- *
- * 两个 VM 都用 `viewModel(factory = ...)` 挂在**各自目的地**上：离开即销毁，
- * 再进来重新读 —— 沙箱是 Agent 随时在写的目录，缓存一份列表只会显示过期内容。
+ * 工具 / 沙箱子图，由 `:app` 的 NavHost 调用（外壳持有唯一的 NavHostController）。
+ * 两个入参为什么是「lambda + File」而不是 `AppContainer`：本模块**刻意不依赖 `:core-data`**
+ * （见 `feature-tools/build.gradle.kts` 的模块边界注释），外壳负责把 core-data 的东西翻译成两个最小输入：
+ * - [registryProvider]：延迟求值，因为 `AppContainer.toolRegistry()` 首次调用会 `mkdirs()` +
+ *   `getSystemService()`（阻塞），必须在 ViewModel 的 IO 段内触发，不能在组装导航时触发；B8 起它读的是
+ *   「当前会话」指针（会话层在身份切换同刻拨定，见 `core-data` 的 `ActiveSessionRegistry`），切完会话
+ *   先开工具页也不会读到旧工具面；W117 起它是 suspend——首次取表前先等会话引导收口（冷启指针未拨定不得读 default 表）。
+ * - [sandboxRoot]：**按当前会话**取沙箱根（`filesDir/harness/sandboxes/<sid>/workspace`）。必须是 provider
+ *   而不是 `File`：W99 把工具根换成 per-session 之后，文件页仍拿旧全局根，新沙箱写的文件在页面上看不到
+ *   （W101 修 P1-1）。provider 在**目的地的组合期**求值，进页面时才读「当前 sid」，不会把导航组装那一刻的
+ *   根固化下来；W118 起它是 suspend——首次取根前先等会话引导收口（冷启窗口与工具页同型，外审 P1：W117 只修了工具页）。
+ * ViewModel 的生命周期：两个 VM 都用 `viewModel(factory = ...)` 挂在**各自目的地**上：离开即销毁，
+ * 再进来重新读——沙箱是 Agent 随时在写的目录，缓存一份列表只会显示过期内容。
  */
 fun NavGraphBuilder.toolsGraph(
     navController: NavHostController,

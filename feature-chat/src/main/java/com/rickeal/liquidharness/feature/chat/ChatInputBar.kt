@@ -85,11 +85,9 @@ private val InputFieldMaxHeight = 160.dp
 
 /**
  * W154-F1：多行草稿的滚动状态 + 贴底跟随（独立 composable 守 G11）。
- *
- * 内容高度变化（maxValue 更新）即滚到底 —— 逐键文本效应里直接 `scrollTo(maxValue)`
- * 读到旧几何（scrollTo(0) 假跟随），且逐键重启会取消挂起的滚动（真机实摔）；
- * 这里与文本效应解耦，由 maxValue 驱动。用户拖离底部即停跟随、
- * 拖回底部恢复（编辑前文时不抢滚动位置）。
+ * 内容高度变化（maxValue 更新）即滚到底——逐键文本效应里直接 `scrollTo(maxValue)` 读到旧几何
+ * （scrollTo(0) 假跟随），且逐键重启会取消挂起的滚动（真机实摔）；这里与文本效应解耦，由 maxValue 驱动。
+ * 用户拖离底部即停跟随、拖回底部恢复（编辑前文时不抢滚动位置）。
  */
 @Composable
 private fun rememberFollowScrollState(): ScrollState {
@@ -151,8 +149,7 @@ internal fun ChatInputBar(
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
-    // W144-F2 打字本地态：每键 0 次 VM 写（整页重组是打字 p90 主因）；VM 只在发送/失焦同步。
-    // W153：rememberSaveable —— 旋转（Activity 重建）与切页签（SaveableStateHolder）后恢复本地草稿。
+    // W144-F2 打字本地态：每键 0 次 VM 写（整页重组是打字 p90 主因），VM 只在发送/失焦同步；W153：rememberSaveable——旋转（Activity 重建）与切页签（SaveableStateHolder）后恢复本地草稿。
     var text by rememberSaveable(inputEpoch) { mutableStateOf(draft) }
     val latestDraft by rememberUpdatedState(draft)
     var draftSynced by remember(inputEpoch) { mutableStateOf(false) }
@@ -171,8 +168,7 @@ internal fun ChatInputBar(
     LaunchedEffect(inputFocused) {
         if (!inputFocused && text != latestDraft) onDraftChange(text)
     }
-    // W153：销毁前兜底同步（切页签时失焦效应随组合取消，时序不保证）；先写 VM，恢复后 draft == text，
-    // 回填效应不会用旧 draft 覆盖恢复出的本地草稿。经 rememberUpdatedState 读当前值，不吃首帧旧 State。
+    // W153：销毁前兜底同步（切页签时失焦效应随组合取消，时序不保证）；先写 VM，恢复后 draft == text，回填效应不会用旧 draft 覆盖恢复出的本地草稿；经 rememberUpdatedState 读当前值，不吃首帧旧 State。
     val latestText by rememberUpdatedState(text)
     DisposableEffect(Unit) {
         onDispose { if (latestText != latestDraft) onDraftChange(latestText) }
@@ -219,8 +215,7 @@ internal fun ChatInputBar(
                 BasicTextField(
                     value = text,
                     onValueChange = { text = it },
-                    // W145-F1 文本层隔离：打字/光标失效只重录本层，不上溯重录玻璃层（record = backdrop 贴图+噪点+描边全量）。
-                    // W154-F1：verticalScroll —— 高度封顶后超出部分在框内滚动（光标入视口由 bring-into-view 传播）。
+                    // W145-F1 文本层隔离：打字/光标失效只重录本层，不上溯重录玻璃层（record = backdrop 贴图+噪点+描边全量）；W154-F1：verticalScroll——高度封顶后超出部分在框内滚动（光标入视口由 bring-into-view 传播）。
                     modifier = Modifier.fillMaxWidth().graphicsLayer { }.verticalScroll(inputScroll),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onGlass),
                     cursorBrush = SolidColor(colors.accent),

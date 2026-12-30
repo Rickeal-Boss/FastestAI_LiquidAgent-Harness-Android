@@ -19,17 +19,14 @@ enum class UrlRejectReason {
 
     /**
      * 云元数据地址（`169.254.169.254` / `fd00:ec2::254`）与 link-local。
-     * **即使端点显式允许内网也拒绝** —— 这是 SSRF 拿云凭据的标准路径，
-     * 没有任何合法的 agent 用途需要访问它。
+     * **即使端点显式允许内网也拒绝** —— SSRF 拿云凭据的标准路径，无合法用途。
      */
     METADATA_ADDRESS,
 
     /**
-     * URL 里带 userinfo（`http://user:pass@host/`）。
-     *
-     * 拒绝理由不是「明文传密码」（那由 scheme 判定管），而是**解析器歧义**：
-     * `http://127.0.0.1@evil.com/` 的 host 是 `evil.com`，但人眼（以及某些宽松解析器）
-     * 会读成 `127.0.0.1`。带 userinfo 的端点 URL 没有任何合法用途，直接拒。
+     * URL 里带 userinfo（`http://user:pass@host/`）。拒绝理由不是「明文传密码」（scheme 判定管），
+     * 而是**解析器歧义**：`http://127.0.0.1@evil.com/` 的 host 是 `evil.com`，但人眼（及某些
+     * 宽松解析器）会读成 `127.0.0.1`。带 userinfo 的端点 URL 无合法用途，直接拒。
      */
     CREDENTIALS_IN_URL,
 }
@@ -47,35 +44,22 @@ class UnsafeUrlException(
 ) : IllegalArgumentException(message)
 
 /**
- * 出网目标校验（SSRF 第一道闸）。
- *
- * 规则（`docs/03-contracts.md` §一 的 `allowPrivateNetwork` + 00-brief D10）：
- * 0. URL 带 userinfo ⇒ 拒绝（先于一切 host 逻辑）；
- * 1. scheme 只允许 `https` / `http`；
- * 2. 云元数据地址与 link-local（`169.254.0.0/16`、`fe80::/10`）**永远拒绝**；
+ * 出网目标校验（SSRF 第一道闸）。规则（`docs/03-contracts.md` §一 `allowPrivateNetwork` + 00-brief D10）：
+ * 0. URL 带 userinfo ⇒ 拒绝（先于一切 host 逻辑）；1. scheme 只允许 `https` / `http`；
+ * 2. 云元数据与 link-local（`169.254.0.0/16`、`fe80::/10`）**永远拒绝**；
  * 3. loopback 与模拟器宿主 `10.0.2.2` 允许（本地 Ollama / vLLM 是明确支持的场景）；
- * 4. 其余私有网段（RFC1918 / ULA / CGNAT / `0.0.0.0`）仅在端点 `allowPrivateNetwork = true` 时允许；
- * 5. 明文 `http` 指向公网主机仅在 `allowPrivateNetwork = true` 时允许（默认 fail-closed）。
+ * 4. 其余私有网段（RFC1918 / ULA / CGNAT / `0.0.0.0`）仅 `allowPrivateNetwork = true` 时允许；
+ * 5. 明文 `http` 指向公网主机仅 `allowPrivateNetwork = true` 时允许（默认 fail-closed）。
  *
- * ## 为什么解析器换成 `okhttp3.HttpUrl`
+ * 解析器必须与**实际连接**同源（都用 `okhttp3.HttpUrl`）：旧实现用 `java.net.URI` 判、
+ * OkHttp 连，两者对反斜杠、多个 `@`、非十进制 IP 的处理不一致 —— 差异本身就是绕过通道
+ * （`http://a.com\@b.com/`）。非十进制 IP（`2130706433` / `0x7f.1` / `127.1`）实测 okhttp
+ * 4.12.0 **不会**规范化，绕过面由 [parseLooseIpv4] 按 `inet_aton` 1~4 段规则自己兜；
+ * `[::ffff:192.168.1.1]` 实测会被规范化成点分十进制，同路判定。
  *
- * 判定与**实际连接**必须用同一个解析器。旧实现用 `java.net.URI` 判、OkHttp 连，
- * 两者对反斜杠、多个 `@`、非十进制 IP 的处理并不一致 —— 差异本身就是绕过通道
- * （`http://a.com\@b.com/` 在 URI 眼里是一回事，在 HttpUrl 眼里是另一回事）。
- * 现在两边同源：`HttpUrl` 认为的 host 就是我们判定的 host，也就是真正会连的 host。
- *
- * ## 非十进制 IP 的真实行为（2026-10-29 实测 okhttp 4.12.0）
- *
- * `HttpUrl` **不会**把 `2130706433` / `0x7f.1` / `127.1` 规范化成点分十进制
- * （实测 host 原样保留）。所以这类绕过面必须在本类自己兜：见 [parseLooseIpv4]
- * —— 按 `inet_aton` 的 1~4 段规则把数字形态还原成 32 位地址再判定。
- * 而 `[::ffff:192.168.1.1]` 实测会被规范化成 `192.168.1.1`，与点分十进制同路。
- *
- * ## 已知残余风险
- *
- * 本类只看**字面量**主机名 / IP。公网域名解析到内网地址（DNS rebinding）由
- * [HttpTransport] 的 `GuardedDns` 在**解析后**用 [checkResolvedIp] 兜第二道，
- * 两道闸共用同一套 IP 判据（`04-risk-register.md` R7）。
+ * 已知残余风险：本类只看**字面量**。DNS rebinding（公网域名解析到内网）由 [HttpTransport]
+ * 的 `GuardedDns` 在**解析后**用 [checkResolvedIp] 兜第二道，两道闸共用同一套 IP 判据
+ * （`04-risk-register.md` R7）。
  */
 object UrlGuard {
 
@@ -89,12 +73,10 @@ object UrlGuard {
     private const val EMULATOR_HOST = "10.0.2.2"
 
     /**
-     * 「形似 IPv4」的字符串：1~4 段，每段是十进制数字或 `0x` 十六进制。
-     *
-     * 用途只有一个：**解析失败时 fail-closed**。`08.1.1.1` 这类在 Java 里按十进制、
-     * 在 libc 里按八进制解释的写法必须落到「内网」而不是「公网域名」，
-     * 否则解析器差异就成了绕过通道。注意不能放宽到 `[0-9a-f.]` ——
-     * `cafe.com` / `abc.be` 这类正常域名会被误判成内网（假红比漏报更伤守卫）。
+     * 「形似 IPv4」的字符串：1~4 段，每段是十进制数字或 `0x` 十六进制。用途只有一个：
+     * **解析失败时 fail-closed** —— `08.1.1.1` 这类 Java 按十进制 / libc 按八进制的写法
+     * 必须落「内网」而非「公网域名」，否则解析器差异就成了绕过通道。不能放宽到 `[0-9a-f.]`：
+     * `cafe.com` / `abc.be` 会被误判成内网（假红比漏报更伤守卫）。
      */
     private val LOOSE_IPV4_SHAPE =
         Regex("^([0-9]+|0[xX][0-9a-fA-F]+)(\\.([0-9]+|0[xX][0-9a-fA-F]+)){0,3}$")
@@ -170,7 +152,6 @@ object UrlGuard {
 
     /**
      * 对**已经解析出来的 IP** 做同一套判定（`HttpTransport` 的 `GuardedDns` 用）。
-     *
      * @param allowLoopback 字面量 URL 的 loopback 是白名单（本地服务）；
      *   但**域名解析到 loopback** 是 rebinding 的典型形态，调用方传 `false` 收紧。
      */
@@ -240,12 +221,9 @@ object UrlGuard {
     }
 
     /**
-     * 把 `inet_aton` 接受的 1~4 段数字形态还原成 32 位地址。
-     *
-     * 规则：段数 n<4 时，最后一段填充剩余字节（`127.1` = `127.0.0.1`，
-     * `2130706433` = `127.0.0.1`）。**不支持前导零的八进制**：Java 按十进制、
-     * libc 按八进制，两种解释会给出不同地址，故这类输入直接判「解析失败」，
-     * 由 [classifyHost] 落到内网（fail-closed）。
+     * 把 `inet_aton` 接受的 1~4 段数字形态还原成 32 位地址：段数 n<4 时最后一段填充剩余字节
+     * （`127.1` = `127.0.0.1`）。**不支持前导零的八进制**（Java 十进制 / libc 八进制解释不同，
+     * 会给出不同地址），这类输入直接判解析失败，由 [classifyHost] 落到内网（fail-closed）。
      */
     private fun parseLooseIpv4(host: String): Long? {
         val parts = host.split('.')

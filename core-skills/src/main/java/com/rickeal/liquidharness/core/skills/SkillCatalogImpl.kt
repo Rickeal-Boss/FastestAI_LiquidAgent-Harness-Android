@@ -7,15 +7,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * [SkillCatalog] 的实现：把多个 [SkillSource] 合并成一份**稳定有序**的目录。
- *
- * 两条必须钉死的语义：
+ * [SkillCatalog] 的实现：把多个 [SkillSource] 合并成一份**稳定有序**的目录。两条必须钉死的语义：
  * - **顺序稳定**：`list()` 的返回顺序直接决定 system 前缀里 `[AVAILABLE SKILLS]` 的行序，
  *   顺序一抖，整条会话的 prompt cache 就失效。所以合并后按 name 排序，且排序键唯一（同名已去重）。
  * - **同名先到先得**：来源顺序即优先级。用户导入的技能放在前面就能覆盖内置同名技能，
- *   反过来则内置受保护 —— 这个策略只在这一处定义。
- *
- * 扫描结果缓存在内存里（[cache]）：技能目录在一次会话内几乎不变，每次都读盘会拖慢每轮上下文组装。
+ *   反过来则内置受保护——这个策略只在这一处定义。
+ * 扫描结果缓存在内存里（[cache]）：技能目录在一次会话内几乎不变，每次都读盘会拖慢每轮上下文组装；
  * 用户在设置页导入/删除技能后调 [refresh] 失效即可。
  */
 class SkillCatalogImpl(

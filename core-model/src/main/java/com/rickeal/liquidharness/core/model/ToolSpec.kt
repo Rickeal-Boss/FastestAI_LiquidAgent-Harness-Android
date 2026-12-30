@@ -30,21 +30,18 @@ data class ToolParameter(
 )
 
 /**
- * 能力面：读还是写。与 [ToolSpec.dangerous]（工具属性）**正交**，勿混。
- *
- * 读 = 产出工作材料（可截断到 16000 字符）；写 = 产出回执（截断到 2000 字符）。
+ * 能力面：读还是写，与 [ToolSpec.dangerous]（工具属性）**正交**，勿混。读 = 产出工作材料
+ * （截断到 16000 字符），写 = 产出回执（截断到 2000 字符）；
  * 见 `AgentPolicy.maxReadToolOutputChars` / `maxWriteToolOutputChars`。
  */
 @Serializable
 enum class ToolEffect { READ, WRITE }
 
 /**
- * 工具来源。UI 分组、审批默认值、命名冲突策略都按它分支。
- *
- * ⚠️ 刻意**没有** SKILL 值：Skill 不产生工具，只通过 `SkillManifest.allowedTools`
- * 对现有工具面做**交集收窄**。给 Skill 一个 ToolSourceKind 会诱导后人去实现
- * 「技能声明新工具」，那等于把 Skill 从纯文本升级成插件 —— W69-09 判死的那条路，
- * 翻案的唯一支点就是「纯文本、零执行语义」。
+ * 工具来源。UI 分组、审批默认值、命名冲突策略都按它分支。⚠️ 刻意**没有** SKILL 值：
+ * Skill 不产生工具，只通过 `SkillManifest.allowedTools` 对现有工具面做**交集收窄**；
+ * 给 Skill 一个 ToolSourceKind 会诱导「技能声明新工具」，等于把 Skill 从纯文本升级成插件
+ * —— W69-09 判死的那条路，翻案的唯一支点就是「纯文本、零执行语义」。
  */
 @Serializable
 enum class ToolSourceKind {
@@ -59,9 +56,7 @@ enum class ToolSourceKind {
 }
 
 /**
- * 一个可被模型调用的工具声明。
- *
- * 这个类同时是**请求体构造的输入**（`core-engine` 编码成三族 schema）与
+ * 一个可被模型调用的工具声明。同时是**请求体构造的输入**（`core-engine` 编码成三族 schema）与
  * **提示词文本的输入**（FULL 披露时 `toPromptLine()` 逐行拼进 system）。
  */
 @Serializable
@@ -72,10 +67,7 @@ data class ToolSpec(
     val requiresConfirmation: Boolean = false,
     val dangerous: Boolean = false,
     val category: String = "general",
-    /**
-     * 🔴 默认 WRITE 是刻意的 fail-closed（照搬旧仓）：
-     * 新增工具忘了声明时，在只读档位下会被要求授权，而不是被静默放行。
-     */
+    /** 🔴 默认 WRITE 是刻意的 fail-closed（照搬旧仓）：新增工具忘了声明时，只读档位下会被要求授权，而不是被静默放行。 */
     val effect: ToolEffect = ToolEffect.WRITE,
     val timeoutMillisOverride: Long? = null,
     val keywords: List<String> = emptyList(),
@@ -85,12 +77,10 @@ data class ToolSpec(
     val namespace: String? = null,
 ) {
     /**
-     * FULL 披露档位下进 system 的一行。
-     *
-     * ⚠️ 与 `03-contracts.md` §二 的草案**措辞有出入**：草案写的是中文冒号与「参数(…)」，
-     * 本实现改为纯 ASCII。理由：守卫 N3（中文硬编码棘轮）基线为 0，
-     * `core-<module>/src/main` 出现中文**字符串字面量**即判红。提示词语言对模型行为的影响
-     * 远小于「守卫第一天就破线」，且工具描述本身来自各工具实现（英文），保持同语种更一致。
+     * FULL 披露档位下进 system 的一行。⚠️ 与 `03-contracts.md` §二 草案**措辞有出入**（草案是
+     * 中文冒号与「参数(…)」，本实现为纯 ASCII）：守卫 N3 基线为 0，`core-<module>/src/main` 出现
+     * 中文**字符串字面量**即判红；提示词语言对模型行为的影响远小于「守卫第一天就破线」，且工具
+     * 描述本身来自各工具实现（英文），保持同语种更一致。
      */
     fun toPromptLine(): String {
         val params = if (parameters.isEmpty()) {

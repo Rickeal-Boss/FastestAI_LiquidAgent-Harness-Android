@@ -76,8 +76,7 @@ internal fun ChatBubbleRow(
             text = ChatSkillInput.displayText(bubble.text),
             isUser = true,
             modifier = modifier,
-            // 附件缩略图。uri 用导入时落到 cacheDir 的本地路径 —— `GlassImageThumb`
-            // 只认路径/uri，不认 base64；缓存被清时退化成占位图（请求体仍用内存里的字节）。
+            // 附件缩略图。uri 用导入时落到 cacheDir 的本地路径——`GlassImageThumb` 只认路径/uri，不认 base64；缓存被清时退化成占位图（请求体仍用内存里的字节）。
             attachments = bubble.attachments.map { attachment ->
                 GlassBubbleAttachment(
                     id = attachment.id,
@@ -118,8 +117,7 @@ private fun ModelBubble(
     renderMarkdown: Boolean,
 ) {
     val context = LocalContext.current
-    // W154-F3：Markdown 解析结果必须 remember —— 此前每次重组（思考折叠 / JSON 检查 /
-    // 新气泡入列重排）都对全文重跑 parseMarkdown，长回答下是可感知的重组开销。
+    // W154-F3：Markdown 解析结果必须 remember——此前每次重组（思考折叠 / JSON 检查 / 新气泡入列重排）都对全文重跑 parseMarkdown，长回答下是可感知的重组开销。
     val annotated = remember(bubble.text, renderMarkdown) {
         if (bubble.text.isNotBlank()) bubbleText(bubble.text, renderMarkdown) else null
     }
@@ -137,19 +135,16 @@ private fun ModelBubble(
         thinkingExpanded = thinkingExpanded,
         onToggleThinking = onToggleThinking,
         isStreaming = bubble.streaming,
-        // 操作行贴在气泡**外**、不进气泡玻璃：LazyColumn 一屏十几条，
-        // 每条再叠一层玻璃控件，模糊成本 ×N。
+        // 操作行贴在气泡**外**、不进气泡玻璃：LazyColumn 一屏十几条，每条再叠一层玻璃控件，模糊成本 ×N。
         actions = {
-            // W8：仍只有一枚「复制」（正文不经展示层改写，第二枚复制键会复制出相同字符串 = 装饰）；
-            // 新增的是**检查 JSON**（语义不同、产出不同结果，不是装饰）。
+            // W8：仍只有一枚「复制」（正文不经展示层改写，第二枚复制键会复制出相同字符串 = 装饰）；新增的是**检查 JSON**（语义不同、产出不同结果，不是装饰）。
             if (bubble.text.isNotBlank()) {
                 BubbleCopyAction(
                     label = stringResource(R.string.chat_action_copy),
                     icon = Icons.Filled.ContentCopy,
                     onClick = { copyToClipboard(context, bubble.text) },
                 )
-                // 需求 ③ A 路：只读校验返回文本是否合法 JSON。不做 agent 工具（触 G18），
-                // 不做全局自动检查（LazyColumn 一屏十几条代价高且无法只查一条）。
+                // 需求 ③ A 路：只读校验返回文本是否合法 JSON。不做 agent 工具（触 G18），不做全局自动检查（LazyColumn 一屏十几条代价高且无法只查一条）。
                 BubbleCopyAction(
                     label = stringResource(R.string.chat_action_check_json),
                     icon = Icons.Filled.Check,
@@ -194,8 +189,7 @@ private fun BubbleCopyAction(
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(role = A11yRole.Button, onClick = onClick)
-            // padding 在 clickable 之后：热区含水平内边距，点字边也能命中；
-            // 高度方向由 heightIn(min = 48.dp) 保证，不再叠 vertical padding。
+            // padding 在 clickable 之后：热区含水平内边距，点字边也能命中；高度方向由 heightIn(min = 48.dp) 保证，不再叠 vertical padding。
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {

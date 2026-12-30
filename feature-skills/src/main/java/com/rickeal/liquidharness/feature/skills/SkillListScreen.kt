@@ -59,13 +59,11 @@ data class SkillRow(
 )
 
 /**
- * 技能管理子页（W101 从 `:feature-settings` 迁入 `:feature-skills`）。
- *
- * 骨架照旧：`GlassScaffold` 铺壁纸 → `GlassTopBar` 顶栏（返回 + 刷新 + **新建**）
- * → 玻璃卡片列表。开关直接落在卡片右侧，因为"启用/停用"是这一屏唯一的就地写操作。
- *
- * 无状态：列表与加载/错误都由参数给，动作全走回调 —— UI 测试不需要 ViewModel，
- * 也不读任何全局单例。[onCreate] 为 null ⇒ 不渲染入口（不摆假按钮）。
+ * 技能管理子页（W101 从 `:feature-settings` 迁入 `:feature-skills`）。骨架照旧：
+ * `GlassScaffold` 铺壁纸 → `GlassTopBar` 顶栏（返回 + 刷新 + **新建**）→ 玻璃卡片列表。
+ * 开关直接落在卡片右侧，因为"启用/停用"是这一屏唯一的就地写操作。
+ * 无状态：列表与加载/错误都由参数给，动作全走回调——UI 测试不需要 ViewModel，也不读任何全局单例。
+ * [onCreate] 为 null ⇒ 不渲染入口（不摆假按钮）。
  */
 @Composable
 fun SkillListScreen(

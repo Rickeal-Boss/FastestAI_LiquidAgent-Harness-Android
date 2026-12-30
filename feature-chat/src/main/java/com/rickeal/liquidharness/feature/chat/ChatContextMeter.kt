@@ -19,20 +19,17 @@ import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.photoGuardChip
 
 /**
- * 「上下文将满」的提示阈值。
- *
- * 直接取 `AgentRunner` 触发上下文压缩的同一比例（`AgentPolicy.compressThreshold`），
- * 而不是另写一个魔数：这样状态条一变色，就精确对应「压缩已经开始、模型即将开始忘事」。
- * 阈值比压缩点还晚的话，用户看到变色时其实已经晚了。
+ * 「上下文将满」的提示阈值。直接取 `AgentRunner` 触发上下文压缩的同一比例
+ * （`AgentPolicy.compressThreshold`），而不是另写一个魔数：这样状态条一变色，就精确对应
+ * 「压缩已经开始、模型即将开始忘事」。阈值比压缩点还晚的话，用户看到变色时其实已经晚了。
  */
 private val CONTEXT_WARN_RATIO: Float = AgentPolicy().compressThreshold
 
 /**
  * 是否已到「上下文将满」档位。**纯函数**，本组件唯一判定，必须能在 JVM 上断言。
- * 语义：变色 ⟺ 压缩已经（或即将）开始 —— 分母由调用方给**生效硬预算**（`contextLimitOf`），
+ * 语义：变色 ⟺ 压缩已经（或即将）开始——分母由调用方给**生效硬预算**（`contextLimitOf`），
  * 阈值是 `compressThreshold`：`used / hard >= 0.75` ⟺ 软预算 = **压缩触发点本身**。
- * ⚠️ 换分母会让恒等式失效（W6 真实缺陷：分母曾是端点声明窗口 ⇒ 永不报警）。
- * 任一侧 `<= 0` 返回 false：0 是「还不知道」，当「已满」会挂假警告。
+ * ⚠️ 换分母会让恒等式失效（W6 真实缺陷：分母曾是端点声明窗口 ⇒ 永不报警）。任一侧 `<= 0` 返回 false：0 是「还不知道」，当「已满」会挂假警告。
  */
 internal fun nearFullContext(
     usedTokens: Int,
@@ -44,21 +41,13 @@ internal fun nearFullContext(
 }
 
 /**
- * 上下文占用 chip：`上下文 12.3K / 32.8K`。**只渲染 chip 本体**（不自带整行容器）——
- * W162 起与用量行共用同一右对齐 Row（三行竖排太占空间，用户点名排版优化）；
- * 宽度不足时由调用方裁剪，本组件不自带整行容器。
- *
- * 为什么要显示：超出窗口会被内核**静默压缩**，用户只看到「模型怎么突然忘了前面说过的」。
- * 把占用量摆出来，就是给「变傻」一个可解释的前兆。
- *
- * 单一口径：`AgentEvent.UsageUpdated.prompt` 是 provider 回报的权威值（API 路径下
- * 它等于钱）。旧仓并列的「发送前估算」口径没有搬 —— 那是端侧没有 usage 回报时的
- * 兜底，本仓不需要两套数字互相解释。
- *
+ * 上下文占用 chip：`上下文 12.3K / 32.8K`。**只渲染 chip 本体**（不自带整行容器）——W162 起与用量行
+ * 共用同一右对齐 Row（三行竖排太占空间，用户点名排版优化）；宽度不足时由调用方裁剪。
+ * 为什么要显示：超出窗口会被内核**静默压缩**，用户只看到「模型怎么突然忘了前面说过的」；把占用量摆出来，就是给「变傻」一个可解释的前兆。
+ * 单一口径：`AgentEvent.UsageUpdated.prompt` 是 provider 回报的权威值（API 路径下它等于钱）；旧仓并列的
+ * 「发送前估算」口径没有搬——那是端侧没有 usage 回报时的兜底，本仓不需要两套数字互相解释。
  * 两个数任一为 0 时不渲染：显示「0 / 4K」比不显示更误导。
- *
- * 分母（[limitTokens]）由调用方给**生效硬预算**，不是端点声明窗口 ——
- * 理由与算式见 `contextLimitOf` 与 [nearFullContext]。
+ * 分母（[limitTokens]）由调用方给**生效硬预算**，不是端点声明窗口——理由与算式见 `contextLimitOf` 与 [nearFullContext]。
  */
 @Composable
 fun ChatContextMeter(

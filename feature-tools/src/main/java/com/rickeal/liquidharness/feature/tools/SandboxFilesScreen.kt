@@ -56,30 +56,20 @@ internal const val SANDBOX_CAPPED_ITEM_KEY = "__sentinel:capped__"
 internal fun sandboxNodeKey(path: List<String>): String = "node:" + path.joinToString("/")
 
 /**
- * 沙箱文件子页（W91 起是**树状懒加载**，取代逐层下钻）。
- *
- * ## 为什么从「一层一页」改成树
- *
- * 逐层下钻看一个深层文件的代价是「进去 4 次、回来 4 次」，而模型写出的路径本来就是
- * 一次给全的（`notes/2026/11/plan.md`）。树把「找文件」变成一次滚动，且**展开才读盘**
- * —— 宽目录不会因为画出来就变慢（懒加载的 key 集合在 [SandboxFilesViewModel]）。
- *
- * ## 相对旧仓删掉的东西
- *
- *  - **`FileProvider` + `ACTION_VIEW`「打开」出口**：W91 只做 `ACTION_SEND` 分享
- *    （用户手动导出），仍然不引入「点开就交给外部 App」的默认行为。
- *  - **`SandboxFileScanner` / 旧仓 `SandboxFilesViewModel`（core-data）**：本仓没有这套
- *    扫描器，且本波禁止改 core-data ⇒ 列目录就近落在 [SandboxFiles.kt] 的 `listDir`。
- *  - **面包屑与「返回上一层」**：树里位置由缩进表达，系统返回=退出该页（见 [SandboxFilesScreen]）。
- *
+ * 沙箱文件子页（W91 起是**树状懒加载**，取代逐层下钻）。为什么从「一层一页」改成树：
+ * 逐层下钻看一个深层文件的代价是「进去 4 次、回来 4 次」，而模型写出的路径本来就是一次给全的
+ * （`notes/2026/11/plan.md`）；树把「找文件」变成一次滚动，且**展开才读盘**——宽目录不会因为
+ * 画出来就变慢（懒加载的 key 集合在 [SandboxFilesViewModel]）。
+ * 相对旧仓删掉的东西：`FileProvider` + `ACTION_VIEW`「打开」出口（W91 只做 `ACTION_SEND` 分享，
+ * 用户手动导出，仍不引入「点开就交给外部 App」的默认行为）；`SandboxFileScanner` / 旧仓
+ * `SandboxFilesViewModel`（core-data，本仓没有这套扫描器且本波禁止改 core-data ⇒ 列目录就近落在
+ * [SandboxFiles.kt] 的 `listDir`）；面包屑与「返回上一层」（树里位置由缩进表达，系统返回=退出该页）。
  * 新增：**删除**（必须过二次确认弹层）与**分享**（目录行不分享：没有「分享一棵树」的语义）。
- *
  * 无状态：可见节点与动作全走参数；只有「待删除项」是局部 UI 状态。
- *
- * @param onToggle 目录行的展开 / 折叠。文件行调用是 no-op（ViewModel 侧也拒绝）。
- * @param onPreview 文本文件的应用内预览；不可预览的文件整行不可点。
- * @param onDelete 已过二次确认的删除。删除**目录**时要求它已经空了（非空删除会失败并报错）。
- * @param onShare 目录行不提供（行尾没有分享键），文件行一律可分享 —— 包括不可预览的二进制。
+ * @param onToggle 目录行的展开 / 折叠（文件行调用是 no-op，ViewModel 侧也拒绝）；@param onPreview
+ *   文本文件的应用内预览（不可预览的文件整行不可点）；@param onDelete 已过二次确认的删除
+ *   （删除**目录**时要求它已经空了，非空删除会失败并报错）；@param onShare 目录行不提供（行尾没有分享键），
+ *   文件行一律可分享——包括不可预览的二进制。
  */
 @Composable
 fun SandboxFilesScreen(
@@ -164,11 +154,9 @@ fun SandboxFilesScreen(
 }
 
 /**
- * 内容块：错误 / 加载 / 空态 + 可见节点列表（+ 截断提示）。
- *
- * 用 [LazyColumn] 而不是 `verticalScroll` 的 Column：树可能一次摊出 300 行，
- * 全量组合会在展开一个大目录时明显卡顿；LazyColumn 只组合屏幕内的行。
- * 从 [SandboxFilesScreen] 原位抽出只为守 G11（方法 ≤120 行），没有别的分层含义。
+ * 内容块：错误 / 加载 / 空态 + 可见节点列表（+ 截断提示）。用 [LazyColumn] 而不是
+ * `verticalScroll` 的 Column：树可能一次摊出 300 行，全量组合会在展开一个大目录时明显卡顿；
+ * LazyColumn 只组合屏幕内的行。从 [SandboxFilesScreen] 原位抽出只为守 G11（方法 ≤120 行），没有别的分层含义。
  */
 @Composable
 private fun SandboxFilesBody(
@@ -251,15 +239,11 @@ private fun SandboxFilesBody(
 }
 
 /**
- * 树里的一行。
- *
- *  - 目录：整行点击 = 展开 / 折叠；行尾箭头同语义（两个都留，是因为「点整行」在长标题上
- *    更容易命中，而箭头明确告诉用户「这里可以展开」）。
- *  - 文本文件：整行点击 → 应用内预览。
- *  - 其它（二进制 / 白名单外）：**整行不可点**，但行尾**有分享键** —— 不可预览不等于不可导出。
- *
- * 缩进用 `padding(start = depth * 14.dp)` 作用在整行外层（含行尾动作键）：只缩进标题会
- * 让深层行的动作键比标题更靠左，视觉上一行会被拆成两块。
+ * 树里的一行。目录：整行点击 = 展开 / 折叠；行尾箭头同语义（两个都留，是因为「点整行」在长标题上
+ * 更容易命中，而箭头明确告诉用户「这里可以展开」）。文本文件：整行点击 → 应用内预览。
+ * 其它（二进制 / 白名单外）：**整行不可点**，但行尾**有分享键**——不可预览不等于不可导出。
+ * 缩进用 `padding(start = depth * 14.dp)` 作用在整行外层（含行尾动作键）：只缩进标题会让深层行的
+ * 动作键比标题更靠左，视觉上一行会被拆成两块。
  */
 @Composable
 private fun SandboxTreeRow(

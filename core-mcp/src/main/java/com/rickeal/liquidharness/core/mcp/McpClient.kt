@@ -21,33 +21,19 @@ sealed interface ConnectResult {
 }
 
 /**
- * MCP 客户端：JSON-RPC 2.0 over Streamable HTTP。
- *
- * ## 为什么握手要「先探后降」
- *
- * 新协议（2026-07-28）用 `server/discover` 探测，legacy（2025-11-25）用 `initialize`。
- * 没有版本头可以问，只能**打一枪看回什么**：`-32601` / 404 / 405 是「这个 server 不认新方法」，
- * 此时降级是正确行为；401 不是 —— 那是凭据问题，降级只会把 401 变成第二个 401，
- * 让用户以为是协议不兼容。
- *
- * ## 状态机只有三个字段
- *
- * [era]（协商结果）、[sessionId]（服务端下发的会话）、[connected]（本次实例是否已握手成功）。
- * 不落盘、不跨进程 —— 配置持久化是 :core-data 的事，客户端只管一次运行期。
- *
- * ## 失败即数据
- *
- * 所有 `suspend` 出口都返回 `ok = false` 的数据。唯一例外是 `CancellationException`
- * （协程取消必须穿透，否则 Job 从 cancelled 变 completed）。抛异常会让「MCP 连不上」
- * 和「harness 崩了」在 UI 上长成同一个样子。
- *
- * ## 404 的两种含义（射程集中说明，W176）
- *
- * 1. **握手期** 404/405/-32601 = server 不认新协议方法 → 降级 legacy 重试（见上）；
- * 2. **运行期** 404 且携带旧 sessionId = 会话已失效（server 重启/超时）→ 清会话标记并
- *    `sessionEpoch++`。epoch 的作用是让**迟到的旧会话 200 响应**无法把刚重建的新会话
- *    覆盖回旧值（`sentEpoch == sessionEpoch` 才允许写回）——删掉 `epoch++` 会让
- *    `McpClientTest` 的迟到响应用例变红（W174 防护、W175 判据加固）。
+ * MCP 客户端：JSON-RPC 2.0 over Streamable HTTP。为什么握手要「先探后降」：新协议（2026-07-28）用
+ * `server/discover` 探测，legacy（2025-11-25）用 `initialize`；没有版本头可以问，只能**打一枪看回什么**：
+ * `-32601` / 404 / 405 是「这个 server 不认新方法」，此时降级是正确行为；401 不是——那是凭据问题，
+ * 降级只会把 401 变成第二个 401，让用户以为是协议不兼容。
+ * 状态机只有三个字段：[era]（协商结果）、[sessionId]（服务端下发的会话）、[connected]（本次实例是否已
+ * 握手成功）。不落盘、不跨进程——配置持久化是 :core-data 的事，客户端只管一次运行期。
+ * 失败即数据：所有 `suspend` 出口都返回 `ok = false` 的数据；唯一例外是 `CancellationException`
+ * （协程取消必须穿透，否则 Job 从 cancelled 变 completed）。抛异常会让「MCP 连不上」和「harness 崩了」
+ * 在 UI 上长成同一个样子。
+ * 404 的两种含义（W176）：① **握手期** 404/405/-32601 = server 不认新协议方法 → 降级 legacy 重试；
+ * ② **运行期** 404 且携带旧 sessionId = 会话已失效（server 重启/超时）→ 清会话标记并 `sessionEpoch++`。
+ * epoch 的作用是让**迟到的旧会话 200 响应**无法把刚重建的新会话覆盖回旧值（`sentEpoch == sessionEpoch`
+ * 才允许写回）——删掉 `epoch++` 会让 `McpClientTest` 的迟到响应用例变红（W174 防护、W175 判据加固）。
  */
 class McpClient(
     private val config: McpServerConfig,
@@ -65,13 +51,12 @@ class McpClient(
 
     /**
      * 服务端下发的 `Mcp-Session-Id`；legacy 与无状态 server 可能一直为 null。
-     *
-     * W155 `@Volatile`：写点在 [invoke]（每次响应带 session 头都会刷新），而调用方不止
-     * 工具批 —— bootstrap / 新对话 / 逐出重建重放的 `syncMcpTools` 与 run 的工具调用跑在
-     * viewModelScope 的不同协程上，经 IO 调度器挂起恢复后落在不同线程。同类的
-     * `connected`（@Volatile）/ `requestId`（AtomicLong）/ `remoteNames`（ConcurrentHashMap）
-     * 都有跨线程防护，唯独这两个裸 var 漏了：无同步的读可能永远看不到写线程写入的
-     * 会话句柄（JMM 可见性），表现为「同一 server 有的请求带 session、有的不带」且不可复现。
+     * W155 `@Volatile`：写点在 [invoke]（每次响应带 session 头都会刷新），而调用方不止工具批——
+     * bootstrap / 新对话 / 逐出重建重放的 `syncMcpTools` 与 run 的工具调用跑在 viewModelScope 的
+     * 不同协程上，经 IO 调度器挂起恢复后落在不同线程。同类的 `connected`（@Volatile）/
+     * `requestId`（AtomicLong）/ `remoteNames`（ConcurrentHashMap）都有跨线程防护，唯独这两个裸 var
+     * 漏了：无同步的读可能永远看不到写线程写入的会话句柄（JMM 可见性），表现为「同一 server 有的
+     * 请求带 session、有的不带」且不可复现。
      */
     @Volatile
     var sessionId: String? = null

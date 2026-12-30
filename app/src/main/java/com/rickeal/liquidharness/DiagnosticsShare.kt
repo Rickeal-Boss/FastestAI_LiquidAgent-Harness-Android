@@ -10,18 +10,12 @@ import java.io.File
 
 /**
  * W99 诊断产物的系统分享（`ACTION_SEND` + FileProvider）。
- *
- * ## 为什么这一段留在 `:app`、而格式与收集在 `:core-data`
- *
- * 生成器需要白名单谓词（`DiagnosticLogSink.isProbeLine`，`:app` 内 `internal`），
- * 分享面需要 `Context` / `Intent`。两者都不该进 `:core-data`；格式与过滤是纯逻辑，
- * 放 `:core-data` 才能被 JVM 单测直接钉（`DiagnosticsExporterTest`）。
- *
- * ## 授权面为什么必须带 `ClipData`
- *
- * Android 10+ 接收方读 `content://` 需要 `ClipData` 承载临时授权，只给 intent flag
- * 会读空。真值源收口在 [DiagnosticsShareAuth]，判据钉在那里（改 false ⇒ 单测红）——
- * 与 `feature-tools/SandboxShareAuth` 同口径，但那是另一个模块的符号，本模块不反向引用。
+ * 为什么留在 `:app`：生成器需要白名单谓词（`DiagnosticLogSink.isProbeLine`，`:app` 内
+ * `internal`），分享面需要 `Context` / `Intent`，两者都不该进 `:core-data`；格式与过滤是
+ * 纯逻辑，放 `:core-data` 才能被 JVM 单测直接钉（`DiagnosticsExporterTest`）。
+ * 授权面必须带 `ClipData`：Android 10+ 接收方读 `content://` 需要 `ClipData` 承载临时授权，
+ * 只给 intent flag 会读空。真值源收口在 [DiagnosticsShareAuth]（判据钉在那里，改 false ⇒ 单测红）；
+ * 与 `feature-tools/SandboxShareAuth` 同口径但互不反向引用。
  */
 internal object DiagnosticsShareAuth {
 
@@ -48,7 +42,6 @@ internal fun diagnosticsShareSpec(): DiagnosticsShareSpec = DiagnosticsShareSpec
 
 /**
  * 用系统分享面板导出产物。失败**不静默**（不在白名单子树 / 没有接收方）。
- *
  * FileProvider 登记 `harness/sandboxes/`、`harness/workspace/`、`harness/diagnostics/`
  * 三棵子树（W101 起），`harness/logs/` 不在表内 ⇒ 对原始账行取 URI 直接抛 `IllegalArgumentException`。
  */

@@ -141,8 +141,7 @@ fun ChatScreen(
             )
         },
     ) { _ ->
-        // GlassScaffold 的 padding 只带「悬浮页签占位」；本屏没有页签，
-        // 内容由 Column 的 weight 撑满，故不透传（旧仓同一处置）。
+        // GlassScaffold 的 padding 只带「悬浮页签占位」；本屏没有页签，内容由 Column 的 weight 撑满，故不透传（旧仓同一处置）。
         ChatVeiledMessageList(
             state = state,
             onOpenSettings = onOpenSettings,
@@ -172,8 +171,8 @@ fun ChatScreen(
 
 /**
  * 消息列表 + 顶栏下缘的渐进式微模糊遮盖（W125 批2 / ⑨⑪；独立 composable 守 G11）。
- * 背景源必须是**消息列表自己**的 `LayerBackdrop`；遮盖带是叠加兄弟不改布局。面积守卫：
- * 视口全尺寸（平板≈410 万 px²）会超 `GlassLayerBudget` ⇒ `veilOn` 假时两者都不发射。
+ * 背景源必须是**消息列表自己**的 `LayerBackdrop`；遮盖带是叠加兄弟不改布局。
+ * 面积守卫：视口全尺寸（平板≈410 万 px²）会超 `GlassLayerBudget` ⇒ `veilOn` 假时两者都不发射。
  */
 @Composable
 private fun ChatVeiledMessageList(
@@ -199,8 +198,7 @@ private fun ChatVeiledMessageList(
             renderMarkdown = renderMarkdown,
             modifier = if (veilOn) Modifier.layerBackdrop(contentBackdrop) else Modifier,
         )
-        // W126 批D：veil 参数族随玻璃预设档乘算（blurK / alphaK；VeilHeight 是几何不乘）。
-        // BALANCED 全 1.0 = W125 标定值零回归；档位写 GlassPresetOverride（设置页双写）。
+        // W126 批D：veil 参数族随玻璃预设档乘算（blurK / alphaK；VeilHeight 是几何不乘）；BALANCED 全 1.0 = W125 标定值零回归；档位写 GlassPresetOverride（设置页双写）。
         val veilPreset = GlassPresetOverride.preset
         ProgressiveVeil(
             modifier = Modifier.align(Alignment.TopCenter),
@@ -267,8 +265,8 @@ private fun CompressConfirmDialogHost(
 }
 
 /**
- * 手动压缩的二次确认框。**必须写代价**：最老一段 history 被拿掉 ⇒ 下一次请求前缀从第一个
- * 字节就变 ⇒ 缓存整段重建、账单更贵；对模型不可逆（撤销能还原历史，已发生费用不退）。
+ * 手动压缩的二次确认框。**必须写代价**：最老一段 history 被拿掉 ⇒ 下一次请求前缀从第一个字节就变
+ * ⇒ 缓存整段重建、账单更贵；对模型不可逆（撤销能还原历史，已发生费用不退）。
  * `/compact [focus]`（W100/批D）：可选压缩重点，只进尾部摘要注记，不改算法与切点。
  */
 @Composable
@@ -422,8 +420,7 @@ internal fun ChatBottomArea(
     imageInputLocked: Boolean,
     skillNames: List<String>,
 ) {
-    // W183：切换态优先于归约器 status（在途窗口内迟到终态 status 不得盖住「正在切换会话…」，
-    // 否则发送键已禁用而状态行还是旧文案，可见反馈自相矛盾）。
+    // W183：切换态优先于归约器 status（在途窗口内迟到终态 status 不得盖住「正在切换会话…」，否则发送键已禁用而状态行还是旧文案，可见反馈自相矛盾）。
     val status = if (state.identitySwitching) ChatStatus.SWITCHING_IDENTITY else state.status
     if (status != null) {
         StatusLine(status)
@@ -433,8 +430,7 @@ internal fun ChatBottomArea(
     val showContext = state.contextTokens > 0 && state.contextLimit > 0
     if (showUsage || showContext) {
         if (usageRowStacks(LocalDensity.current.fontScale)) {
-            // W165：大字体（≳1.5x）下单行会让用量被上下文 chip 挤到只剩「2.5…」⇒ 回退两行右对齐，
-            // 各自独占整行（命中率前置的收益在大字体下同样成立）。
+            // W165：大字体（≳1.5x）下单行会让用量被上下文 chip 挤到只剩「2.5…」⇒ 回退两行右对齐，各自独占整行（命中率前置的收益在大字体下同样成立）。
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
                 horizontalAlignment = Alignment.End,
@@ -448,15 +444,13 @@ internal fun ChatBottomArea(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // weight(fill=false)：内容超宽时收缩省略（cache 段最长时也不挤掉上下文 chip），
-                // 内容窄时按内容取宽、剩余空间仍归 Arrangement.End 右对齐。
+                // weight(fill=false)：内容超宽时收缩省略（cache 段最长时也不挤掉上下文 chip），内容窄时按内容取宽、剩余空间仍归 Arrangement.End 右对齐。
                 if (showUsage) UsageLabel(usage, Modifier.weight(1f, fill = false))
                 if (showContext) ChatContextMeter(state.contextTokens, state.contextLimit)
             }
         }
     }
-    // W144-F2：skill 选中回填移入 ChatInputBar（消费本地打字态，不读 VM 旧值 ——
-    // 打字未同步时选 skill 不丢字）。这里只透传 name。
+    // W144-F2：skill 选中回填移入 ChatInputBar（消费本地打字态，不读 VM 旧值——打字未同步时选 skill 不丢字）。这里只透传 name。
     ChatInputBar(
         draft = state.input,
         onDraftChange = onInputChange,

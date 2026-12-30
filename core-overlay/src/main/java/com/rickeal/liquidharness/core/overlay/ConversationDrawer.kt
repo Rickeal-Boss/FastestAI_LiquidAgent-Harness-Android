@@ -43,9 +43,9 @@ import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.asOverlayColors
 
 /**
- * 抽屉「新建对话」信号（W196 接线）：抽屉与 ChatViewModel 分属外壳 / NavHost 两棵子树，
- * 由外壳（AppScaffold）以 Int 计数下发、对话页对计数变化触发 `newConversation()`
- * （仿 core-design 的 `LocalDrawerRevealProgress` 下发通道惯例；0 = 从未触发）。
+ * 抽屉「新建对话」信号（W196 接线）：抽屉与 ChatViewModel 分属外壳 / NavHost 两棵子树，由外壳
+ * （AppScaffold）以 Int 计数下发、对话页对计数变化触发 `newConversation()`（仿 core-design 的
+ * `LocalDrawerRevealProgress` 下发通道惯例；0 = 从未触发）。
  */
 val LocalDrawerNewConversationTick = compositionLocalOf { 0 }
 
@@ -64,8 +64,8 @@ private val inMemoryEntries = listOf(
 )
 
 /**
- * 左侧会话抽屉（数据源按本仓现状降级）：header / 「新建会话」独立胶囊（header 下方，
- * 拆开 v2）/ 列表三段，内容全部由调用方回调驱动。
+ * 左侧会话抽屉（数据源按本仓现状降级）：header / 「新建会话」独立胶囊（header 下方，拆开 v2）/
+ * 列表三段，内容全部由调用方回调驱动。
  */
 @Composable
 fun ConversationDrawer(
@@ -80,9 +80,8 @@ fun ConversationDrawer(
         modifier = Modifier
             .fillMaxHeight()
             .width(DRAWER_WIDTH)
-            // 吃掉抽屉内**空白区**的点击：玻璃面没传 onClick ⇒ 没有 pointerInput 节点，
-            // 点击会穿透到壳层遮罩上，而遮罩的 onClick 就是「关抽屉」⇒ 空白处点一下
-            // 会误关。空 onClick 只为占住这个节点；子项（会话行 / 按钮）先命中，不受影响。
+            // 吃掉抽屉内**空白区**的点击：玻璃面没传 onClick ⇒ 没有 pointerInput 节点，点击会穿透到壳层遮罩上，
+            // 而遮罩的 onClick 就是「关抽屉」⇒ 空白处点一下会误关。空 onClick 只为占住这个节点；子项（会话行 / 按钮）先命中，不受影响。
             .clickable(
                 interactionSource = null,
                 indication = null,

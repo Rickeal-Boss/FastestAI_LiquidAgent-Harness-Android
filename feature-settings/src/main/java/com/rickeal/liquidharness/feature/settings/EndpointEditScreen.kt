@@ -215,9 +215,8 @@ private fun LabeledField(
 }
 
 /**
- * API Key 一格：密码态 + 「已保存，留空沿用」提示。
- *
- * 见 [EndpointEditScreen] 的 KDoc「密钥的显示纪律」—— 这一格刻意不用 `GlassTextField`。
+ * API Key 一格：密码态 + 「已保存，留空沿用」提示。见 [EndpointEditScreen] 的 KDoc「密钥的显示纪律」——
+ * 这一格刻意不用 `GlassTextField`。
  */
 @Composable
 private fun ApiKeyField(
@@ -283,8 +282,7 @@ private fun EndpointActions(
                 color = colors.danger,
             )
         }
-        // 保存失败必须压在这一屏：用户点完保存如果只看到「什么都没发生」，
-        // 会以为已经存上了（UNSAFE_URL / SECRET_WRITE_FAILED 都是静默高危态）。
+        // 保存失败必须压在这一屏：用户点完保存如果只看到「什么都没发生」，会以为已经存上了（UNSAFE_URL / SECRET_WRITE_FAILED 都是静默高危态）。
         saveError?.let { err ->
             Text(
                 text = stringResource(
@@ -293,8 +291,7 @@ private fun EndpointActions(
                         EndpointSaveError.SECRET_WRITE_FAILED ->
                             R.string.settings_save_error_secret_write_failed
                         EndpointSaveError.SAVE_FAILED -> R.string.settings_save_error_save_failed
-                        // 仅删除链会抛（W183）；保存侧到不了这里，W185 给独立兜底文案——
-                        // 旧兜底「端点未保存」与删除链语义（端点仍在、密钥已丢）相反，防将来误接时误导。
+                        // 仅删除链会抛（W183）；保存侧到不了这里，W185 给独立兜底文案——旧兜底「端点未保存」与删除链语义（端点仍在、密钥已丢）相反，防将来误接时误导。
                         EndpointSaveError.SECRET_RESTORE_FAILED -> R.string.settings_save_error_restore_failed
                         EndpointSaveError.ADVANCED_INVALID -> R.string.settings_save_error_advanced_invalid
                     },

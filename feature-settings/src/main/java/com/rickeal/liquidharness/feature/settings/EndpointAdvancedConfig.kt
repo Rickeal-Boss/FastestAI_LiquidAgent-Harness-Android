@@ -28,10 +28,9 @@ import com.rickeal.liquidharness.core.model.supportsOpenAiAdvanced
 import com.rickeal.liquidharness.core.model.uiKey
 
 /**
- * 端点高级配置区（W8）。开关项走**数据驱动**（[ToggleSpec] + [RenderToggle]）——
- * 14 个开关若各写 boilerplate 会把 feature-settings 顶过 G10 上限。
- * 五档与六档窗口同用 [GlassSettingRow] 列表：选中态与降级原因都能被真机取证。
- * `ReasoningEffort.EXTREME` 只是 UI 档位，线上由 `normalizeEffort` 降级（永不 `max`）。
+ * 端点高级配置区（W8）。开关项走**数据驱动**（[ToggleSpec] + [RenderToggle]）——14 个开关若各写
+ * boilerplate 会把 feature-settings 顶过 G10 上限。五档与六档窗口同用 [GlassSettingRow] 列表：
+ * 选中态与降级原因都能被真机取证。`ReasoningEffort.EXTREME` 只是 UI 档位，线上由 `normalizeEffort` 降级（永不 `max`）。
  */
 @Composable
 fun AdvancedConfigSection(initial: RemoteEndpoint, onChange: (RemoteEndpoint) -> Unit) {
@@ -114,8 +113,7 @@ private fun capabilityToggles(e: RemoteEndpoint): List<ToggleSpec> = listOf(
         R.string.adv_image_input_sub,
         Modality.IMAGE in e.inputModalities,
     ) { v -> copy(inputModalities = if (v) inputModalities + Modality.IMAGE else inputModalities - Modality.IMAGE) },
-    // W67 brief P2：jsonMode 开启时副标题切换为让路说明 —— tools 优先、jsonMode 让路
-    // (`buildBody` 的 `&& tools.isEmpty()`，W11-04)。开关关着时维持原「部分端点 400」提示。
+    // W67 brief P2：jsonMode 开启时副标题切换为让路说明——tools 优先、jsonMode 让路（`buildBody` 的 `&& tools.isEmpty()`，W11-04）。开关关着时维持原「部分端点 400」提示。
     ToggleSpec(
         R.string.adv_json_mode,
         if (e.jsonMode) R.string.adv_json_mode_yield else R.string.adv_json_mode_sub,

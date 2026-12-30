@@ -41,22 +41,15 @@ import com.rickeal.liquidharness.core.design.pressLayerBlock
 
 /**
  * 底部 / 顶部悬浮页签条（COMPACT 竖屏与横屏手机共用同一枚组件）。
- *
- * 真·LiquidBottomTabs：选中指示胶囊随选中项滑动（Kyant0 四层结构），不用"材质厚薄"
- * 区分选中态。四层结构与材质/折射参数全部收在 `core-design`。
- * W70 迁入 :core-overlay：对 `TopDestination` 的耦合已解开 —— 页签内容收
- * [TabSpec]（label + icon），`TopDestination → TabSpec` 的映射与 app 的 R
- * 都留在 :app 调用方；本模块不认识导航、不认识 app 的文案资源。
- * 拖动胶囊可直接换页，单击未选中页签同样触发；外部选中态回流（返回键回到对话页等）
- * 会让胶囊滑回正确位置。
- *
- * @param tabs 页签内容（label 已是解析后的 String，icon 已是 ImageVector）。
- * @param selectedIndex 选中页签的下标（语义对齐 [LiquidBottomTabs]）。
- * @param onSelect 选中页签下标回调。
- * @param verticalPadding 条的外层纵向内边距（W89）：竖屏底部 10dp、横屏顶部 4dp。
- *   只压内边距、**不动 64dp 条高**（横屏可用高度只有 308~344dp）。
- *   ⚠️ W127 起 Bottom 形态已脱钩本组件（改锚 TabDockHost 面板 = 84dp）；Top 形态仍锚
- *   本组件 4dp —— 改 verticalPadding / 条高必须同步 :app 的 LocalTopBarOverlay(72dp) 与
+ * 真·LiquidBottomTabs：选中指示胶囊随选中项滑动（Kyant0 四层结构），不用"材质厚薄"区分选中态；
+ * 四层结构与材质/折射参数全部收在 `core-design`。W70 迁入 :core-overlay：对 `TopDestination` 的耦合已解开——
+ * 页签内容收 [TabSpec]（label + icon），`TopDestination → TabSpec` 的映射与 app 的 R 都留在 :app 调用方；
+ * 本模块不认识导航、不认识 app 的文案资源。拖动胶囊可直接换页，单击未选中页签同样触发；
+ * 外部选中态回流（返回键回到对话页等）会让胶囊滑回正确位置。
+ * @param tabs 页签内容（label 已是解析后的 String，icon 已是 ImageVector）；@param selectedIndex 选中页签下标（语义对齐 [LiquidBottomTabs]）；@param onSelect 选中页签下标回调。
+ * @param verticalPadding 条的外层纵向内边距（W89）：竖屏底部 10dp、横屏顶部 4dp；只压内边距、**不动 64dp 条高**
+ *   （横屏可用高度只有 308~344dp）。⚠️ W127 起 Bottom 形态已脱钩本组件（改锚 TabDockHost 面板 = 84dp）；
+ *   Top 形态仍锚本组件 4dp——改 verticalPadding / 条高必须同步 :app 的 LocalTopBarOverlay(72dp) 与
  *   TabDockHost 面板几何（W128 修正注释漂移）。
  */
 @Composable
@@ -76,23 +69,17 @@ fun GlassNavBar(
 }
 
 /**
- * 左侧导航栏（MEDIUM / EXPANDED）——「桌面端」分类排版的容器。
- *
- * 宽度按窗口档位参数化：MEDIUM 维持 88dp 图标栏，EXPANDED 加宽到 132dp 让
- * 「图标 + 文字」完全展开。
- *
- * 胶囊盖的竖向侵入量：`LiquidGlassSurface` 开 `capsule = true` 后圆角半径 = 宽/2
- * （88dp 档 r=44dp，132dp 档 r=66dp）。圆角弧线在条目左缘 x≈8dp 处的竖向侵入量
- * ≈19dp / 35dp，所以 `vertical` 取 28dp / 36dp（覆盖侵入后再留一档呼吸空间）。
- * 用显式 `when` 而不是 `railWidth * k`：这两个值是从胶囊几何推出来的离散档位，
- * 写成系数会让人误以为连续可调，反而藏住推导。
- *
- * 横屏手机高度预算（h=COMPACT，实测 344dp）：可用 = 344 − 外层 24 − 2×12 = 296dp，
- * 需要 2 项 × 48（触控纪律，不因横屏缩小）+ 间距 ≈ 100dp ⇒ 全部可见，品牌字仍保留。
- * 本仓只有两个页签，旧仓"5 项挤爆"的取舍（横屏隐藏文字 / 标题）不再需要。
- *
- * W70 迁入 :core-overlay：品牌字与页签内容都由调用方注入（[brandLabel] 是已解析的
- * String、[tabs] 是 [TabSpec] 列表）—— 本模块不认识 app 的 R 与 TopDestination。
+ * 左侧导航栏（MEDIUM / EXPANDED）——「桌面端」分类排版的容器。宽度按窗口档位参数化：
+ * MEDIUM 维持 88dp 图标栏，EXPANDED 加宽到 132dp 让「图标 + 文字」完全展开。
+ * 胶囊盖的竖向侵入量：`LiquidGlassSurface` 开 `capsule = true` 后圆角半径 = 宽/2（88dp 档 r=44dp，
+ * 132dp 档 r=66dp），圆角弧线在条目左缘 x≈8dp 处的竖向侵入量 ≈19dp / 35dp，所以 `vertical` 取
+ * 28dp / 36dp（覆盖侵入后再留一档呼吸空间）。用显式 `when` 而不是 `railWidth * k`：这两个值是从
+ * 胶囊几何推出来的离散档位，写成系数会让人误以为连续可调，反而藏住推导。
+ * 横屏手机高度预算（h=COMPACT，实测 344dp）：可用 = 344 − 外层 24 − 2×12 = 296dp，需要 2 项 × 48
+ * （触控纪律，不因横屏缩小）+ 间距 ≈ 100dp ⇒ 全部可见，品牌字仍保留。本仓只有两个页签，旧仓
+ * "5 项挤爆"的取舍（横屏隐藏文字 / 标题）不再需要。
+ * W70 迁入 :core-overlay：品牌字与页签内容都由调用方注入（[brandLabel] 是已解析的 String、
+ * [tabs] 是 [TabSpec] 列表）——本模块不认识 app 的 R 与 TopDestination。
  */
 @Composable
 fun GlassNavRail(
@@ -152,18 +139,13 @@ fun GlassNavRail(
 }
 
 /**
- * 单个页签项：胶囊玻璃 + 跟手形变。
- *
- * 三件事缺一就不是"液态"（对齐 `GlassSegmented.SegmentItem`）：
+ * 单个页签项：胶囊玻璃 + 跟手形变。三件事缺一就不是"液态"（对齐 `GlassSegmented.SegmentItem`）：
  *  1. 按下时玻璃"变实"（pressProgress → 模糊减弱 / 折射增强 / 高光变亮）
- *  2. tanh 阻尼的跟手位移（[pressLayerBlock]）—— 拖多远都不会飞出去，松手回弹
- *  3. 各向异性拉伸 —— 沿拖动方向拉长、垂直方向压扁；等比缩放就是"原生按钮"手感
- *
- * 每个页签项各自持有 [InteractiveHighlight]，**不能共用**：共用一个对象会导致
- * 按 A 时 B 也跟着形变。
- *
- * @param showLabel 是否显示文字标签。false = 仅图标：Icon 的 `contentDescription`
- *   已是 label，TalkBack 语义不丢；48dp 触控纪律由 `heightIn` 保持。
+ *  2. tanh 阻尼的跟手位移（[pressLayerBlock]）——拖多远都不会飞出去，松手回弹
+ *  3. 各向异性拉伸——沿拖动方向拉长、垂直方向压扁；等比缩放就是"原生按钮"手感
+ * 每个页签项各自持有 [InteractiveHighlight]，**不能共用**：共用一个对象会导致按 A 时 B 也跟着形变。
+ * @param showLabel 是否显示文字标签。false = 仅图标：Icon 的 `contentDescription` 已是 label，
+ *   TalkBack 语义不丢；48dp 触控纪律由 `heightIn` 保持。
  */
 @Composable
 private fun NavDestinationItem(

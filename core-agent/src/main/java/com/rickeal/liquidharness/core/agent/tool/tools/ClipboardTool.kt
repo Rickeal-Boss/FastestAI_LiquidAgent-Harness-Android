@@ -15,32 +15,21 @@ import com.rickeal.liquidharness.core.model.ToolSpec
 
 /**
  * `clipboard`：读 / 写系统剪贴板。**同时实现 [ParamGatedTool]、[EffectAwareTool] 与 [PolicyGatedTool]。**
- *
- * ## 为什么必须按参数判定（W2 判据 #4）
- *
- * 同一个工具两种参数风险完全不同：`get` 无害，`set` 覆写用户剪贴板（可能覆盖正在复制的
- * 密码 / 验证码）。整工具标 `requiresConfirmation` 会连 `get` 一起弹卡 —— 那是噪音，
- * 会训练用户无脑点同意，反而削弱审批的意义。
- *
+ * 为什么必须按参数判定（W2 判据 #4）：同一个工具两种参数风险完全不同 —— `get` 无害，
+ * `set` 覆写用户剪贴板（可能覆盖正在复制的密码 / 验证码）。整工具标 `requiresConfirmation`
+ * 会连 `get` 一起弹卡 —— 那是噪音，会训练用户无脑点同意，反而削弱审批的意义。
  * | 参数 | 是否要授权 | 本次效果 |
  * |---|---|---|
  * | `get` | 否 | READ（只读档位下静默放行） |
  * | `set` | 是 | WRITE |
  * | 解析失败 / 未知 action | **是**（fail-closed） | **WRITE**（fail-closed） |
- *
- * ## `get` 不弹卡 ≠ 永远放行（[PolicyGatedTool]）
- *
- * `get` 读到的内容会进模型上下文，等于一条用户看不见的外带通道（提示注入最爱用它）。
- * 所以除了参数级闸门（决定「弹不弹卡」），还要一道策略闸门（决定「跑不跑」）：
- * `AgentPolicy.allowClipboardRead = false` ⇒ `blockedBy` 返回原因码，
- * 执行器在**工具体被调用之前**就产出失败结果 —— 用户点不点同意都改变不了这个结论。
- *
- * 三个判定方法都是纯函数（无状态、无 IO），符合接口契约。
- *
+ * `get` 不弹卡 ≠ 永远放行（[PolicyGatedTool]）：`get` 读到的内容会进模型上下文，等于一条
+ * 用户看不见的外带通道（提示注入最爱用它）。所以除了参数级闸门（决定「弹不弹卡」），
+ * 还要一道策略闸门（决定「跑不跑」）：`AgentPolicy.allowClipboardRead = false` ⇒
+ * `blockedBy` 返回原因码，执行器在**工具体被调用之前**就产出失败结果 —— 用户点不点同意
+ * 都改变不了这个结论。三个判定方法都是纯函数（无状态、无 IO），符合接口契约。
  * 主构造器只收 `ClipboardManager?`：`invoke` 不需要 `Context`（`ClipData.Item.text` 足够
- * 处理纯文本），JVM 单测因此可以直接构造本类并断言判定方法（传 `null` 即「剪贴板
- * 不可用」分支）。
- *
+ * 处理纯文本），JVM 单测因此可以直接构造本类并断言判定方法（传 `null` 即「剪贴板不可用」分支）。
  * W95：构造器由 `internal` 提升为公开 —— 审批判据（`ApprovalChokepointAuditTest` /
  * `ToolApprovalFlowTest`）随 `loop/` 迁入 :core-agent-loop，跨 Gradle 模块 internal 不可见；
  * 语义不变（仍然只供「无 Context 的纯判定」使用，运行时入口仍是 `ToolContext` 重载）。

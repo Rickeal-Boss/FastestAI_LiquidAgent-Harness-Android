@@ -48,9 +48,8 @@ import com.rickeal.liquidharness.core.model.ChatMessage
 
 /**
  * 设置首页（一级目的地，无返回钮；页签在 `:app` 外壳）。分组只列真实能力：端点 / 能力入口 /
- * 外观预设（W126 批D）/ 关于 / 诊断。无状态：数据来自 [SettingsUiState]，动作走回调。
- * 回调 null = 本构建没有该页：不渲染行（不摆假入口）。
- * W129：上下文窗口分组整体移除（与端点抽屉二段档位重复且 6 行玻璃渲染成本高）。
+ * 外观预设（W126 批D）/ 关于 / 诊断。无状态：数据来自 [SettingsUiState]，动作走回调；
+ * 回调 null = 本构建没有该页：不渲染行（不摆假入口）。W129：上下文窗口分组整体移除（与端点抽屉二段档位重复且 6 行玻璃渲染成本高）。
  */
 @Composable
 fun SettingsScreen(
@@ -116,8 +115,7 @@ fun SettingsScreen(
         ) {
             EndpointsCard(activeName, onManageEndpoints)
             CapabilitiesCard(onManageSkills, onManageMcp, onManageMemory, onManageTools, onManageSandbox, onOpenUsage)
-            // W126 批D：玻璃质感三预设档（互斥单值；写 DataStore + 进程 override 双写）。
-            // W135：外观组同载自定义壁纸行（选图 / 恢复默认）。
+            // W126 批D：玻璃质感三预设档（互斥单值；写 DataStore + 进程 override 双写）；W135：外观组同载自定义壁纸行（选图 / 恢复默认）。
             if (onSetGlassPreset != null || onPickWallpaper != null || onSetBackdropBlur != null) {
                 AppearanceCard(
                     presetIndex = glassPresetIndex,
@@ -157,19 +155,15 @@ fun SettingsScreen(
                 veilOn = veilOn,
                 headerHeight = headerHeight,
                 preset = GlassPresetOverride.preset,
-                // W136 P2-3：O1（frozen = !isScrollInProgress）回退 —— 真机实测静止期
-                // 本就 0 帧（收益≈0），且静止期内容变更（换壁纸/预设/开关）会重放旧帧
-                //（ProgressiveVeil 的 recorded 只在尺寸变化时失效）。frozen 参数保留，
-                // 待「内容代际失效」方案再接。
+                // W136 P2-3：O1（frozen = !isScrollInProgress）回退——真机实测静止期本就 0 帧（收益≈0），且静止期内容变更
+                //（换壁纸/预设/开关）会重放旧帧（ProgressiveVeil 的 recorded 只在尺寸变化时失效）。frozen 参数保留，待「内容代际失效」方案再接。
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
     }
 }
 
-/**
- * 端点分组（W135 外提守 G11：SettingsScreen 主函数 ≤120 行）。
- */
+/** 端点分组（W135 外提守 G11：SettingsScreen 主函数 ≤120 行）。 */
 @Composable
 private fun EndpointsCard(activeName: String?, onManageEndpoints: () -> Unit) {
     GlassCard(contentPadding = PaddingValues(14.dp)) {
@@ -211,8 +205,7 @@ private fun SettingsHeader(
         enabled = veilOn,
         modifier = modifier.statusBarsPadding(),
     )
-    // W131 P1：标题区实底渐隐 —— 滚动内容在标题下淡出，折叠「设置」不再与残字叠印
-    //（24dp 模糊 + 0.16 白罩只糊不盖，外审像素实测标题正压「MCP 服务器」整行）。
+    // W131 P1：标题区实底渐隐——滚动内容在标题下淡出，折叠「设置」不再与残字叠印（24dp 模糊 + 0.16 白罩只糊不盖，外审像素实测标题正压「MCP 服务器」整行）。
     WallpaperFade(
         edge = VeilEdge.Top,
         height = headerHeight + 12.dp,
@@ -281,8 +274,8 @@ private fun AppearanceCard(
                 onSelected = onPick,
             )
             if (onSetBackdropBlur != null) {
-                // W167：真实背景模糊是最贵的渲染开销（每玻璃节点每帧离屏录制 + 高斯），
-                // 关掉后玻璃仍有底色渐变 + 内描边 + 边缘光（观感降级，不是崩溃）。
+                // W167：真实背景模糊是最贵的渲染开销（每玻璃节点每帧离屏录制 + 高斯）；关掉后玻璃仍有
+                // 底色渐变 + 内描边 + 边缘光（观感降级，不是崩溃）。
                 GlassSettingRow(
                     title = stringResource(R.string.settings_backdrop_blur),
                     subtitle = stringResource(R.string.settings_backdrop_blur_hint),
@@ -362,9 +355,8 @@ private fun DiagnosticsCard(
                 )
             },
         )
-        // 自动压缩开关（W6 调试项）。开关的 checked 语义与标题**同向**：
-        // 标题说「自动压缩」，checked = 压缩开着。反过来的写法（标题「关闭自动压缩」+ 开关）
-        // 会出现「开关打开 = 功能关闭」——界面说谎，比没有这个开关更糟。
+        // 自动压缩开关（W6 调试项）。开关的 checked 语义与标题**同向**：标题说「自动压缩」，checked = 压缩开着。
+        // 反过来的写法（标题「关闭自动压缩」+ 开关）会出现「开关打开 = 功能关闭」——界面说谎，比没有这个开关更糟。
         if (onSetCompressContext != null) {
             GlassSettingRow(
                 title = stringResource(R.string.settings_debug_auto_compress),
@@ -378,8 +370,7 @@ private fun DiagnosticsCard(
                 },
             )
         }
-        // W8：定稿气泡 Markdown 渲染。这是**用户功能**（非调试项）⇒ 不挂 debugTools，
-        // 始终显示。关闭时气泡回落纯文本（现役行为），老用户零回归。
+        // W8：定稿气泡 Markdown 渲染。这是**用户功能**（非调试项）⇒ 不挂 debugTools，始终显示。关闭时气泡回落纯文本（现役行为），老用户零回归。
         GlassSettingRow(
             title = stringResource(R.string.settings_markdown_render),
             subtitle = stringResource(R.string.settings_markdown_render_hint),
@@ -402,11 +393,9 @@ private fun DiagnosticsCard(
 }
 
 /**
- * 能力分组里的入口行（技能 / MCP / 记忆 / 工具 / 沙箱）。
- *
- * 抽出成独立 composable 只为守 G11（单方法 ≤120 行）。用 `listOfNotNull` 而不是五段
- * `if (x != null)`：五段重复的模板行只差资源 id，`null = 本构建没有这一页` 的语义
- * 用 `listOfNotNull` 表达更短、也不可能漏判。首行不加顶距，其余行 `top = 8.dp`。
+ * 能力分组里的入口行（技能 / MCP / 记忆 / 工具 / 沙箱）。抽出成独立 composable 只为守 G11（单方法 ≤120 行）。
+ * 用 `listOfNotNull` 而不是五段 `if (x != null)`：五段重复的模板行只差资源 id，
+ * `null = 本构建没有这一页` 的语义用 `listOfNotNull` 表达更短、也不可能漏判。首行不加顶距，其余行 `top = 8.dp`。
  */
 @Composable
 private fun CapabilityRows(

@@ -59,14 +59,13 @@ data class DiagnosticsUiState(
     val exported: File? = null,
     /**
      * W100：写盘失败的**可观测态**。此前 `DiagnosticsExporter.write()` 返回 null（目录建不出 /
-     * 磁盘满 / 权限）时只把 `exporting` 置回 false —— 不弹分享、也没任何提示，用户点完
-     * 「导出」像什么都没发生。写失败必须上屏（[DiagnosticsViewModel.consumeExportFailed] 消费）。
+     * 磁盘满 / 权限）时只把 `exporting` 置回 false——不弹分享、也没任何提示，用户点完「导出」
+     * 像什么都没发生。写失败必须上屏（[DiagnosticsViewModel.consumeExportFailed] 消费）。
      */
     val exportFailed: Boolean = false,
 ) {
     /**
      * W100：写盘结果的**唯一映射点**。`file == null` = 目录建不出 / 磁盘满 / 权限 ⇒ 失败态。
-     *
      * 抽成函数只为一件事：`DiagnosticsViewModel` 依赖 `viewModelScope`，JVM 测不了；
      * 把映射抽出来才有真判据（否则「失败上屏」永远只是读代码得出的结论）。
      */
@@ -151,18 +150,11 @@ object DiagnosticsRoute {
 }
 
 /**
- * 诊断导出页。
- *
- * ## 布局顺序是判据，不是审美
- *
- * 「元信息 → 逐行预览 → 常驻提醒 → [取消][导出]」：提醒放在**固定底栏**（不随列表
- * 滚动），保证它一定先于导出按钮可见 —— 提醒若排在按钮之后 / 被滚出屏幕，
- * 就等于没有（W99 必红：提醒缺失或排在导出之后 ⇒ 红）。
- *
- * ## 措辞红线
- *
- * 只能提醒、建议用户：不得出现「已安全脱敏」「保证不含」「可放心分享」「用后即焚」。
- * 脱敏是**刻意不完备**的（`SecretRedactor` 只认前缀锚定的形态），不能当安全承诺。
+ * 诊断导出页。布局顺序是判据，不是审美：「元信息 → 逐行预览 → 常驻提醒 → [取消][导出]」——
+ * 提醒放在**固定底栏**（不随列表滚动），保证它一定先于导出按钮可见；提醒若排在按钮之后 /
+ * 被滚出屏幕，就等于没有（W99 必红：提醒缺失或排在导出之后 ⇒ 红）。
+ * 措辞红线：只能提醒、建议用户，不得出现「已安全脱敏」「保证不含」「可放心分享」「用后即焚」——
+ * 脱敏是**刻意不完备的**（`SecretRedactor` 只认前缀锚定的形态），不能当安全承诺。
  */
 @Composable
 fun DiagnosticsScreen(

@@ -30,9 +30,8 @@ import com.rickeal.liquidharness.core.design.liquid.LocalBackdrop
 /**
  * ④ 页签坞壳层浮层（W127 批2d / B 线）：替换竖屏 Bottom 常驻 `GlassNavBar`。
  * 日常 = 悬浮单按钮 [GlassIconButton]；按 = 双轴 blob 形变展开完整 [LiquidBottomTabs]
- * （同窗口 overlay，背景源 `panelBackdrop` 与旧条同源）。交互契约：两次点击切页、
- * 选完即收；展开后不自动收起；点外/滑动收起（[DockCaptureLayer]）；状态机见
- * [LiquidTabDockState]。
+ * （同窗口 overlay，背景源 `panelBackdrop` 与旧条同源）。交互契约：两次点击切页、选完即收；
+ * 展开后不自动收起；点外/滑动收起（[DockCaptureLayer]）；状态机见 [LiquidTabDockState]。
  */
 @Composable
 internal fun TabDockHost(
@@ -77,8 +76,8 @@ internal fun TabDockHost(
         if (state.phase != TabDockPhase.Expanded) {
             val icon = tabs.getOrNull(selectedIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)))
             if (icon != null) {
-                // W131：显式绑定坞按钮直径（收口「常量 vs 组件默认值」双源），与输入胶囊等高；
-                // iconSize 24dp 为用户裁决值；面板页签 22dp 为一致性备选，变形窗口有 2dp 尺度跳变。
+                // W131：显式绑定坞按钮直径（收口「常量 vs 组件默认值」双源），与输入胶囊等高；iconSize 24dp 为用户裁决值；
+                // 面板页签 22dp 为一致性备选，变形窗口有 2dp 尺度跳变。
                 GlassIconButton(
                     icon = icon.icon,
                     contentDescription = stringResource(R.string.tab_dock_switch),

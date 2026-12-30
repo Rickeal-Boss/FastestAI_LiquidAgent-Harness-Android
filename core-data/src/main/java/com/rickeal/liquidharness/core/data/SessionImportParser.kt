@@ -7,47 +7,30 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
- * 会话导入解析器：**纯函数、零 Android、零 IO**。
+ * 会话导入解析器：**纯函数、零 Android、零 IO**。存在的唯一理由：让「批量题面」有一个入口 ——
+ * 设备侧 1M 长上下文测试（W5-04）此前是 **vacuous** 的（仓里没有把成百上千条消息塞进一次会话的
+ * 通道，只能在 PC 侧用脚本打端点；没有入口的判据不算判据，`AGENTS.md` §二.3）。本类把
+ * 「一段文本 → `List<ChatMessage>`」做成可 JVM 单测的纯函数，IO 与文件选择留在 UI 层
+ * （`feature-settings` 的 `SessionImportRow`）。
  *
- * ## 它存在的唯一理由：让「批量题面」有一个入口
+ * 两种格式，JSONL 为主：**JSONL**（主）每行一个 `{"role":"user"|"assistant","text":"..."}`，
+ * 选它做主力是因为**可脚本生成**（990k token 干草堆必须脚本产出，手写 markdown 会引入分段歧义）；
+ * **markdown**（备）`## user` / `## assistant` 分段，段落正文到下一个小标题为止。
  *
- * 设备侧 1M 长上下文测试（W5-04）此前是 **vacuous** 的：仓里没有任何把成百上千条
- * 消息塞进一次会话的通道，只能在 PC 侧用脚本打端点。没有入口的判据不算判据
- * （`AGENTS.md` §二.3）。本类把「一段文本 → `List<ChatMessage>`」做成可 JVM 单测的
- * 纯函数，IO 与文件选择留在 UI 层（`feature-settings` 的 `SessionImportRow`）。
+ * 三条硬约束（每一条都是踩过 400 的形态）：
+ * 1. **只接受 `user` / `assistant`**。`role=tool` 一律丢弃并**计数上报**（[Result.Ok.droppedToolRoles]）：
+ *    导入的是「题面」不是「工具往返」，手写 JSONL 无法保证 `tool_call_id` 与声明配对，塞进 history
+ *    要么被 `sanitizeForProvider` 洗成「结果缺失」要么直接 400。
+ * 2. **上限**：单文件 ≤ [MAX_BYTES]、消息 ≤ [MAX_MESSAGES] 条、单条 ≤ [MAX_MESSAGE_CHARS] 字符。
+ *    超限**拒绝并给具体原因**（`detail` 带实测值与上限），不静默截断 —— 截断会造出「看起来导入成功、
+ *    实际少了半道题」的题面。单条 4 Mi 字符的理由见 [MAX_MESSAGE_CHARS]。
+ * 3. **附件一律不带**：`ChatMessage.attachments` 恒空（历史图片不回灌，`ChatHistoryMapper` 同口径）。
  *
- * ## 两种格式，JSONL 为主
- *
- * - **JSONL**（主）：每行一个 `{"role":"user"|"assistant","text":"..."}`。选它做主力是
- *   因为**可脚本生成** —— 990k token 的干草堆必须由脚本产出，手写 markdown 会引入
- *   分段歧义。
- * - **markdown**（备）：`## user` / `## assistant` 分段，段落正文到下一个小标题为止。
- *
- * ## 三条硬约束（每一条都是踩过 400 的形态）
- *
- * 1. **只接受 `user` / `assistant`**。`role=tool` 一律丢弃并**计数上报**
- *    （[Result.Ok.droppedToolRoles]）：导入的是「题面」，不是「工具往返」。手写 JSONL
- *    无法保证 `tool_call_id` 与声明配对，塞进 history 要么被 `sanitizeForProvider`
- *    洗成「结果缺失」，要么直接 400。
- * 2. **上限**：单文件 ≤ [MAX_BYTES]、消息 ≤ [MAX_MESSAGES] 条、单条 ≤ [MAX_MESSAGE_CHARS]
- *    字符。超限**拒绝并给具体原因**（`detail` 里带实测值与上限），不静默截断 ——
- *    截断会造出一份「看起来导入成功、实际少了半道题」的题面。
- *    单条上限刻意放到 4 Mi 字符（W6 追加口径）：990k token 的干草堆 ≈ 4M 字符，
- *    按旧的 20 万字符上限要拆成 20+ 条消息，而**拆消息会改变题面形态**
- *    （每条消息都带协议开销，且模型对「一段长文本」与「20 段」的处理不同）。
- *    因此解析器同时支持**单条巨型消息**与**多条中等消息**两种形态，不做任何自动切分。
- * 3. **附件一律不带**：`ChatMessage.attachments` 恒空（历史图片不回灌，
- *    `ChatHistoryMapper` 同一口径）。
- *
- * ## 三条「不静默」的口径
- *
- * - `role` 既不是 user / assistant / tool 的（例如 `system`）⇒ **整份拒绝**，不是丢弃。
- *   `tool` 有明确的可丢弃理由（见上），而 `system` 被静默丢掉会**改变模型行为**且用户
- *   看不见；把 system 拼进 history 又等于让导入通道改写提示词。两条都不接受，所以拒绝。
- * - `text` 为空的消息被**跳过且计数**（[Result.Ok.droppedBlank]，W16-18 定谳后改）：
- *   单条消息物化出来是一张空气泡，「没有内容」对单条成立；但批量题面场景下 299 行
- *   text 缺失/空白却报「导入成功 (1)」就是丢内容 —— 原口径「跳过且不计数」的辩护
- *   对批量不成立，空正文必须可见。
+ * 三条「不静默」的口径：
+ * - `role` 既不是 user / assistant / tool 的（例如 `system`）⇒ **整份拒绝**：`tool` 有明确可丢弃理由，
+ *   而 `system` 被静默丢掉会**改变模型行为**且用户看不见；拼进 history 又等于让导入通道改写提示词。
+ * - `text` 为空的消息被**跳过且计数**（[Result.Ok.droppedBlank]，W16-18 定谳后改）：单条消息「没有内容」
+ *   成立，但批量题面场景下 299 行 text 缺失/空白却报「导入成功 (1)」就是丢内容 —— 空正文必须可见。
  */
 object SessionImportParser {
 
@@ -58,23 +41,18 @@ object SessionImportParser {
     const val MAX_MESSAGES: Int = 5_000
 
     /**
-     * 单条消息字符上限（**4 Mi 字符** = 4 194 304）。W6 追加口径，原值 200 000。
-     *
-     * 为什么放到 4 Mi：990k token 的干草堆 ≈ 4M 字符，按 20 万要拆 20+ 条消息，
-     * 而拆消息会改变题面形态（协议开销 + 模型对「一段长文本」与「20 段」处理不同）。
-     * 量纲是 **`String.length`（UTF-16 单元）**，不是字节：文件总量上限
-     * [MAX_BYTES] = 8 MiB 已经把真实的字节规模兜住，两条上限互补而不是重复。
-     * 纯 CJK 文件 8 MiB ≈ 2.8 Mi 字符 ⇒ 永远先撞文件上限，这是刻意的（字节才是账单与内存）。
+     * 单条消息字符上限（**4 Mi 字符** = 4 194 304）。W6 追加口径，原值 200 000。为什么放到 4 Mi：
+     * 990k token 的干草堆 ≈ 4M 字符，按 20 万要拆 20+ 条消息，而拆消息会改变题面形态（协议开销 +
+     * 模型对「一段长文本」与「20 段」处理不同）。量纲是 **`String.length`（UTF-16 单元）**不是字节：
+     * [MAX_BYTES] = 8 MiB 已把真实字节规模兜住，两条上限互补；纯 CJK 文件 8 MiB ≈ 2.8 Mi 字符
+     * ⇒ 永远先撞文件上限，这是刻意的（字节才是账单与内存）。
      */
     const val MAX_MESSAGE_CHARS: Int = 4 * 1024 * 1024
 
     /** 支持的输入格式。 */
     enum class Format { JSONL, MARKDOWN }
 
-    /**
-     * 拒绝原因码。**纯 ASCII 常量**（守卫 G16）：上屏文案由 `feature-settings` 按码映射，
-     * 本模块不认识语言。
-     */
+/** 拒绝原因码。**纯 ASCII 常量**（守卫 G16）：上屏文案由 `feature-settings` 按码映射，本模块不认识语言。 */
     enum class Rejection {
         /** 文件字节数超 [MAX_BYTES]。 */
         TOO_LARGE,
@@ -96,11 +74,9 @@ object SessionImportParser {
     sealed interface Result {
         /**
          * @param messages 只含 [Role.USER] / [Role.MODEL]，顺序与文件一致，附件恒空。
-         * @param droppedToolRoles 被丢弃的 `role=tool` 行数（**必须上报**，否则用户会以为
-         *   「导入的文件完整进来了」）。
-         * @param droppedBlank 被丢弃的**空正文**行/段数（role 合法但 text 缺失或空白 —— W16-18
-         *   定谳：Q3 口径「没有内容不是丢内容」对单条成立，对批量题面不成立；夹具若用
-         *   `content` 字段名，299 行会静默跳过且 dropped=0。**必须上报**，数出来的静默才不是静默）。
+         * @param droppedToolRoles 被丢弃的 `role=tool` 行数（**必须上报**，否则用户会以为「导入的文件完整进来了」）。
+         * @param droppedBlank 被丢弃的**空正文**行/段数（W16-18 定谳：Q3 口径「没有内容不是丢内容」对单条成立、
+         *   对批量不成立；夹具若用 `content` 字段名，299 行会静默跳过且 dropped=0。**必须上报**，数出来的静默才不是静默）。
          */
         data class Ok(
             val messages: List<ChatMessage>,
@@ -117,12 +93,8 @@ object SessionImportParser {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    /**
-     * 按文件名猜格式。**默认 JSONL**：它是主格式，未知扩展名时按主格式试更可能成功。
-     *
-     * 只看后缀，不看内容嗅探 —— 嗅探会把「第一行恰好不是 JSON」的合法文件判成 markdown，
-     * 然后用户在错误格式上看到一条「未知 role」的报错，排查方向全错。
-     */
+/** 按文件名猜格式。**默认 JSONL**（主格式，未知扩展名按主格式试更可能成功）。只看后缀不嗅探 ——
+ *  嗅探会把「第一行恰好不是 JSON」的合法文件判成 markdown，用户在错误格式上看到「未知 role」报错，排查方向全错。 */
     fun detectFormat(fileName: String?): Format {
         val lower = fileName.orEmpty().lowercase()
         return when {
@@ -131,10 +103,8 @@ object SessionImportParser {
         }
     }
 
-    /**
-     * 字节入口。**先判字节上限再解码** —— 8 MiB 的 UTF-8 解码本身就要一份等长内存，
-     * 先把 200 MiB 的文件解成 String 再判大小，等于用一个必然的 OOM 代替一条错误提示。
-     */
+/** 字节入口。**先判字节上限再解码** —— 8 MiB 的 UTF-8 解码本身就要一份等长内存，先把 200 MiB 解成
+ *  String 再判大小，等于用必然的 OOM 代替一条错误提示。 */
     fun parse(bytes: ByteArray, format: Format): Result {
         if (bytes.size > MAX_BYTES) {
             return Result.Rejected(
@@ -171,15 +141,13 @@ object SessionImportParser {
             val role = (obj["role"] as? JsonPrimitive)?.content?.trim()?.lowercase()
                 ?: return malformed("line " + lineNo + ": missing string field role")
             val body = (obj["text"] as? JsonPrimitive)?.content.orEmpty()
-            // 先处理「丢弃并计数」这一档，再用 if 链判合法角色：`when` 里放 continue
-            // 依赖 Kotlin 1.4+ 的语法放宽，写成 if 链在阅读上也没有歧义。
+            // 先处理「丢弃并计数」这一档，再用 if 链判合法角色（`when` 里放 continue 依赖 Kotlin 1.4+ 语法放宽，if 链阅读也无歧义）。
             if (role == "tool") {
                 dropped++
                 continue
             }
-            // 未知 role 整份拒绝（类头「两条不静默的口径」）—— 判定必须在空正文**之前**：
-            // 空正文先判会把 `{"role":"system"}` 吞成 droppedBlank（静默跳过），与 markdown
-            // 路径（`## system` 空段同样拒绝）不一致。W151 订正。
+            // 未知 role 整份拒绝（类头「不静默口径」），判定必须在空正文**之前**：先判空正文会把
+            // `{"role":"system"}` 吞成 droppedBlank（静默跳过），与 markdown 路径不一致。W151 订正。
             val roleValue = if (role == "user") {
                 Role.USER
             } else if (role == "assistant") {
@@ -187,9 +155,8 @@ object SessionImportParser {
             } else {
                 return malformed("line " + lineNo + ": unsupported role " + role)
             }
-            // W16-18：空正文行**计数后跳过**（不再静默）—— 批量题面场景里 299 行 text
-            // 缺失/空白却报「导入成功 (1)」就是丢内容。调用 [append] 前判定，避免它的
-            // Q3 空分支把 JSONL 的空行吞成静默。
+            // W16-18：空正文行**计数后跳过**（不再静默）—— 批量题面里 299 行 text 缺失/空白却报
+            // 「导入成功 (1)」就是丢内容。在 [append] 前判定，避免它的 Q3 空分支把空行吞成静默。
             if (body.isBlank()) {
                 droppedBlank++
                 continue
@@ -203,12 +170,9 @@ object SessionImportParser {
     // --------------------------------------------------------------- markdown
 
     /**
-     * `## user` / `## assistant` 分段。
-     *
-     * 首个小标题之前的内容（标题、说明、空行）**整段忽略**：备格式是给人手写的，
-     * 前面写一段「这是 1M 长上下文测试题面」的说明是正常用法，不是错误。
-     * 小标题必须是 `## ` + 角色名（两个井号 + 一个空格），`###` 与 `#` 都不算 ——
-     * 否则正文里的三级标题会被当成新的分段，把一条消息劈成两半。
+     * `## user` / `## assistant` 分段。首个小标题之前的内容（标题、说明、空行）**整段忽略**：
+     * 备格式是给人手写的，前面写一段说明是正常用法不是错误。小标题必须是 `## ` + 角色名
+     * （两个井号 + 一个空格），`###` 与 `#` 都不算 —— 否则正文里的三级标题会把一条消息劈成两半。
      */
     private fun parseMarkdown(text: String): Result {
         val messages = ArrayList<ChatMessage>()
@@ -273,11 +237,7 @@ object SessionImportParser {
 
     // ------------------------------------------------------------------ 共用
 
-    /**
-     * 追加一条消息，同时做两条上限判定。
-     *
-     * @return 非 null = 应当整份拒绝。
-     */
+/** 追加一条消息，同时做两条上限判定。@return 非 null = 应当整份拒绝。 */
     private fun append(
         messages: MutableList<ChatMessage>,
         role: Role,
@@ -290,8 +250,7 @@ object SessionImportParser {
                 where + ": chars=" + body.length + " cap=" + MAX_MESSAGE_CHARS,
             )
         }
-        // Q3：空正文先跳过（见类头）—— 5000 条之后的空行不该被算成「第 5001 条」
-        // 而误报 TOO_MANY_MESSAGES；条数上限只对**真正会物化的消息**计数。
+        // Q3：空正文先跳过（见类头）—— 5000 条后的空行不该被算成「第 5001 条」误报 TOO_MANY_MESSAGES；条数上限只对**真正会物化的消息**计数。
         if (body.isBlank()) return null
         if (messages.size >= MAX_MESSAGES) {
             return Result.Rejected(

@@ -22,10 +22,10 @@ import com.rickeal.liquidharness.core.design.LocalWallpaperImage
 import com.rickeal.liquidharness.core.design.OverlayBlurState
 import kotlin.math.max
 
-/** 应用导航壳：主题内下发覆盖层模糊登记表（抽屉/对话框共用，draw 期读配色）。
- * 壁纸：DataStore uri → [WallpaperDecoder] 解码 → [LocalWallpaperImage]（空 uri/失败 =
- * null，fail-soft 回落默认）。W137：「解码中」= 派生态 `decodedUri != wallpaperUri` ——
- * 命令式置位在 uri 写盘帧与冷启动首帧各有一帧「失败」误报（三席复审 U3/Q2），派生归零。 */
+/** 应用导航壳：主题内下发覆盖层模糊登记表（抽屉/对话框共用，draw 期读配色）。壁纸：DataStore uri →
+ * [WallpaperDecoder] 解码 → [LocalWallpaperImage]（空 uri/失败 = null，fail-soft 回落默认）。W137：
+ * 「解码中」= 派生态 `decodedUri != wallpaperUri`——命令式置位在 uri 写盘帧与冷启动首帧各有一帧「失败」
+ * 误报（三席复审 U3/Q2），派生归零。 */
 @Composable
 fun HarnessApp(container: AppContainer) {
     val overlayBlurState = remember { OverlayBlurState() }

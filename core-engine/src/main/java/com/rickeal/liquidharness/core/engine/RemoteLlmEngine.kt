@@ -33,34 +33,30 @@ import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 
 /**
- * W86：合并两条退避来源 —— HTTP 响应头优先，SSE `retry:` 帧兜底。
- *
- * HTTP 头是「整个响应」级的权威节奏（服务端在握手阶段就定下）；SSE `retry:` 是流内
- * 建议，语义更弱，只在 HTTP 头缺失时生效。上限（60s）由 [RetryPolicy.backoffMillis]
- * 的 `coerceIn` 统一裁，本函数只做来源选择，保持纯函数以便单测穷举三种组合。
+ * W86：合并两条退避来源 —— HTTP 响应头优先（「整个响应」级的权威节奏，服务端在握手阶段
+ * 就定下），SSE `retry:` 帧兜底（流内建议，语义更弱）。上限（60s）由
+ * [RetryPolicy.backoffMillis] 的 `coerceIn` 统一裁，本函数只做来源选择，
+ * 保持纯函数以便单测穷举三种组合。
  */
 internal fun mergeRetryMillis(httpRetryAfterMillis: Long?, sseRetryMillis: Long?): Long? =
     httpRetryAfterMillis ?: sseRetryMillis
 
 /**
  * 远程 LLM 引擎。
- * ## 与内核端口的关系
- * `LlmEngine` 接口由 `core-agent` 定义，依赖方向 `core-agent ← core-engine`（00-brief A2），
- * 本模块**不能** import 它（反向依赖）。签名与 `docs/01-architecture.md` §3.1 对齐；
- * W78 增 `beginRun()`（默认空实现）；端口接线由 `RemoteEngineBridge` 委托（`core-data`）。
- * ## 取消语义（硬契约，§3.1 四条）
- * 1. 取消 collect ⇒ `finally` 关流 ⇒ 底层 `call.cancel()`（不依赖协程恢复）；
- * 2. 已 emit 的 TextDelta 由调用方保留（用于 `Cancelled(partialText)`）；
- * 3. 已完整收到但未执行的 ToolCall **不得**被执行 —— 这是内核的责任，但引擎
- *    保证取消后不再 emit 任何 `ToolCallDelta`；
- * 4. 取消幂等：对已结束的流再 `stop()` 是 no-op（`SseStream.close()` 用 CAS 挡重复）。
- * ## 重试的边界（W24-02 修订，取代「首字节后一律不重试」）
- * - **引擎内**只在尚未 emit 任何内容时重试（否则用户会看到两段拼接的回答）；
- * - **首字节后截断**不再落成「带 LENGTH 的完整回答」：转成
- *   `Failed(retryable=true, truncatedStream=true)`，由**内核**整段回滚
- *   （`RunState.truncateText` + `AgentEvent.StreamReset`）后重试一次，引擎不做第二套拼接 / 回滚；
- * - `Retry-After` 优先于本地退避，上限 60s；退避等待可被 `stop()` 打断（W80）；
- * - `CONTEXT_OVERFLOW` 不在这里重试 —— 正确动作是内核压缩后重发，引擎重发同样长度必然再溢出。
+ * 与内核端口的关系：`LlmEngine` 接口由 `core-agent` 定义，依赖方向 `core-agent ← core-engine`
+ * （00-brief A2），本模块**不能** import 它（反向依赖）。签名与 `docs/01-architecture.md`
+ * §3.1 对齐；W78 增 `beginRun()`（默认空实现）；端口接线由 `RemoteEngineBridge` 委托（`core-data`）。
+ * 取消语义（硬契约，§3.1 四条）：① 取消 collect ⇒ `finally` 关流 ⇒ 底层 `call.cancel()`
+ * （不依赖协程恢复）；② 已 emit 的 TextDelta 由调用方保留（用于 `Cancelled(partialText)`）；
+ * ③ 已完整收到但未执行的 ToolCall **不得**被执行 —— 这是内核的责任，但引擎保证取消后
+ * 不再 emit 任何 `ToolCallDelta`；④ 取消幂等：对已结束的流再 `stop()` 是 no-op
+ * （`SseStream.close()` 用 CAS 挡重复）。
+ * 重试的边界（W24-02 修订，取代「首字节后一律不重试」）：**引擎内**只在尚未 emit 任何
+ * 内容时重试（否则用户会看到两段拼接的回答）；**首字节后截断**不再落成「带 LENGTH 的
+ * 完整回答」，转成 `Failed(retryable=true, truncatedStream=true)`，由**内核**整段回滚
+ * （`RunState.truncateText` + `AgentEvent.StreamReset`）后重试一次，引擎不做第二套拼接 /
+ * 回滚；`Retry-After` 优先于本地退避，上限 60s，退避等待可被 `stop()` 打断（W80）；
+ * `CONTEXT_OVERFLOW` 不在这里重试 —— 正确动作是内核压缩后重发，引擎重发同样长度必然再溢出。
  */
 class RemoteLlmEngine(
     private val endpoint: RemoteEndpoint,
@@ -89,7 +85,7 @@ class RemoteLlmEngine(
 
     /**
      * 一次 run 开始时复位取消态。**只在这里复位**：retry 不复位，stop 才能跨重试生效。
-     * 调用点在 `AgentRunner.run` 登记在途 run **之前**。若把这两行放回 [generate] 的
+     * 调用点在 `AgentRunner.run` 登记在途 run **之前**；若把这两行放回 [generate] 的
      * flow 体，「run 已登记、flow 尚未 collect」之间到达的 stop 会被抹掉（W78 P1-3）。
      */
     fun beginRun() {
@@ -115,9 +111,8 @@ class RemoteLlmEngine(
      * 所以 `flowOn` 放在最后 —— 它只影响上游，不影响 collector 的上下文。
      */
     fun generate(request: GenerationRequest): Flow<GenerationEvent> = flow {
-        // 取消态**不在这里复位**：复位点在 `beginRun()`（run 登记之前）。写在 flow 体内
-        // 会让「run 已登记、flow 尚未 collect」之间到达的 stop 被抹掉（W78 P1-3）。
-        // 请求自带的 endpoint 可能来自上层拼装（baseUrl 未填）；以实例端点为权威。
+        // 取消态**不在这里复位**（复位点在 `beginRun()`，W78 P1-3）；请求自带的 endpoint
+        // 可能来自上层拼装（baseUrl 未填），以实例端点为权威。
         val effective = if (request.endpoint.baseUrl.isBlank()) request.copy(endpoint = endpoint) else request
         val target = effective.endpoint
 
@@ -217,15 +212,14 @@ class RemoteLlmEngine(
     ): AttemptOutcome {
         val state = AdapterStreamState()
         var stream: SseStream? = null
-        // W86：最近一次非空的 SSE `retry:` 帧值。声明在 try 之前 ⇒ catch 分支也能消费；
-        // 只记录非 null，不因后续无 retry 的帧复位（见 SseEventParser 的同帧形态约束）。
+        // W86：最近一次非空的 SSE `retry:` 帧值与 HTTP 头退避建议；都声明在 try 之前
+        // ⇒ catch 分支（零产出网络错误）也能消费；只记录非 null，不因后续无 retry 的帧复位。
         var streamRetryMillis: Long? = null
-        // W86：HTTP 头退避建议；同样声明在 try 之前，catch 分支（零产出网络错误）也要读。
         var headerRetryMillis: Long? = null
         // collect 取消也要打断「响应头还没到」的阻塞 execute；只在 post 期间登记，
         // 拿到响应头后由 activeStream.close() 接管。用父 Job 的子 watcher 而非
-        // Job.invokeOnCompletion（后者是 InternalCoroutinesApi）。
-        // W196：只取消在途 Call、不置粘滞停止态 —— 摘要超时等「collect 取消而 run 继续」不得毒化后续请求。
+        // Job.invokeOnCompletion（后者是 InternalCoroutinesApi）。W196：只取消在途 Call、
+        // 不置粘滞停止态 —— 摘要超时等「collect 取消而 run 继续」不得毒化后续请求。
         val parent = currentCoroutineContext()[Job]
         val cancelOnCompletion = parent?.let { owner ->
             CoroutineScope(owner).launch(start = CoroutineStart.UNDISPATCHED) {
@@ -275,13 +269,12 @@ class RemoteLlmEngine(
                         state.sawTerminalMarker = true
                         break
                     }
-                    // W24-02：错误帧先于 decodeEvent 判定。命中即收尾，**不经过 adapter.finish**
-                    // （它会在下面再补一个 Finished ⇒ 双终态）。`finishReason != null` 时忽略：
-                    // 供应商在正常收尾后追打的错误帧不得改判已定的结论（E6）。
-                    // W40（P0-3）：已吐内容后供应商掐流发 error 帧（限流 / 拥堵）与网络截断
-                    // **同构** —— 已产出半截、重发都会从头再答 ⇒ 整段回滚后重试一次是正确处置。
-                    // 置 truncatedStream 让内核 prepareRetry 走回滚分支；零产出不置
-                    // （无内容可回滚，走原有「零产出可重试」通路，语义不变）。
+                    // W24-02：错误帧先于 decodeEvent 判定，命中即收尾，**不经过 adapter.finish**
+                    //（它会在下面再补一个 Finished ⇒ 双终态）；`finishReason != null` 时忽略：
+                    // 供应商在正常收尾后追打的错误帧不得改判已定的结论（E6）。W40（P0-3）：
+                    // 已吐内容后供应商掐流发 error 帧与网络截断**同构** —— 已产出半截、重发都会
+                    // 从头再答 ⇒ 整段回滚后重试一次是正确处置。置 truncatedStream 让内核
+                    // prepareRetry 走回滚分支；零产出不置（无内容可回滚，走原有通路，语义不变）。
                     if (state.finishReason == null) {
                         val failure = adapter.decodeFailure(event)
                         if (failure != null) {
@@ -366,9 +359,9 @@ class RemoteLlmEngine(
                 if (state.finishReason == null) emit(GenerationEvent.Finished(FinishReason.CANCELLED))
                 return AttemptOutcome.Completed(state)
             }
-            // 先补出待决帧再判「有没有产出」：两击确认会把第二帧暂存，
-            // 只收一帧就被掐断时 `hasEmittedAny` 仍为 true（首帧已 emit），但
-            // 「只收到一帧 + 砍在第二帧」的形态必须先把待决帧补出来，否则它永久丢失。
+            // 先补出待决帧再判「有没有产出」：两击确认会把第二帧暂存，只收一帧就被掐断时
+            // `hasEmittedAny` 仍为 true（首帧已 emit），但「只收到一帧 + 砍在第二帧」的形态
+            // 必须先把待决帧补出来，否则它永久丢失。
             emitFlushed(state)
             if (state.hasEmittedAny) {
                 // 首字节后中断（Content-Length 提前断 / RST）：**引擎不重发**（会重复输出），

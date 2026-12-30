@@ -8,21 +8,19 @@ import kotlinx.coroutines.withTimeoutOrNull
  * `RemoteLlmEngine.stop()` 过去只能关闭已拿到响应头的 `SseStream`；DNS / TLS /
  * 等待响应头期间 `activeStream` 仍是 null，停止按钮对在途 `Call` 无能为力。
  * 本类把「创建 Call 时的 cancel 句柄」提前登记下来，并封住三个竞争窗口：
- * - stop 早于登记 ⇒ 登记时立即 cancel，不让请求真的发出去；
- * - 登记早于 stop ⇒ stop 直接 cancel 当前 Call；
- * - stop 早于 flow 开始 collect ⇒ 取消态只在 run 起点复位，不会被 `generate()` 的
- *   flow 体抹掉。这一窗口由 `RemoteLlmEngine.beginRun()` 在 run 登记点调用而封住
- *   （W78 外审 P1-3：复位原先写在 flow 体首行，「run 已登记、flow 尚未 collect」之间
- *   到达的 stop 会被抹成「没停」）。
+ * stop 早于登记（登记时立即 cancel，不让请求真的发出去）；登记早于 stop（stop 直接
+ * cancel 当前 Call）；stop 早于 flow 开始 collect（取消态只在 run 起点复位，不会被
+ * `generate()` 的 flow 体抹掉 —— 这一窗口由 `RemoteLlmEngine.beginRun()` 在 run 登记
+ * 点调用而封住，W78 外审 P1-3：复位原先写在 flow 体首行，「run 已登记、flow 尚未
+ * collect」之间到达的 stop 会被抹成「没停」）。
  * [resetForNewRun] **只在一次 run 开始时调用一次**（由 `RemoteLlmEngine.beginRun()`
  * 触发），**重试不复位** —— 这样 stop 能跨重试生效：stop 之后的下一次尝试在登记时
  * 直接拿到「已停止」，不会在被掐断后又被重发一次。「跨重试生效」由
  * 「retry 不复位 + register 见 stopped 立即 cancel」实现，两级判据：
- * - **类级行为级**：
- *   `AttemptCancellationTest.stopDuringAnAttemptCancelsEveryLaterRegistrationUntilRunStart`
- *   （stop 后下一次 register 立即被取消；`resetForNewRun` 后不粘滞）；
- * - **引擎级端到端**：`RemoteLlmEngineBackoffStopTest`（首 attempt 429 +
- *   `Retry-After: 60`，退避窗口内 `stop()` ⇒ 服务端只收 1 次请求、2s 内 `Finished(CANCELLED)`）。
+ * 类级行为级 `AttemptCancellationTest.stopDuringAnAttemptCancelsEveryLaterRegistrationUntilRunStart`
+ * （stop 后下一次 register 立即被取消；`resetForNewRun` 后不粘滞）；
+ * 引擎级端到端 `RemoteLlmEngineBackoffStopTest`（首 attempt 429 + `Retry-After: 60`，
+ * 退避窗口内 `stop()` ⇒ 服务端只收 1 次请求、2s 内 `Finished(CANCELLED)`）。
  * 注意：本类覆盖「创建 Call 时」与「重试退避等待期」两个窗口（W80 增加后者），
  * 两者缺一都会让「停止」在某一段里不收敛。
  */
@@ -76,10 +74,11 @@ internal class AttemptCancellation {
     }
 
     /**
-     * 只取消在途 Call：**不置 [stopped]、不触发 [stopSignal]**（W196）。collect 被取消而 run 仍在继续时
-     * （摘要超时回落 L1、首字节看门狗后的内核级重试）走这里 —— 此前走 [cancel]，粘滞的停止态让本 run
-     * 后续请求在 [register] 时即被取消，误报 `network error`（[resetForNewRun] 每 run 只调一次）。
-     * 用户停止仍只走 [cancel]：跨重试粘滞是「停止」的语义，不是「取消一次 collect」的语义。
+     * 只取消在途 Call：**不置 [stopped]、不触发 [stopSignal]**（W196）。collect 被取消而
+     * run 仍在继续时（摘要超时回落 L1、首字节看门狗后的内核级重试）走这里 —— 此前走
+     * [cancel]，粘滞的停止态让本 run 后续请求在 [register] 时即被取消，误报
+     * `network error`（[resetForNewRun] 每 run 只调一次）。用户停止仍只走 [cancel]：
+     * 跨重试粘滞是「停止」的语义，不是「取消一次 collect」的语义。
      */
     fun cancelInFlight() {
         val action = synchronized(lock) { cancelAction.also { cancelAction = null } }

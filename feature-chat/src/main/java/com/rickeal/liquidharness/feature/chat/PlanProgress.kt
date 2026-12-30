@@ -30,17 +30,15 @@ import com.rickeal.liquidharness.core.model.PlanStepStatus
 
 /**
  * 计划进度块（批 E；W110 批3 补「可展开 + 关键路径」）：贴输入区上方，展示当前会话的计划。
- *
- * 只展示不可编辑：真值源在工具侧（`PlanStateHolder`，W110 起随沙箱落盘），UI 是
- * `PlanUpdated` 的镜像；编辑会立刻产生第二个写者（用户改了、模型没看见 ⇒ 下次 `plan_update`
- * 改错行）。展开态是**纯 UI 状态**（`remember(plan.size)`）—— 计划推进不该把展开视图弹回收起。
- * 关键路径当前节点 = **唯一** `IN_PROGRESS` 行（[isCurrentPlanStep] + 加粗 + ` current` 后缀）。
+ * 只展示不可编辑：真值源在工具侧（`PlanStateHolder`，W110 起随沙箱落盘），UI 是 `PlanUpdated` 的镜像；
+ * 编辑会立刻产生第二个写者（用户改了、模型没看见 ⇒ 下次 `plan_update` 改错行）。展开态是**纯 UI 状态**
+ * （`remember(plan.size)`）——计划推进不该把展开视图弹回收起。关键路径当前节点 = **唯一** `IN_PROGRESS` 行
+ * （[isCurrentPlanStep] + 加粗 + ` current` 后缀）。
  */
 @Composable
 internal fun PlanProgress(plan: List<PlanStep>, modifier: Modifier = Modifier) {
     if (plan.isEmpty()) return
-    // W102：只数 DONE（见 [planDoneCount]）。SKIPPED 是「有意不做」，并进「已完成 N/M」
-    // 会让「做了 2 件、跳过 1 件」被读成 3 件做完；跳过的那步在行内用「-」符号自证。
+    // W102：只数 DONE（见 [planDoneCount]）。SKIPPED 是「有意不做」，并进「已完成 N/M」会让「做了 2 件、跳过 1 件」被读成 3 件做完；跳过的那步在行内用「-」符号自证。
     val done = planDoneCount(plan)
     val colors = LocalGlassColors.current
     var expanded by remember(plan.size) { mutableStateOf(false) }
@@ -120,8 +118,7 @@ private data class PlanStatusStyle(val symbol: String, @StringRes val label: Int
 
 private fun statusStyle(status: PlanStepStatus): PlanStatusStyle = when (status) {
     PlanStepStatus.PENDING -> PlanStatusStyle("o", R.string.chat_plan_status_pending)
-    // W110 批3：符号保持单字符（符号列宽度由内容决定，宽字形会与 o/x/!/- 不对齐）；
-    // 当前节点的强调走 fontStyle + contentDescription 的 ` current` 后缀。
+    // W110 批3：符号保持单字符（符号列宽度由内容决定，宽字形会与 o/x/!/- 不对齐）；当前节点的强调走 fontStyle + contentDescription 的 ` current` 后缀。
     PlanStepStatus.IN_PROGRESS -> PlanStatusStyle(">", R.string.chat_plan_status_in_progress)
     PlanStepStatus.DONE -> PlanStatusStyle("x", R.string.chat_plan_status_done)
     PlanStepStatus.BLOCKED -> PlanStatusStyle("!", R.string.chat_plan_status_blocked)
@@ -132,8 +129,8 @@ private fun statusStyle(status: PlanStepStatus): PlanStatusStyle = when (status)
 internal const val CURRENT_SUFFIX = " current"
 
 /**
- * 关键路径当前节点（W110 批3 最小可判语义）：**唯一** `IN_PROGRESS` 行；无则不亮 —— 不替
- * 模型猜下一步（首个未完成 ≠ 正在做，否则造出第二真值源）。CPM 式真关键路径须用户字面。
+ * 关键路径当前节点（W110 批3 最小可判语义）：**唯一** `IN_PROGRESS` 行；无则不亮——不替模型猜下一步
+ * （首个未完成 ≠ 正在做，否则造出第二真值源）。CPM 式真关键路径须用户字面。
  * 顶层纯函数 ⇒ JVM 可测（真机 Compose 断言不稳）。
  */
 internal fun isCurrentPlanStep(step: PlanStep): Boolean =
@@ -143,13 +140,10 @@ internal fun isCurrentPlanStep(step: PlanStep): Boolean =
 private const val MAX_VISIBLE = 6
 
 /**
- * 「已完成 N / M」里的 N（W102）。
- *
- * 只数 [PlanStepStatus.DONE]。`SKIPPED` 是「有意不做」，不是完成（W101 曾把它并进 N：
- * 2 完成 + 1 跳过会显示 3/3，用户读成三件事都做完了）。
- *
- * 抽成顶层纯函数是为了**可判**：真机造不出 skipped（W101 已记 ⛔vacuous），
- * 内联 `count{}` 在 Compose 里无法 JVM 测试；`PlanProgressTest` 直接调本函数。
+ * 「已完成 N / M」里的 N（W102）。只数 [PlanStepStatus.DONE]。`SKIPPED` 是「有意不做」，不是完成
+ * （W101 曾把它并进 N：2 完成 + 1 跳过会显示 3/3，用户读成三件事都做完了）。
+ * 抽成顶层纯函数是为了**可判**：真机造不出 skipped（W101 已记 ⛔vacuous），内联 `count{}` 在
+ * Compose 里无法 JVM 测试；`PlanProgressTest` 直接调本函数。
  */
 internal fun planDoneCount(plan: List<PlanStep>): Int =
     plan.count { it.status == PlanStepStatus.DONE }

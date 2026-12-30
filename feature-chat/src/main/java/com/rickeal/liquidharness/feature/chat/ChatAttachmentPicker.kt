@@ -24,8 +24,7 @@ private const val TAG = "ChatAttachmentPicker"
  * 附件选择（图片 / 音频 / 文本）。W6 已接线（`ChatMessage.attachments` / `ChatHistoryMapper` /
  * `ChatViewModel.attachImage` / `OpenAiCompatibleAdapter.contentElement` 均有生产消费点）；
  * `AppNavHost` 用 `rememberImagePicker` 接 SAF 回调，入口禁用是 `supportsVision` 闸门态。
- * 系统 `OpenDocument`（SAF）零权限弹窗，读权限绑定接收方 Activity 生命周期（导入后 URI 即失效）；
- * 缩略图由 `GlassImageThumb` 采样解码（不引 Coil）。
+ * 系统 `OpenDocument`（SAF）零权限弹窗，读权限绑定接收方 Activity 生命周期（导入后 URI 即失效）；缩略图由 `GlassImageThumb` 采样解码（不引 Coil）。
  */
 @Composable
 fun rememberImagePicker(onPicked: (uri: String, name: String) -> Unit): () -> Unit =
@@ -52,9 +51,8 @@ private fun rememberDocumentPicker(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            // W196：不申请持久读授权 —— 导入后 URI 即失效，而持久授权每次占一个名额（全应用上限 512）
-            // 且从不释放。DISPLAY_NAME 是跨进程 query（可达数百毫秒）⇒ 挂进程级作用域（组合级会在
-            // 重建 / 旋转里被取消）。本协程体无挂起点（CE 无来源）；将来插入挂起点须前置 catch 重抛。
+            // W196：不申请持久读授权——导入后 URI 即失效，而持久授权每次占一个名额（全应用上限 512）且从不释放。
+            // DISPLAY_NAME 是跨进程 query（可达数百毫秒）⇒ 挂进程级作用域（组合级会在重建 / 旋转里被取消）；本协程体无挂起点（CE 无来源），将来插入挂起点须前置 catch 重抛。
             pickerScope.launch {
                 runCatching { onPicked(uri.toString(), displayName(context.applicationContext, uri)) }
                     .onFailure { Log.w(TAG, "attachment callback failed: ${it.javaClass.simpleName}") }
@@ -69,9 +67,8 @@ private fun rememberDocumentPicker(
 
 /**
  * 取展示名。SAF 的 document URI（`content://…/document/1000010056`）拿 `lastPathSegment` 只会得到
- * `document:1000010056` —— 真机上附件 chip 就是一串数字。先问 provider 的 `DISPLAY_NAME`，
- * 查不到再回退路径末段。回退值刻意是空串而不是某个中文占位：调用方（W6 的 chip）自己决定
- * 怎么兜底，本文件保持无文案（守卫 G16）。
+ * `document:1000010056`——真机上附件 chip 就是一串数字。先问 provider 的 `DISPLAY_NAME`，查不到再回退路径末段。
+ * 回退值刻意是空串而不是某个中文占位：调用方（W6 的 chip）自己决定怎么兜底，本文件保持无文案（守卫 G16）。
  */
 private fun displayName(context: Context, uri: Uri): String {
     runCatching {

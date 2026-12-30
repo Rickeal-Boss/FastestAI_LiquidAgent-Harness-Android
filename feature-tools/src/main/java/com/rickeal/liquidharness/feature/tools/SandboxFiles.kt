@@ -92,12 +92,12 @@ internal val TEXT_EXTENSIONS = setOf(
 )
 
 /**
- * 把「根层列表 + 每个已展开目录的缓存子项 + 展开集合」扁平化成可见节点序列。
- * 深度优先、父节点在子节点**之前**（`LazyColumn` 逐行渲染，子项必须紧跟父项，否则缩进表达的
- * 层级关系会与视觉顺序矛盾）。排序语义由调用方保证：`entries` 必须已经是 [listDir] 的顺序
- * （目录在前、名字升序）；本函数刻意**不再排序** —— 排序只有一个实现，才不会两处漂移。
- * 触达 [cap] ⇒ 立刻停手并返回 `capped=true`（目录树可能有上千个兄弟，「先摊完再截断」等于白跑）；
- * `cap` 可注入，单测才能在 3 个节点上验证截断。@return `(可见节点, 是否被截断)`。
+ * 把「根层列表 + 每个已展开目录的缓存子项 + 展开集合」扁平化成可见节点序列。深度优先、父节点在子节点
+ * **之前**（`LazyColumn` 逐行渲染，子项必须紧跟父项，否则缩进表达的层级关系会与视觉顺序矛盾）。
+ * 排序语义由调用方保证：`entries` 必须已经是 [listDir] 的顺序（目录在前、名字升序）；本函数刻意
+ * **不再排序**——排序只有一个实现，才不会两处漂移。触达 [cap] ⇒ 立刻停手并返回 `capped=true`
+ * （目录树可能有上千个兄弟，「先摊完再截断」等于白跑）；`cap` 可注入，单测才能在 3 个节点上验证截断。
+ * @return `(可见节点, 是否被截断)`。
  */
 internal fun flattenTree(
     rootEntries: List<SandboxEntry>,
@@ -141,20 +141,16 @@ internal fun needsLoad(
 ): Boolean = path !in children
 
 /**
- * 沙箱浏览的 ViewModel。
- *
- * [sandboxRoot] 由 `:app` 组装导航时以 **suspend provider** 传入（`AppContainer` 的数据目录下
- * `sandboxes/<sid>/workspace`）。本模块**刻意不依赖 `:core-data`**（见 `feature-tools/build.gradle.kts`
- * 的模块边界注释），所以这里只认一个挂起取根的 lambda —— 也就顺带让本类可以在 JVM 单测里用
- * 临时目录直接构造。W118（外审 P1 收口）：provider 是 suspend —— 首次取根前先等会话引导收口
- * （冷启指针未拨定不得读 `default` 沙箱根），与 W117 工具页 `ToolsViewModel` 的 `registryProvider`
- * 同一条纪律。根在 [refresh] 的 IO 段内解析后缓存为 [root]，VM 生命周期内不再漂移（沙箱是 Agent
- * 随时在写的目录，但根本身按会话固定）。
- *
- * 能力边界：列一层目录、**按需**列已展开的子目录、读一个文件的前 N 字符、删一项。
- * **不做递归扫描** —— 沙箱里可能有模型写出的深层目录树，递归统计会把「打开这一页」变成全盘遍历；
- * [children] 只在用户真正展开某个目录时才填那一层。失败一律折成 [SandboxError] 原因码，不抛给界面：
- * 读不到目录时必须能说清「是读不了」而不是「0 项」（后者会被读成「沙箱被清空了」）。
+ * 沙箱浏览的 ViewModel。[sandboxRoot] 由 `:app` 组装导航时以 **suspend provider** 传入（`AppContainer`
+ * 的数据目录下 `sandboxes/<sid>/workspace`）。本模块**刻意不依赖 `:core-data`**（见 `feature-tools/build.gradle.kts`
+ * 的模块边界注释），所以这里只认一个挂起取根的 lambda——也就顺带让本类可以在 JVM 单测里用临时目录直接构造。
+ * W118（外审 P1 收口）：provider 是 suspend——首次取根前先等会话引导收口（冷启指针未拨定不得读 `default`
+ * 沙箱根），与 W117 工具页 `ToolsViewModel` 的 `registryProvider` 同一条纪律。根在 [refresh] 的 IO 段内
+ * 解析后缓存为 [root]，VM 生命周期内不再漂移（沙箱是 Agent 随时在写的目录，但根本身按会话固定）。
+ * 能力边界：列一层目录、**按需**列已展开的子目录、读一个文件的前 N 字符、删一项。**不做递归扫描**——
+ * 沙箱里可能有模型写出的深层目录树，递归统计会把「打开这一页」变成全盘遍历；[children] 只在用户真正
+ * 展开某个目录时才填那一层。失败一律折成 [SandboxError] 原因码，不抛给界面：读不到目录时必须能说清
+ * 「是读不了」而不是「0 项」（后者会被读成「沙箱被清空了」）。
  */
 class SandboxFilesViewModel(private val sandboxRoot: suspend () -> File) : ViewModel() {
 
@@ -180,10 +176,9 @@ class SandboxFilesViewModel(private val sandboxRoot: suspend () -> File) : ViewM
 
     /**
      * 重读**根层**并丢弃全部缓存。刷新按钮的语义是「外面可能变了」：子目录缓存与展开集合一起清，
-     * 否则模型刚写进去的深层文件会藏在旧缓存后面；展开态一并收起是代价，但它诚实 —— 刷新后
-     * 不假装还记得你展开过什么。W118：取根经 [sandboxRoot]（suspend —— 等会话引导收口）在
-     * **协程体内**完成（`ioOrNull` 的 lambda 非挂起，provider 不得塞进去）；失败降级 READ，
-     * 与目录读失败同态。门闩未开前不触任何目录读取。
+     * 否则模型刚写进去的深层文件会藏在旧缓存后面；展开态一并收起是代价，但它诚实——刷新后不假装
+     * 还记得你展开过什么。W118：取根经 [sandboxRoot]（suspend——等会话引导收口）在**协程体内**完成
+     * （`ioOrNull` 的 lambda 非挂起，provider 不得塞进去）；失败降级 READ，与目录读失败同态。门闩未开前不触任何目录读取。
      */
     fun refresh() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null) }
@@ -207,11 +202,10 @@ class SandboxFilesViewModel(private val sandboxRoot: suspend () -> File) : ViewM
     }
 
     /**
-     * 展开 / 折叠一个目录。文件调用是 no-op（界面只给目录画箭头）。读失败**不展开**：
-     * 留一个展开了但空着的目录比报错更糟 —— 用户会以为那目录真没东西。W91 审查 P2-5
-     * 双击竞态守卫：两次点击都在第一次 IO 返回前读到旧 `expanded`，会并发两次读盘且最终态
-     * 与最后一次点击意图相反；in-flight 集合把同一路径的第二次点击挡在门外（`finally`
-     * 保证协程取消也清理）。
+     * 展开 / 折叠一个目录。文件调用是 no-op（界面只给目录画箭头）。读失败**不展开**：留一个展开了但
+     * 空着的目录比报错更糟——用户会以为那目录真没东西。W91 审查 P2-5 双击竞态守卫：两次点击都在
+     * 第一次 IO 返回前读到旧 `expanded`，会并发两次读盘且最终态与最后一次点击意图相反；in-flight
+     * 集合把同一路径的第二次点击挡在门外（`finally` 保证协程取消也清理）。
      */
     private val toggling = mutableSetOf<List<String>>()
 
@@ -282,11 +276,10 @@ class SandboxFilesViewModel(private val sandboxRoot: suspend () -> File) : ViewM
     fun fileFor(node: SandboxTreeNode): File? = resolve(node.path.dropLast(1), node.entry.name)
 
     /**
-     * 解析并**做 canonical 越界判定**；不在沙箱根之下返回 null。🔴 W54 · P1-2：旧实现只做
-     * 字符串拼路径，而 `listDir` 已有 canonical 校验 ⇒ 同一份沙箱，工具侧封死、浏览 / 预览侧
-     * 开旁路（`adb push` 一个符号链接就能把应用私有文件读上屏）。判定必须与 `SandboxPath`
-     * 工具侧同型：`canonicalFile` + `base + File.separator` 边界（裸 `startsWith` 会让
-     * `/sandbox-evil` 通过）。
+     * 解析并**做 canonical 越界判定**；不在沙箱根之下返回 null。🔴 W54 · P1-2：旧实现只做字符串拼路径，
+     * 而 `listDir` 已有 canonical 校验 ⇒ 同一份沙箱，工具侧封死、浏览 / 预览侧开旁路（`adb push` 一个
+     * 符号链接就能把应用私有文件读上屏）。判定必须与 `SandboxPath` 工具侧同型：`canonicalFile` +
+     * `base + File.separator` 边界（裸 `startsWith` 会让 `/sandbox-evil` 通过）。
      */
     private fun resolve(path: List<String>, name: String): File? {
         val base = root.canonicalFile

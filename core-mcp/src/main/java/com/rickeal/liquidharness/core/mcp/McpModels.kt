@@ -4,17 +4,12 @@ import com.rickeal.liquidharness.core.model.newId
 import kotlinx.serialization.Serializable
 
 /**
- * 一个 MCP server 的持久化配置。
- *
- * [protocolEra] 三态：
- * - `auto`（默认）：先探 `server/discover`，`-32601` / 404 / 405 回落 legacy；
- * - `2026-07-28`：只走新协议，探测失败即失败（不静默降级）；
- * - `2025-11-25`：跳过探测直接 `initialize`。
- *
- * [allowPrivateNetwork] 是用户显式承担的信任扩张（内网 MCP server），默认 fail-closed。
- * 该字段已透传到 `HttpTransport.post` 的两道闸（`UrlGuard.check` + `GuardedDns`），
- * 因此内网 MCP server 打开开关即生效（不再是「UI 有开关、线上无效」）；但**不覆盖**
- * `169.254.169.254` 等云元数据地址 —— 那类无条件拒绝，任何开关都不解锁。
+ * 一个 MCP server 的持久化配置。[protocolEra] 三态：`auto`（默认，先探 `server/discover`，
+ * `-32601` / 404 / 405 回落 legacy）；`2026-07-28`（只走新协议，探测失败即失败，不静默降级）；
+ * `2025-11-25`（跳过探测直接 `initialize`）。
+ * [allowPrivateNetwork] 是用户显式承担的信任扩张（内网 MCP server），默认 fail-closed。该字段已透传到
+ * `HttpTransport.post` 的两道闸（`UrlGuard.check` + `GuardedDns`），因此内网 MCP server 打开开关即生效
+ * （不再是「UI 有开关、线上无效」）；但**不覆盖** `169.254.169.254` 等云元数据地址——那类无条件拒绝，任何开关都不解锁。
  */
 @Serializable
 data class McpServerConfig(

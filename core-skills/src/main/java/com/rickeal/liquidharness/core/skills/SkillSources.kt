@@ -8,9 +8,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 技能来源。
- *
- * 一个来源 = 一个可扫描的集合（内置 assets / 用户目录）。来源之间互相独立：
+ * 技能来源。一个来源 = 一个可扫描的集合（内置 assets / 用户目录）。来源之间互相独立：
  * 某个来源整块读失败只让该来源返回空列表，不影响其他来源（技能是**增强**，
  * 不能因为一个坏目录让会话起不来）。
  */
@@ -24,7 +22,6 @@ interface SkillSource {
 
 /**
  * 文件系统来源：扫描 `root/<skill>/SKILL.md` 与 `root/<skill>.md`（**一层，不递归**）。
- *
  * 不递归是刻意的：递归扫描会让用户误放一个 `node_modules` 就拖死主线程，
  * 且会让「导入包」的目录结构（见 [SkillImportValidator]）失去可预期性。
  */
@@ -85,7 +82,6 @@ class FileSkillSource(
 
 /**
  * APK 内置来源：读 `assets/<prefix>/<skill>/SKILL.md`（以及 `assets/<prefix>/<name>.md`）。
- *
  * assets 是只读的，且 `AssetManager.list()` 只给一层，所以这里手动拼 `SKILL.md` 路径。
  * 该来源不参与 JVM 单测（需要真实 AssetManager），由设备/集成测试覆盖。
  */

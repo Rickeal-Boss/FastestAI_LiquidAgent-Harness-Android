@@ -1,29 +1,17 @@
 package com.rickeal.liquidharness.core.model
 
 /**
- * 内容增量判定器。
+ * 内容增量判定器。**存在理由（旧仓踩过 P1）**：部分 OpenAI 兼容代理返回**累积式** content
+ * （每帧是「从开头到现在的完整前缀」），Anthropic 的 `partial_json` 却是纯增量；两种模式在
+ * `TextDelta` 契约下混用必然出错，判定必须在这里做一次。
  *
- * **存在理由（旧仓踩过 P1）**：部分 OpenAI 兼容代理返回**累积式** content ——
- * 每帧是「从开头到现在的完整前缀」，而不是新增片段。若一律按增量拼接，
- * 文本会翻倍；若一律按累积处理，Anthropic 的 `partial_json`（纯增量）会丢字。
- * 两种模式在同一份 `TextDelta` 契约下混用必然出错，所以判定必须在这里做一次。
- *
- * ## 判定规则：两击确认 + 单帧延迟
- *
- * 首帧只入 buffer、不判定。之后**必须连续两帧**都满足前缀关系才确认为累积式：
- * - 第一击（第二帧以首帧为前缀，或与首帧完全相同）⇒ 帧进 [pending]，**本帧不输出**；
- * - 第二击（第三帧以 [pending] 为前缀）⇒ 确认累积式，一次补出两帧的增量；
- * - 任一击不成立 ⇒ 增量式，待决帧与当前帧整帧输出。
- *
- * 为什么不在第二帧就锁：增量流里第二帧恰好以第一帧开头并不罕见（`哈` + `哈哈`、
- * `the` + `theatre`）。旧实现只看两帧，会把这类增量流误判成累积式 ⇒ 第二帧只放行
- * 后缀、丢掉重叠前缀，第三帧才自愈，净效果是**正文丢一段**。现役生产消费方是
- * `ProviderAdapter.AdapterStreamState`（随流 per-request），故该启发式是活体风险；
- * [StreamAccumulator] 本身现役未装配（参考装配 / 仅单测）。
- *
- * 代价是歧义帧晚一帧到达；流结束时调用方**必须**调 [flush]（否则末帧永久丢失）。
- *
- * 空命中语义：空帧返回空串不改变状态（心跳不污染判定）。消费者同上（仅此一个生产消费方）。
+ * 判定规则「两击确认 + 单帧延迟」：首帧只入 buffer 不判定；第二帧以首帧为前缀（或相同）⇒
+ * 进 [pending] 本帧不输出；第三帧以 [pending] 为前缀 ⇒ 确认累积式并一次补出两帧增量；
+ * 任一击不成立 ⇒ 增量式，待决帧与当前帧整帧输出。不在第二帧就锁：增量流里第二帧恰好以
+ * 首帧开头并不罕见（`哈` + `哈哈`、`the` + `theatre`），旧实现只看两帧会把这类流误判成
+ * 累积式 ⇒ 正文丢一段。现役生产消费方是 `ProviderAdapter.AdapterStreamState`（随流
+ * per-request）；[StreamAccumulator] 本身参考装配 / 仅单测。代价是歧义帧晚一帧到达；
+ * 流结束时调用方**必须**调 [flush]，否则末帧永久丢失。空帧返回空串不改变状态（心跳不污染判定）。
  */
 class DeltaTracker {
     private val buffer = StringBuilder()
@@ -50,8 +38,7 @@ class DeltaTracker {
             buffer.append(frame)
             return frame
         }
-        // 增量式已确认即直接追加：current 只被累积式/未定分支消费，提前 toString 会让
-        // 增量流每帧付一次 O(n) 全量复制（长回答全程 O(n²) churn；W149 下沉到所需分支）。
+        // 增量式已确认即直接追加：提前 toString 会让增量流每帧付一次 O(n) 全量复制（长回答全程 O(n²) churn；W149 下沉到所需分支）。
         if (cumulative == false) {
             buffer.append(frame)
             return frame
@@ -63,10 +50,7 @@ class DeltaTracker {
         }
     }
 
-    /**
-     * 流结束时补出待决帧：歧义帧按**增量式**处理（更保守：多输出一帧只会重复，
-     * 少输出一帧就是永久丢字）。重复调用安全 —— 没有待决帧时返回空串。
-     */
+    /** 流结束时补出待决帧：歧义帧按**增量式**处理（更保守：多输出一帧只会重复，少输出一帧就是永久丢字）。重复调用安全 —— 没有待决帧时返回空串。 */
     fun flush(): String {
         val waiting = pending ?: return ""
         pending = null
@@ -88,10 +72,8 @@ class DeltaTracker {
             return appended
         }
         // 前缀关系被破坏（服务端重排 / 换模板）：切回增量语义，整帧当新增。
-        //
-        // ⚠️ 这里**不能** `buffer.setLength(0); buffer.append(frame)`：
-        // 那会把此前累积的全文丢掉，而下游按「旧文 + 本帧」拼接 ⇒
-        // tracker.text 与下游文本从这一帧起永久发散（旧仓遗留缺陷，
+        // ⚠️ 这里**不能** `buffer.setLength(0); buffer.append(frame)`：那会把此前累积的全文丢掉，
+        // 而下游按「旧文 + 本帧」拼接 ⇒ tracker.text 与下游文本从这一帧起永久发散（旧仓遗留缺陷，
         // 外审 P0-2 实测指出）。正确动作是把本帧**追加**到已有 buffer。
         cumulative = false
         buffer.append(frame)
@@ -140,15 +122,10 @@ class DeltaTracker {
 }
 
 /**
- * 工具调用碎片装配器。
- *
- * 三个必须处理的现实形态（`docs/01-architecture.md` §3.2）：
- * 1. `index` **乱序**到达（并行工具调用时不同供应商的帧顺序不同）；
- * 2. `id` **只在首片**出现，后续帧的 `id` 为 null；
- * 3. `arguments` 是 **JSON 碎片**，可能分几十片到达，拼接后才是一个合法 JSON。
- *
+ * 工具调用碎片装配器。三个必须处理的现实形态（`docs/01-architecture.md` §3.2）：
+ * `index` **乱序**到达（并行工具调用时不同供应商的帧顺序不同）；`id` **只在首片**出现、
+ * 后续帧为 null；`arguments` 是 **JSON 碎片**，可能分几十片到达、拼接后才是一个合法 JSON。
  * 空命中语义：从未收到任何碎片 ⇒ `snapshot()` 返回空列表（不是一条空调用）。
- *
  * ⚠️ Gemini 的 `functionCall` 是**整体到达、无碎片**，它的 adapter 只需喂一次。
  */
 class ToolCallFragmentTracker {
@@ -181,10 +158,7 @@ class ToolCallFragmentTracker {
 
     fun reset() = slots.clear()
 
-    /**
-     * name 可能是增量分片（`get_` + `weather`），也可能被重复整发（累积式代理）。
-     * 两种都要支持：已以该片段结尾 ⇒ 视为重复，跳过。
-     */
+    /** name 可能是增量分片（`get_` + `weather`），也可能被重复整发（累积式代理）；已以该片段结尾 ⇒ 视为重复，跳过。 */
     private fun appendName(slot: Slot, name: String) {
         when {
             slot.name.isEmpty() -> slot.name = name
@@ -205,13 +179,9 @@ data class AccumulatedGeneration(
 )
 
 /**
- * 流式事件累积器。
- *
- * 职责单一：把一串 [GenerationEvent] 折成 [AccumulatedGeneration]。
- * **不做**重复检测（现役无独立重复检测器，STOP CONDITIONS 为提示词约束）、
- * **不做**重试判定（那是 `core-engine` 的 `RetryPolicy`）。
- *
- * 空命中语义：空流 ⇒ 全空结果（text 空串、toolCalls 空列表、finishReason null）。
+ * 流式事件累积器。职责单一：把一串 [GenerationEvent] 折成 [AccumulatedGeneration]。
+ * **不做**重复检测（现役无独立重复检测器，STOP CONDITIONS 为提示词约束）、**不做**重试判定
+ * （那是 `core-engine` 的 `RetryPolicy`）。空命中语义：空流 ⇒ 全空结果（text 空串、toolCalls 空列表、finishReason null）。
  */
 class StreamAccumulator {
     private val textTracker = DeltaTracker()
@@ -263,14 +233,11 @@ class StreamAccumulator {
     }
 
     /**
-     * 流终局补出 [DeltaTracker] 的待决帧。
-     *
-     * 两击确认会**延迟一帧**输出：若流在「歧义帧」之后直接结束（短回答、
-     * 服务端提前断流），不 flush 就会永久丢掉最后一帧。
-     *
-     * 这里不另设 `flushedText` 字段：[DeltaTracker.flush] 已把待决帧追加进自己的
-     * buffer，[text] / [reasoning] 读的就是那份 buffer —— 再单独累加一次会**双计**。
-     * flush 幂等（无待决帧返回空串），重复的 Finished / Failed 不会重复补字。
+     * 流终局补出 [DeltaTracker] 的待决帧。两击确认会**延迟一帧**输出：若流在「歧义帧」之后
+     * 直接结束（短回答、服务端提前断流），不 flush 就会永久丢掉最后一帧。
+     * 这里不另设 `flushedText` 字段：[DeltaTracker.flush] 已把待决帧追加进自己的 buffer，
+     * [text] / [reasoning] 读的就是那份 buffer —— 再单独累加一次会**双计**。flush 幂等
+     * （无待决帧返回空串），重复的 Finished / Failed 不会重复补字。
      */
     private fun flushTrackers() {
         textTracker.flush()

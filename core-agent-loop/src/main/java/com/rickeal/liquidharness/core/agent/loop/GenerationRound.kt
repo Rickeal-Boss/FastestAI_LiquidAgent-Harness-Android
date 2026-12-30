@@ -25,7 +25,6 @@ internal const val FORCED_COMPRESS_TARGET_RATIO = 0.6f
 
 /**
  * 单轮生成：组装请求 → 收流 → 转发事件 → 失败重试一次 → 给出本轮结论。
- *
  * 重试判据（三条同时成立）：① `Failed.retryable == true`（协议属性，由 adapter 判定）；
  * ② **本轮尚未向用户吐出任何正文** —— 已吐过正文还重试，用户会看到重复输出；③ 次数未超
  * [maxRetries]。唯一例外：首字节后**截断**（`Failed.truncatedStream == true`）——第 2 条的
@@ -41,7 +40,6 @@ internal const val FORCED_COMPRESS_TARGET_RATIO = 0.6f
  * 再等一个只是把等待翻倍，判 `Attempt.Fatal` + `EngineErrorKind.TIMEOUT`。
  * 远程没有引擎可重建，旧仓「生成失败 → 重建引擎 + 重试」整段删除，改为可重试错误的
  * 指数退避重试（`00-brief.md` A4）。
- *
  * @param maxRetries 重试次数上限。默认 1（任务口径：重试一次）。
  * @param backoff 退避注入点 —— 单测传 `{}` 即零等待，不必用虚拟时钟。
  */
@@ -131,10 +129,8 @@ class GenerationRound(
 
     /**
      * 单次尝试。**所有流式事件在这里转发**，事件顺序即 provider 的到达顺序。
-     *
-     * ## 首字节看门狗（`AgentPolicy.generationTimeoutMillis` 的唯一消费点）
-     *
-     * 计时窗口是「开始 collect」到「收到第一个事件」。到点还没事件 ⇒ 取消 collect 并判
+     * 首字节看门狗（`AgentPolicy.generationTimeoutMillis` 的唯一消费点）：计时窗口是
+     * 「开始 collect」到「收到第一个事件」。到点还没事件 ⇒ 取消 collect 并判
      * [Attempt.Fatal]（`EngineErrorKind.TIMEOUT`）—— 用户已干等整整一个窗口，再重试只是
      * 把等待翻倍。首个事件到达即解除，后续慢流不受影响（那段归 `readTimeout` 与墙钟
      * HARD 管）。用**墙钟**计时，刻意不接冻结感知时钟：看门狗保护的是「远端不响应」，
@@ -142,14 +138,11 @@ class GenerationRound(
      * 让看门狗提前开火；反过来扣冻结时长会让「对端真的 120s 不吐字节」这个唯一要抓的
      * 形态漏掉（冻结感知时钟 W61 落地并已接入 `RunState.elapsedMillis` 墙钟 SOFT/HARD，
      * 本看门狗刻意不接，同一理由见其 KDoc）。
-     *
-     * ## 取消的生效时延（如实记录，别当 bug 修）
-     *
-     * 到点只取消协程，**不调 `engine.stop()`**：`stop()` 会把取消翻成
-     * `Completed(CANCELLED)`（引擎的 `stopRequested` 分支），超时判据反而被它吞掉，下游
-     * 会把「没响应」当成「用户停止」。代价：对端正卡在一次阻塞读里时，`coroutineScope`
-     * 要等它返回（≤ `readTimeout`，60s）才真正收尾 —— 方向站在安全侧，用户看到的是
-     * 「超时失败」，不是「静默重试」。
+     * 取消的生效时延（如实记录，别当 bug 修）：到点只取消协程，**不调 `engine.stop()`**：
+     * `stop()` 会把取消翻成 `Completed(CANCELLED)`（引擎的 `stopRequested` 分支），超时判据
+     * 反而被它吞掉，下游会把「没响应」当成「用户停止」。代价：对端正卡在一次阻塞读里时，
+     * `coroutineScope` 要等它返回（≤ `readTimeout`，60s）才真正收尾 —— 方向站在安全侧，
+     * 用户看到的是「超时失败」，不是「静默重试」。
      */
     private suspend fun attemptOnce(
         ctx: TurnContext,
@@ -170,10 +163,9 @@ class GenerationRound(
         )
         val promptBefore = ctx.state.promptTokens
         // 「这次尝试确实发过请求」的判据：收到过事件，或首字节看门狗已到点（请求发出去了、
-        // 对端一个字节都没回）。为 false 时连请求都没发出去，记账会把「连接都没建起来」
-        // 算成一次真实请求（那是另一种失真）。用 `AtomicBoolean` 而不是普通 `var`：
-        // 看门狗协程与 collect 协程**并发读写**它且无 join 关系（join 只在收尾时），
-        // 普通 var 跨线程调度下可能读到旧值 ⇒ 把「已响应」判成「没响应」，砍掉正常 run。
+        // 对端一个字节都没回）；为 false 时连请求都没发出去，记账会把「连接都没建起来」算成
+        // 一次真实请求。用 `AtomicBoolean`：看门狗与 collect 协程**并发读写**且无 join 关系，
+        // 普通 var 跨线程下可能读到旧值 ⇒ 把「已响应」判成「没响应」，砍掉正常 run。
         val requestSent = AtomicBoolean(false)
         // 只由看门狗写、只在 `coroutineScope` 结束后读：join 已建立可见性，不需要原子。
         var firstByteTimedOut = false
@@ -250,16 +242,13 @@ class GenerationRound(
             // 所以这里能把「远端不响应」翻成失败。用户取消走下面的 rethrow：吞掉
             // CancellationException 会让 Job 从 cancelled 变 completed（AGENTS.md §五.4）。
             if (!firstByteTimedOut) throw c
-            // ⚠️ 看门狗到点与用户取消**可能并发**：看门狗先 cancel 了内层 scope，而用户在同一
-            // 时刻点了停止（`AgentRunner.cancel` 置标记 + 取消子 job）。此时 `firstByteTimedOut`
-            // 已是 true，只看它就会把「用户取消」记成 `TIMEOUT`，排查方向完全错。转 Fatal 前
-            // **再查一次取消标记**：外层 Job 的 isActive 覆盖「子 job 被取消」，`state.cancelled`
-            // 覆盖「标记已置、job 还没轮到」。
+            // ⚠️ 看门狗到点与用户取消**可能并发**（看门狗先 cancel 内层 scope、用户同时点停止）：
+            // 只看 `firstByteTimedOut` 会把「用户取消」记成 `TIMEOUT`。转 Fatal 前**再查一次取消
+            // 标记**：外层 Job 的 isActive 覆盖「子 job 被取消」，`state.cancelled` 覆盖「标记已置」。
             if (!currentCoroutineContext().isActive || ctx.state.cancelled) throw c
             requestSent.set(true)
-            // 归类成 `EngineErrorKind.TIMEOUT` 后走**与 provider 失败同一条收尾路径**：多一条
-            // `return Attempt.Fatal(...)` 就是第二个出口，将来改收尾逻辑时必漏一处。
-            // `retryable = false` 是看门狗的判定本身（不重试），不是协议属性。
+            // 归类成 `EngineErrorKind.TIMEOUT` 后走**与 provider 失败同一条收尾路径**（多一条
+            // `return Attempt.Fatal(...)` 就是第二个出口）；`retryable = false` 是看门狗的判定本身。
             failure = GenerationEvent.Failed(
                 EngineErrorKind.TIMEOUT,
                 firstByteTimeoutMessage(ctx.policy.generationTimeoutMillis),
@@ -290,7 +279,6 @@ class GenerationRound(
     /**
      * 决定「重试还是放弃」。返回 true = 已 emit 重试提示并退避，调用方可以再试一次。
      * 放弃的三条路径都会 emit `Failed`（**不许静默**）：次数用尽 / 已吐过正文 / 非可重试错误。
-     *
      * @param truncatedStream 本次失败是「首字节后流被掐断」（W24-02）。true 时允许越过
      *   「已吐正文」闸门，但**先整段回滚**再重试；false 时旧闸门原样生效。
      */

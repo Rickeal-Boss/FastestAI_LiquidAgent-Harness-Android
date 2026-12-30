@@ -37,11 +37,9 @@ import com.rickeal.liquidharness.core.model.ToolEffect
 import com.rickeal.liquidharness.core.model.ToolSourceKind
 
 /**
- * 工具列表的一行（纯数据，供无状态界面渲染）。
- *
- * 字段逐项对应 [com.rickeal.liquidharness.core.model.ToolSpec]：这一屏是**注册表的镜像**，
- * 不新增任何派生判断（例如「危险」不折算成「需审批」—— 两个标志在闸门里是并列的，
- * 合并显示会让用户以为只判一条）。
+ * 工具列表的一行（纯数据，供无状态界面渲染）。字段逐项对应
+ * [com.rickeal.liquidharness.core.model.ToolSpec]：这一屏是**注册表的镜像**，不新增任何派生判断
+ * （例如「危险」不折算成「需审批」——两个标志在闸门里是并列的，合并显示会让用户以为只判一条）。
  */
 data class ToolRow(
     val name: String,
@@ -55,15 +53,12 @@ data class ToolRow(
 )
 
 /**
- * 把**真实注册表**拍平成 [ToolRow]（本屏没有写死的工具清单）。
- *
- * ⚠️ 必须在 IO 线程调用：`ToolRegistry.all()` 本身是纯内存读，但拿注册表这一步
- * （`AppContainer.toolRegistry()`）首次求值会 `mkdirs()` + `getSystemService()`，
- * 都是阻塞调用（见 `AppContainer.toolRegistry()` 的 KDoc）。调用点在
- * `ToolsViewModel.load` 的 `withContext(Dispatchers.IO)` 段内。
- *
- * `enabled` 读的是注册表的**启停标记**（`isEnabled`），不是「是否注册过」——
- * 被 `setEnabled(false)` 关掉的工具仍在 `all()` 里，但不会下发给模型。
+ * 把**真实注册表**拍平成 [ToolRow]（本屏没有写死的工具清单）。⚠️ 必须在 IO 线程调用：
+ * `ToolRegistry.all()` 本身是纯内存读，但拿注册表这一步（`AppContainer.toolRegistry()`）首次求值会
+ * `mkdirs()` + `getSystemService()`，都是阻塞调用（见 `AppContainer.toolRegistry()` 的 KDoc）；
+ * 调用点在 `ToolsViewModel.load` 的 `withContext(Dispatchers.IO)` 段内。`enabled` 读的是注册表的
+ * **启停标记**（`isEnabled`），不是「是否注册过」——被 `setEnabled(false)` 关掉的工具仍在 `all()` 里，
+ * 但不会下发给模型。
  */
 fun toolRows(registry: ToolRegistry): List<ToolRow> = registry.all().map { tool ->
     val spec = tool.spec
@@ -80,16 +75,11 @@ fun toolRows(registry: ToolRegistry): List<ToolRow> = registry.all().map { tool 
 }
 
 /**
- * Agent 工具子页（只读）。
- *
- * ## 与旧仓 `ToolsScreen`（311 行）的差别：本波只保留「看」
- *
- * 旧仓这一屏还有三块能力，本波**全部不搬**：
- *  - **逐工具开关**（`GlassSwitch` → `registry.setEnabled`）：改工具面语义，会让
- *    「模型看到的工具」与「技能 allowedTools 交集」两处判据同时变，超出「移植 UI」的范围；
- *  - **试跑面板**（参数 JSON + 直接 `invoke`）：那是绕过审批闸门的执行通道，不是展示面；
- *  - **沙箱入口卡**：沙箱有独立路由（[SandboxFilesRoute]），不在这里挂第二个人口。
- *
+ * Agent 工具子页（只读）。与旧仓 `ToolsScreen`（311 行）的差别：本波只保留「看」。旧仓这一屏
+ * 还有三块能力，本波**全部不搬**：逐工具开关（`GlassSwitch` → `registry.setEnabled`，改工具面语义
+ * 会让「模型看到的工具」与「技能 allowedTools 交集」两处判据同时变，超出「移植 UI」的范围）；
+ * 试跑面板（参数 JSON + 直接 `invoke`，那是绕过审批闸门的执行通道，不是展示面）；沙箱入口卡
+ * （沙箱有独立路由 [SandboxFilesRoute]，不在这里挂第二个人口）。
  * 无状态：工具清单与加载/错误全走参数，UI 测试不需要 ViewModel。
  */
 @Composable

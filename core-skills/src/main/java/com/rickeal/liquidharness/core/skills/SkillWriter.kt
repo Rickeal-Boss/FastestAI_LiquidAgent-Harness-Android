@@ -8,19 +8,13 @@ import java.io.File
 
 /**
  * 用户技能的落盘器（批 F）：把 name / description / body 写成 `skills/<name>/SKILL.md`。
- *
- * 与导入包共享同一张路径逃逸形态表（[SkillImportValidator.escapesPath]）：落盘名会拼进
- * 目录名，能穿越的字符等价于「让模型把文件写到别处」。
- *
- * 落盘前先用 `SkillParser.parse()` 预检、落盘后 `refresh()` 清目录缓存 —— 生成器写出的
- * 东西必须能被解析器读回，否则会出现「写成功了但 skill_list 里永远不出现」的静默失败。
- *
- * 边界：不覆盖同名技能（不可逆的数据损失，本批无确认 UI）；只在 `userDir` 下写；
- * 正文上限与 [SkillCatalog.MAX_BODY_CHARS] 同源。
- *
- * W173：落盘走「临时目录 + 整目录 rename」提交，判重只看 `SKILL.md` 是否存在。
- * 进程若在 mkdirs 与 writeText 之间被杀，留下的空目录只是残骸而非技能，不应永久
- * 阻塞同名重建；失败 / 取消时清理临时目录与半成品。
+ * 与导入包共享同一张路径逃逸形态表（[SkillImportValidator.escapesPath]）：落盘名会拼进目录名，
+ * 能穿越的字符等价于「让模型把文件写到别处」。落盘前先用 `SkillParser.parse()` 预检、落盘后
+ * `refresh()` 清目录缓存——生成器写出的东西必须能被解析器读回，否则会出现「写成功了但 skill_list
+ * 里永远不出现」的静默失败。边界：不覆盖同名技能（不可逆的数据损失，本批无确认 UI）；只在
+ * `userDir` 下写；正文上限与 [SkillCatalog.MAX_BODY_CHARS] 同源。
+ * W173：落盘走「临时目录 + 整目录 rename」提交，判重只看 `SKILL.md` 是否存在。进程若在 mkdirs 与
+ * writeText 之间被杀，留下的空目录只是残骸而非技能，不应永久阻塞同名重建；失败 / 取消时清理临时目录与半成品。
  */
 class SkillWriter(
     private val userDir: File,
@@ -90,10 +84,8 @@ class SkillWriter(
 
     /**
      * 原子提交：整目录 rename 使 `SKILL.md` 一次可见（不会留下「目录已建但文件未写」窗口）。
-     *
-     * Windows 上目标目录已存在时 [File.renameTo] 必失败，故先摘掉无 `SKILL.md` 的空目录残
-     * 骸；rename 仍不可用（或并发建了同名目录）则回退直写并清临时目录，失败时清理半成品。
-     *
+     * Windows 上目标目录已存在时 [File.renameTo] 必失败，故先摘掉无 `SKILL.md` 的空目录残骸；
+     * rename 仍不可用（或并发建了同名目录）则回退直写并清临时目录，失败时清理半成品。
      * @return null = 提交成功；否则 [REASON_ALREADY_EXISTS] / [REASON_WRITE_FAILED]。
      */
     private fun commitAtomically(dir: File, tmpDir: File, content: String): String? {

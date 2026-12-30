@@ -67,8 +67,8 @@ internal fun ChatRoute(
     val renderMarkdown = container.settings.markdownRender.collectAsStateWithLifecycle(
         com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_MARKDOWN_RENDER,
     )
-    // W8（NEW-D）：图片入口闸门 —— 端点声明支持图片输入才接回调；未启用时保留禁用态入口 + 无障碍原因（W9-01 P1-3：能力位直接 collect 活跃端点流，落盘即更新）。
-    // W100/批D：模板与默认模式同理 —— 单一真值源 = DataStore，直接 collect 下传不进 ChatUiState。
+    // W8（NEW-D）：图片入口闸门——端点声明支持图片输入才接回调；未启用时保留禁用态入口 + 无障碍原因（W9-01 P1-3：能力位直接 collect 活跃端点流，落盘即更新）。
+    // W100/批D：模板与默认模式同理——单一真值源 = DataStore，直接 collect 下传不进 ChatUiState。
     val promptTemplate = container.settings.promptTemplate.collectAsStateWithLifecycle(
         com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_PROMPT_TEMPLATE,
     )

@@ -14,11 +14,9 @@ import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.model.ChatMessage
 
 /**
- * 设置一级目的地。
- *
- * route 前缀刻意保持 `settings`：`app` 的 `routeTop()` 按**最长前缀**把子路由归到
- * 所属页签，因此 `settings/endpoints`、`settings/endpoints/edit` 天然继承设置的选中态
- * 与滑动方向，不需要在子路由上再登记一次。
+ * 设置一级目的地。route 前缀刻意保持 `settings`：`app` 的 `routeTop()` 按**最长前缀**把子路由
+ * 归到所属页签，因此 `settings/endpoints`、`settings/endpoints/edit` 天然继承设置的选中态与滑动方向，
+ * 不需要在子路由上再登记一次。
  */
 object SettingsRoute {
     const val ROUTE = "settings"
@@ -67,9 +65,7 @@ object UsageRoute {
 
 /**
  * 设置模块的路由图（由 `:app` 的 NavHost 调用）。图定义放 feature 模块：新增子页只动本文件。
- *
- * ## 「借来的」入口：[onOpenTools] / [onOpenSandbox] / [onOpenDiagnostics] / [onImportSession]
- *
+ * 「借来的」入口 [onOpenTools] / [onOpenSandbox] / [onOpenDiagnostics] / [onImportSession]：
  * 工具/沙箱页在 `:feature-tools`（feature ↛ feature 是 G6 硬边）⇒ 入口由外壳注入回调
  * （null = 本构建没有该页，不摆假入口）；[onImportSession] 同理（解析器在 core-data 可见，
  * 落点 ChatViewModel 在 core-chat-state 不可见，null = 非 debuggable 不渲染）。
@@ -209,9 +205,7 @@ private fun NavGraphBuilder.endpointGraph(
     }
 }
 
-/**
- * 技能 / MCP / 记忆子图（W3 新增的三页）。
- */
+/** 技能 / MCP / 记忆子图（W3 新增的三页）。 */
 private fun NavGraphBuilder.extrasGraph(
     navController: NavHostController,
     container: AppContainer,

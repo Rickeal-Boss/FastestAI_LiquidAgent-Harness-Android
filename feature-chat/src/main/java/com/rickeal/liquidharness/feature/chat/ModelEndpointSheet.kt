@@ -49,10 +49,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 模型端点抽屉（W126 批B / ①，两段式）：一段端点列表（切换走 W7 守卫：BLOCKED 上屏原因、其余二次确认）+ 内联可展开的上下文档位行（W134/A′）+ 模型配置入口；二段仅思考强度只读（档位平铺已下沉到一段内联行）。写盘后回调 [onEndpointChanged] 通知宿主刷新 ChatViewModel（W128 修复 P1-1）。
- * @param onDismiss 关闭抽屉
- * @param onOpenSettings 跳设置页（端点编辑 / 思考档位的完整入口）
- * @param onEndpointChanged 写盘后通知宿主刷新
+ * 模型端点抽屉（W126 批B / ①，两段式）：一段端点列表（W7 守卫切换 + 内联上下文档位行 W134/A′ + 模型配置入口）；
+ * 二段仅思考强度只读。写盘后回调 [onEndpointChanged] 刷新 ChatViewModel（W128 P1-1）。
+ * @param onDismiss 关闭抽屉；@param onOpenSettings 跳设置页（端点编辑 / 思考档位的完整入口）；@param onEndpointChanged 写盘后通知宿主刷新
  */
 @Composable
 fun ModelEndpointSheet(
@@ -188,8 +187,7 @@ private fun EndpointSheetPanel(
     ) {
         Column {
             if (section == SECTION_ENDPOINTS) {
-                // W134/A′：上下文档位行内联展开（收起 = 标题 + 当前值 + 箭头；展开 = 同面板
-                // 撑开档位行 + ✓，下方内容被推下），展开态由本段自管。
+                // W134/A′：上下文档位行内联展开（收起 = 标题 + 当前值 + 箭头；展开 = 同面板撑开档位行 + ✓，下方内容被推下），展开态由本段自管。
                 var capExpanded by remember { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (!capExpanded) for (endpoint in endpoints) {
@@ -315,8 +313,8 @@ private fun ConfigEntryRow(onOpen: () -> Unit) {
 }
 
 /**
- * 一段的内联上下文档位行（W134/A′，视频范式）：
- * 收起 = 标题 + 当前值副标题 + 右箭头；点开 = 同面板向下撑开 6 档位行（✓ 选中、下方内容被推下、箭头 −90° 旋转向上），收起反向；选档后不收（✓ 即时移动）。
+ * 一段的内联上下文档位行（W134/A′，视频范式）：收起 = 标题 + 当前值副标题 + 右箭头；点开 = 同面板向下
+ * 撑开 6 档位行（✓ 选中、下方内容被推下、箭头 −90° 旋转向上），收起反向；选档后不收（✓ 即时移动）。
  * 选档逻辑原样走 onPickCap（W7 守卫 → 二次确认 → writeCap）。
  */
 @Composable

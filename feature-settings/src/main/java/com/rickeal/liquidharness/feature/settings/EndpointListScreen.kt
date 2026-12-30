@@ -131,8 +131,7 @@ fun EndpointListScreen(
                     EndpointCard(
                         endpoint = endpoint,
                         active = endpoint.id == state.activeId,
-                        // W7：按当前会话体积预计算的「装不下」集合 —— 文案换成「装不下」，
-                        // 点击仍走守卫（会弹原因卡），不禁用：让用户知道为什么。
+                        // W7：按当前会话体积预计算的「装不下」集合——文案换成「装不下」，点击仍走守卫（会弹原因卡），不禁用：让用户知道为什么。
                         blocked = endpoint.id in state.blockedIds,
                         onClick = { onEdit(endpoint.id) },
                         onSetActive = { onSetActive(endpoint.id) },
@@ -159,10 +158,8 @@ fun EndpointListScreen(
 }
 
 /**
- * 单个端点卡片：名称 + 活跃徽标 + 地址/模型 + 行内动作。
- *
- * 整卡可点 = 编辑；行内「设为当前」「删除」是独立点击目标，先于整卡命中
- * （Compose 命中测试的自然后果），不会冒泡成"点了删除却打开了编辑页"。
+ * 单个端点卡片：名称 + 活跃徽标 + 地址/模型 + 行内动作。整卡可点 = 编辑；行内「设为当前」「删除」
+ * 是独立点击目标，先于整卡命中（Compose 命中测试的自然后果），不会冒泡成"点了删除却打开了编辑页"。
  */
 @Composable
 private fun EndpointCard(

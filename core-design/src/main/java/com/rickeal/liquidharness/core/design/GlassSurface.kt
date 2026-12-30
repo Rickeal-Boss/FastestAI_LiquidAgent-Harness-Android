@@ -54,26 +54,16 @@ import java.util.Locale
 
 /**
  * 一切玻璃容器的基座。onClick 非空时自动带按压弹簧反馈。
- *
- * @param capsule 用胶囊（[Capsule]）代替圆角矩形。交互控件（按钮 / Chip / FAB /
- *   分段项）都应该用胶囊 —— 这是 iOS Liquid Glass 的标志性轮廓。
- * @param layerBlock **跟手形变**：直接透传给 `liquidGlass`，见
- *   `liquid/interactive/InteractiveHighlight`。静态截图看不出差别，真机一按就露馅。
- * @param gestureModifier 跟手手势（通常是 `InteractiveHighlight.gestureModifier`）。
- *   ⚠️ **必须**走这个形参，不能塞进 [modifier]：门面内部会把 `clickable` 追加在
- *   [modifier] **之后**，从 [modifier] 里塞进来的手势会变成
- *   `手势 → clickable`（顺序反了），横拖时可能误触发 onClick。
- *   本形参在 `clickable` **之后**才 `.then`，与其它组件
- *   （GlassButton / Chip / Fab / Segmented）的 `clickable → ... → 手势` 一致。
- * @param dispersion 色散（RGB 分离 → 边缘彩虹）。默认**关**：色散要 7 次采样（约 7 倍
- *   开销），默认开会让"没显式传"的调用点**悄悄吃掉 7 倍** —— 对话气泡这类长列表
- *   一屏十几条，开着必掉帧。大面积容器（Card / Dialog / 气泡）一律关；
- *   扛得住的极小控件再显式传 `true`。
- * @param overlayPanel 覆盖层面板模式，透传给 `liquidGlass`（默认 false ⇒ 现有
- *   调用点行为零变化）。抽屉 / 工作区面板 / 推理参数 sheet 这类表面恒深色的
- *   覆盖层面板传 true：柔化白描边与高光，消除深色面板上的"白框"隔开感。
- *   详见 `liquidGlass` 的同名参数 KDoc。
- * @param glow 柔光双层影（W132 柔光波，默认 true 自动继承）；排除项（附件条等）显式传 false。
+ * @param capsule 用胶囊（[Capsule]）代替圆角矩形；按钮 / Chip / FAB / 分段项等交互控件都应该用。
+ * @param layerBlock **跟手形变**：透传给 `liquidGlass`，见 `liquid/interactive/InteractiveHighlight`。
+ * @param gestureModifier 跟手手势（通常 `InteractiveHighlight.gestureModifier`）。⚠️ **必须**走这个形参：
+ *   门面把 `clickable` 追加在 [modifier] **之后**，从 [modifier] 塞手势会变成 `手势 → clickable`（顺序反了，
+ *   横拖误触发 onClick）；本形参在 `clickable` 之后 `.then`，与 GlassButton / Chip / Fab / Segmented 一致。
+ * @param dispersion 色散默认**关**：7 次采样（约 7 倍开销），对话气泡这类长列表一屏十几条开着必掉帧；
+ *   大面积容器一律关，扛得住的极小控件再显式传 `true`。
+ * @param overlayPanel 覆盖层面板模式，透传给 `liquidGlass`（默认 false ⇒ 现有调用点零变化）；
+ *   抽屉 / 工作区面板 / 推理参数 sheet 这类恒深色面板传 true，消除深色面板上的"白框"感。
+ * @param glow 柔光双层影（W132，默认 true 自动继承）；排除项（附件条等）显式传 false。
  * @param glowTier 显式柔光档位（null = 按材质映射）；卡片 CARD / 气泡 BUBBLE 由 GlassCard/GlassBubble 声明。
  */
 @Composable
@@ -99,14 +89,10 @@ fun LiquidGlassSurface(
     photoGuard: Boolean = false, // W139 P2-1 照片态护读实底（透传 liquidGlass，见其 KDoc）
     content: @Composable BoxScope.() -> Unit,
 ) {
-    // 按压进度 → 传给玻璃，让它在按下时"变实"（模糊减弱 + 折射增强 + 高光变亮）。
-    // 静态观感只是"像玻璃"，按下去的反馈才是"液态" —— 两者缺一不可。可点击时才收集
-    // 按压状态，纯展示的容器不引入无谓的重组。
+    // 按压进度 → 传给玻璃，按下时"变实"（模糊减弱 + 折射增强 + 高光变亮）；可点击时才收集按压状态。
     val pressed by interactionSource.collectIsPressedAsState()
-    // ⚠️ 刻意不用 `by` 委托：委托会在**组合期**把 State 读成 Float，于是按下动画
-    // 每帧重组整个 LiquidGlassSurface（里面还包着调用方的 content —— 卡片/气泡
-    // 的内容可比一个按钮重得多）。持有 State，把 `.value` 的读取推迟到
-    // liquidGlass 内部的绘制期 lambda：每帧只失效绘制，不重组。
+    // ⚠️ 刻意不用 `by` 委托：组合期读成 Float 会每帧重组整个 LiquidGlassSurface（含调用方 content）。
+    // 持有 State，`.value` 推迟到 liquidGlass 内部绘制期 lambda 读取：每帧只失效绘制，不重组。
     val pressProgress = animateFloatAsState(
         targetValue = if (onClick != null && pressed && enabled) 1f else 0f,
         animationSpec = LiquidMotion.floatSpring(LocalLiquidMotion.current),
@@ -118,9 +104,7 @@ fun LiquidGlassSurface(
             if (onClick != null) {
                 Modifier
                     .then(
-                        // 传了 layerBlock 就**不再**叠 liquidPress：liquidPress 是等比缩放
-                        //（scaleX == scaleY），正是本轮要替掉的"原生按钮"手感；而且两个缩放会
-                        // 叠乘，形变过头。
+                        // 传了 layerBlock 就不再叠 liquidPress：等比缩放会与形变叠乘，形变过头。
                         if (layerBlock == null) {
                             Modifier.liquidPress(
                                 interactionSource = interactionSource,
@@ -154,9 +138,7 @@ fun LiquidGlassSurface(
             glow = glow,
             glowTier = glowTier, photoGuard = photoGuard,
         )
-        // 手势挂在整个链的**最后**（与 GlassButton / Chip / Fab / Segmented 一致）：
-        // 它在内侧，真拖动时 consume 掉事件会让外层 clickable 取消按压；纯点击时它不
-        // 消费，clickable 正常触发。顺序反了就是横拖误触发跳转。
+        // 手势挂在链**最后**：拖动时 consume 事件让外层 clickable 取消按压，纯点击不消费；顺序反了横拖误触发跳转。
         .then(gestureModifier)
     Box(
         modifier = glassModifier,
@@ -171,13 +153,9 @@ fun LiquidGlassSurface(
 
 /**
  * 语义化别名：卡片。默认 REGULAR 材质 + 28dp 圆角（[GlassDefaults.RadiusLg]，W125 前 24dp）+ 16dp 内边距。
- *
- * ⚠️ 默认**关色散**：色散要 7 次采样（约 7 倍开销），卡片是全屏级大面积容器，
- * 列表里一屏能有五六张，开着必掉帧。折射（lens）仍然开 —— 厚度感靠它。
- *
- * ⚠️ W79：`cornerRadius` 默认值从硬编码 `28.dp` 改为引用 [GlassDefaults.RadiusLg] ——
- * 只改 `GlassTokens.radiusLg` 对**未显式传参**的调用点（30 余处）零效果，这才是圆角收敛
- * 的真正杠杆。
+ * 默认**关色散**（全屏级大面积容器，一屏五六张，7 次采样必掉帧）；折射（lens）仍开 —— 厚度感靠它。
+ * ⚠️ W79：`cornerRadius` 默认值从硬编码 `28.dp` 改为引用 [GlassDefaults.RadiusLg] —— 只改 `GlassTokens.radiusLg`
+ * 对未显式传参的调用点（30 余处）零效果，这才是圆角收敛的真正杠杆。
  */
 @Composable
 fun GlassCard(
@@ -204,8 +182,7 @@ fun GlassCard(
 /* ------------------------------------------------- 气泡的「纯视觉」DTO */
 
 /**
- * `:core-design` 刻意不依赖 `:core-model`（见架构 §1.4），
- * 因此气泡的附件/用量用这里的纯字符串 DTO 承接，由 feature 层做一次映射。
+ * `:core-design` 刻意不依赖 `:core-model`（见架构 §1.4），附件/用量用纯字符串 DTO 承接，feature 层做映射。
  */
 enum class GlassAttachmentKind { IMAGE, AUDIO, FILE, TEXT }
 
@@ -228,25 +205,16 @@ data class GlassBubbleUsage(
 
 /* ------------------------------------------------------------------ 气泡 */
 
-/**
- * 对话气泡。isUser 决定对齐、材质与强调色。
- */
+/** 对话气泡。isUser 决定对齐、材质与强调色。 */
 @Composable
 fun GlassBubble(
     text: String,
     isUser: Boolean,
     modifier: Modifier = Modifier,
-    /**
-     * W8：Markdown 渲染结果。null = 纯文本（现役行为）。
-     * 只在**定稿**气泡传 —— 流式分支恒 null（每 120ms 重解析会掉帧且光标错位）。
-     * 类型是纯 `androidx.compose.ui.text`，不引入 core.model（G8：core-design 零业务依赖）。
-     */
+    /** W8：Markdown 渲染结果，只在**定稿**气泡传（流式每 120ms 重解析掉帧且光标错位，恒 null）。null = 纯文本。 */
     annotatedText: AnnotatedString? = null,
     thinking: String? = null,
-    /**
-     * 思考块标题文案。⚠️ 本模块不放用户可见文案：null（默认）⇒ 只渲染图标与箭头，
-     * 本地化文本由调用方传 `stringResource(...)`。
-     */
+    /** 思考块标题。本模块不放用户可见文案：null（默认）⇒ 只渲染图标与箭头，文本由调用方传 `stringResource(...)`。 */
     thinkingLabel: String? = null,
     thinkingExpanded: Boolean = false,
     onToggleThinking: (() -> Unit)? = null,
@@ -255,11 +223,8 @@ fun GlassBubble(
     errorMessage: String? = null,
     usage: GlassBubbleUsage? = null,
     /**
-     * 气泡下方的操作行插槽（复制等小动作键）。
-     * 贴在气泡**外**、气泡 Box 之后渲染：玻璃内容 padding（14/10dp）不动，
-     * 操作键与气泡本体解耦，不参与气泡的 widthIn(max) 宽度约束；
-     * Row 的对齐跟随外层 Column 的 isUser 对齐（End/Start），与气泡同轴。
-     * null（默认）完全不渲染，流式气泡等调用点零成本。
+     * 气泡下方操作行插槽（复制等小动作键）。贴在气泡**外**、气泡 Box 之后渲染：不参与 widthIn(max) 宽度约束，
+     * Row 对齐跟随外层 Column 的 isUser 对齐。null（默认）完全不渲染，流式气泡等调用点零成本。
      */
     actions: (@Composable RowScope.() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -296,8 +261,7 @@ fun GlassBubble(
                 .liquidGlass(
                     material = if (isUser) GlassMaterial.REGULAR else GlassMaterial.THIN,
                     cornerRadius = tokens.radiusLg,
-                    // 全 App 最长的 LazyColumn：一屏十几条 × 7 次采样必掉帧。
-                    // 想开回来必须先拿真机 30+ 条气泡的滚动帧率数据。
+                    // 全 App 最长的 LazyColumn：一屏十几条 × 7 次采样必掉帧；想开回来先拿真机 30+ 条滚动帧率数据。
                     dispersion = false,
                     glowTier = GlassGlowTier.BUBBLE,
                 ),
@@ -305,8 +269,7 @@ fun GlassBubble(
             if (isUser) {
                 Box(
                     modifier = Modifier
-                        // matchParentSize 不参与父测量，避免 fillMaxSize 把 wrap-content 撑满 340dp（UI#1）；
-                        // 父 Box 依内容定尺寸后铺满。
+                        // matchParentSize 不参与父测量，避免把 wrap-content 撑满 340dp（UI#1）；父 Box 依内容定尺寸后铺满。
                         .matchParentSize()
                         .background(userBubbleBrush),
                 )
@@ -325,8 +288,7 @@ fun GlassBubble(
                 usage = usage,
             )
         }
-        // 操作行在气泡 Box 之后、同一 Column 里：跟随 isUser 对齐（End/Start），
-        // 且不进气泡玻璃 —— 操作键多一层玻璃在 LazyColumn item 里纯属浪费。
+        // 操作行在气泡 Box 之后、同一 Column 里：跟随 isUser 对齐，且不进气泡玻璃（LazyColumn item 里多一层玻璃纯属浪费）。
         actions?.let {
             Row(
                 modifier = Modifier.padding(top = 4.dp),
@@ -341,8 +303,7 @@ fun GlassBubble(
 private fun usageText(usage: GlassBubbleUsage): String {
     val tps = if (usage.tokensPerSecond > 0f) " · %.1f tok/s".format(Locale.US, usage.tokensPerSecond) else ""
     val ttft = if (usage.firstTokenLatencyMillis > 0L) " · TTFT ${usage.firstTokenLatencyMillis}ms" else ""
-    // 流式实时指标（Wave3）只带 tok/s 与首字延迟，in/out 为 0：此时省略 token 计数前缀，
-    // 避免「in 0 / out 0」的无意义占位。终态后引擎精确 usage 会覆盖为完整形态。
+    // 流式实时指标（Wave3）只带 tok/s 与首字延迟，in/out 为 0：省略计数前缀，避免「in 0 / out 0」占位。
     val counts =
         if (usage.promptTokens > 0 || usage.completionTokens > 0) "in ${usage.promptTokens} / out ${usage.completionTokens}"
         else ""
@@ -359,10 +320,8 @@ private fun ThinkingBlock(
 ) {
     val colors = LocalGlassColors.current
     val tokens = LocalGlassTokens.current
-    // W41（W24-01）：气泡本体已是 THIN 玻璃，思考块再用 THIN 会形成双层 backdrop；
-    // 展开首帧零尺寸进 AGSL / 浅色主题黑底黑字都出自这一层。改为**无 backdrop 的实底**
-    // 容器：颜色随主题取 glassTintElevated（浅色 #F2F3F8 / 深色 #22242E），文字仍用
-    // onGlass* 同族，不再让第二层 lens 参与合成。
+    // W41（W24-01）：双层 THIN backdrop 有展开首帧零尺寸进 AGSL / 浅色主题黑底黑字问题，改为**无 backdrop 实底**：
+    // 颜色取 glassTintElevated（浅色 #F2F3F8 / 深色 #22242E），文字仍用 onGlass* 同族，不让第二层 lens 参与合成。
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -429,13 +388,11 @@ private fun ThinkingBlock(
     }
 }
 
-// FlowRow 在 foundation 1.10.3 仍是 @ExperimentalLayoutApi（BOM 2026.02.00 核实），
-// 必须显式 OptIn —— 这类"实验 API 转正与否"不能赌，编译器说了算。
+// FlowRow 在 foundation 1.10.3 仍是 @ExperimentalLayoutApi（BOM 2026.02.00 核实），必须显式 OptIn。
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AttachmentStrip(attachments: List<GlassBubbleAttachment>) {
-    // 裸 Row 在窄屏会横向溢出被裁（三线审查 Wave10）：附件 chips 是信息展示，
-    // 换行是正确 affordance（对比 ModelsScreen 预设 chips 的 horizontalScroll「主动横滑」）。
+    // 附件 chips 是信息展示，换行是正确 affordance（三线审查 Wave10：裸 Row 窄屏横向溢出被裁）。
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         // 换行后的行间距沿用同一节奏：不设的话两行 chips 会贴死。
@@ -501,19 +458,14 @@ private fun AttachmentItem(attachment: GlassBubbleAttachment) {
 
 @Composable
 private fun AttachmentThumb(uri: String) {
-    // Wave 20：解码实现下沉到公开的 [GlassImageThumb]（输入框附件块复用同一组件，
-    // 根修「裸绝对路径 decode 失败 → 永远显示占位图标」，见 GlassImageThumb KDoc）。
-    // 这里只保留气泡附件条的尺寸口径：96×72、12dp 圆角。
+    // Wave 20：解码下沉到公开的 [GlassImageThumb]（根修裸绝对路径 decode 失败永显占位图标，见其 KDoc）。
     GlassImageThumb(
         uri = uri,
         modifier = Modifier.size(width = 96.dp, height = 72.dp),
     )
 }
 
-/**
- * 气泡正文（外提，行数闸门 G11）：附件条 / 思考块 / 正文（流式裸 Text vs 可选中的 Text）
- * / 错误行 / usage 行。与内联版本逐字等价，仅把捕获的局部量改成同名入参。
- */
+/** 气泡正文（外提，行数闸门 G11）：附件条 / 思考块 / 正文 / 错误行 / usage 行。与内联版本逐字等价。 */
 @Composable
 private fun BubbleContent(
     colors: GlassColorScheme,
@@ -542,9 +494,7 @@ private fun BubbleContent(
                 }
                 if (text.isNotBlank()) {
                     if (isStreaming) {
-                        // 流式保持裸 Text，不包 SelectionContainer：流式文本每 120ms
-                        // 变化会不断重置选区（刚选中就没了），且与列表的滚动跟随
-                        // （snapshotFlow 驱动的 animateScrollToItem）打架。
+                        // 流式保持裸 Text：每 120ms 变化会重置选区，且与列表滚动跟随（snapshotFlow 驱动）打架。
                         Text(
                             text = text + "▍",
                             style = MaterialTheme.typography.bodyLarge,
@@ -552,12 +502,10 @@ private fun BubbleContent(
                             modifier = Modifier.padding(top = if (attachments.isEmpty()) 0.dp else 8.dp),
                         )
                     } else {
-                        // 非流式（含用户气泡）包 SelectionContainer：长按可选、复制正文。
-                        // 用户消息短，不存在流式重置选区的问题，一并开放选择。
+                        // 非流式（含用户气泡）包 SelectionContainer：长按可选、复制正文，无重置选区问题。
                         SelectionContainer {
                             Text(
-                                // W8：非流式定稿气泡走 Markdown（annotatedText 为 null 时回落纯文本，
-                                // 用户气泡与关闭开关时都是纯文本 ⇒ 现役行为零回归）。
+                                // W8：非流式定稿气泡走 Markdown，annotatedText 为 null 时回落纯文本 ⇒ 零回归。
                                 text = annotatedText ?: AnnotatedString(text),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = colors.onGlass,

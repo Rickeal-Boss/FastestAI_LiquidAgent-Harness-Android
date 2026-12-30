@@ -5,14 +5,12 @@ import kotlinx.serialization.Serializable
 
 /**
  * 端点的输入 / 输出模态集合（用户 W8 需求里的「输入」「输出」按**模态**解释）。
- *
  * 为什么不是价格、不是 token 上限：OR `/v1/models` 的 `input_modalities` / `output_modalities`
  * 是机器可验证的模态轴，而价格本仓无消费者、token 上限已有 `contextLength` / `maxOutputTokens`
  * （重复即 W5-01「第二把尺」）。
  *
  * 不收 `VIDEO`：OpenRouter 的 usage 里有 `video_tokens`，但本波没有视频输入通道，
  * 收进来就是一个「声明了没消费者」的死枚举值。
- *
  * 空集合语义见各端点字段的 KDoc。
  */
 @Serializable
@@ -24,13 +22,10 @@ enum class Modality {
 
 /**
  * 用户的**思考意图**。单枚举承载，刻意不用三个布尔描述同一件事 —— 那会出现
- * 「OFF 且 REASONING_ONLY」这种自相矛盾的状态。
- *
- * 与两个轴的关系（三者是不同的轴，不是同一件事的三个说法）：
- * - `RemoteEndpoint.supportsReasoning` = 端点**能力位**（能否思考）；
- * - `RemoteEndpoint.allowDisableThinking` = 端点**能力声明**（能否真关，来自 OR `reasoning.mandatory` 取反）；
- * - 本枚举 = 用户**意图**。`effectiveThinkingMode` 把能力位与意图合流。
- *
+ * 「OFF 且 REASONING_ONLY」这种自相矛盾的状态。三轴分工（三者是不同的轴，不是同一件事的
+ * 三个说法）：`RemoteEndpoint.supportsReasoning` = 端点**能力位**（能否思考）；
+ * `RemoteEndpoint.allowDisableThinking` = 端点**能力声明**（能否真关，来自 OR `reasoning.mandatory` 取反）；
+ * 本枚举 = 用户**意图**，`effectiveThinkingMode` 把能力位与意图合流。
  * 线上形态与计费（主理人 `docs/analysis/w8-provider-probe.md` 实测）：
  *
  * | 态 | 线上 | 计费 |
@@ -40,9 +35,8 @@ enum class Modality {
  * | [ON] | `reasoning: {"effort": wire}` | 正常 |
  * | [FOLLOW_PROVIDER] | 不写任何字段 | dots 默认就开思考 ⇒ **不等于关思考** |
  *
- * ⚠️ [REASONING_ONLY] 已在 W9-00 **从 UI 移除**（选 b：半天级插入波不留半套）。
- * 枚举值保留只为老 `endpoints.json` 能反序列化，不许再摆成可选档位。
- *
+ * ⚠️ [REASONING_ONLY] 已在 W9-00 **从 UI 移除**（选 b：半天级插入波不留半套）；枚举值保留只为
+ * 老 `endpoints.json` 能反序列化，不许再摆成可选档位。
  * 🔴 「允许关闭思考」与「仅隐藏思考」是两个语义，UI 文案必须写清 HIDE_ONLY **仍计费**。
  */
 @Serializable
@@ -59,22 +53,18 @@ enum class ThinkingMode {
     /** 正常思考，思考 + 正文都回传。 */
     ON,
 
-    /**
-     * **[已下线] 仅思考模式**（W9-00 选 b）：终帧裁决 / 渲染策略均未接线，
-     * 继续摆在 UI 上就是「卖了没接线的档位」。枚举值**仅保留**用于老配置反序列化 ——
-     * 删枚举值会让含该值的 `endpoints.json` 解析失败并回落 seeds ⇒ 静默清空用户端点。
-     */
+    /** **[已下线] 仅思考模式**（W9-00 选 b）：终帧裁决 / 渲染策略均未接线，摆 UI 上就是「卖了没接线的档位」。
+     *  枚举值**仅保留**用于老配置反序列化 —— 删了会让含该值的 `endpoints.json` 解析失败并回落 seeds
+     *  ⇒ 静默清空用户端点。 */
     REASONING_ONLY,
 }
 
 /**
  * 五档思考强度（用户需求：低 / 中 / 高 / 超高 / 极致）。
- *
- * 🔴 [EXTREME] 是 **UI 档位**，wire 值**永不落 `"max"`**：实测 `effort:"max"` 的
- * `reasoning_tokens=198` 落在 high(323) 与 medium(79) 之间，不服从单调性，
+ * 🔴 [EXTREME] 是 **UI 档位**，wire 值**永不落 `"max"`**：实测 `effort:"max"` 的 `reasoning_tokens=198`
+ * 落在 high(323) 与 medium(79) 之间，不服从单调性，
  * 且 OpenRouter 官方口径 `xhigh` 与 `max` 同为 ~95% 配额 ⇒ 即便网关接受也不构成第五个预算。
  * 发未验证的非法值属「静默降级」，必须走 [normalizeEffort] 显式降级并落 `reason`。
- *
  * `@SerialName` 小写与现役 wire 值 `"medium"` 对齐（`RemoteEndpoint.reasoningEffort`）。
  */
 @Serializable
@@ -105,11 +95,9 @@ enum class ReasoningEffort {
     }
 }
 
-/** 端点「自定义协议」的族内覆写（用户需求里的「自定义协议」）。
- *
- * 架构裁决：OpenAI 兼容族里 4/6 个供应商在线上是**同一协议**，差异只有
- * baseUrl + 思考参数风格 + extraHeaders —— 那是配置，不是代码分支。
- * 所以自定义协议 = 在现有请求体上**覆写少量键**，不新增协议族。
+/** 端点「自定义协议」的族内覆写（用户需求里的「自定义协议」）。架构裁决：OpenAI 兼容族里
+ *  4/6 个供应商在线上是**同一协议**，差异只有 baseUrl + 思考参数风格 + extraHeaders ——
+ *  那是配置，不是代码分支；自定义协议 = 在现有请求体上**覆写少量键**，不新增协议族。
  */
 @Serializable
 data class CustomProtocol(
@@ -117,8 +105,7 @@ data class CustomProtocol(
     val enabled: Boolean = false,
     /**
      * 需要覆写 / 追加的顶层 body 键值。
-     *
-     * 🔴 值必须是**原始类型**（string / number / boolean）—— 复杂 JSON 请用 extraHeaders 或等价配置。
+     * 🔴 值必须是**原始类型**（string / number / boolean）—— 复杂 JSON 请用 extraHeaders 或等价配置；
      * 键白名单与凭据语义由 [validateAdvanced] 钉死；**禁止覆盖保留键**（见 [RESERVED_BODY_KEYS]）。
      */
     val extraBody: Map<String, String> = emptyMap(),
@@ -126,7 +113,6 @@ data class CustomProtocol(
 
 /**
  * 档位归一结果。`wire == null` 表示「本 style 不发 effort 类字段」。
- *
  * 硬不变量（有反例锚的单测）：`wire != "max"`；`reason != null` 时必须能被 UI / 日志消费，
  * **不许静默降级** —— 静默发未验证的档位正是 W5-01「判据自身先被验证」的反面。
  */
@@ -141,12 +127,9 @@ private const val XHIGH_MIN_OUTPUT_TOKENS: Int = 1500
 
 /**
  * 把「UI 五档 + 端点支持的档位集合 + style + 输出预算」归一成可下发的 wire 值。
- *
- * 归一规则（顺序即优先级）：
- * 1. style 不承载 effort ⇒ 直接返回 `wire = null`，不发字段；
- * 2. `desired` 解析成 [ReasoningEffort]；解析不出 ⇒ 回落 MEDIUM 并落 `reason`；
- * 3. [ReasoningEffort.EXTREME] 永不落 `max`：supported 含 XHIGH 且预算足够 ⇒ 降 `xhigh`，
- *    否则降 `high`，两种情况都落 `reason`；
+ * 归一规则（顺序即优先级）：1. style 不承载 effort ⇒ 直接返回 `wire = null`，不发字段；
+ * 2. `desired` 解析成 [ReasoningEffort]，解析不出 ⇒ 回落 MEDIUM 并落 `reason`；
+ * 3. [ReasoningEffort.EXTREME] 永不落 `max`：supported 含 XHIGH 且预算足够 ⇒ 降 `xhigh`，否则降 `high`，均落 `reason`；
  * 4. desired 未被端点声明支持（supported 非空但不含 desired）⇒ 就近降一档并落 `reason`；
  * 5. desired 是 XHIGH 但预算不足 ⇒ 降 `high` 并落 `reason = output_budget_insufficient`。
  *
@@ -175,8 +158,7 @@ fun normalizeEffort(
     }
 
     if (desiredEffort == ReasoningEffort.EXTREME) {
-        // P1-4：降级目标必须 ∈ effectiveSupported。旧实现无条件发 "high"，
-        // 端点只声明 {LOW} 时会发一个未声明的档位 ⇒ 反例必红。
+        // P1-4：降级目标必须 ∈ effectiveSupported。旧实现无条件发 "high"，端点只声明 {LOW} 时会发一个未声明的档位 ⇒ 反例必红。
         val target = degradeWithin(ReasoningEffort.XHIGH, effectiveSupported, maxOut)
             ?: return ResolvedEffort(
                 wire = null,
@@ -271,9 +253,8 @@ fun ReasoningStyle.carriesEffort(): Boolean = this == ReasoningStyle.OPENROUTER_
 
 /**
  * 「用户选了真关、端点却不可真关」⇒ adapter 会降级成 [ThinkingMode.HIDE_ONLY]（**仍计费**）。
- *
- * UI 必须把这个降级**上屏**，不许静默（W9-00 P0-2 / P1-1）。这是纯派生信号，
- * 不是结构化日志：core-engine 的日志出口归 W9-07，G19 保持 VACUOUS 不越域。
+ * UI 必须把这个降级**上屏**，不许静默（W9-00 P0-2 / P1-1）。这是纯派生信号，不是结构化日志：
+ * core-engine 的日志出口归 W9-07，G19 保持 VACUOUS 不越域。
  */
 val RemoteEndpoint.hardOffDowngraded: Boolean
     get() = supportsReasoning && thinkingMode == ThinkingMode.OFF && !canHardOff

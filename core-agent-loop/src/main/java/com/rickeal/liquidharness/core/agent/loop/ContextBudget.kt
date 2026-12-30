@@ -30,23 +30,18 @@ import com.rickeal.liquidharness.core.model.promptCacheStatus
 
 /**
  * 发送前的上下文预算与压缩。**每轮生成前唯一允许改写工作副本的地方。**
- *
  * 存在理由（外审点名的系统性低估）：`contextBudgetTokens(endpoint, policy)` 只被喂
  * `working`，而 `system` 是每轮**临时**拼在最前的（不在工作副本里），预算判断永远少算
  * 一整段 system —— 后果不是「少压缩一点」，而是**发出的请求真的超窗口**：输入 + 输出
  * 共享同一个窗口，且 system 是最不可压缩的那段（压它 = prompt cache 全失效，且模型丢失
- * 行为约束）。所以 [prepare] 的估算是**全量**（`system + tools + working`），压缩只动
- * `working`。
- *
+ * 行为约束）。所以 [prepare] 的估算是**全量**（`system + tools + working`），压缩只动 `working`。
  * 不变量：system 段压缩前后**逐字节相同**。压缩是「丢最老的历史」，不是「改写前缀」；
  * `WindowContextCompressor` 把 SYSTEM 单独摘出来再原样拼回，本类也只把非 SYSTEM 部分写回
  * `RunState`。这条不变量有单测钉住（SHA-256 比对）—— 一旦有人把 system 也喂进压缩器做
  * 摘要，prompt cache 会整段失效，账单上只表现为「贵了」，属最难发现的回归。
- *
  * 压缩失败必须无损：压缩器返回原列表（装不下 / 找不到工具组安全切点）时**不改写历史**
  * —— 宁可发一个超预算的请求（端点会报错，可见），也不要把 `assistant.tool_calls` 与
  * `tool` 结果拆散（端点 400，且现场已经被破坏）。
- *
  * W4 起的账本（三条结论）：工具声明计入预算且 run 内快照（[toolSpecsFor]）；每请求一行
  * 分段前缀 INFO、变化记 WARN；指纹状态按 `runId` 就近留在本类（design 要求搬进
  * `RunState`，W5 对齐）。
@@ -201,13 +196,11 @@ class ContextBudget(
     }
 
     /**
-     * run 内工具面快照。三条约束：
-     *  - **只在 runId 变化时取一次**：run 中途 `unregister` / `register` / MCP 动态注册
-     *    都不改变本次 run 的指纹（判据 A4）。理由与 `RunState.systemText` 同源：
-     *    前缀一旦在中段增删，从该位置起整段 `body.tools` 重排 ⇒ prompt cache 全失效。
-     *  - 取到的是 `ToolSpec` 不可变列表，不是注册中心的活视图。
-     *  - 新 run 重置 [lastFingerprint]：跨 run 比指纹没有意义（历史已被 UI 气泡重建，
-     *    内容只能做到语义等价，不能逐字节）。
+     * run 内工具面快照。三条约束：**只在 runId 变化时取一次**（run 中途 `unregister` /
+     * `register` / MCP 动态注册都不改变本次 run 的指纹，判据 A4；理由与 `RunState.systemText`
+     * 同源：前缀一旦在中段增删，从该位置起整段 `body.tools` 重排 ⇒ prompt cache 全失效）；
+     * 取到的是 `ToolSpec` 不可变列表，不是注册中心的活视图；新 run 重置 [lastFingerprint]
+     * （跨 run 比指纹没有意义：历史已被 UI 气泡重建，内容只能做到语义等价，不能逐字节）。
      */
     fun toolSpecsFor(ctx: TurnContext): List<ToolSpec> {
         val runId = ctx.state.runId
@@ -222,20 +215,14 @@ class ContextBudget(
     }
 
     /**
-     * 本轮请求的 token 估算：**上次真值 + 其后新增部分的估算**（W6 / T5）。
-     *
-     * ```
-     * estimated = state.lastReportedPrompt + estimate(full.drop(state.lastReportedAtMessageCount))
-     *             + toolTokens
-     * ```
-     *
+     * 本轮请求的 token 估算：**上次真值 + 其后新增部分的估算**（W6 / T5），
+     * `estimated = state.lastReportedPrompt + estimate(full.drop(state.lastReportedAtMessageCount)) + toolTokens`。
      * 修的是**静态部分**：历史里那一大段已经被 provider 数过一次（真值），之后每轮不再用
      * 启发式重复估它 —— 否则启发式的偏差会随轮次累积。**修不了** W5-01 那次事故：增量
      * 本身就是被低估的那一段（工具结果正文，估算按 4 字符/token、实测 ≈2）⇒ 锚点对
      * 「本轮新增的工具结果」**一次都拦不住**；真正的兜底是字符量纲（`PreStepBudget` +
      * `AgentPolicy.hardCharsPerToken`）。看到这段就以为「估算器已经准了」是下一个 agent
      * 最容易犯的错。
-     *
      * 锚点失效的三条路径（都回落成「整条请求全量估算」，即 W5 之前的语义 —— **宁可退回
      * 旧行为，也不要用一个错位的锚点算出一个小得多的数**，那会把「该压缩」判成「不用压」）：
      * ① 压缩改写了历史（`invalidatePromptAnchor`）；② `lastReportedAtMessageCount` 超过
@@ -257,7 +244,6 @@ class ContextBudget(
      * 算本轮指纹、记一行账，并在变化时补一条 WARN。`logInfo=false`（压缩后刷新）时只记
      * WARN —— **每请求一行账**的纪律（W98 合并：原 `observeCompressedPrefix` 是本方法的
      * 真子集，合并腾行守 400 上限）。
-     *
      * @param full 已 sanitize 的整条请求（`full[0]` 是本轮的 system）。
      */
     private fun observePrefix(
@@ -285,12 +271,11 @@ class ContextBudget(
     }
 
     /**
-     * 把四段折成指纹。`SYSTEM` 段用**真正上线的** `systemText`（`TurnLoop` 每 run 缓存
-     * 一份），不是重渲染；`SKILLS` 段从 [AgentPromptComposer.sectionsTyped] 取（物理上也在
-     * system 里，单列只为让「技能变了」在账里可分辨 —— 技能变化会同时命中 SYSTEM 与
-     * SKILLS）；`TOOLS_SCHEMA` 段来自 run 内快照；`HISTORY` 段只取头部 K 条
-     * （`full.drop(1)` = 去掉 system 的线上 body），取尾部会让每次正常追加都报
-     * 「前缀变了」（见 `fingerprintOf` 的 KDoc）。
+     * 把四段折成指纹。`SYSTEM` 段用**真正上线的** `systemText`（`TurnLoop` 每 run 缓存一份），
+     * 不是重渲染；`SKILLS` 段从 [AgentPromptComposer.sectionsTyped] 取（物理上也在 system 里，
+     * 单列只为让「技能变了」在账里可分辨 —— 技能变化会同时命中 SYSTEM 与 SKILLS）；
+     * `TOOLS_SCHEMA` 段来自 run 内快照；`HISTORY` 段只取头部 K 条（`full.drop(1)` = 去掉
+     * system 的线上 body），取尾部会让每次正常追加都报「前缀变了」（见 `fingerprintOf` 的 KDoc）。
      */
     private fun fingerprintFor(
         ctx: TurnContext,
@@ -320,8 +305,8 @@ class ContextBudget(
     /**
      * `cached=` 字段。⚠️ 口径是**本 run 累计**命中量，不是本请求（本请求真值在
      * `GenerationRound` 的 `Usage` 分支），HIT/MISS 值必须带 `(cumulative)` 后缀。
-     * 四态：`n/a-usage`（截至上一条请求无真实 usage）/ `n/a-fields`（报了 usage 无缓存
-     * 字段）/ `HIT` / `MISS`；**「未上报」≠「0 命中」**，不许合并成裸 `n/a`（design §2.4）。
+     * 四态：`n/a-usage`（截至上一条请求无真实 usage）/ `n/a-fields`（报了 usage 无缓存字段）/
+     * `HIT` / `MISS`；**「未上报」≠「0 命中」**，不许合并成裸 `n/a`（design §2.4）。
      * `usageObserved` 读 run 级持久标志 [RunState.usageEverObserved]，不拿累计 token 反推、
      * 也不读每轮 `beginRound` 重置的本轮标志（那条生产路径恒退化为 `n/a-usage`）；
      * `n/a-fields` 只表示整个 run 未收到过缓存字段，「本轮」四态由 UI 路径独立表达。

@@ -10,31 +10,24 @@ import kotlinx.coroutines.isActive
 
 /**
  * L2 摘要压缩的端口。实现只允许「一次廉价调用换回一段语义」，不允许递归、不允许重试。
- *
- * ## 为什么旧仓判死的结论在 API 路径下翻案（这段逐字保留动机）
- * 旧仓 Wave 35 把 `SummarizingContextCompressor` 判死，理由是「摘要需要一次额外推理，
- * 端侧 4B 上这笔开销换不来等价收益」。这条判断的前提是**推理在设备上跑**：一次额外推理 =
- * 数百毫秒到数秒的设备占用 + 电量 + 发热，而收益只是「少丢几条历史」。**API 路径下前提
- * 整体消失**：一次摘要调用是一次小请求（输入 = 被丢弃的那段历史，输出 ≤ 512 token），
- * 成本以「千 token 的几分钱」计；而替代方案是把整段对话丢掉，用户看到的是「模型忘了前面
- * 说过的」⇒ 成本收益反转。旧仓判死的**重启前提**是「出现估算失准事故」，W3 已交付
- * usage 账本（`RunState.recordUsage` / `recordEstimatedPrompt`），前提满足。
- * ⚠️ 仍然成立的部分：**摘要不省钱** —— 它是「用一次廉价调用换回一段语义」，不是
- * 「压缩成本更低」，所以有严格的启用门槛（`summarizeMinTokens`）与硬失败回落，
- * 不允许变成「每轮都摘一次」。
- *
- * ## 实现侧三条硬约束（违反任何一条都会造出递归或双倍账单）
- * 1. **不带工具** —— 否则模型可能回 `tool_calls`，摘要为空；
- * 2. **不重试** —— 失败即回落 L1，重试会让「压缩一次」变成「压缩 1+N 次」；
- * 3. **超时用 `withTimeoutOrNull`** —— `TimeoutCancellationException` 是
- *    `CancellationException` 子类，会被 `checkActive()` / `executeLoop` 接走，
- *    把「摘要超时」升级成「整 run 取消」。
+ * 为什么旧仓判死的结论在 API 路径下翻案：旧仓 Wave 35 判死的理由是「摘要需要一次额外
+ * 推理，端侧 4B 上这笔开销换不来等价收益」，前提是**推理在设备上跑**（一次额外推理 =
+ * 数百毫秒到数秒设备占用 + 电量 + 发热）。**API 路径下前提整体消失**：一次摘要调用是
+ * 一次小请求（输入 = 被丢弃的那段历史，输出 ≤ 512 token），成本以「千 token 的几分钱」计；
+ * 替代方案是把整段对话丢掉 ⇒ 成本收益反转。旧仓判死的**重启前提**是「出现估算失准事故」，
+ * W3 已交付 usage 账本（`RunState.recordUsage` / `recordEstimatedPrompt`），前提满足。
+ * ⚠️ 仍然成立的部分：**摘要不省钱** —— 它是「用一次廉价调用换回一段语义」，所以有严格的
+ * 启用门槛（`summarizeMinTokens`）与硬失败回落，不允许变成「每轮都摘一次」。
+ * 实现侧三条硬约束（违反任何一条都会造出递归或双倍账单）：
+ * ① **不带工具**（否则模型可能回 `tool_calls`，摘要为空）；② **不重试**（失败即回落 L1，
+ * 重试会让「压缩一次」变成「压缩 1+N 次」）；③ **超时用 `withTimeoutOrNull`**
+ * （`TimeoutCancellationException` 是 `CancellationException` 子类，会被 `checkActive()` /
+ * `executeLoop` 接走，把「摘要超时」升级成「整 run 取消」）。
  */
 interface ContextSummarizer {
 
     /**
      * 把 [messages]（**只含被 L1 丢掉的那段历史，不含 system 段**）压成一段结构化摘要文本。
-     *
      * @param targetTokens 摘要的 token 预算。实现必须据此限制 `max_tokens`。
      * @return 永远返回 [SummaryResult]，不抛异常；用户取消时 `CancellationException` 原样上抛。
      */
@@ -85,37 +78,30 @@ data class CompressionOutcome(
 
 /**
  * L2 包 L1 的级联压缩器。**切点由 L1 决定，本类不自己算切点。**
- *
- * ## 为什么必须复用 L1 的切点（这是本设计的核心，不是实现偷懒）
- * `WindowContextCompressor.safeCutIndex` 已经把切点调整到「工具调用原子组」的边界上，
- * 即保留区首条不可能是孤儿 `toolResult`。摘要消息插在保留区**之前**，于是
+ * 为什么必须复用 L1 的切点（本设计的核心，不是实现偷懒）：
+ * `WindowContextCompressor.safeCutIndex` 已把切点调整到「工具调用原子组」的边界上，
+ * 保留区首条不可能是孤儿 `toolResult`；摘要消息插在保留区**之前**，于是
  * `assistant.tool_calls ↔ tool` 的配对**由构造保证**，不依赖 `sanitizeForProvider`
  * 事后打补丁。自己算切点的版本必然要在两处维护同一套配对规则，而那两处会漂移 ——
  * 漂移的表现是 400，且现场已被破坏。
  *
- * ## 控制流（每一步的失败都只回落，不抛）
- * ```
- * 1. estimate <= budget          ⇒ 原样返回（mode=NONE）
- * 2. l1 = delegate.compress(...) ⇒ 切点由 L1 定
- * 3. L1 也压不动                 ⇒ 原样返回 + WARN（不试 L2：L2 也要切点）
- * 4. dropped = 入参 - L1 保留区（按位置切，不按内容比对）
- * 5. dropped < summarizeMinTokens ⇒ 直接返回 L1（mode=L1，省一次调用）
- * 6. summarizer.summarize(dropped, summarizeMaxTokens)
- * 7. Ok + 格式通过 ⇒ [system..., summary, ...L1 保留区]，mode=L2
- * 8. Failed / 格式拒绝 / 抛异常 ⇒ 返回 L1，mode=L1_FALLBACK
- * ```
+ * 控制流（每一步的失败都只回落，不抛）：`1. estimate <= budget` ⇒ 原样返回（mode=NONE）；
+ * `2. l1 = delegate.compress(...)` ⇒ 切点由 L1 定；`3. L1 也压不动` ⇒ 原样返回 + WARN
+ * （不试 L2：L2 也要切点）；`4. dropped = 入参 - L1 保留区`（按位置切，不按内容比对）；
+ * `5. dropped < summarizeMinTokens` ⇒ 直接返回 L1（mode=L1，省一次调用）；
+ * `6. summarizer.summarize(dropped, summarizeMaxTokens)`；`7. Ok + 格式通过` ⇒
+ * `[system..., summary, ...L1 保留区]`，mode=L2；`8. Failed / 格式拒绝 / 抛异常` ⇒
+ * 返回 L1，mode=L1_FALLBACK。
  *
- * ## 摘要消息的三条约束
- * 1. **`role = USER`，不能是 SYSTEM** —— system 段压缩前后逐字节相同是有 SHA-256 单测
- *    钉住的硬不变量（`ContextBudgetTest.compressionLeavesSystemBytesUntouched`），
- *    摘要进 system 会直接把它打破，且 prompt cache 整段失效。
- * 2. **id 稳定派生**（[SUMMARY_ID_PREFIX] + 首条被丢消息 id + 条数）—— 不是 `newId()`。
- *    id 抖动会改前缀字节，与 `sanitizeForProvider` 的补丁 id 同源理由。
- * 3. **不得被相邻同角色合并吞掉** —— 合并会把段头 `[CONTEXT SUMMARY]` 埋进正文中段，
- *    模型对「这是压缩摘要」的识别退化。判定函数 [isSummaryMessage] 供 `canMerge` 使用。
- *
- * ## 不变量（有单测钉住）
- * 返回值去掉摘要消息后，其余必须是入参的**后缀**：只允许在前面加一条摘要，不允许重排。
+ * 摘要消息的三条约束：① **`role = USER`，不能是 SYSTEM** —— system 段压缩前后逐字节
+ * 相同是有 SHA-256 单测钉住的硬不变量
+ * （`ContextBudgetTest.compressionLeavesSystemBytesUntouched`），摘要进 system 会直接
+ * 把它打破，且 prompt cache 整段失效；② **id 稳定派生**（[SUMMARY_ID_PREFIX] + 首条被丢
+ * 消息 id + 条数），不是 `newId()` —— id 抖动会改前缀字节，与 `sanitizeForProvider`
+ * 的补丁 id 同源理由；③ **不得被相邻同角色合并吞掉** —— 合并会把段头 `[CONTEXT SUMMARY]`
+ * 埋进正文中段，模型对「这是压缩摘要」的识别退化，判定函数 [isSummaryMessage] 供 `canMerge` 使用。
+ * 不变量（有单测钉住）：返回值去掉摘要消息后，其余必须是入参的**后缀**：只允许在前面
+ * 加一条摘要，不允许重排。
  *
  * @param delegate L1 压缩器。**切点唯一的权威来源**。
  * @param summarizer null = 端点未装配摘要能力 ⇒ 退化成纯 L1（不报错）。
@@ -229,10 +215,10 @@ class LayeredContextCompressor(
 
     /**
      * 调摘要端口，把「实现抛异常」也收敛成 [SummaryResult.Failed]。两条例外：
-     * - **真正的取消必须上抛**（用户点了停止）；
-     * - 嵌套 `withTimeout` 抛出的 `TimeoutCancellationException` **不能**上抛 ——
-     *   它会被外层 `checkActive()` 接走，把「摘要超时」升级成「整 run 取消」。
-     *   判据：外层 Job 仍是 active ⇒ 这次取消来自内层超时，不是用户取消。
+     * **真正的取消必须上抛**（用户点了停止）；嵌套 `withTimeout` 抛出的
+     * `TimeoutCancellationException` **不能**上抛 —— 它会被外层 `checkActive()` 接走，
+     * 把「摘要超时」升级成「整 run 取消」。判据：外层 Job 仍是 active ⇒ 这次取消来自
+     * 内层超时，不是用户取消。
      */
     private suspend fun summarizeSafely(
         summarizer: ContextSummarizer,
@@ -264,7 +250,7 @@ class LayeredContextCompressor(
 
     /**
      * 入参中「被 L1 丢掉的那一段」（不含 SYSTEM）。按**位置**切而不是按内容比对：
-     * L1 的契约是「返回入参的后缀（system 另置）」，所以被丢的一定是前缀。
+     * L1 的契约是「返回入参的后缀（system 另置）」，所以被丢的一定是前缀；
      * 用 id 比对会在重复消息上切错，用内容比对是 O(n²)。
      */
     private fun droppedPrefix(

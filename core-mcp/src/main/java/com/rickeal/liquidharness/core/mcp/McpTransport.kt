@@ -4,12 +4,9 @@ package com.rickeal.liquidharness.core.mcp
 // 真实实现见 :core-data 的 NetMcpTransport。
 
 /**
- * 一次 POST 的结果。
- *
- * **非 2xx 不抛异常**：状态码是数据，401（改配置）与 500（重试）在客户端要分不同分支，
- * 抛成异常就把分类信息降级成了字符串。
- *
- * [status] = 0 表示**没拿到 HTTP 响应**（DNS / TLS / 超时 / 断连），[body] 是 ASCII 原因码。
+ * 一次 POST 的结果。**非 2xx 不抛异常**：状态码是数据，401（改配置）与 500（重试）在客户端要分
+ * 不同分支，抛成异常就把分类信息降级成了字符串。[status] = 0 表示**没拿到 HTTP 响应**
+ * （DNS / TLS / 超时 / 断连），[body] 是 ASCII 原因码。
  */
 data class TransportResponse(
     val status: Int,
@@ -48,15 +45,9 @@ interface McpTransport {
  */
 
 /*
- * ⚠️ W3 变更：OkHttp 实现已从本模块**移出**，理由见 arch-guard G1
- * （「网络栈只允许出现在 core-net/」）。
- *
- * 现在的分工：
- *   - 本模块只有 `McpTransport` 端口 + 帧解析（纯逻辑，JVM 可测）；
- *   - 真实实现 `NetMcpTransport` 在 `:core-data`，复用 `:core-net` 的 `HttpTransport`
- *     （连接池、DNS 闸、代理配置、超时策略因此与 LLM 请求**同源**，
- *     不会出现「MCP 能连但模型连不上」这种两套网络栈的诊断分裂）。
- *
- * 这条纪律不是形式主义：旧仓曾因两套 OkHttp 实例导致代理配置只对其中一套生效，
- * 表现为「模型正常、工具全超时」。
+ * ⚠️ W3 变更：OkHttp 实现已从本模块**移出**，理由见 arch-guard G1（「网络栈只允许出现在 core-net/」）。
+ * 现在的分工：本模块只有 `McpTransport` 端口 + 帧解析（纯逻辑，JVM 可测）；真实实现 `NetMcpTransport`
+ * 在 `:core-data`，复用 `:core-net` 的 `HttpTransport`（连接池、DNS 闸、代理配置、超时策略因此与 LLM
+ * 请求**同源**，不会出现「MCP 能连但模型连不上」这种两套网络栈的诊断分裂）。
+ * 这条纪律不是形式主义：旧仓曾因两套 OkHttp 实例导致代理配置只对其中一套生效，表现为「模型正常、工具全超时」。
  */

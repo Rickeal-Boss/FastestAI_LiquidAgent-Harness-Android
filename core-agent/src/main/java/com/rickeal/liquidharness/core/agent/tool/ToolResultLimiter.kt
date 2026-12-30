@@ -9,26 +9,17 @@ import com.rickeal.liquidharness.core.model.safeCutChars
 
 /**
  * 工具结果的**出口限长**：结果进回灌消息之前的最后一道体积闸。
- *
- * ## 为什么必须在这里，而不是在压缩器里
- *
- * 压缩器看到的是已经成型的一坨消息。一条 16 000 字符的读结果进了历史之后，它只能选择
- * 「丢掉（模型白读了）」或「留着（保留区被吃光）」—— 两个都是坏答案。在出口限长，
- * 压缩器面对的就是合规输入。病根是**单条结果的体积**，治理点必须在体积产生的那一端。
- *
- * ## 两层，各管各的（别合并成一处）
- *
- * 1. **单条**（本类）：`min(effect 上限, [AgentPolicy.maxToolResultChars])`，超了就截；
- * 2. **聚合**（`ToolResultCommit.commit`）：整批之和仍超 [AgentPolicy.maxAggregatedToolMessageChars]
- *    时从最旧开始换占位。
- *
- * 合并成一处就必然要猜「先截谁」：单条层拿不到「谁更旧」，聚合层拿不到 effect 语义
- * （读是材料、写是回执）。两层各持一半判据才都成立。
- *
- * ## 豁免
- *
- * [AgentPolicy.toolResultCapExemptTools] 里的工具只受 effect 上限约束。加进去就放弃
- * 了本工具的压缩收益 —— 那是**配置**该承担的代价，不是本类该偷偷放宽的判断。
+ * 为什么必须在这里，而不是在压缩器里：压缩器看到的是已经成型的一坨消息。一条 16 000 字符
+ * 的读结果进了历史之后，它只能选择「丢掉（模型白读了）」或「留着（保留区被吃光）」——
+ * 两个都是坏答案。在出口限长，压缩器面对的就是合规输入。病根是**单条结果的体积**，
+ * 治理点必须在体积产生的那一端。
+ * 两层，各管各的（别合并成一处）：① **单条**（本类）：
+ * `min(effect 上限, [AgentPolicy.maxToolResultChars])`，超了就截；② **聚合**
+ * （`ToolResultCommit.commit`）：整批之和仍超 [AgentPolicy.maxAggregatedToolMessageChars]
+ * 时从最旧开始换占位。合并成一处就必然要猜「先截谁」：单条层拿不到「谁更旧」，聚合层
+ * 拿不到 effect 语义（读是材料、写是回执）。两层各持一半判据才都成立。
+ * 豁免：[AgentPolicy.toolResultCapExemptTools] 里的工具只受 effect 上限约束。加进去就
+ * 放弃了本工具的压缩收益 —— 那是**配置**该承担的代价，不是本类该偷偷放宽的判断。
  */
 class ToolResultLimiter {
 
@@ -66,11 +57,9 @@ class ToolResultLimiter {
         if (tool is EffectAwareTool) tool.effectFor(call.argumentsJson) else tool.spec.effect
 
     /**
-     * 截到 [limit] 以内并附上省略量标记。
-     *
-     * 标记本身也占长度，所以正文先让出 [MARKER_RESERVE_CHARS]：预留量取「标记最坏情况」
-     * （五位数的省略量 + 前缀后缀）而不是现算现让 —— 让位数变化去影响切点，会让
-     * 「截断后的长度」变成一个难以断言的移动目标。
+     * 截到 [limit] 以内并附上省略量标记。标记本身也占长度，所以正文先让出
+     * [MARKER_RESERVE_CHARS]：预留量取「标记最坏情况」（五位数的省略量 + 前缀后缀）
+     * 而不是现算现让 —— 让位数变化去影响切点，会让「截断后的长度」变成一个难以断言的移动目标。
      */
     private fun cutWithMark(text: String, limit: Int): String {
         val keep = (limit - MARKER_RESERVE_CHARS).coerceAtLeast(0)

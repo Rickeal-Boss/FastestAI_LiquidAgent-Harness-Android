@@ -30,7 +30,6 @@ import com.rickeal.liquidharness.core.model.ToolSpec
  * 回落 floor；**首轮没有真值 ⇒ 1.8（安全侧）**。L2 的第二刀（token 预算换算成字符目标）
  * 必须跟着走：**有真值按真值换算（退化成 L3，不再收紧）；无真值才按最坏密度 1 字符/token
  * 收紧（CJK 保底）** —— 否则散文场景会被 L2 又砍回去，标定等于白做。
- *
  * **为什么动作必须是「收缩」而不是「丢消息」**：单轮 + 一大批工具的形态下历史是
  * `[USER, MODEL(calls), TOOL(results)]`，压缩器安全切点一路回溯到 USER@0 ⇒ 保留区 = 全部
  * ⇒ 只能无损放弃（`ContextBudget.kt` 的 `compress_skipped=not_compressible` 就是那条路径
@@ -40,21 +39,14 @@ import com.rickeal.liquidharness.core.model.ToolSpec
  * `generateCount == 0`，挂在工具批之后永远不可能满足）。本类**不读**
  * `policy.compressContext`：关掉压缩（软预算）不该关掉兜底，该开关语义是「不要为了省
  * token 丢历史」，不是「允许发出必然 400 的请求」。
- *
- * ## 已知上界：本类量的是 working，实发的是 sanitize 之后（**接受，不改结构**）
- *
- * 真正发出去的是 `ContextBudget.prepare` 里 `sanitizeForProvider(listOf(system) + body)`
- * 的结果，会给「声明了却没结果」的调用**补一条合成错误结果**（模板
- * `MISSING_RESULT_MESSAGE`，约 110 字符/条）：
- *
- * ```
- * 实发字符数 ≤ charCap + 未配对调用数 × 合成模板长度      // ≤ 12 并发 ⇒ 约 +1.3 KB
- * ```
- *
- * 该偏差只在「压缩丢了宿主 / 调用被中断」时出现，方向固定（只多算不少算）。**不改结构**
- * （不在 prepare 之后加终检）：兜底靠 L2/L3 的**余量** —— floor 1.8 对散文约 3× 余量，
- * 1.3 KB 在 50 KB 量级上不构成风险。🔴 **耦合**：一旦把 `policy.hardCharsPerToken` 调到
- * 接近 1.0（余量消失），该不等式不再可忽略，必须改成「prepare 之后对 `full` 再跑一次
+ * 已知上界：本类量的是 working，实发的是 sanitize 之后（**接受，不改结构**）。真正发出去的
+ * 是 `ContextBudget.prepare` 里 `sanitizeForProvider(listOf(system) + body)` 的结果，会给
+ * 「声明了却没结果」的调用**补一条合成错误结果**（模板 `MISSING_RESULT_MESSAGE`，约
+ * 110 字符/条）：`实发字符数 ≤ charCap + 未配对调用数 × 合成模板长度`（≤ 12 并发 ⇒ 约
+ * +1.3 KB）。该偏差只在「压缩丢了宿主 / 调用被中断」时出现，方向固定（只多算不少算）。
+ * **不改结构**（不在 prepare 之后加终检）：兜底靠 L2/L3 的**余量** —— floor 1.8 对散文约
+ * 3× 余量，1.3 KB 在 50 KB 量级上不构成风险。🔴 **耦合**：一旦把 `policy.hardCharsPerToken`
+ * 调到接近 1.0（余量消失），该不等式不再可忽略，必须改成「prepare 之后对 `full` 再跑一次
  * `promptChars` 终检」。**这个上界的安全性由 floor 的余量买来，不是由判据本身保证。**
  *
  * @param termination 熔断出口。用与 `TurnLoop` 相同的 [RunTermination]（默认值即新实例，
@@ -67,7 +59,6 @@ class PreStepBudget(
     /**
      * 判一次。返回 `true` = 已熔断（**已 emit 终态事件**），调用方必须立刻终止循环；
      * 返回 `false` = 可以发请求（可能已经原地收缩过工作副本）。
-     *
      * [specs] **必须**由调用方传 run 内工具面快照（`GenerationRound.toolSpecsFor(ctx)`）：
      * W193 删掉了默认读活 `ctx.allowedSpecs()` 的退化参数 —— 工具面份额进 L3 硬闸后，
      * 读活注册表会与 `ContextBudget` 的 run 快照分叉；删默认值 = 类型层强制传参。
@@ -102,9 +93,9 @@ class PreStepBudget(
         if (usedChars > charCap) return trip(ctx, usedChars, charCap)
 
         // 第二刀（token 维度）：把 token 预算换算成字符目标，只在**没有真值**时收紧。
-        //   有真值 ⇒ 目标 = `hard × measured` = 与 charCap 相同 ⇒ 不动作（L3 主导）；
-        //   无真值 ⇒ 目标 = `hard × 1`（最坏密度 1 字符/token，CJK 保底）⇒ 收紧。
-        //   不这么写，散文会话会被这一刀按 1 字符/token 砍回去，L3 的标定等于白做。
+        // 有真值 ⇒ 目标 = `hard × measured` = 与 charCap 相同 ⇒ 不动作（L3 主导）；无真值 ⇒
+        // 目标 = `hard × 1`（最坏密度 1 字符/token，CJK 保底）⇒ 收紧。不这么写，散文会话会
+        // 被这一刀按 1 字符/token 砍回去，L3 的标定等于白做。
         if (estimate(ctx, kept) + toolTokens > hard) {
             val worstCaseCpt = if (measured > 0f) cpt else 1.0f
             val tokenTarget = charCapOf(hard, worstCaseCpt)
@@ -151,9 +142,8 @@ class PreStepBudget(
 
     /**
      * 工作副本的 token 估算（含 system 一条）。刻意**不**复用 `ContextBudget` 的锚点估算：
-     * 锚点回答的是「软预算够不够」，它会被 provider 的真值拉低；而硬预算要的是
-     * 「最坏情况下这条请求多大」，用启发式原值更保守。两个判据的数字来源不同是
-     * **有意的**，不要合并。
+     * 锚点回答的是「软预算够不够」，会被 provider 的真值拉低；硬预算要的是「最坏情况下
+     * 这条请求多大」，用启发式原值更保守。两个判据的数字来源不同是**有意的**，不要合并。
      */
     private fun estimate(ctx: TurnContext, body: List<ChatMessage>): Int {
         val system = ChatMessage(

@@ -111,8 +111,7 @@ fun ChatMessageList(
         }
     }
 
-    // 流式跟随用瞬时 scrollToItem（flush 120ms 下动画会互相取消）。W170：目标 index 用计算值，
-    // 不读布局快照 —— 流式首帧布局未跑，旧值会滚到旧尾项，要等首次 flush 才自愈。
+    // 流式跟随用瞬时 scrollToItem（flush 120ms 下动画会互相取消）。W170：目标 index 用计算值，不读布局快照——流式首帧布局未跑，旧值会滚到旧尾项，要等首次 flush 才自愈。
     LaunchedEffect(isStreaming, streamingLength) {
         if (!isStreaming) return@LaunchedEffect
         if (!atBottom || listState.isScrollInProgress) return@LaunchedEffect

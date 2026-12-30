@@ -117,8 +117,7 @@ internal const val MAX_BACK_STACK_DRAIN = 12
 internal fun twoStageBack(navController: NavHostController, activity: Activity?) {
     val route = navController.currentBackStackEntry?.destination?.route
     if (route != null && isChatRoute(route) && navController.previousBackStackEntry == null) {
-        // 第二步：已在对话页且栈里只剩它 → 退出应用。显式判空：解析不到 Activity 时
-        // 静默什么都不做会让用户「按返回没反应」且无迹可寻，这条日志是唯一线索。
+        // 第二步：已在对话页且栈里只剩它 → 退出应用。显式判空：解析不到 Activity 时静默什么都不做会让用户「按返回没反应」且无迹可寻，这条日志是唯一线索。
         if (activity != null) {
             activity.finish()
         } else {
@@ -128,9 +127,8 @@ internal fun twoStageBack(navController: NavHostController, activity: Activity?)
     }
     // 第一步：无论当前在哪个页签、哪个子页，一律先回到对话页。
     navController.navigateTop(CHAT_ROUTE)
-    // 兜底收敛：navigateTop 依赖 graph.startDestinationId 命中对话页，一旦被改坏，
-    // popUpTo 会静默失败、栈继续增长。这里强制 pop 到只剩栈底，让「再按一次就退出」
-    // 不依赖 popUpTo 是否生效。
+    // 兜底收敛：navigateTop 依赖 graph.startDestinationId 命中对话页，一旦被改坏 popUpTo 会静默失败、
+    // 栈继续增长；这里强制 pop 到只剩栈底，让「再按一次就退出」不依赖 popUpTo 是否生效。
     for (i in 0 until MAX_BACK_STACK_DRAIN) {
         if (navController.previousBackStackEntry == null) break
         if (!navController.popBackStack()) break
@@ -149,9 +147,8 @@ private const val TAG = "AppNavigation"
 
 /**
  * 顶层页签切换的 1:1 整页平移参数（W130）：入/退场各整页宽（1.0）、slide 400ms FastOutSlowIn。
- * W130 反转留证（探路件 §三·2）：旧 260ms 视差+交叉淡入与胶囊 TabSwitch（≈120ms）同量级
- * 快放完 ⇒ Liquid 来不及被看见；改平移后胶囊同步慢档 TabGlide（≈320ms）两轴同窗，淡入淡出
- * 全去（1:1 拼接无缝）。reduceMotion 仍 tween(0)（可 seek 支持预测性返回，勿换 spring）。
+ * 反转留证：旧 260ms 视差+交叉淡入与胶囊 TabSwitch（≈120ms）同量级快放完 ⇒ Liquid 来不及被看见；
+ * 改平移后与慢档 TabGlide（≈320ms）两轴同窗、1:1 拼接无缝。reduceMotion 仍 tween(0)（可 seek，勿换 spring）。
  */
 internal const val PUSH_ENTER_PARALLAX = 1.0f
 internal const val PUSH_EXIT_PARALLAX = 1.0f
@@ -159,9 +156,8 @@ internal const val PUSH_SLIDE_MS = 400
 
 /**
  * 页切换是否触发坞自动 blob 展开（W130/E R3，纯函数，判据 = DockAutoExpandTest）。
- * Bottom 形态、坞收起且未处于展开/收起动画（`dockActive=false`）、页签真切换才展开
- * （首组合 previous==next 不算）。「选完即收」的压制在 W131 改由 DockAutoExpandOnSwitch
- * 的来源判别承担，本函数的 dockActive 门只挡动画窗内的非点选切换。
+ * Bottom + 坞收起且非动画窗（`dockActive=false`）+ 页签真切换（首拍 previous==next 不算）才展开；
+ * 「选完即收」压制在 W131 改由 DockAutoExpandOnSwitch 来源判别承担，本函数 dockActive 门只挡动画窗内非点选切换。
  */
 internal fun shouldAutoExpand(
     previous: TopDestination,
@@ -174,11 +170,10 @@ internal fun shouldAutoExpand(
 /**
  * W130/E R3：页切换联动坞自动展开（效应壳；落本文件守 app 单文件 350 门）。
  * 真前值追踪：首拍 previous == next（冷启守卫），之后 previous 恒为上一次 selected。
- *
- * W131 P2 订正：只靠 `dockActive` 门压「选完即收」有两个洞 —— reduceMotion 下 snapTo
- * 无动画窗（点选切页被误判成真切换重开）、收起动画窗内的返回键被压掉后无补触发。
- * 改用**来源判别**：`previousDockTarget && !dockTarget` = 坞内点选收起（选完即收不重开），
- * 其余页切换照常展开；dockActive 门保留挡动画窗内的非点选切换。
+ * W131 P2 订正：只靠 `dockActive` 门压「选完即收」有两个洞——reduceMotion 下 snapTo 无动画窗
+ * （点选切页被误判成真切换重开）、收起动画窗内的返回键被压掉后无补触发。改用**来源判别**：
+ * `previousDockTarget && !dockTarget` = 坞内点选收起（选完即收不重开），其余页切换照常展开；
+ * dockActive 门保留挡动画窗内的非点选切换。
  */
 @Composable
 internal fun DockAutoExpandOnSwitch(

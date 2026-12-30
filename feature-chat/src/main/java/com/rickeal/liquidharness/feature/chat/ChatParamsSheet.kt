@@ -29,15 +29,12 @@ import com.rickeal.liquidharness.core.design.motion.rememberCircularRevealState
 import com.rickeal.liquidharness.core.model.AgentMode
 
 /**
- * 对话参数二级页（W100/批D）：模式轴 + 提示词模板。三段模式选择器此前压在输入框正上方
- * 与「发送前最需要看到的东西」争视觉带，而它是**低频设置** ⇒ 搬二级页，输入区只留只读徽标。
+ * 对话参数二级页（W100/批D）：模式轴 + 提示词模板。三段模式选择器此前压在输入框正上方与
+ * 「发送前最需要看到的东西」争视觉带，而它是**低频设置** ⇒ 搬二级页，输入区只留只读徽标。
  * 模板是「快照」不是「实时」：本页编辑的是**下一段对话**的默认模板；当前会话用
- * `ConversationIdentity.promptTemplate` 建会话快照 —— system 段在 run 内必须字节稳定
+ * `ConversationIdentity.promptTemplate` 建会话快照——system 段在 run 内必须字节稳定
  * （`AgentPromptComposer` A8），中途换模板 = 整段前缀按全价重算（页面须讲给用户听）。
- *
- * @param mode 当前会话模式（只读回显，切换立即生效）。
- * @param templateDraft 设置里的默认模板（本页编辑对象）。
- * @param onSaveTemplate 空串 = 恢复默认（写回 `DEFAULT_PROMPT_TEMPLATE`）。
+ * @param mode 当前会话模式（只读回显，切换立即生效）；@param templateDraft 设置里的默认模板（本页编辑对象）；@param onSaveTemplate 空串 = 恢复默认（写回 `DEFAULT_PROMPT_TEMPLATE`）。
  */
 @Composable
 internal fun ChatParamsSheet(
@@ -52,16 +49,13 @@ internal fun ChatParamsSheet(
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
-    // 进场圆波形（F3 风格）：从右上角（顶栏入口的位置）圆形展开。
-    // 只驱动 draw 失效，不参与重组 —— 见 `circularReveal` 的 KDoc。
+    // 进场圆波形（F3 风格）：从右上角（顶栏入口的位置）圆形展开；只驱动 draw 失效，不参与重组——见 `circularReveal` 的 KDoc。
     val reveal = rememberCircularRevealState()
-    // 面板尺寸要等布局后才知道：原点取「右上角」（顶栏入口的位置）必须用实测宽高，
-    // 不能写 Float.MAX_VALUE（maxRadius 会算出 Infinity ⇒ 动画等于没有）。
+    // 面板尺寸要等布局后才知道：原点取「右上角」必须用实测宽高，不能写 Float.MAX_VALUE（maxRadius 会算出 Infinity ⇒ 动画等于没有）。
     var panel by remember { mutableStateOf(IntSize.Zero) }
     // W133 写法一：文字色就地读 LocalGlassColors.current（外层 val 求值于 overlay provider 外 ⇒ 浅色快照深墨字压深面板）；就地 current 落 provider 内拿白族 onOverlayMuted。
-    // 草稿是本页局部状态：输入过程中不写盘，保存才落盘（与端点编辑同款）。
-    // ⚠️ 必须声明在 LiquidDialog **之前**：actions 槽与 content 槽是两个独立 lambda，
-    // 声明在 content 里会让保存读到入参旧值（W100 真机实摔：点保存后设置没变）。
+    // 草稿是本页局部状态：输入过程中不写盘，保存才落盘（与端点编辑同款）。⚠️ 必须声明在 LiquidDialog **之前**：
+    // actions 槽与 content 槽是两个独立 lambda，声明在 content 里会让保存读到入参旧值（W100 真机实摔：点保存后设置没变）。
     var draft by remember(templateDraft) { mutableStateOf(templateDraft) }
     LiquidDialog(
         onDismissRequest = onDismiss,
@@ -105,8 +99,7 @@ internal fun ChatParamsSheet(
                     style = MaterialTheme.typography.labelLarge,
                     color = LocalGlassColors.current.onGlassMuted,
                 )
-                // W100/Q1-2：`setAgentMode` 此前全仓零调用点 ⇒ 默认模式恒 AGENT。
-                // 这一行是它的唯一写入口（只影响之后的新对话）。
+                // W100/Q1-2：`setAgentMode` 此前全仓零调用点 ⇒ 默认模式恒 AGENT；这一行是它的唯一写入口（只影响之后的新对话）。
                 ModeSelector(
                     current = defaultMode,
                     enabled = true,
@@ -134,10 +127,8 @@ internal fun ChatParamsSheet(
 }
 
 /**
- * 模式选择器（W99 引入，W100 随参数页迁入本文件）。
- *
- * 三段用 [GlassSegmented] 而不是三个开关：模式是**互斥单值**，开关会允许
- * 「只读 + 执行同时成立」这种没有语义的状态。文案全部走 strings.xml（G16）。
+ * 模式选择器（W99 引入，W100 随参数页迁入本文件）。三段用 [GlassSegmented] 而不是三个开关：
+ * 模式是**互斥单值**，开关会允许「只读 + 执行同时成立」这种没有语义的状态。文案全部走 strings.xml（G16）。
  */
 @Composable
 internal fun ModeSelector(

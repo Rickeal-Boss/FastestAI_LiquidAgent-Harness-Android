@@ -21,7 +21,6 @@ internal object HttpFailureClassifier {
 
     /**
      * HTTP 状态码 → 错误类。
-     *
      * [contextLimitHint] 是从错误体解析「服务端真实窗口」的回调（由适配器提供）。
      * 传回调而不是适配器实例：本类不认识 `ProviderAdapter`，便于 JVM 单测直接喂。
      */

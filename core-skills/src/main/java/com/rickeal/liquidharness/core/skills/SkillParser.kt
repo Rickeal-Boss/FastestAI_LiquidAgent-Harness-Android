@@ -21,11 +21,9 @@ sealed interface ParseResult {
 
 /**
  * SKILL.md 解析器（纯函数：无 IO、无协程、无全局状态，因此可纯 JVM 单测）。
- *
- * 格式刻意限制成 Claude-Agent-Skills 的最小子集 —— 手写 frontmatter 解析，**不引 YAML 库**：
- * 技能是纯文本，YAML 的锚点/多行折叠/类型推断全是我们不需要的攻击面（一个畸形 YAML
- * 就能让解析器栈溢出或吃满内存）。这里只认 `key: value` 单行。
- *
+ * 格式刻意限制成 Claude-Agent-Skills 的最小子集——手写 frontmatter 解析，**不引 YAML 库**：
+ * 技能是纯文本，YAML 的锚点/多行折叠/类型推断全是我们不需要的攻击面（一个畸形 YAML 就能让解析器
+ * 栈溢出或吃满内存）。这里只认 `key: value` 单行。
  * ```
  * ---
  * name: pdf-toolkit

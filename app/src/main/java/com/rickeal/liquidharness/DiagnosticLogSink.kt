@@ -12,39 +12,22 @@ import kotlinx.coroutines.launch
 
 /**
  * 把 `AgentLogStore` 的记录**按探针行白名单**镜像到落盘日志（W44 建立镜像，W45 落盘最小化）。
- *
- * ## 为什么需要它（W12-02 的原始缺口）
- *
- * `cached=` 四态探针是 INFO 级，只进进程内 200 条环形缓冲 —— 设备侧
- * `files/harness/logs/agent-*.log` 里没有它，「探针按四态落盘」这条出口判据一直未行使：
- * 真机只能间接验证 UI 四态，重启后现场消失。这份镜像让 `cached=n/a-usage` /
- * `cached=0(cumulative)` / `cached=N(cumulative)` 真正落到设备文件上，可用
- * `run-as <pkg>` 取出复核。
- *
- * ## W45 落盘最小化（外审 P1-4：隐私面收窄）
- *
- * W44 版把 `record` 的**全部** INFO/WARN/ERROR 镜像落盘；`sanitize()` 只认凭据形态，
- * 用户 prompt 正文 / 工具参数 / 模型输出片段会随普通 WARN 行（`tool threw`、
- * `unknown tool requested` 等）进入 `run-as` 可取的持久化文件 —— 隐私面从
- * 「内存 ring 200 条、重启即消失」扩到持久化文件。W45 起 sink 只镜像**探针 / 账本行**
- * （[isProbeLine] 白名单），非探针行仍进环形缓冲（诊断页可见）、不落盘。白名单只认
- * **固定诊断前缀**，这些行的正文由常量模板 + 数字 / ASCII 诊断码构成，不含用户内容。
- *
- * ## 架构位置（为什么在 :app 而不是 core-kernel 里直接写文件）
- *
- * `:core-kernel` 不得依赖 `:core-data`（模块边界），所以端口开在
- * `AgentLogStore.installFileSink`，由本类在进程启动时装配。**单一出口**保证
- * 端口语义（锁外调用、异常不影响缓冲）只有一处实现。
- *
- * ## 三条纪律
- *
- * 1. **不阻塞调用方**：sink 只做 `trySend`，真正的 IO 在单个写协程里串行执行
- *    —— 模型流/工具循环线程不得因为日志磁盘慢而卡住。
- * 2. **有界**：队列 512 条 DROP_OLDEST；文件侧 256KB × 3 轮转（`AgentLogFileStore`
- *    自身的上限），总量不随会话时长增长。**探针行优先**：非探针行在入队前就被
- *    白名单滤掉、不占队列容量，高频普通 WARN 不会把 `cached=` 探针挤出队列。
- * 3. **失败只丢一行**：队列满 / 写盘失败都不影响主流程（`AgentLogFileStore.append`
- *    内部已吞 IO 异常且放行取消）。
+ * 为什么需要（W12-02 原始缺口）：`cached=` 四态探针是 INFO 级，只进进程内 200 条环形缓冲，
+ * 设备侧 `files/harness/logs/agent-*.log` 里没有它，「探针按四态落盘」出口判据一直未行使；
+ * 这份镜像让 `cached=n/a-usage` / `cached=0(cumulative)` / `cached=N(cumulative)` 真正落到
+ * 设备文件上，可用 `run-as <pkg>` 取出复核。
+ * W45 落盘最小化（外审 P1-4 隐私面收窄）：W44 版全量镜像会把用户 prompt 正文 / 工具参数 /
+ * 模型输出片段随普通 WARN 行带进 `run-as` 可取的持久化文件；W45 起 sink 只镜像**探针 /
+ * 账本行**（[isProbeLine] 白名单，固定诊断前缀 + 数字 / ASCII 诊断码，不含用户内容），
+ * 非探针行仍进环形缓冲（诊断页可见）、不落盘。
+ * 架构位置：`:core-kernel` 不得依赖 `:core-data`（模块边界），端口开在
+ * `AgentLogStore.installFileSink`，本类在进程启动时装配；**单一出口**保证端口语义
+ * （锁外调用、异常不影响缓冲）只有一处实现。
+ * 三条纪律：① **不阻塞调用方**——只 `trySend`，IO 在单个写协程里串行，模型流/工具循环
+ * 线程不得因日志磁盘慢而卡住；② **有界**——队列 512 条 DROP_OLDEST、文件 256KB × 3
+ * 轮转，总量不随会话时长增长（**探针行优先**：非探针行入队前被白名单滤掉、不占容量）；
+ * ③ **失败只丢一行**——队列满 / 写盘失败都不影响主流程（`AgentLogFileStore.append`
+ * 内部已吞 IO 异常且放行取消）。
  */
 class DiagnosticLogSink(private val store: AgentLogFileStore) {
 
@@ -56,11 +39,10 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
     private var installed = false
 
     /**
-     * 幂等安装：重复调用不会起第二个写协程。
-     *
-     * W99：[captureEnabled] 是采集开关的**落盘守卫**来源（`SettingsRepository.diagnosticsCapture`）。
-     * 守卫本体在 `AgentLogFileStore.appendBlocking()` 首行 —— 落盘唯一汇合点；
-     * 在入队前判会漏掉关闭前已入队的行。传 null = 不接管（单测 / 无设置宿主）。
+     * 幂等安装：重复调用不会起第二个写协程。W99：[captureEnabled] 是采集开关的
+     * **落盘守卫**来源（`SettingsRepository.diagnosticsCapture`）；守卫本体在
+     * `AgentLogFileStore.appendBlocking()` 首行（落盘唯一汇合点），入队前判会漏掉
+     * 关闭前已入队的行。传 null = 不接管（单测 / 无设置宿主）。
      */
     fun install(captureEnabled: Flow<Boolean>? = null) {
         if (installed) return
@@ -89,14 +71,10 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
         const val QUEUE_CAPACITY: Int = 512
 
         /**
-         * 探针 / 账本行白名单（W45 落盘最小化；W48 P1-1 形态正则全覆盖）。
-         *
-         * W45–W47 是**前缀**白名单（12 类 `PROBE_PREFIXES`），W47 只给 `run failed` /
-         * `reason=` 两类动态写点加固定形态正则，其余 10 类与 `prefix` 分支仍是
-         * `startsWith` ⇒ 前缀后拼用户正文可穿透落盘（外审 P1-1 判据不对称，9 条样本
-         * 等价复刻坐实）。W48 起**全部写点按整行固定形态正则**匹配（常量模板 + 数字 /
-         * 固定诊断码），自由文本一律不落盘；漏登记只损失落盘、不损失 ring（方向安全）。
-         *
+         * 探针 / 账本行白名单（W45 落盘最小化；W48 P1-1 形态正则全覆盖）。W45–W47 是
+         * **前缀**白名单（12 类 `PROBE_PREFIXES`），前缀后拼用户正文可穿透落盘（外审
+         * P1-1 判据不对称坐实）；W48 起**全部写点按整行固定形态正则**匹配（常量模板 +
+         * 数字 / 固定诊断码），自由文本一律不落盘；漏登记只损失落盘、不损失 ring（方向安全）。
          * 形态与生产写点一一对应（改写点先改这里，否则该行不再落盘）：
          * - `cached=` 标签值域 ← `ContextBudget.cachedLabel`（n/a-usage / n/a-fields / N(cumulative)）；
          * - `auto_compact`/`manual_compress` reason 码与 applied/undone 账本 ← `ConversationOps` 写点；
@@ -107,14 +85,13 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
          * - `run failed` 固定摘要（可选 ` [证据标签]` 后缀，W48 判序范式诊断用）← `RunTermination:109`
          *   与 `AgentRunner:192`（动态 provider 正文不落盘，只进 ring）；
          * - `context compressed` 双写点 ← `ContextCompressor:109` / `ContextBudget:190`；
-         * - `summary truncated` ← `LayeredContextCompressor:211`；
+         *   `summary truncated` ← `LayeredContextCompressor:211`；
          * - `context_limit_writeback_failed` ← `ContextLimitWriteback:66`（真实生产写点；
          *   W49 P2-8 替换掉此前只存在于测试里的 `context limit writeback: A -> B` 空转形态）；
          * - `prefix fp=…` 账行 ← `ContextBudget:278`（fp 为 hex、changed 为段名或 none、cached 为标签值域）。
          * - W55 回补 3 条（W54 改生产写点后未同步登记，同型第三次复发）：新版 `context compressed`
          *   五字段形态 ← `ContextCompressor:135-141`；`endpoint_store=unreadable` ← `EndpointStore:112-114`；
          *   `endpoint_store=seed_write_failed` ← `EndpointStore:122`（FILE_NAME=endpoints.json）。
-         *   旧 `(budget=.. target=..)` 形态保留不动，兼容 before 变体、与新版字段序不冲突。
          */
         /** `cached=` 标签值域（与 `ContextBudget.cachedLabel` 同源；改一处须同步另一处）。 */
         private const val CACHED_LABEL = """(?:n/a-usage|n/a-fields|\d+\(cumulative\))"""
@@ -124,26 +101,17 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
 
         /**
          * 固定失败摘要：`run failed: <固定诊断主体>`，可选 ` [证据标签]` 后缀（W48 判序范式：
-         * `Failed.evidenceTag` 随失败行落盘供真机诊断，标签为 `[a-z0-9:_.-]+` 诊断码形态，
-         * 不含自由文本）。
-         *
-         * W46 只判「ASCII + ≤160 字符」，任何 ≤160 的 ASCII 自由文本（英文 prompt 回显、
-         * 邮箱、密码）都能穿透 —— 外审 P1-1 的短 ASCII 洞。W47 改为**固定形态整行匹配**；
-         * 动态 provider message 仍在进程内 ring（诊断页可见），只是不进 `run-as` 可取的
-         * 持久化文件。
-         *
-         * W49 P1-4：主体从 2 类扩到固定模板（旧文档写「12 类」为笔误，正则实为 **13 类**）——
-         * 原版只放行 `request rejected` 与 `protocol error`，导致限流 / 鉴权 / 服务端 / 超时
-         * 这几种「判序最想诊断」的失败行连标签一起被拦在文件外（标签写进去了、行没落盘）。
-         * W50 P2-3 为 message-only 兜底支补**第 14 类** `provider error`：provider 自由文本
-         * （含用户内容 / 路径）改走固定摘要，正文仍只进 ring。新增主体全部是写死的模板串或
-         * `Attempt.Fatal.digest` 的固定摘要，不含动态正文。
-         *
-         * W51 P1-4（外审 P1-2 诊断缺口）补**第 15 类** `engine failure`，主体由 14 类增至
-         * **15 类**：`engine:config`
-         * （缺 key / URL 被拒，含动态 `verdict.reason`）与 `engine:no-events`（无 SSE 事件）
-         * 两支不可重试失败的 message 由 `GenerationRound` 改写为写死固定摘要，动态正文只进
-         * ring。此前两支 digest=null ⇒ 用原文落盘、被本白名单整行拦掉，真机连标签都读不到。
+         * `Failed.evidenceTag` 随失败行落盘供真机诊断，标签为 `[a-z0-9:_.-]+` 诊断码形态）。
+         * W46 只判「ASCII + ≤160 字符」，任何 ≤160 的 ASCII 自由文本都能穿透——外审 P1-1
+         * 的短 ASCII 洞；W47 改为**固定形态整行匹配**，动态 provider message 只进进程内
+         * ring（诊断页可见），不进 `run-as` 可取的持久化文件。
+         * 主体扩容史：W49 P1-4 从 2 类扩到固定模板（正则实为 **13 类**，旧文档「12 类」为
+         * 笔误；原版只放行 `request rejected` / `protocol error` 导致限流 / 鉴权 / 服务端 /
+         * 超时这些「判序最想诊断」的失败行连标签一起被拦在文件外）；W50 P2-3 补**第 14 类**
+         * `provider error`（provider 自由文本改走固定摘要，正文仍只进 ring）；W51 P1-4 补
+         * **第 15 类** `engine failure`（`engine:config` / `engine:no-events` 两支不可重试
+         * 失败由 `GenerationRound` 改写为固定摘要，此前 digest=null 被本白名单整行拦掉、
+         * 真机连标签都读不到）。新增主体全部是写死的模板串或固定摘要，不含动态正文。
          */
         private val FAILURE_DIGEST = Regex(
             "^run failed: (" +
@@ -174,14 +142,12 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
         )
         /**
          * `auto_compact dropped=N kept=N cache_invalidated=partial head_anchor_preserved=true
-         * cut_after=K` 账本行（applied 分支）。
-         *
-         * W11-03/W122：`cache_invalidated` 由二值改三值语义 —— S3 保留头锚、砍中段、尾部
-         * 追加摘要 ⇒ 前缀只在前 K 条气泡之后分叉，写 `false` 是过度声明。断点归因
-         * `cut_after=K` 让「缓存从哪一位失效」可复算（K = 本次产物的 `headBubbleCount` 实值）。
-         * 时间线：W122 两写点仍写全局常量；W123 改 auto / manual 取产物实值；W124 抽
-         * `cutAfterOf` 纯函数并把 undo 改成读撤销前指针实值；W125 让 undo 也经由
-         * `cutAfterOfCompression`（三写点同一入口）。
+         * cut_after=K` 账本行（applied 分支）。W11-03/W122：`cache_invalidated` 由二值改
+         * 三值语义——S3 保留头锚、砍中段、尾部追加摘要 ⇒ 前缀只在前 K 条气泡之后分叉，
+         * 写 `false` 是过度声明；断点归因 `cut_after=K` 让「缓存从哪一位失效」可复算
+         * （K = 本次产物的 `headBubbleCount` 实值）。W122 两写点仍写全局常量 → W123 取产物
+         * 实值 → W124 抽 `cutAfterOf` 纯函数 → W125 undo 亦经 `cutAfterOfCompression`
+         * （三写点同一入口）。
          */
         private val REASON_APPLIED = Regex(
             """^auto_compact dropped=\d+ kept=\d+ cache_invalidated=partial head_anchor_preserved=(?:true|false) cut_after=\d+$"""
@@ -202,8 +168,7 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             Regex("""^layered compress: l1 could not cut \(est=\d+ budget=\d+\)$"""),
             Regex("""^layered compress: mode=L2 dropped=\d+ droppedTokens=\d+ summaryTokens=\d+$"""),
             // W97：L2 摘要请求缓存账行（cold+reason；固定码，token 与等号间留空格规避 gitleaks）。
-            // W98 定性：删 `cache=reuse` 形态（那是「假装命中」的措辞）⇒ 改为 `cache=intent`
-            // （意图位，请求体与冷请求逐字节相同），写点仍 1 处 ⇒ EXPECTED_CLAIMS 不变。
+            // W98：删 `cache=reuse`（「假装命中」措辞）改 `cache=intent`（意图位，请求体与冷请求逐字节相同），写点仍 1 处。
             Regex("""^summary cache=intent mode=L2$"""),
             Regex("""^summary cache=cold reason=[a-z][a-z0-9_]*$"""),
             // compress_align / compress=disabled_by_policy / context_overflow_prevented / run cancelled。
@@ -220,8 +185,7 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             // context compressed 双写点（ContextCompressor 带 tokens/dropped 尾巴；ContextBudget 走下行带 mode/summaryTokens/dropped）。
             Regex("""^context compressed: \d+ -> \d+ messages \(budget=\d+ target=\d+(?: tokens, dropped=\d+)?\)$"""),
             Regex("""^context compressed before round \d+: \d+ -> \d+ messages \(estimated \d+ > budget \d+, mode=[A-Z0-9_]+, summaryTokens=\d+, dropped=\d+\)$"""),
-            // W55 回补：`ContextCompressor:135-141` 新版五字段形态（chars/dropped/char_budget/
-            //   char_target/budget/target）；token 与等号间留空格规避 gitleaks generic-api-key。
+            // W55 回补：`ContextCompressor:135-141` 新版五字段形态（token 与等号间留空格规避 gitleaks generic-api-key）。
             Regex("""^context compressed: \d+ -> \d+ messages \(chars=\d+, dropped=\d+, char_budget=\d+, char_target=\d+, budget=\d+, target=\d+ tokens\)$"""),
             // summary truncated / context limit writeback 失败行（W49：改生产真实形态）。
             Regex("""^summary truncated: max=\d+$"""),
@@ -232,12 +196,9 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
             // prefix 账行（fp hex、changed 段名或 none、cached 标签值域；prompt 段可缺省）。
             Regex("""^prefix fp=[0-9a-f]+ changed=[A-Za-z_,]+ prompt=\d+ cached=$CACHED_LABEL$"""),
             Regex("""^prefix fp=[0-9a-f]+ changed=[A-Za-z_,]+ cached=$CACHED_LABEL$"""),
-            // W100：免审放行审计行（`ToolApprovalFlow.decide`）。为什么必须是可落盘的固定形态：
-            // 审批的三种放行（用户批 / 会话缓存 / 开关免审）里，只有它此前没有痕迹；
-            // 工具名是固定的 ASCII 标识符，可整行形态匹配。
+            // W100：免审放行审计行（`ToolApprovalFlow.decide`）——三种放行里只有它此前没有痕迹；工具名是固定 ASCII 标识符，可整行形态匹配。
             Regex("""^approval bypassed by workspace_full_access: [a-z0-9_]+$"""),
-            // W100：会话身份落盘失败（`ChatViewModel` 两处 save 失败）。固定码可落盘 ⇒
-            // 「重启后沙箱失联」这类故障在诊断导出里可追，而不是只剩一句内存日志。
+            // W100：会话身份落盘失败（`ChatViewModel` 两处 save 失败）——固定码可落盘 ⇒「重启后沙箱失联」这类故障在诊断导出里可追。
             Regex("""^conversation_identity_save_failed$"""),
             // W110 批2：计划镜像与工具侧真值分家（宿主核验落账；两个数字位，可落盘可追）。
             Regex("""^plan_mirror=drift ui=\d+ tool=\d+$"""),
@@ -245,11 +206,10 @@ class DiagnosticLogSink(private val store: AgentLogFileStore) {
         )
 
         /**
-         * 落盘白名单判据（internal 供 JVM 单测直接钉行为）。
-         *
-         * W48 P1-1 起按 [PROBE_FORMS] **整行固定形态**匹配，不再有 startsWith 兜底：
-         * 前缀后拼用户自由文本（中文 prompt / 邮箱密码 / ≤160 ASCII / 用户 echo）一律
-         * 不落盘；固定模板 + 数字的账本行照常落盘。
+         * 落盘白名单判据（internal 供 JVM 单测直接钉行为）。W48 P1-1 起按 [PROBE_FORMS]
+         * **整行固定形态**匹配，不再有 startsWith 兜底：前缀后拼用户自由文本（中文
+         * prompt / 邮箱密码 / ≤160 ASCII / 用户 echo）一律不落盘；固定模板 + 数字的
+         * 账本行照常落盘。
          */
         internal fun isProbeLine(message: String): Boolean {
             val m = message.trim()

@@ -194,8 +194,7 @@ private fun ShellContent(
     onDockTargetChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // TopDestination → TabSpec 映射（W70：页签 UI 住 :core-overlay，文案/图标在壳层解析，
-    // core 模块不碰 app 的 R）。
+    // TopDestination → TabSpec 映射（W70：页签 UI 住 :core-overlay，文案/图标在壳层解析，core 模块不碰 app 的 R）。
     val tabs = topDestinationTabs()
     val selectedIndex = TopDestination.entries.indexOf(selected)
     Row(modifier = modifier) {
@@ -212,8 +211,7 @@ private fun ShellContent(
                 modifier = Modifier.fillMaxHeight(),
             )
         }
-        // 悬浮页签占位：底部 84dp = 条高 64 + 上下内边距 10×2（锚定 TabDockHost 面板）；
-        // 顶部 72dp = 64 + 4×2（Top 形态锚定 GlassNavBar 的 verticalPadding 4.dp）。
+        // 悬浮页签占位：底部 84dp = 条高 64 + 上下内边距 10×2（锚定 TabDockHost 面板）；顶部 72dp = 64 + 4×2（Top 形态锚定 GlassNavBar 的 verticalPadding 4.dp）。
         CompositionLocalProvider(
             LocalBottomBarOverlay provides if (tabPlacement == TabBarPlacement.Bottom) 84.dp else 0.dp,
             LocalTopBarOverlay provides if (tabPlacement == TabBarPlacement.Top) 72.dp else 0.dp,

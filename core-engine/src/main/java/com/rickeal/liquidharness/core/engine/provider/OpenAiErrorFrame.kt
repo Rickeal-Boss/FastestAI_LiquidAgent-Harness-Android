@@ -14,20 +14,16 @@ private const val MAX_MESSAGE_CHARS = 512
 
 /**
  * OpenAI 兼容族的**流内错误帧** → [GenerationEvent.Failed]（W24-02）。
+ * 为什么单独成文件：`OpenAiCompatibleAdapter.kt` 已 456/500 行（G10 单文件上限），映射表
+ * 本身是一个独立判定（输入一帧 SSE，输出要不要终止本次尝试、终止成哪一类）。
  *
- * ## 为什么单独成文件
- * `OpenAiCompatibleAdapter.kt` 已 456/500 行（G10 单文件上限），映射表本身是一个独立的
- * 判定：输入是「一帧 SSE」，输出是「要不要终止本次尝试、终止成哪一类」。放进 adapter
- * 只会把「怎么拼请求」和「怎么判错误帧」揉在同一个文件里。
- *
- * ## 形态（本族实测 / 文献两态）
- * 1. `event: error` + `data: {"error":{...}}`（部分网关、以及 OpenAI 的 error 事件）；
- * 2. 无 `event:` 行，`data: {"error":{"type":"...","code":"...","message":"..."}}`。
+ * 形态（本族实测 / 文献两态）：`event: error` + `data: {"error":{...}}`（部分网关及
+ * OpenAI 的 error 事件）；或无 `event:` 行、`data: {"error":{"type":"...","code":"...","message":"..."}}`。
  * 判据是**结构化**的：必须 `event == "error"` 或 JSON 顶层有 `error` 键，否则返回 null。
- * 不能拿「payload 里含 error 字样」判 —— 模型的正常正文里也会出现这个词（fail-closed 的方向
- * 是「宁可漏判一帧错误、也不要把正常帧当错误终止」，漏判的后果是走已有的截断/超时路径）。
+ * 不能拿「payload 里含 error 字样」判 —— 模型正常正文里也会出现这个词（fail-closed 方向
+ * 是「宁可漏判一帧错误、也不要把正常帧当错误终止」，漏判走已有的截断/超时路径）。
  *
- * ## 分类（决定重试与否）
+ * 分类（决定重试与否）：
  * | 命中 | kind | retryable | 处置 |
  * |---|---|---|---|
  * | `rate` / `429` / `quota` | [EngineErrorKind.RATE_LIMIT] | true | 内核按退避重试（W40：已吐字 ⇒ 整段回滚后重试） |
@@ -35,42 +31,38 @@ private const val MAX_MESSAGE_CHARS = 512
  * | `context` + 超限词 | [EngineErrorKind.CONTEXT_OVERFLOW] | **false** | 内核压缩后重发 |
  * | 其余 | [EngineErrorKind.PROTOCOL] | **false** | fail-closed，直接失败 |
  *
- * ## 判序（W41→W48 五轮「点状补词 → 镜像反噬」后的现役范式）
- * 判定顺序按证据强度分两支（W41 订正）：有结构化 `type`/`code` 时「限流 → 服务端 →
- * 超窗 → 兜底」——供应商自声明比正文措辞可信；只有 `message` 时同样先判限流/服务端
- * 措辞，再判超窗词表（`rate limit: too many tokens` 的 token×limit 会误命中超窗）。
- * W42→W47 的教训（样本与必红 E5c/E5d/E5e/E5h/E5i/E5j/E5k 等见单测，双向混淆样本集
- * 与本仓复刻脚本共用 `scripts/fixtures/` 同一份 JSON）：超窗文案常自带 `server`/`rate`/
- * `quota` 字样、限流文案天然带 `token`/`exceed`，任何「无条件前置」都会引入反向回归。
- * 现役仲裁规则：
- * - **结构化证据无条件优先**（`type`/`code` 限流自声明、HTTP 429 状态码——供应商自声明
- *   不受正文措辞影响，本函数判定前已完成）；
+ * 判序（W41→W48 五轮「点状补词 → 镜像反噬」后的现役范式，样本见
+ * `scripts/fixtures/` 同一份 JSON）：有结构化 `type`/`code` 时「限流 → 服务端 → 超窗 →
+ * 兜底」（供应商自声明比正文措辞可信）；只有 `message` 时同样先判限流/服务端措辞，
+ * 再判超窗词表（`rate limit: too many tokens` 的 token×limit 会误命中超窗）。
+ * W42→W47 教训：超窗文案常自带 `server`/`rate`/`quota` 字样、限流文案天然带
+ * `token`/`exceed`，任何「无条件前置」都会引入反向回归。现役仲裁规则：
+ * - **结构化证据无条件优先**（`type`/`code` 限流自声明、HTTP 429 状态码——本函数判定前已完成）；
  * - message-only 路径上，**超窗强组合**（窗口词 × 长度语义，见
  *   [looksLikeContextOverflowMessage]）命中时**不再被强限流词抢走**——真实限流文案极少
  *   自称 `maximum context length exceeded`；强限流词只在超窗组合未命中时才裁决
  *   RATE_LIMIT（E5e `rate limit: too many tokens` 无超窗强组合，仍落限流支保住）；
- *   裸 `rate` 弱词与 `server` 弱词仍在超窗之后兜底（E5h/E5i 不回退）；
+ *   裸 `rate` / `server` 弱词仍在超窗之后兜底（E5h/E5i 不回退）；
  * - 裸 `limit` 从超窗词降级为「需搭配窗口词 + 长度语义」（`token limit reached` 不再算
  *   超窗，W44 新必红）；`prompt` 仅在搭配长度语义（**不含**裸 `limit`）时算窗口词
  *   （W43 护栏，`prompt limit reached for this endpoint` 是普通 400）；
- * - 窗口词强弱分级（W45；`mentionsWindow` 内窗口词按强度分两级）：**强窗口词** `context` / `prompt`（限流文案极少自称 context）
- *   × 长度语义 ⇒ 无条件先于强限流词；**弱窗口词** `token`（限流按 token 计）须长度语义
- *   **且无限流语境**才判超窗——`token rate limit exceeded` 与死角样本
- *   `rate limit: maximum 100 tokens per minute` 都落回限流处置；无 rate limit 语境的
+ * - 窗口词强弱分级（W45；见 [mentionsWindow] 内实现）：**强窗口词** `context` / `prompt`
+ *   × 长度语义 ⇒ 无条件先于强限流词；**弱窗口词** `token` 须长度语义**且无限流语境**
+ *   才判超窗——`token rate limit exceeded` 与 `rate limit: maximum 100 tokens per minute`
+ *   都落回限流处置；无 rate limit 语境的
  *   `token limit reached: maximum 100000 tokens`（真超窗）仍判超窗；裸 `token limit
  *   reached` 落 PROTOCOL（W44 必红③不回退）。
  *
- * ## W48：判据范式转换（词表封版，不再扩自然语言词表）
- * 1. **结构化 `type`/`code` 与 HTTP status 是唯一权威**（供应商自声明）：命中即裁决，
- *    message 措辞不得改判（E5c/E5d 口径，注入「回退到词表优先」⇒ 必红 RED）。
- * 2. **message 只做兜底**：无结构化字段时走既有分层启发式（词表**冻结**，逐字沿用
- *    W46/W47 形态，25 样本 + C11–C14 全部在新范式下保持原判级）。
- * 3. **每次裁决携带证据标签** [GenerationEvent.Failed.evidenceTag]：结构化支
- *    `frame:structured-rate|server|context`；message 兜底支 `frame:overflow-wording` /
- *    `frame:rate-wording` / `frame:server-wording` / `frame:rate-weak-wording`；fail-closed
- *    `frame:protocol-fallback`。HTTP 路径同口径（`RemoteLlmEngine.classifyHttpFailure`：
- *    `http:auth|rate|timeout|overflow|server|rejected`）。标签是固定诊断码形态，随
- *    `run failed:` 行落盘供真机诊断，不含用户内容。
+ * W48：判据范式转换（词表封版，不再扩自然语言词表）。① **结构化 `type`/`code` 与
+ * HTTP status 是唯一权威**（供应商自声明），命中即裁决、message 措辞不得改判
+ * （E5c/E5d 口径，注入「回退到词表优先」⇒ 必红 RED）；② **message 只做兜底**：
+ * 无结构化字段时走既有分层启发式（词表**冻结**，逐字沿用 W46/W47 形态，25 样本 +
+ * C11–C14 全部在新范式下保持原判级）；③ **每次裁决携带证据标签**
+ * [GenerationEvent.Failed.evidenceTag]：结构化支 `frame:structured-rate|server|context`；
+ * message 兜底支 `frame:overflow-wording` / `frame:rate-wording` / `frame:server-wording` /
+ * `frame:rate-weak-wording`；fail-closed `frame:protocol-fallback`。HTTP 路径同口径
+ * （`RemoteLlmEngine.classifyHttpFailure`：`http:auth|rate|timeout|overflow|server|rejected`）。
+ * 标签是固定诊断码形态，随 `run failed:` 行落盘供真机诊断，不含用户内容。
  *
  * @param contextLimitHint 从错误体里取真实窗口的端口（由 adapter 注入，复用同一套正则，
  *   避免这里长出第二把尺子）。
@@ -151,15 +143,13 @@ internal fun decodeOpenAiErrorFrame(
     // 注入「把 quota 放回无条件强词」⇒ 超窗+quota 必红 RED（W44 新增）。
     // 注意不含裸 `rate`：E5i `request rate too large: maximum context length exceeded`
     // 是超窗文案，裸 rate 会重引 W42 已修的反向回归。只认显式限流语境。
-    // W46（P1-1 结构性收口）：逐字复刻的 21 样本里，W45 强弱分级仍有 5 向边界
-    // （R04 tokens per minute / R05 tpm / R08 prompt too long+rate limit / C07 maximum token
-    // count + quota / C08 token length + slow down）—— 与 W42→W45 四轮「点状补词→镜像反噬」
-    // 同型。W46 停止逐波打地鼠，把 message 词表降为**分层启发式**：
-    //   ① 结构化 type/code + HTTP 429 仍是唯一权威（上方已裁决，不受本段影响）；
-    //   ② 限流语境扩到时间/速率词（tpm/tokens per minute/requests per minute/per-minute）；
-    //   ③ 区分**强限流语境**（能压过窗口词×长度语义）与弱限流词（quota/slow down）；
-    //   ④ 长度语义分强（maximum/too long/length）与弱（exceed）—— 强窗口词配弱 exceed
-    //      也算超窗（保 C10/E5j），但强限流语境可压过它（修 R08）。
+    // W46（P1-1 结构性收口）：W45 强弱分级仍有 5 向边界（R04/R05/R08/C07/C08），
+    // 与 W42→W45 四轮「点状补词→镜像反噬」同型。W46 停止逐波打地鼠，把 message 词表
+    // 降为**分层启发式**：① 结构化 type/code + HTTP 429 仍是唯一权威（上方已裁决）；
+    // ② 限流语境扩到时间/速率词（tpm/tokens per minute/requests per minute/per-minute）；
+    // ③ 区分**强限流语境**（能压过窗口词×长度语义）与弱限流词（quota/slow down）；
+    // ④ 长度语义分强（maximum/too long/length）与弱（exceed）—— 强窗口词配弱 exceed
+    //    也算超窗（保 C10/E5j），但强限流语境可压过它（修 R08）。
     // 双向混淆样本集 + 单测参数化 + 本仓复刻脚本共用 scripts/fixtures/ 同一份 JSON。
     val rateContext = mentionsRateLimitContext(haystack)
     return when {
@@ -200,7 +190,7 @@ internal fun decodeOpenAiErrorFrame(
  * —— 所以词表只在这里定义一次，引擎侧那一份改为委托本函数。
  * W42：窗口词从 `context|token` 扩到含 `prompt` —— 供应商超窗文案常用
  * `prompt too long, server rejected`（外审 P1-1 反向样本 E5j），原词表判不出超窗、
- * 会被服务端弱词抢走。单一真值源改一处即 HTTP 400 与 SSE 帧同步生效，不长出第二把尺子。
+ * 会被服务端弱词抢走。单一真值源改一处即 HTTP 400 与 SSE 帧同步生效。
  * W43（反噬 b 护栏）：裸 `prompt` 配 `limit` 是高频普通 400（`prompt limit reached for
  * this endpoint` / `your prompt is malformed, limit 10 requests`），不是超窗。故
  * `context`/`token` 仍直接算窗口词，`prompt` 只在搭配**长度语义**（`too long` /
@@ -209,18 +199,17 @@ internal fun decodeOpenAiErrorFrame(
  * W44（外审 P0-2(d) 残留）：裸 `limit` 从 `mentionsOverflow` **整体降级**——
  * `context`/`token` × 裸 `limit`（`token limit reached: reduce prompt`）同样是高频
  * 普通配额/参数 400，判超窗的代价（不可重试 + 触发压缩 + prompt cache 失效）远大于
- * 失败一次。降级后超限词只认**长度语义**（`too long`/`maximum`/`exceed`/`length`），
- * `prompt` 窗口词护栏维持；真实超窗文案（`maximum context length` / `context length
- * exceeded`）全部不受影响（`length` 本身就是长度语义）。裸 `limit` 命中时不再判超窗，
- * 落限流/配额/PROTOCOL 分类。新增必红：SSE `token limit reached for this endpoint`、
+ * 失败一次。降级后超限词只认**长度语义**，真实超窗文案（`maximum context length` /
+ * `context length exceeded`）全部不受影响（`length` 本身就是长度语义）。
+ * 新增必红：SSE `token limit reached for this endpoint`、
  * HTTP 400 `token limit reached: reduce prompt`（后者在 ContextLimitTest）。
  * 注入「把裸 limit 放回 mentionsOverflow」⇒ 两条必红 RED。
  * W45（窗口词强弱分级，外审 P0-1 镜像反噬）：W44 把超窗组合无条件前置后，
  * 限流文案（按 token 计、天然带 `exceed`/`length`）反向被吃进超窗。分级规则：
- * - 强窗口词 `context`/`prompt`（须长度语义，W43/W44 护栏不变）× 长度语义 ⇒ 超窗；
- * - 弱窗口词 `token` 须长度语义**且无限流语境**（强长度语义 `maximum`/`too long`/`length`
- *   与弱 `exceed` 同过这一关）—— `token rate limit exceeded` 落回限流处置，
- *   `token limit reached: maximum 100000 tokens`（无 rate limit 语境的真超窗）仍判超窗。
+ * 强窗口词 `context`/`prompt`（须长度语义，W43/W44 护栏不变）× 长度语义 ⇒ 超窗；
+ * 弱窗口词 `token` 须长度语义**且无限流语境**（强 `maximum`/`too long`/`length` 与弱
+ * `exceed` 同过这一关）—— `token rate limit exceeded` 落回限流处置，
+ * `token limit reached: maximum 100000 tokens`（无 rate limit 语境的真超窗）仍判超窗。
  * `rateContextWords` 是 `rateContext` 的同一把限流语境尺（提取为顶层函数
  * [mentionsRateLimitContext]，SSE 帧与 HTTP 400 同源），保持单一真值源不漂移。
  */

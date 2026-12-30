@@ -19,32 +19,28 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * 一批工具调用的执行流水线。**逐个串行**执行（并发执行会让审批卡同时弹 N 张，
  * 且工具副作用互相可见性无法推理）。单个调用的顺序（每一步都有不可交换的理由）：
+ * ① `ctx.checkActive()` —— 取消检查点，**所有挂起点之前**都要有（`AGENTS.md` §五.4）。
+ * ② 工具不存在 ⇒ `ToolSkipped(call, "unknown tool")`，**不发 `ToolResultReceived`**：
+ *    没有 spec 就没有轨迹创建点（`ToolCallStarted` 需要 spec），UI 侧对「没有轨迹的 skip」
+ *    是原样返回，不会伪造一条空轨迹。
+ * ③ 发 `ToolCallStarted(call, spec)` —— **轨迹创建点，必须先于审批**：审批卡要显示工具名
+ *    与参数，UI 得先有这条轨迹；`ToolResultReceived` / `ToolSkipped` 在 UI 侧「只更新不新建」，
+ *    漏了这一步等于整批事件静默丢失。
+ * ④ 审批（[ToolApprovalFlow]）。可能 emit `ApprovalRequested` / `ToolSkipped`。
+ * ⑤ 策略闸门（[PolicyGatedTool]）：**不看用户意愿的硬禁止**（如策略关闭后的 `clipboard get`），
+ *    **在审批之后** —— 审批是「用户同不同意」，策略是「这件事本来就不许」，先让人看见再拒。
+ * ⑥ 参数校验。**在审批之后**（见下「顺序选择」）。
+ * ⑦ 执行（带超时，跑在 [ioDispatcher] 上）。⑧ 护栏记账（同参 / 失败连击 / 振荡），
+ * 熔断信号返回给调用方。⑨ 发 `ToolResultReceived`，成功则 `recordToolExecuted()`。
+ * ⑩ 整批结束后落工作副本（[ToolResultCommit.commit]）。
  *
- * 1. `ctx.checkActive()` —— 取消检查点，**所有挂起点之前**都要有（`AGENTS.md` §五.4）。
- * 2. 工具不存在 ⇒ `ToolSkipped(call, "unknown tool")`，**不发 `ToolResultReceived`**。
- *    没有 spec 就没有轨迹创建点（`ToolCallStarted` 需要 spec），所以这里只能发 skip；
- *    UI 侧对「没有轨迹的 skip」是原样返回，不会伪造一条空轨迹。
- * 3. 发 `ToolCallStarted(call, spec)` —— **轨迹创建点，必须先于审批**。
- *    审批卡要显示工具名与参数，UI 得先有这条轨迹；`ToolResultReceived` / `ToolSkipped`
- *    在 UI 侧「只更新不新建」，漏了这一步等于整批事件静默丢失。
- * 4. 审批（[ToolApprovalFlow]）。可能 emit `ApprovalRequested` / `ToolSkipped`。
- * 5. 策略闸门（[PolicyGatedTool]）：**不看用户意愿的硬禁止**（如策略关闭后的 `clipboard get`）。
- *    **在审批之后**：审批是「用户同不同意」，策略是「这件事本来就不许」，先让人看见再拒。
- * 6. 参数校验。**在审批之后**（见下「顺序选择」）。
- * 7. 执行（带超时，跑在 [ioDispatcher] 上）。
- * 8. 护栏记账（同参 / 失败连击 / 振荡），熔断信号返回给调用方。
- * 9. 发 `ToolResultReceived`，成功则 `recordToolExecuted()`。
- * 10. 整批结束后落工作副本（[ToolResultCommit.commit]）。
+ * 顺序选择：**先审批，后校验**（显式声明，外审要求二选一）。W2 判据 #4 要求「坏 JSON 仍要
+ * 弹卡」：若先校验并提前 return，参数级闸门（`ParamGatedTool.requiresConfirmationFor`，
+ * 约定 fail-closed 返回 true）就**永远跑不到** —— 坏参数的 `clipboard set` 会绕过审批直接
+ * 拿到一条校验错误，而模型下一步很可能把参数修好再发一次（此时用户已经被训练成「这个工具
+ * 不弹卡」）。两种顺序在「不会执行」这一点上等价，差别只在**用户是否看见**，而看见才是审批的意义。
  *
- * ## 顺序选择：**先审批，后校验**（显式声明，外审要求二选一）
- * W2 判据 #4 要求「坏 JSON 仍要弹卡」。若先校验并提前 return，参数级闸门
- * （`ParamGatedTool.requiresConfirmationFor`，约定 fail-closed 返回 true）就**永远跑不到** ——
- * 坏参数的 `clipboard set` 会绕过审批直接拿到一条校验错误，而模型下一步很可能把参数
- * 修好再发一次（此时用户已经被训练成「这个工具不弹卡」）。所以审批在前：
- * 参数坏 ⇒ 弹卡 ⇒ 用户看到「模型想写剪贴板但参数是坏的」⇒ 拒绝或放行后由校验拦下。
- * 两种顺序在「不会执行」这一点上等价，差别只在**用户是否看见**，而看见才是审批的意义。
- *
- * ## 拒绝 / 跳过 / 熔断三条出口
+ * 拒绝 / 跳过 / 熔断三条出口：
  * | 出口 | 事件 | 工作副本 | 循环 |
  * |---|---|---|---|
  * | 拒绝（`Denied`） | `ToolResultReceived(ok=false)` | 有结果 | 继续下一轮 |
@@ -58,9 +54,8 @@ class ToolCallExecutor(
      * 工具执行用的调度器。**默认 `Dispatchers.IO`，不要改回默认上下文**：调用链源头是
      * `ChatViewModel.viewModelScope.launch`（`Dispatchers.Main`），而工具体内部是
      * `canonicalFile` / `writeText` / `listFiles` 这类阻塞 IO —— 不切走就是「主线程做磁盘
-     * 读写」，真机上表现为掉帧甚至 ANR。单测注入单线程 executor
-     * （`Executors.newSingleThreadExecutor().asCoroutineDispatcher()`）来钉住「执行确实
-     * 发生了另一条线程上」，比断言协程上下文更难被假通过。
+     * 读写」，真机上表现为掉帧甚至 ANR。单测注入单线程 executor 来钉住「执行确实发生在
+     * 另一条线程上」，比断言协程上下文更难被假通过。
      */
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -161,11 +156,9 @@ class ToolCallExecutor(
 
         // 策略闸门：不看用户意愿的硬禁止（例：策略关闭后的 `clipboard get`）。放在校验
         // **之前**：策略禁止是「这件事本来就不许」，比「参数写错了」更根本 —— 命中就照常
-        // 记一次失败连击（模型反复重发被禁止的调用，也该走到熔断）。⚠️ 已知取舍：本检查在
-        // **审批之后**，所以「spec.dangerous/requiresConfirmation + 策略禁止」的工具会先弹
-        // 一张卡、用户点了同意再被拒（卡片点了没用）。当前无此形态的工具（`clipboard get`
-        // 的 `needsApproval` 为 false，根本不会弹卡），故不在 `ToolApprovalFlow` 里前置策略
-        // 判断 —— 那会把「策略」耦合进审批类。**这是取舍，不是漏判。**
+        // 记一次失败连击。⚠️ 已知取舍：本检查在**审批之后**，「dangerous/requiresConfirmation
+        // + 策略禁止」的工具会先弹卡、用户同意后再被拒（当前无此形态：`clipboard get` 根本
+        // 不弹卡）；不在 `ToolApprovalFlow` 里前置策略判断是**取舍，不是漏判**（避免耦合）。
         if (tool is PolicyGatedTool) {
             val reason = tool.blockedBy(ctx.policy, call.argumentsJson)
             if (reason != null) {
@@ -185,12 +178,12 @@ class ToolCallExecutor(
 
     /**
      * 执行 + 超时。超时结果标 `indeterminate`：工具可能已经在后台产生了副作用。
-     * **阻塞 IO 跑在 [ioDispatcher] 上**（见构造参数 KDoc）。这里有一条不可修的语义缺口，
-     * 如实写明：阻塞 IO **不可被协程取消打断** —— `withTimeoutOrNull` 到点后 `withContext`
-     * 仍等工具体返回（W196 订正：旧文案「让调用方先返回」与协程语义相反），「timed out」
-     * 结果在工具跑完之后才产出；取舍 = 等阻塞体返回，换 run 之间工具副作用不重叠。
-     * 超时结果的 `indeterminate=true` 不是保守修辞，而是**唯一正确的描述**：副作用可能
-     * 已经落地。真要能中断，得让工具体自己在 IO 之间查 `ensureActive()`，那是工具实现的事。
+     * **阻塞 IO 跑在 [ioDispatcher] 上**（见构造参数 KDoc）。一条不可修的语义缺口，如实写明：
+     * 阻塞 IO **不可被协程取消打断** —— `withTimeoutOrNull` 到点后 `withContext` 仍等工具体
+     * 返回（W196 订正：旧文案「让调用方先返回」与协程语义相反），「timed out」结果在工具
+     * 跑完之后才产出；取舍 = 等阻塞体返回，换 run 之间工具副作用不重叠。`indeterminate=true`
+     * 不是保守修辞，而是**唯一正确的描述**：副作用可能已经落地。真要能中断，得让工具体
+     * 自己在 IO 之间查 `ensureActive()`，那是工具实现的事。
      */
     private suspend fun invoke(ctx: TurnContext, call: ToolCall, tool: Tool): ToolResult {
         val timeout = tool.spec.timeoutMillisOverride ?: ctx.policy.toolTimeoutMillis

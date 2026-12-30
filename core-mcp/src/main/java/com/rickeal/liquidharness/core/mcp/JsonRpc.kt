@@ -53,16 +53,14 @@ fun notificationFrame(method: String, paramsJson: String? = null): String {
 }
 
 /**
- * 解析单帧。
- *
- * `id` 允许是数字或数字字符串（部分 server 会回字符串）；`error` 优先于 `result`
- * —— 两者同时出现是服务端缺陷，按错误处理更安全（不能把错误当成功）。
+ * 解析单帧。`id` 允许是数字或数字字符串（部分 server 会回字符串）；`error` 优先于 `result`
+ * ——两者同时出现是服务端缺陷，按错误处理更安全（不能把错误当成功）。
  */
 fun parseResponse(raw: String): RpcOutcome {
     val trimmed = raw.trim()
-    // 形态先判：JSON-RPC 帧只可能是对象或批量数组。`parseToJsonElement` 对某些
-    // 非 JSON 文本（如网关返回的 `<html>...`）会解析成一个字符串 primitive，
-    // 于是错误码会从「不是 JSON」退化成「不是对象」—— 诊断时少一层信息。
+    // 形态先判：JSON-RPC 帧只可能是对象或批量数组。`parseToJsonElement` 对某些非 JSON 文本
+    //（如网关返回的 `<html>...`）会解析成一个字符串 primitive，于是错误码会从「不是 JSON」
+    // 退化成「不是对象」——诊断时少一层信息。
     if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
         return RpcOutcome.Malformed("not_json")
     }
@@ -88,14 +86,11 @@ fun parseResponse(raw: String): RpcOutcome {
 }
 
 /**
- * 从一次 HTTP 响应体里取出所有 JSON-RPC 帧。
- *
- * Streamable HTTP 允许两种载体：
- * - `application/json`：单个对象，或（批量）数组；
- * - `text/event-stream`：多帧 `data:`，**每帧一个 JSON-RPC 消息**，需要逐帧拆。
- *
- * `contentType` 缺失时按体形态猜：以 `data:` / `event:` 开头即当 SSE。
- * 解析失败**不丢内容** —— 原样作为单条 payload 返回，让 [parseResponse] 判 `not_json`。
+ * 从一次 HTTP 响应体里取出所有 JSON-RPC 帧。Streamable HTTP 允许两种载体：
+ * `application/json`（单个对象，或批量数组）与 `text/event-stream`（多帧 `data:`，
+ * **每帧一个 JSON-RPC 消息**，需要逐帧拆）。`contentType` 缺失时按体形态猜：
+ * 以 `data:` / `event:` 开头即当 SSE。解析失败**不丢内容**——原样作为单条 payload 返回，
+ * 让 [parseResponse] 判 `not_json`。
  */
 fun extractPayloads(raw: String, contentType: String): List<String> {
     if (raw.isBlank()) return emptyList()

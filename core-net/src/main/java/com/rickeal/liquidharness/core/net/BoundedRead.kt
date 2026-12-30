@@ -7,7 +7,6 @@ data class BoundedText(val text: String, val truncated: Boolean)
 
 /**
  * 有界字节读取结果（W89）。[data] 长度恒 ≤ maxBytes；[truncated] = 源中仍有未读字节。
- *
  * 内部数组容量可能大于 [size]（探测字节 + 倍增预留），一律以 [size] 为准取可见区。
  */
 class BoundedBytes internal constructor(
@@ -20,11 +19,9 @@ class BoundedBytes internal constructor(
 }
 
 /**
- * 有界 UTF-8 读取（W77，外审 F-02）。
- *
- * 错误体与 MCP 响应过去用 `readBytes()` / `body.string()` 全量入内存后再截断：
- * 恶意或异常网关返回超大 body 时，内存峰值发生在截断**之前**，截断只是事后装饰。
- * 本实现最多读 [maxBytes] + 1 字节，用多读 1 字节判断是否真的超限。
+ * 有界 UTF-8 读取（W77，外审 F-02）。错误体与 MCP 响应过去用 `readBytes()` /
+ * `body.string()` 全量入内存后再截断：恶意或异常网关返回超大 body 时，内存峰值发生在
+ * 截断**之前**，截断只是事后装饰。本实现最多读 [maxBytes] + 1 字节，用多读 1 字节判断是否真的超限。
  */
 object BoundedRead {
 
@@ -37,11 +34,10 @@ object BoundedRead {
     }
 
     /**
-     * 有界字节读取（W89，外审 P1：importImage 无界 `readBytes()` OOM）。
-     *
-     * 与 [utf8] 同一实现核心：最多读 [maxBytes] + 1 字节，用多读 1 字节判断
-     * 是否真的超限；调用方拿到 [BoundedBytes] 后可自行解码（图片走
-     * `BitmapFactory.decodeByteArray`，不必先 `readBytes()` 全量入内存）。
+     * 有界字节读取（W89，外审 P1：importImage 无界 `readBytes()` OOM）。与 [utf8] 同一
+     * 实现核心：最多读 [maxBytes] + 1 字节，用多读 1 字节判断是否真的超限；调用方拿到
+     * [BoundedBytes] 后可自行解码（图片走 `BitmapFactory.decodeByteArray`，不必先
+     * `readBytes()` 全量入内存）。
      */
     fun bytes(input: InputStream, maxBytes: Int): BoundedBytes {
         require(maxBytes >= 0) { "maxBytes must be non-negative" }
@@ -65,14 +61,12 @@ object BoundedRead {
     }
 
     /**
-     * 把截断点回退到合法 UTF-8 字符边界（最多回退 3 字节）。
-     *
-     * `maxBytes` 落在 3 字节汉字中间时，直接 `String(out, 0, visible)` 会把半个字符
-     * 解成 U+FFFD —— 用户看到的是「网关返回乱码」，实际是截断位置问题（W78 外审 P2-3）。
-     *
-     * 判定只看 lead byte 的**期望长度**：找到「含 `end-1` 的字符」的 lead（往前最多 3 个
-     * 续字节，第 4 步只为看见 4 字节字符的 lead），再看 `lead + expected <= end` 是否成立；
-     * 不成立说明字符被截断，从它的 lead 起整段丢弃 —— 半个字符不产出，也就不产出替换符。
+     * 把截断点回退到合法 UTF-8 字符边界（最多回退 3 字节）。`maxBytes` 落在 3 字节汉字
+     * 中间时，直接 `String(out, 0, visible)` 会把半个字符解成 U+FFFD —— 用户看到的是
+     * 「网关返回乱码」，实际是截断位置问题（W78 外审 P2-3）。判定只看 lead byte 的
+     * **期望长度**：找到「含 `end-1` 的字符」的 lead（往前最多 3 个续字节，第 4 步只为
+     * 看见 4 字节字符的 lead），再看 `lead + expected <= end` 是否成立；不成立说明字符
+     * 被截断，从它的 lead 起整段丢弃 —— 半个字符不产出，也就不产出替换符。
      */
     private fun charBoundary(bytes: ByteArray, end: Int): Int {
         for (back in 1..4) {
