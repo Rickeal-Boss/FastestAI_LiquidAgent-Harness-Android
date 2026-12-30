@@ -1516,6 +1516,25 @@ g14() {
 # 这里只回答「系统级备份与换机迁移要不要把它们带走」。
 DATA_EXTRACTION_RULES="app/src/main/res/xml/data_extraction_rules.xml"
 
+# W210（外审 B-P3-4）：G15c 受保护路径清单的**第三锚** —— 「清单 + XML 双载体同删」
+# 此前无声全绿（删后该路径不再受保护、守卫却 PASS）。清单内容 sha256 对照审阅基线
+# scripts/fixtures/g15c-protected-paths.sha256；增删路径须三载体同改（本数组 + XML + 重生成基线）。
+G15C_PROTECTED_PATHS=(
+  'harness/secrets/'
+  'harness/endpoints.json'
+  'harness/mcp-servers.json'
+  'harness/conversation.json'
+  'harness/memory.json'
+  'harness/memory.md'
+  'harness/memory.json.corrupt'
+  'harness/usage.json'
+  'harness/usage.json.corrupt'
+  'harness/logs/'
+  'harness/diagnostics/'
+  'datastore/'
+)
+G15C_BASELINE="scripts/fixtures/g15c-protected-paths.sha256"
+
 # G15c 的 present 型探针：stdout 回证据行 / 问题行，rc 0 = 命中 / 1 = 未命中 / 2 = grep 故障。
 # 不用 `grep -q`：它无输出，失败会被当成「无命中 = OK」而变成僵尸规则（纪律 3）。
 # 也不用临时文件：本机 Git Bash 的 `mktemp` 返回 `C:\...\Temp/tmp.x`（内嵌盘符），
@@ -1568,9 +1587,7 @@ g15c() {
           probs+=("缺少关键词：$kw  （文件：$DATA_EXTRACTION_RULES）")
         fi
       done
-      for p in 'harness/secrets/' 'harness/endpoints.json' 'harness/mcp-servers.json' \
-               'harness/conversation.json' 'harness/memory.json' 'harness/memory.md' \
-               'harness/usage.json' 'harness/usage.json.corrupt' 'harness/logs/' 'harness/diagnostics/' 'datastore/'; do
+      for p in "${G15C_PROTECTED_PATHS[@]}"; do
         esc="${p//./\\.}"
         missing=""
         for sect in cloud-backup device-transfer; do
@@ -1585,6 +1602,15 @@ g15c() {
           probs+=("实义排除行缺失（$missing 段须各一条）：$p  （文件：$DATA_EXTRACTION_RULES）")
         fi
       done
+      # W210：第三锚 —— 清单内容 sha256 对审阅基线（双载体同删必红）。
+      local g15c_hash g15c_anchor
+      g15c_hash="$(printf '%s\n' "${G15C_PROTECTED_PATHS[@]}" | LC_ALL=C sort | sha256sum | awk '{print $1}')"
+      g15c_anchor="$(sed -n 's/^g15c_paths_sha256=\([0-9a-f]\{64\}\)$/\1/p' "$G15C_BASELINE" 2>/dev/null | head -n 1)"
+      if [ -z "$g15c_anchor" ]; then
+        probs+=("G15c 受保护清单审阅基线缺失或非 g15c_paths_sha256=<64hex> 形态（$G15C_BASELINE）")
+      elif [ "$g15c_hash" != "$g15c_anchor" ]; then
+        probs+=("G15c 受保护清单哈希与审阅基线不一致：现算=${g15c_hash:0:12}… 基线=${g15c_anchor:0:12}…（增删路径须同批重生成基线）")
+      fi
     fi
 
   if [ "$fault" -eq 1 ]; then

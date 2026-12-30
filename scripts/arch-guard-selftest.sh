@@ -220,6 +220,8 @@ CASES=(
   "G15b|禁明文流量：从 manifest 删掉 usesCleartextTraffic=false|m_g15b|缺少必需声明：^[[:space:]]*android:usesCleartextTraffic=\"false\""
   "G15c|禁备份：把 manifest 的 allowBackup=false 改成 true|m_g15c|缺少必需声明：android:allowBackup=\"false\"  （文件：app/src/main/AndroidManifest.xml）"
   "G15c|禁备份排除面：从 manifest 删掉 dataExtractionRules 属性|m_g15c_rules|缺少必需声明：android:dataExtractionRules=\"@xml/data_extraction_rules\""
+  # W210（外审 B-P3-4）：G15c 受保护清单第三锚 —— 清单 + XML 双载体同删必红。
+  "G15c|禁备份排除面：清单与 XML 双载体同删 harness/usage.json.corrupt 必红（第三锚）|m_g15c_anchor|G15c 受保护清单哈希与审阅基线不一致"
   "G16|中文硬编码棘轮：core-model 里写死一句中文文案|m_g16|__SelftestG16.kt:3:val selftestCjk = \"自证中文字面量\""
   "G17|禁密钥字段：@Serializable 类里加 val apiKey|m_g17|__SelftestG17.kt:7  @Serializable 类内出现密钥字段: apiKey"
   "G18|引擎调用点收口：core-model 里调 engine.generate(|m_g18|__SelftestG18.kt:3:fun selftestDrive(engine: Any) { engine.generate(1) }"
@@ -829,6 +831,20 @@ m_g15c() {
 # 而删行是更常见的真实形态（有人重写 <application> 时漏掉）。
 m_g15c_rules() {
   drop_line "$1" "$APP_MANIFEST" 'android:dataExtractionRules="@xml/data_extraction_rules"'
+}
+
+# W210（外审 B-P3-4）：G15c 受保护清单第三锚的变异 —— 清单 + XML 双载体同删
+# `harness/usage.json.corrupt`（旧形态下双删仍全绿）⇒ 清单哈希对不上基线，必红。
+m_g15c_anchor() {
+  local t="$1" g="$1/$GUARD" x="$1/app/src/main/res/xml/data_extraction_rules.xml"
+  [ -f "$g" ] && [ -f "$x" ] || return 1
+  grep -qF "'harness/usage.json.corrupt'" "$g" || return 1
+  grep -qF 'path="harness/usage.json.corrupt"' "$x" || return 1
+  sed -i "/'harness\/usage\.json\.corrupt'/d" "$g" || return 1
+  sed -i '/path="harness\/usage\.json\.corrupt"/d' "$x" || return 1
+  ! grep -qF "'harness/usage.json.corrupt'" "$g" || return 1
+  ! grep -qF 'path="harness/usage.json.corrupt"' "$x" || return 1
+  return 0
 }
 
 m_g16() {

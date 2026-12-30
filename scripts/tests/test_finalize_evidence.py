@@ -99,6 +99,21 @@ class PipelineTests(FinalizeEvidenceFixture):
         self.assertEqual(2, r.returncode)
         self.assertNotIn("finalize-evidence: wave=999 OK", r.stdout)
 
+    def test_verify_failure_propagates_without_ok_line(self):
+        # W210（外审 B-P3-2）：第二步 verify-manifests 失败必须原样传播退出码、
+        # 不打印 OK 行。造一个与当前波无关的坏清单：gen-manifest 只重写本波清单，
+        # w207 的错哈希留在树上 ⇒ verify 全仓复算 rc=1 ⇒ 包装脚本必须非 0 退出。
+        bad_wave = self.root / "evidence" / "raw" / "w207"
+        bad_wave.mkdir(parents=True)
+        (bad_wave / "aux_gates_w207.txt").write_bytes(b"probe-207\n")
+        wrong = hashlib.sha256(b"something-else\n").hexdigest()
+        (bad_wave / "MANIFEST_w207.txt").write_text(
+            "# 1 件全列\n%s  9  evidence/raw/w207/aux_gates_w207.txt\n" % wrong,
+            encoding="utf-8")
+        r = self.run_script(str(self.WAVE))
+        self.assertNotEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertNotIn("finalize-evidence: wave=%d OK" % self.WAVE, r.stdout)
+
     def test_stale_manifest_repaired_by_single_command(self):
         # slip 场景正控（W202 P2 同型）：先按旧内容生成清单，再「回填」探针文件但
         # 忘重算 ⇒ 清单里是旧哈希；跑一条 finalize-evidence 必须同时补上

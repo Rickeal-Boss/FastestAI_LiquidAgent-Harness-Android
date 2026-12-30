@@ -1,0 +1,4 @@
+# G15c 受保护路径清单审阅基线（W210 · 外审 B-P3-4 第三锚）
+# 口径：printf '%s\n' "${G15C_PROTECTED_PATHS[@]}" | LC_ALL=C sort | sha256sum
+# 增删受保护路径须三载体同改：arch-guard.sh 数组 + data_extraction_rules.xml 两段 + 重算本文件
+g15c_paths_sha256=65ead1197f819936487b9634c2fa148485c8193495030c27136ab787993b53ab
