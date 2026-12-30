@@ -1,0 +1,13 @@
+W213 g3 干净树 fulltest 终值
+wave = w213
+head = d305a944e61456510801e88e295cd7008b25d4327e624f633f4928fa88abfb8e（BASE；W213 修复批工作树实跑，test-results XML 汇总）
+at = 2026-12-30T16:32Z
+dirty = yes（修复批 12 M + 3 新测试未提交状态实跑；批1 提交后以干净树复核，见证据批说明）
+============
+
+构建 = localbuild.sh test → BUILD SUCCESSFUL in 1m 22s（rc=0）
+TEST-*.xml 汇总（235 份）：
+  tests=1719 failures=0 errors=0 skipped=0
+  （EXPECTED_TESTS = 1719 同批同步：1713 + 6 = 1719——F1 玻璃化钉 1 / Extras 守卫 2 / 沙箱守卫 2 / confirmTint 钉 1）
+
+工作树实跑 @Test 严格行首计数 = 1719（grep -E ':[0-9]+:\s*@Test' 全仓，与常量精确相等）。

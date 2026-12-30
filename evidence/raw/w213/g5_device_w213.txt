@@ -1,0 +1,43 @@
+W213 g5 真机行使（F1 顶栏玻璃化 + GlassConfirmDialog 清除链 + usage 记账回归；简化治理不回灌截图）
+wave = w213
+head = d305a944e61456510801e88e295cd7008b25d4327e624f633f4928fa88abfb8e（BASE；APK = W213 修复批工作树构建 987f8160…）
+at = 2026-12-30T16:20Z
+dirty = yes（修复批未提交状态实测；同 g4 口径）
+============================================
+
+终态包 72379848 B，sha256 987f81609e4e227dc594deb071a73fe9e089103ff16b5cccc6a5bf21a9149211，
+装机三步法 Success（session 1299770969）。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1324ms / WaitTime 1327ms。
+
+[F1 顶栏玻璃化]（W213 主改，视觉判据）：
+设置 → Token 用量：顶栏「导出」「清除」为玻璃胶囊按钮（GlassIconButton Capsule 内容插槽形态，
+与返回键同一玻璃语言），不再是 M3 原生文本按钮。空态文案「还没有用量记录：完成一次对话后开始累计」。
+uiautomator 树实证 content-desc="导出"/"清除" 在位。
+
+[清除确认框取消路径]：点「清除」→ 共享 GlassConfirmDialog（玻璃面板 + 标题「清除用量记录？」+
+正文「将删除本机累计的用量账本（不可恢复）。」+ 取消（中性）/ 清除（Danger 红））→ 点「取消」
+→ 弹窗关闭，空态仍在。
+
+[usage 记账回归]：对话页发送 w213check → 流式回复上屏（思考过程块 + 回复正文 + usage 行
+「2.5k in / 1.0k out (0.0%, 0 cached)」+「上下文 2.6K / 27.9K」）；usage.json 落账：
+total runs=1 prompt=2577 completion=1051 estimatedRuns=0 l2Runs=0，byModel / byEndpoint / recent 各 1 行。
+再进用量页：总用量「共 3.6k（输入 2.5k / 输出 1.0k）」「1 次运行（含估算 0 次）」「自 2026-12-31 00:18 起」
++ 按端点 / 按模型 / 最近记录 + 脚注全上屏。
+
+[清除确认框确认路径]：点「清除」→ 同一 GlassConfirmDialog → 点「清除」（Danger 键）→ 屏回空态；
+run-as ls 确认 files/harness/usage.json 已删除。
+
+[终态]：run journal started/settled = 142/142 配平（284 行）；logcat FATAL EXCEPTION 0。
+
+未真机行使（如实，⛔vacuous）：
+- MCP 列表删除弹窗 confirmEnabled 禁用态 —— 设备无 MCP server（列表空态），弹窗不可达；
+- 记忆页 / 沙箱页删除弹窗禁用态 —— 页签 restoreState 稳定卡最后子路由（本轮落 MCP 列表），
+  设置首页其余入口行不可达（见下）；JVM 源码钉（ExtrasDeleteGuardTest 2 + SandboxDeleteGuardTest 2）承重；
+- F3 confirmTint 非 Danger 分支（无消费点，参数化预留）；GlassButton 按压形变动画细节（静态截图不可判）。
+
+[导航行为异常登记（不修，留证）]：
+本机构建页签点击回落根语义失效——restoreState 稳定恢复到最后子路由（用量页 / MCP 列表），
+back 从子路由直接退到对话根（跳过设置首页），与 W164「页签点击回落根（saveState/restoreState
+栈保留语义）」挂账描述相反。多次复现（冷启后 / 重启后均同）。属导航域独立缺陷，本波修复面
+（弹窗/顶栏）不含导航，登记台账 ⓒ/ⓔ 观察，不代裁修法。

@@ -1,0 +1,15 @@
+W213 g4 终态 APK
+wave = w213
+head = d305a944e61456510801e88e295cd7008b25d4327e624f633f4928fa88abfb8e（BASE；APK 由 W213 修复批工作树构建，构建时点见 at）
+at = 2026-12-30T16:10Z
+dirty = yes（修复批 12 M + 3 新测试未提交，批1 提交后干净树重跑另存终态纸）
+============
+
+APK: app/build/outputs/apk/debug/app-debug.apk
+bytes = 72379848
+sha256 = 987f81609e4e227dc594deb071a73fe9e089103ff16b5cccc6a5bf21a9149211
+构建 = localbuild.sh :app:assembleDebug rc=0（2026-12-30 23:49 本地时区）
+
+装机（真机 PDRM00 / API 33）：
+  install-create/-write/-commit 三步法 session=1299770969 → Success: streamed 72379848 bytes / Success
+  pm path 回读 = /data/app/~~O3OgpVUmHoLcv8GPXPlf6Q==/…/base.apk（安装成功）

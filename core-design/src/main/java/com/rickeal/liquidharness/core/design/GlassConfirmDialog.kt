@@ -22,6 +22,11 @@ fun GlassConfirmDialog(
     onConfirm: () -> Unit,
     /** W185：确认键禁用开关（删除在途防「退场动画后再开弹窗确认 ⇒ delete() 静默早退」）。 */
     confirmEnabled: Boolean = true,
+    /**
+     * W213：确认键染色。默认 Danger（破坏性确认的现行为，零回归）；
+     * 非破坏性确认（放行 / 恢复类）传 [GlassTint.Accent]。
+     */
+    confirmTint: GlassTint = GlassTint.Danger,
 ) {
     LiquidDialog(
         onDismissRequest = onDismissRequest,
@@ -37,7 +42,7 @@ fun GlassConfirmDialog(
             )
             GlassButton(
                 text = confirmText,
-                tint = GlassTint.Danger,
+                tint = confirmTint,
                 enabled = confirmEnabled,
                 onClick = {
                     if (!acted) {

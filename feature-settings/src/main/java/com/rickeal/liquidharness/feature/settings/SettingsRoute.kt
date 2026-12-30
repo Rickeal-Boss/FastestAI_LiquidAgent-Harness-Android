@@ -229,6 +229,8 @@ private fun NavGraphBuilder.extrasGraph(
             onBack = { navController.popBackStack() },
             loading = state.mcpLoading,
             error = state.error,
+            // W213：删除在途透传（确认键禁用）。
+            deleting = state.deleting,
         )
     }
 
@@ -289,6 +291,8 @@ private fun NavGraphBuilder.extrasGraph(
             loading = state.memoryLoading,
             error = state.error,
             renderedCount = state.memoryRenderedCount,
+            // W213：删除在途透传（确认键禁用）。
+            deleting = state.deleting,
         )
     }
 

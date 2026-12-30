@@ -195,6 +195,8 @@ class GlassTintCallSitesTest {
             ),
             "SandboxFilesScreen：删除 = 1 处 Danger",
         )
+        // W213：确认键染色参数化 —— 内部写死 Danger 的旧锚随 confirmTint 默认参改钉新形态
+        // （语义不变：默认仍是 Danger；新形态细节归 GlassConfirmDialogTintTest 钉）。
         assertEquals(
             1,
             count(
@@ -202,9 +204,9 @@ class GlassTintCallSitesTest {
                     "core-design",
                     "src/main/java/com/rickeal/liquidharness/core/design/GlassConfirmDialog.kt",
                 ),
-                "tint = GlassTint.Danger",
+                "confirmTint: GlassTint = GlassTint.Danger",
             ),
-            "GlassConfirmDialog：确认按钮 = 1 处 Danger（W181 共享删除确认）",
+            "GlassConfirmDialog：确认键染色默认参 = 1 处 Danger（W213 参数化后新锚）",
         )
         // W212：MCP 删除确认键补 Danger 染色（此前缺；与 Memory / 沙箱两屏同款）。
         assertEquals(

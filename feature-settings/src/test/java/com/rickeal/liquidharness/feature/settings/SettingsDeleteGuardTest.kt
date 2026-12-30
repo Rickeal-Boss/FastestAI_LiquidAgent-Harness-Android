@@ -118,10 +118,11 @@ class SettingsDeleteGuardTest {
     fun sharedConfirmDialogDismissesThenCallsBackWithActedGuard() {
         val dialog = designFile("GlassConfirmDialog.kt")
         assertTrue("共享确认弹窗必须用 LiquidDialog", dialog.contains("LiquidDialog("))
-        assertTrue("确认键必须 Danger 染色", dialog.contains("tint = GlassTint.Danger"))
+        // W213：确认键染色参数化（confirmTint 默认 Danger）—— 旧字面锚随参数化改钉默认参形态，语义不变。
+        assertTrue("确认键必须 Danger 染色（默认参形态）", dialog.contains("confirmTint: GlassTint = GlassTint.Danger"))
         assertTrue("acted 必须按标题/正文 key 化防弹窗复用残留", dialog.contains("var acted by remember(title, message) { mutableStateOf(false) }"))
         assertTrue("取消键也必须置 acted 守卫（防退场动画期改点确认）", dialog.contains("onClick = { if (!acted) { acted = true; dismiss() } },"))
-        val click = dialog.substringAfter("tint = GlassTint.Danger").substringAfter("onClick = {")
+        val click = dialog.substringAfter("tint = confirmTint").substringAfter("onClick = {")
         val normalized = click.replace(Regex("\\s+"), " ")
         assertTrue(
             "确认键必须 acted = true → dismiss() → onConfirm()（实测：${normalized.take(120)}）",
@@ -132,7 +133,7 @@ class SettingsDeleteGuardTest {
     @Test
     fun confirmDialogsCancelAlsoConsumesActedGuard() {
         val dialog = designFile("GlassConfirmDialog.kt")
-        assertTrue("共享弹窗取消键必须置 acted=true", dialog.substringAfter("text = cancelText").substringBefore("tint = GlassTint.Danger").contains("acted = true"))
+        assertTrue("共享弹窗取消键必须置 acted=true", dialog.substringAfter("text = cancelText").substringBefore("tint = confirmTint").contains("acted = true"))
         for (name in listOf("MemoryScreen.kt", "McpServerListScreen.kt")) {
             val src = settingsFile(name)
             val cancelSection = src.substringAfter("text = stringResource(R.string.settings_action_cancel)")

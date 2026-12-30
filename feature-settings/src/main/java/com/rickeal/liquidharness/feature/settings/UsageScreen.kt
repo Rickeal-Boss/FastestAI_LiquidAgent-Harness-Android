@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,8 +73,21 @@ fun UsageScreen(
                     )
                 },
                 actions = {
-                    TextButton(onClick = onExport, enabled = !loading) { Text(stringResource(R.string.settings_usage_export)) }
-                    TextButton(onClick = { confirmClear = true }, enabled = !loading) { Text(stringResource(R.string.settings_usage_clear)) }
+                    // W213：顶栏动作玻璃化（M3 文本按钮是"原生按钮贴玻璃纸"，与全仓玻璃语言不一致）。
+                    GlassIconButton(
+                        onClick = onExport,
+                        contentDescription = stringResource(R.string.settings_usage_export),
+                        enabled = !loading,
+                    ) {
+                        Text(stringResource(R.string.settings_usage_export))
+                    }
+                    GlassIconButton(
+                        onClick = { confirmClear = true },
+                        contentDescription = stringResource(R.string.settings_usage_clear),
+                        enabled = !loading,
+                    ) {
+                        Text(stringResource(R.string.settings_usage_clear))
+                    }
                 },
             )
         },

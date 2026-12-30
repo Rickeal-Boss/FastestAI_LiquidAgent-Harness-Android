@@ -134,6 +134,8 @@ fun SandboxFilesScreen(
                 GlassButton(
                     text = stringResource(R.string.sandbox_action_delete),
                     tint = GlassTint.Danger,
+                    // W213：删除在途禁用确认键（与端点两屏 confirmEnabled = !deleting 同型收口）。
+                    enabled = !state.deleting,
                     onClick = {
                         if (!acted) {
                             acted = true

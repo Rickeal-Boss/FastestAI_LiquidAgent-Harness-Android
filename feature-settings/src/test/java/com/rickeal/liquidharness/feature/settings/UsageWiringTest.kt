@@ -149,6 +149,25 @@ class UsageWiringTest {
         assertEquals("导出与清空两个顶栏按钮都必须带 enabled = !loading", 2, enabledCount)
     }
 
+    /** W213：顶栏两个动作必须走 GlassIconButton 内容插槽（M3 TextButton 退场，源码锚）。 */
+    @Test
+    fun usageTopBarActionsUseGlassButtons() {
+        // W197 m03 同型教训：剥整行 `//` 注释再匹配，防注释字样被当成调用点（假红 / 假绿双向）。
+        val screen = read(
+            "src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt",
+            "feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt",
+        ).lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")
+        val glassCount = screen.split("GlassIconButton(").size - 1
+        assertTrue(
+            "顶栏动作必须用 GlassIconButton（返回 + 导出 + 清空 ≥ 3 处，实测 $glassCount）",
+            glassCount >= 3,
+        )
+        assertTrue(
+            "顶栏不得再走 M3 TextButton（玻璃化收口后复发 = 变异必红）",
+            !screen.contains("TextButton(") && !screen.contains("import androidx.compose.material3.TextButton"),
+        )
+    }
+
     /** W211：导出瞬间必须重读盘（container.usage.snapshot()，源码锚）。 */
     @Test
     fun exportReadsFreshSnapshotAtExportTime() {

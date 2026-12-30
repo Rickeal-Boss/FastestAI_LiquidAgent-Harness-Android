@@ -86,6 +86,8 @@ fun McpServerListScreen(
     modifier: Modifier = Modifier,
     loading: Boolean = false,
     error: String? = null,
+    /** W213：删除在途——确认键禁用（IO 慢于退场动画时防重开弹窗二次确认）。 */
+    deleting: Boolean = false,
 ) {
     val tokens = LocalGlassTokens.current
     val colors = LocalGlassColors.current
@@ -173,6 +175,8 @@ fun McpServerListScreen(
                     text = stringResource(R.string.settings_action_delete),
                     // W212：破坏性确认键补 Danger 染色（与 MemoryScreen / SandboxFilesScreen 同款）。
                     tint = GlassTint.Danger,
+                    // W213：删除在途禁用确认键（与端点两屏 confirmEnabled = !deleting 同型收口）。
+                    enabled = !deleting,
                     onClick = {
                         // dismiss 播完出场动画后回调 onDismissRequest 清状态；target 已局部快照。
                         if (!acted) { acted = true; dismiss(); onDelete(target.id) }

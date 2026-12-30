@@ -2818,6 +2818,21 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W213 段（2026-12-30）— 修复批：用量页顶栏玻璃化 + 三处删除在途守卫（confirmEnabled 同型收口）+ confirmTint 参数化（修复波；后期阶段第 71 波）
+
+> **波次定性**：修复波（用户 2026-12-30 字面「继续。依旧自主自审自修，外审报告可供辅助；A 批准并入 GlassConfirmDialog，新增破坏性确认弹窗必须进清单；自主深度审查并修复及真机实测 进行本地功能 adb 调试，如有需要可 UI 边视觉看边继续改准确；推仓库，暂不发正式签名版；依旧并行分派多个子智能体处理」要点）。BASE = `d305a944`（W212 收尾批 tip）。首笔 = 契约㉒补登 W212 终态 tip d305a944 双 run（Build `52736940006` / Secret `52736940074` 双 success 2026-12-30T11:06:01Z，CI 席逐 run GET 详情复核 total_count=2 无漏）+ 批1（F1/F2/F3 + 6 新 @Test + EXPECTED 1719）。判据 1713→1719（EXPECTED_TESTS 1719 / CURRENT_WAVE 213）。不发正式版。
+> **F1（顶栏玻璃化）**：`UsageScreen` 顶栏导出/清除两 M3 TextButton → `GlassIconButton` Capsule 内容插槽重载（全仓非弹窗内 M3 文本按钮清零；`enabled = !loading` 字面保留既有判据存活）。
+> **F2（三处删除在途守卫）**：MCP/记忆/沙箱删除确认键补 `enabled = !deleting`（W185 端点两屏同型收口）：`ExtrasViewModel.deleteMcp/deleteMemory` + `SandboxFiles.delete` 置 deleting 在途位（try/finally 不 catch CE）+ UiState 字段 + SettingsRoute 透传；防「IO 慢于动画时重开弹窗二次确认 ⇒ delete() 静默早退」。
+> **F3（confirmTint 参数化）**：`GlassConfirmDialog` 加 `confirmTint: GlassTint = GlassTint.Danger` 默认参 + `tint = confirmTint` 接通（零回归；非破坏性确认复用留门；SwitchDialogs/AppNavHost 历史白名单不迁）。
+> **四席**：CI 席契约㉒四字段独立复核；方案席三候选裁决（候选1 批1 落地 / 候选2 SwitchDialogs 玻璃化留后续 LiquidDialog 直组 / 候选3 恢复卡 P2 前置 app 腾行余 25 可挂账；补扫 McpServerEditScreen trailingIcon P3 不动 + LiquidDialog KDoc 漂移登记）；实现席落码 12M+3新（白名单作业，2 处旧锚改钉经主会话追认）；审查席未回传（主会话独立核查顶替：TextButton 唯一性 / GlassChip 无 enabled / 三屏无 in-flight 禁用 / G15c 三锚完整）。
+> **主会话同波修 2 处实现 bug**：TintTest kotlin.test assertNotNull 不智能转换补 `source!!`；ExtrasDeleteGuardTest 读 SettingsRoute 补跨模块第三候选路径（test-results XML 实锤后修）。首轮 fulltest 红中 GlassTintCallSites/SettingsRoute 34 条编译错经定向复核 = 实现席编辑中间态被增量缓存记住的假象（现树字节一致重跑绿），非代码缺陷。
+> **判据**：fulltest **1719/0/0/0**（235 XML；EXPECTED_TESTS 1719 同批）；arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；G10 **48296/49999**（余 1703）；变异 **4/4 RED**（m1 TextButton 复发 / m2 删 deleting 置位 / m3 confirmTint 改 Accent / m4 删 enabled=!deleting；before=restored 一致）；scripts 单测 230 OK；w55 认领 23；w46 unregistered=0；verify_contract_status rc=0。
+> **真机行使（简化治理不回灌截图）**：终态 APK 72379848 B sha256 `987f8160…`，装机三步法 Success（session 1299770969）；冷启 COLD 1324ms。F1 顶栏玻璃化视觉实证（导出/清除玻璃胶囊）；清除链取消保持 + 记账后确认删除（usage.json deleted）；usage 记账回归（w213check → 2577/1051 → 总用量/按端点/按模型/最近记录+脚注全上屏）；journal 142/142 配平；logcat FATAL 0。未真机行使（⛔vacuous）：MCP/记忆/沙箱删除弹窗禁用态（MCP 列表空 + restoreState 卡子路由，JVM 承重）；confirmTint 非 Danger 分支（无消费点）；按压形变动画细节。
+> **导航异常登记（不修，留证待裁决）**：页签回落根语义失效——restoreState 稳定恢复最后子路由（用量页/MCP 列表），back 从子路由直接退对话根跳过设置首页，W164 挂账描述反向复现（冷启/重启后均同）；导航域独立缺陷，不属本波修复面。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；方案席候选 2（SwitchDialogs LiquidDialog 直组 + 扫描 C 白名单收窄）与候选 3（AppNavHost 恢复卡玻璃化前置 :app 腾行）登记待后续波；McpServerEditScreen trailingIcon 玻璃化待 GlassTextField 密码态组件扩展（另立波）；LiquidDialog KDoc「唯一对话框组件」宣称失实随候选 2 订正。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48296/49999（26 模块）**；`fulltest` **1719/0/0/0**；APK **72379848** B sha256 `987f8160…`；`verify_contract_status` rc=0；scripts 单测 230 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w213.txt 与收尾批重算。
+> **CI 实况**：批1 + 证据批一次推送（push head 见收尾批回填）；本波收尾批 tip 双 run 由 W214 首笔按契约㉒补登。
+
 ### W212 段（2026-12-30）— W211 外审 P2/P3 收口：取消路径补报 + 判据补齐 + 裁决 A（清空确认框并入 GlassConfirmDialog）+ 破坏性确认弹窗清单（修复波；后期阶段第 70 波）
 
 > **波次定性**：修复波（用户 2026-12-30 字面「继续。依旧自主自审自修，外审报告可供辅助；A 批准并入 GlassConfirmDialog，新增破坏性确认弹窗必须进清单；自主深度审查并修复及真机实测 进行本地功能 adb 调试（工作空间里编译工具），如有需要可 UI 边视觉看边继续改准确；推仓库，暂不发正式签名版；依旧并行分派多个子智能体处理」要点）。BASE = `f5d6f01`（W211 收尾批 tip）。提交链：首笔 `24514be`（契约㉒补登 W211 终态 tip f5d6f01 双 run Build `52715138228` / Secret `52715138204` 双 success 2026-12-30T08:49:16Z，公开 API 四字段实查 + ci_runs_w210 残留注释订正）+ 批1 `f54e3c9`（P2-1 取消路径 + P3 判据 + 裁决 A + 审查席补强）。判据 1706→1713（EXPECTED_TESTS 1713 / CURRENT_WAVE 212）。不发正式版。

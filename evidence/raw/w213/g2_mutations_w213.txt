@@ -1,0 +1,33 @@
+W213 g2 变异必红（注入 → 实跑定向测试 → 原字节还原）
+wave = w213
+head = d305a944e61456510801e88e295cd7008b25d4327e624f633f4928fa88abfb8e（W212 收尾批 tip = W213 BASE；被注入文件 sha 与工作树一致）
+at = 2026-12-30T16:05Z
+dirty = no（每次注入后以备份原字节还原，before=restored 逐字节一致）
+============
+
+[m1] UsageScreen 顶栏清除键改回 TextButton（玻璃化钉必红）
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt
+  sha_before=d2de335b87dae1fd69aa316ac836e731f76b15496a20d82e1fe3753445439155 sha_restored=d2de335b87dae1fd69aa316ac836e731f76b15496a20d82e1fe3753445439155 restored_ok=True
+  cmd=localbuild.sh :feature-settings:testDebugUnitTest --tests UsageWiringTest rc=1
+  RESULT=RED
+
+[m2] ExtrasViewModel deleteMemory 删 deleting = true 置位（在途守卫钉必红）
+  file=core-settings-extras/src/main/java/com/rickeal/liquidharness/feature/settings/ExtrasViewModel.kt
+  sha_before=edc3ab082c8b56a218ed306ce43572b9e625f1dd309cdfec3ac43a2309c80612 sha_restored=edc3ab082c8b56a218ed306ce43572b9e625f1dd309cdfec3ac43a2309c80612 restored_ok=True
+  cmd=localbuild.sh :core-settings-extras:testDebugUnitTest --tests ExtrasDeleteGuardTest rc=1
+  RESULT=RED
+
+[m3] GlassConfirmDialog confirmTint 默认参 Danger→Accent（染色钉必红）
+  file=core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassConfirmDialog.kt
+  sha_before=1af26f7929fb1a773582689dd5b913c8852e9eca24ee9f156c77803362884433 sha_restored=1af26f7929fb1a773582689dd5b913c8852e9eca24ee9f156c77803362884433 restored_ok=True
+  cmd=localbuild.sh :core-design:testDebugUnitTest --tests GlassConfirmDialogTintTest rc=1
+  RESULT=RED
+
+[m4] SandboxFilesScreen 删除确认键删 enabled = !state.deleting（沙箱守卫钉必红）
+  file=feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/SandboxFilesScreen.kt
+  sha_before=d06aac99421448b7caaa4a128f9780a240c0a4bd61a3d7b5cd0e185dab445ff1 sha_restored=d06aac99421448b7caaa4a128f9780a240c0a4bd61a3d7b5cd0e185dab445ff1 restored_ok=True
+  cmd=localbuild.sh :feature-tools:testDebugUnitTest --tests SandboxDeleteGuardTest rc=1
+  RESULT=RED
+
+============
+summary: 4 mutations, all_red=True

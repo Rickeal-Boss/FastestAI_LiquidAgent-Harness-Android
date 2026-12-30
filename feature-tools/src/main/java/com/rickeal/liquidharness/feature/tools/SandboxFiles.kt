@@ -69,6 +69,8 @@ data class SandboxUiState(
     val error: SandboxError? = null,
     val preview: SandboxPreview? = null,
     val capped: Boolean = false,
+    /** W213：删除在途——删除确认键据它禁用（IO 慢于退场动画时防重开弹窗二次确认）。 */
+    val deleting: Boolean = false,
 )
 
 /**
@@ -253,18 +255,25 @@ class SandboxFilesViewModel(private val sandboxRoot: suspend () -> File) : ViewM
      * 复用一个已经失效的 children 缓存会显示「本来不存在」的内容。
      */
     fun delete(node: SandboxTreeNode) = viewModelScope.launch {
-        val removed = ioOrNull { resolve(node.path.dropLast(1), node.entry.name)?.delete() } == true
-        if (!removed) {
-            rebuild(error = SandboxError.DELETE)
-            return@launch
+        // W213：删除在途置位 + finally 收口（viewModelScope 取消也复位，不 catch CE）——
+        // 与 MCP / 记忆 / 端点两屏的 deleting 守卫同型。
+        _state.update { it.copy(deleting = true) }
+        try {
+            val removed = ioOrNull { resolve(node.path.dropLast(1), node.entry.name)?.delete() } == true
+            if (!removed) {
+                rebuild(error = SandboxError.DELETE)
+                return@launch
+            }
+            val parent = node.path.dropLast(1)
+            forgetSubtree(node.path)
+            children.remove(parent)
+            if (parent.isEmpty() || parent in expanded) {
+                ioOrNull { listDir(root, dirOf(parent)) }?.let { children[parent] = it }
+            }
+            rebuild()
+        } finally {
+            _state.update { it.copy(deleting = false) }
         }
-        val parent = node.path.dropLast(1)
-        forgetSubtree(node.path)
-        children.remove(parent)
-        if (parent.isEmpty() || parent in expanded) {
-            ioOrNull { listDir(root, dirOf(parent)) }?.let { children[parent] = it }
-        }
-        rebuild()
     }
 
     /**
