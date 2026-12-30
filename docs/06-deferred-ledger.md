@@ -2818,6 +2818,19 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48017/49999（余 1982）**；`fulltest` **1383/0/0/0**；selftest 52/52 PASS（BASE clone 独占后台）；APK **72684272** B；verify manifests 90 份全绿 rc=0。
 > **CI 实况**：主批 `ab2c50b` Build `50711821556` 五 job 全 success（Arch guard (29 guards + mutation selftest) / Unit tests 1383 / Lint / Assemble / Secret scan） / Secret `50711821549` success（`created` 2026-12-21T02:05:39Z）；首推即绿（git push 首推遇代理 502，重试后成功，CI 零红）。收尾批回填 code_tree 并补登双 run；收尾批 tip run 由下一波首笔按契约㉒ 补登记。红 run 不销不掩。
 
+### W212 段（2026-12-30）— W211 外审 P2/P3 收口：取消路径补报 + 判据补齐 + 裁决 A（清空确认框并入 GlassConfirmDialog）+ 破坏性确认弹窗清单（修复波；后期阶段第 70 波）
+
+> **波次定性**：修复波（用户 2026-12-30 字面「继续。依旧自主自审自修，外审报告可供辅助；A 批准并入 GlassConfirmDialog，新增破坏性确认弹窗必须进清单；自主深度审查并修复及真机实测 进行本地功能 adb 调试（工作空间里编译工具），如有需要可 UI 边视觉看边继续改准确；推仓库，暂不发正式签名版；依旧并行分派多个子智能体处理」要点）。BASE = `f5d6f01`（W211 收尾批 tip）。提交链：首笔 `24514be`（契约㉒补登 W211 终态 tip f5d6f01 双 run Build `52715138228` / Secret `52715138204` 双 success 2026-12-30T08:49:16Z，公开 API 四字段实查 + ci_runs_w210 残留注释订正）+ 批1 `f54e3c9`（P2-1 取消路径 + P3 判据 + 裁决 A + 审查席补强）。判据 1706→1713（EXPECTED_TESTS 1713 / CURRENT_WAVE 212）。不发正式版。
+> **P2-1（取消路径补报）**：`EngineBackedSummarizer` 的 CE catch 分支改 `withContext(NonCancellable) { reportUsageOnce(...) }` + try 兜底保证 `throw cancel` 必达；异常路径与主路径同样包 NonCancellable；真取消（真实 Job.cancel + 挂起 sink）用例钉 NonCancellable 元素必红。
+> **P3 判据**：`UsageExporter.sanitizeField` 的 `\r`/`\t` 分支注入断言（列数恒 6）；`write` catch 面源码钉（`catch (t: Exception)` 不收窄）；脚注口径说明（estimatedRuns 只统计对话 run，L2 估算只计入摘要次数）；MCP 删除确认键补 `GlassTint.Danger` 染色 + GlassTintCallSitesTest 正控。
+> **用户裁决 A**：`UsageScreen` 清空确认框由 Material3 AlertDialog 并入共享 `GlassConfirmDialog`（Danger 确认键）；新增 `DestructiveConfirmInventoryTest` 破坏性确认弹窗清单（6 项：端点列表/端点编辑/用量三屏 GlassConfirmDialog + 记忆/MCP/沙箱三屏内联 LiquidDialog；扫描 A GlassConfirmDialog 调用点 / 扫描 B LiquidDialog+删除键 / 扫描 C Material3 AlertDialog 绊线 {AppNavHost, SwitchDialogs}）；新增破坏性弹窗不进清单即红。
+> **四席并行**：方案席裁决 P2-1 修法成立并建议 NonCancellable 加固（try 兜底 + 必达）；审查席独立复核四条属实并补出真取消 NonCancellable ⛔vacuous、主路径补 NonCancellable、AlertDialog 绊线、`\t` 断言、MCP Danger 缺色五处补强；CI 席补登契约㉒与注释订正；实现席落码（白名单 7 文件）。
+> **判据**：干净树 fulltest **1713/0/0/0**；arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；G10 **48232/49999**（余 1767）；变异 **8/8 RED**（m1–m8，注入后 sha 变化、原字节还原一致）；scripts 单测 230 OK；w55 认领 23；w46 unregistered=0；verify_contract_status rc=0；verify-manifests 终值见 aux_gates_w212.txt 与收尾批重算。
+> **真机行使（简化治理不回灌截图）**：终态 APK 71408268 B sha256 `3a96b762…`，装机三步法 Success（session 1102026499）；pm path 回读 sha256 逐字节一致；冷启 COLD 1304ms。清空确认框为共享 GlassConfirmDialog（玻璃面板 + 取消中性 + 清除 Danger 红）→ 取消保持空态；发一轮对话（w212usage，2.5k in / 338 out）后总用量 / 按端点 / 按模型 / 最近记录 + 新脚注上屏 → 清除 → GlassConfirmDialog → 确认 → 空态 + usage.json 删除；journal 141/141 配平；logcat FATAL 0。未真机行使（⛔vacuous）：MCP 删除确认键 Danger 染色（JVM 承重）；取消路径补报（JVM 真取消用例承重）；L2 摘要真机触发 / l2Runs>0 上屏；导出→分享目标实际接收。
+> **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；清空确认框弹窗形态（W211 待字面项）由裁决 A 收口；`FileUsageStore.backup(overwrite=true)` / `formatUsageTimestamp` / 裸 contains 维持观察。
+> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48232/49999（26 模块）**；`fulltest` **1713/0/0/0**；APK **71408268** B sha256 `3a96b762…`；`verify_contract_status` rc=0；scripts 单测 230 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w212.txt 与收尾批重算。
+> **CI 实况**：首笔 `24514be` + 批1 `f54e3c9` + 证据批一次推送（push head = 证据批）→ 待回填；本波收尾批 tip 双 run 由 W213 首笔按契约㉒补登。
+
 ### W211 段（2026-12-30）— 外审 P2-1/P3 修复收口：L2 摘要估算兜底全路径 + 导出净化/快照重读 + 判据群补齐（修复波；后期阶段第 69 波）
 
 > **波次定性**：修复波（用户 2026-12-30 字面「继续。依旧自主自审自修；自主深度审查并修复及真机实测；推仓库，暂不发正式签名版」）。BASE = `d17dd742`（W210 收尾批 tip）。提交链：首笔 `265ef68`（契约㉒补登 W210 终态 tip d17dd742 双 run Build `52693589424` / Secret `52693589508` + ci_runs_w210 head 订正）+ 批1 `7e7116d`（P2-1/P3 修复 + 15 @Test）。判据 1691→1706（EXPECTED_TESTS 1706 / CURRENT_WAVE 211）。不发正式版。

@@ -1,0 +1,48 @@
+W212 变异必红（注入 → 实跑定向测试 → 原字节还原）
+wave = w212
+head = f54e3c9ebceab78818f45f4d5849f8047128ee10bfebb7175edf25856340aedf（批1 代码终态；被注入文件 sha 与提交内容一致）
+at = 2026-12-30T10:36Z
+dirty = no（每次注入后均以备份原字节还原，restored_ok=True）
+============
+[m1] CE 取消分支删掉补报（恢复 W211 形态，漏账复发）
+  file=core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizer.kt
+  sha_before=4547ca4c30ac1bca sha_mutated=471370f02204437a sha_restored=4547ca4c30ac1bca restored_ok=True
+  cmd=localbuild.sh :core-agent-loop:test --tests "EngineBackedSummarizerTest" rc=1
+  RESULT=RED
+[m2] CE 分支改 return Failed（吞取消）
+  file=core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizer.kt
+  sha_before=4547ca4c30ac1bca sha_mutated=564170d2ffe52344 sha_restored=4547ca4c30ac1bca restored_ok=True
+  cmd=localbuild.sh :core-agent-loop:test --tests "EngineBackedSummarizerTest" rc=1
+  RESULT=RED
+[m3] CE 分支保留 reportUsageOnce 但去掉 NonCancellable 包裹（真取消用例必红）
+  file=core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizer.kt
+  sha_before=4547ca4c30ac1bca sha_mutated=a1486ed279136097 sha_restored=4547ca4c30ac1bca restored_ok=True
+  cmd=localbuild.sh :core-agent-loop:test --tests "EngineBackedSummarizerTest" rc=1
+  RESULT=RED
+[m4] sanitizeField 删 \r 替换分支
+  file=core-data/src/main/java/com/rickeal/liquidharness/core/data/UsageExporter.kt
+  sha_before=bed6e393b68bd5dc sha_mutated=34f54e71f7531a2a sha_restored=bed6e393b68bd5dc restored_ok=True
+  cmd=localbuild.sh :core-data:test --tests "UsageExporterTest" rc=1
+  RESULT=RED
+[m5] sanitizeField 删 \t 替换分支
+  file=core-data/src/main/java/com/rickeal/liquidharness/core/data/UsageExporter.kt
+  sha_before=bed6e393b68bd5dc sha_mutated=67829f58446846e3 sha_restored=bed6e393b68bd5dc restored_ok=True
+  cmd=localbuild.sh :core-data:test --tests "UsageExporterTest" rc=1
+  RESULT=RED
+[m6] write catch 面收窄回 IOException
+  file=core-data/src/main/java/com/rickeal/liquidharness/core/data/UsageExporter.kt
+  sha_before=bed6e393b68bd5dc sha_mutated=f3c452962d01122a sha_restored=bed6e393b68bd5dc restored_ok=True
+  cmd=localbuild.sh :core-data:test --tests "UsageExporterTest" rc=1
+  RESULT=RED
+[m7] 新增未登记 GlassConfirmDialog 调用点（清单扫描 A 必红）
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SwitchDialogs.kt
+  sha_before=626ce5a512f8ff35 sha_mutated=da1b7ea77c29e5f8 sha_restored=626ce5a512f8ff35 restored_ok=True
+  cmd=localbuild.sh :feature-settings:test --tests "DestructiveConfirmInventoryTest" rc=1
+  RESULT=RED
+[m8] 新增 Material3 AlertDialog 调用点（清单扫描 C 绊线必红）
+  file=core-settings-extras/src/main/java/com/rickeal/liquidharness/feature/settings/MemoryScreen.kt
+  sha_before=b5eb61574d19a188 sha_mutated=ae24e5dedfb49d4c sha_restored=b5eb61574d19a188 restored_ok=True
+  cmd=localbuild.sh :feature-settings:test --tests "DestructiveConfirmInventoryTest" rc=1
+  RESULT=RED
+============
+summary: 8 mutations, all_red=True

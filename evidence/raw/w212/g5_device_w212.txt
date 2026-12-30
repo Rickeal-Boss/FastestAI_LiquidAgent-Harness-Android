@@ -1,0 +1,29 @@
+W212 g5 真机冒烟（清空确认框并入 GlassConfirmDialog + 用量链回归；简化治理不回灌截图）
+wave = w212
+head = f54e3c9ebceab78818f45f4d5849f8047128ee10bfebb7175edf25856340aedf（终态 APK 由该树构建）
+at = 2026-12-30T10:44Z（统一 UTC）
+dirty = no
+============================================
+
+终态包 71408268 B，sha256 3a96b7621029c73df09e4bc20d77a9af490ff60b65632702a78d26b99455c795，
+装机三步法 Success（session 1102026499）；pm path 回读 exec-out cat sha256 逐字节一致。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1304ms / WaitTime 1307ms。
+
+入口链路：切换页签 → 设置 → 滚动 → Token 用量。
+空态显示「还没有用量记录：完成一次对话后开始累计」。
+
+清空确认框（W212 裁决 A 主改）：点顶栏「清除」→ 弹出共享 GlassConfirmDialog（深色玻璃面板 +
+标题「清除用量记录？」+ 正文「将删除本机累计的用量账本（不可恢复）。」+ 取消（中性）/ 清除（Danger 红））。
+- 点「取消」→ 弹窗关闭，空态仍在（数据保留）。
+发一轮对话（w212usage；2.5k in / 338 out）后：
+- 总用量「共 2.9k（输入 2.5k / 输出 338）」「1 次运行（含估算 0 次）」「自 2026-12-30 18:39 起」
+- 按端点：<endpoint-label>「输入 2.5k · 输出 338 · 1 次」
+- 按模型：<model>「输入 2.5k · 输出 338 · 1 次」
+- 最近记录 1 条 + 新脚注「「含估算 N 次」只统计对话 run，摘要（L2）的估算只计入摘要次数」上屏
+再点「清除」→ 同一 GlassConfirmDialog → 点「清除」（Danger 键）→ 屏回空态；
+run-as ls files/harness 确认 usage.json 已删除。
+收尾：run journal started/settled = 141/141 配平；logcat FATAL EXCEPTION 0。
+未真机行使（如实，⛔vacuous）：MCP 删除确认键 Danger 染色（JVM 源码锚 + GlassTintCallSitesTest 正控承重）；
+取消路径 NonCancellable 补报（JVM 真取消用例承重）；L2 摘要真机触发 / l2Runs>0 上屏；
+导出→分享目标实际接收。
