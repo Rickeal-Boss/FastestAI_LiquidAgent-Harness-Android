@@ -12,6 +12,7 @@ import com.rickeal.liquidharness.core.model.ToolEffect
 import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolResult
 import com.rickeal.liquidharness.core.model.ToolSpec
+import com.rickeal.liquidharness.core.model.UsageRecord
 
 /**
  * 工具循环测试的公共夹具：**可计数**的假工具 + 可直接构造的 [TurnContext]。
@@ -88,6 +89,7 @@ fun testContext(
     request: AgentRequest = testRequest(),
     state: RunState = RunState.forRequest(request),
     emitOverride: (suspend (AgentEvent) -> Unit)? = null,
+    usageSink: (suspend (UsageRecord) -> Unit)? = null,
 ): TurnContext {
     val registry = ToolRegistry()
     registered.forEach { registry.register(it) }
@@ -99,5 +101,6 @@ fun testContext(
         state = state,
         approval = approval,
         emit = emitOverride ?: { event -> events += event },
+        usageSink = usageSink,
     )
 }

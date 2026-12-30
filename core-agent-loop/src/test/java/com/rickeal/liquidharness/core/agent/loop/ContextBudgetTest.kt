@@ -19,6 +19,7 @@ import com.rickeal.liquidharness.core.model.ToolCall
 import com.rickeal.liquidharness.core.model.ToolParamType
 import com.rickeal.liquidharness.core.model.ToolParameter
 import com.rickeal.liquidharness.core.model.ToolResult
+import com.rickeal.liquidharness.core.model.UsageRecord
 import java.security.MessageDigest
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -757,6 +758,41 @@ class ContextBudgetTest {
             "usage-unobserved intent must render its own reason code: " +
                 AgentLogStore.recent().joinToString("\n") { it.message },
         )
+    }
+
+    /**
+     * W210（外审 B-P3-1）：**默认** summarizerFactory 的端到端接线判据 ——
+     * 它必须把 `ctx.request.endpoint.modelId` / `.id` 与 `ctx.usageSink` 传给摘要器；
+     * 删掉 `modelId=` / `endpointId=` / `usageSink=` 任一行本用例必红。
+     */
+    @Test
+    fun defaultSummarizerFactoryBindsEndpointModelAndSink() {
+        val ep = RemoteEndpoint(
+            id = "ep-usage",
+            name = "usage budget",
+            modelId = "m-usage",
+            contextLength = 16_000,
+            maxOutputTokens = 2_000,
+        )
+        val script = listOf(
+            GenerationEvent.Usage(prompt = 130, completion = 20, cachedPrompt = null),
+        ) + okSummaryScript()
+        val engine = FakeEngine(scripts = listOf(script))
+        val records = mutableListOf<UsageRecord>()
+        val ctx = testContext(
+            events = mutableListOf(),
+            engine = engine,
+            request = AgentRequest(endpoint = ep),
+            state = RunState(body()),
+            usageSink = { records += it },
+        )
+
+        runBlocking { ContextBudget().prepare(ctx, "s".repeat(32_000)) }
+
+        val r = records.single()
+        assertEquals("m-usage", r.modelId, "默认工厂必须透传 endpoint.modelId")
+        assertEquals("ep-usage", r.endpointId, "默认工厂必须透传 endpoint.id")
+        assertTrue(r.l2)
     }
 
     /** 摘要成功脚本（与 EngineBackedSummarizerTest 同形，本类不共享其私有夹具）。 */

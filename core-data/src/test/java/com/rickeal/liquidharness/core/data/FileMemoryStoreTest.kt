@@ -123,6 +123,19 @@ class FileMemoryStoreTest {
         assertEquals("{not json", dir.resolve("memory.json").readText())
     }
 
+    /** W210（外审 C-P3-2）：损坏现场先备份 `.corrupt`（与 FileUsageStore 同款），原件不被覆盖。 */
+    @Test
+    fun corruptedFileIsBackedUpOnLoad() = runBlocking {
+        val dir = Files.createTempDirectory("mem-test").toFile()
+        dir.resolve("memory.json").writeText("{not json")
+        val s = FileMemoryStore(JsonFileStore(dir))
+
+        assertEquals(0, s.all().size)
+
+        assertTrue(dir.resolve("memory.json.corrupt").isFile, "损坏现场必须先备份 memory.json.corrupt")
+        assertEquals("{not json", dir.resolve("memory.json").readText())
+    }
+
     // ── memory.md 工作副本（W99 批 C1 引入；W201 收敛为单一全局视图）────────────
 
     @Test

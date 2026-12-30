@@ -2,7 +2,10 @@ package com.rickeal.liquidharness.core.model
 
 import kotlinx.serialization.Serializable
 
-/** 一次 run 的用量快照（W206）。仅内存传递、不落盘；字段避开 G17 精确禁名（无 `token`）。 */
+/**
+ * 一次 run 的用量快照（W206）。仅内存传递、不落盘；字段避开 G17 精确禁名（无 `token`）。
+ * W210：[endpointId] 供按端点聚合（空串 = 未归属，不记入 `byEndpoint`）。
+ */
 data class UsageRecord(
     val modelId: String,
     val prompt: Int,
@@ -11,6 +14,20 @@ data class UsageRecord(
     val cacheWrite: Int?,
     val estimated: Boolean,
     /** W209：L2 压缩摘要的用量（另计 l2Runs，不计入 runs）。 */
+    val l2: Boolean = false,
+    /** W210：端点身份（`RemoteEndpoint.id`）；空串 = 未知。 */
+    val endpointId: String = "",
+)
+
+/** 最近 N 条用量明细（W210：`UsageLedger.recent`）。聚合面已单列 cached / cacheWrite，明细不重复带。 */
+@Serializable
+data class RecentUsageEntry(
+    val atMillis: Long,
+    val modelId: String,
+    val endpointId: String = "",
+    val prompt: Long,
+    val completion: Long,
+    val estimated: Boolean = false,
     val l2: Boolean = false,
 )
 
@@ -37,16 +54,23 @@ data class UsageTotals(
     )
 }
 
-/** 累计账本（`usage.json` 真值源）。`byModel` 按 modelId 聚合；首末时间戳记统计窗口。 */
+/**
+ * 累计账本（`usage.json` 真值源）。`byModel` 按 modelId 聚合；`byEndpoint` 按 endpointId 聚合（W210）；
+ * `recent` 记最近 [MAX_RECENT] 条明细（旧账本缺该键 ⇒ 空表）；首末时间戳记统计窗口。
+ */
 @Serializable
 data class UsageLedger(
     val version: Int = 1,
     val total: UsageTotals = UsageTotals(),
     val byModel: Map<String, UsageTotals> = emptyMap(),
+    /** W210：按端点聚合（键 = `RemoteEndpoint.id`；空串不入桶）。 */
+    val byEndpoint: Map<String, UsageTotals> = emptyMap(),
+    /** W210：最近 [MAX_RECENT] 条 run 明细（时间升序，尾部最新）。 */
+    val recent: List<RecentUsageEntry> = emptyList(),
     val firstAtMillis: Long? = null,
     val lastAtMillis: Long? = null,
 ) {
-    /** 追加一条 run 记录：total 与 byModel[modelId] 同步累加；时间窗首写 / 末写。 */
+    /** 追加一条 run 记录：total / byModel / byEndpoint 同步累加；recent 追加并裁到上限；时间窗首写 / 末写。 */
     fun plus(record: UsageRecord, atMillis: Long): UsageLedger {
         val add = UsageTotals(
             prompt = record.prompt.toLong(),
@@ -58,12 +82,30 @@ data class UsageLedger(
             l2Runs = if (record.l2) 1 else 0,
         )
         val model = byModel[record.modelId] ?: UsageTotals()
+        val endpoint = byEndpoint[record.endpointId] ?: UsageTotals()
+        val entry = RecentUsageEntry(
+            atMillis = atMillis,
+            modelId = record.modelId,
+            endpointId = record.endpointId,
+            prompt = record.prompt.toLong(),
+            completion = record.completion.toLong(),
+            estimated = record.estimated,
+            l2 = record.l2,
+        )
         return copy(
             total = total + add,
             byModel = byModel + (record.modelId to model + add),
+            byEndpoint = if (record.endpointId.isEmpty()) byEndpoint else
+                byEndpoint + (record.endpointId to endpoint + add),
+            recent = (recent + entry).takeLast(MAX_RECENT),
             firstAtMillis = firstAtMillis ?: atMillis,
             lastAtMillis = atMillis,
         )
+    }
+
+    companion object {
+        /** `recent` 保留条数上限（W210）。 */
+        const val MAX_RECENT: Int = 50
     }
 }
 

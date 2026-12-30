@@ -105,8 +105,12 @@ class FileMemoryStore(
         }.take(limit)
     }
 
-    private suspend fun load(): List<MemoryEntry> =
-        files.read(FILE_NAME, ListSerializer(MemoryEntry.serializer())).orEmpty()
+    private suspend fun load(): List<MemoryEntry> {
+        val entries = files.read(FILE_NAME, ListSerializer(MemoryEntry.serializer()))
+        // W210：损坏现场先备份（与 FileUsageStore 同款）；空表续跑，不覆盖原件（留一次手工抢救机会）。
+        if (entries == null && files.exists(FILE_NAME)) files.backup(FILE_NAME)
+        return entries.orEmpty()
+    }
 
     private suspend fun persist(entries: List<MemoryEntry>) {
         // W54 · P0-1 同型：旧实现丢弃 write() 的返回值 ⇒ 工具回「已记住」而盘上没有。

@@ -43,4 +43,31 @@ class FileUsageStoreTest {
         assertEquals(3L, store.snapshot().total.prompt)
         assertTrue(files.file("usage.json.corrupt").exists(), "坏账本必须先备份现场再续记")
     }
+
+    /** W210：清空后快照为空、usage.json 不再存在；清空后继续记录仍正常累加。 */
+    @Test
+    fun clearRemovesLedgerAndSnapshotIsEmpty() = runBlocking {
+        val dir = Files.createTempDirectory("usage-clear").toFile()
+        val store = FileUsageStore(JsonFileStore(dir), nowMillis = { 1000L })
+        store.record(rec("m1", 10, 5))
+
+        store.clear()
+
+        assertEquals(0L, store.snapshot().total.prompt)
+        assertTrue(!java.io.File(dir, "usage.json").exists(), "clear 后 usage.json 应被删除")
+    }
+
+    @Test
+    fun clearKeepsRecordingAfterwards() = runBlocking {
+        val dir = Files.createTempDirectory("usage-clear2").toFile()
+        val store = FileUsageStore(JsonFileStore(dir), nowMillis = { 1000L })
+        store.record(rec("m1", 10, 5))
+        store.clear()
+
+        store.record(rec("m2", 7, 3))
+
+        val snap = store.snapshot()
+        assertEquals(7L, snap.total.prompt)
+        assertEquals(1L, snap.total.runs)
+    }
 }

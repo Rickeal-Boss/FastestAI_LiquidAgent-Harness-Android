@@ -58,6 +58,8 @@ class EngineBackedSummarizer(
     private val cacheIntent: String = "cold:flag_off",
     /** W209：L2 摘要 usage 上报（modelId 归属 + 账本 sink；null = 不记）。 */
     private val modelId: String = "",
+    /** W210：端点身份（`RemoteEndpoint.id`），供账本 `byEndpoint` 聚合。 */
+    private val endpointId: String = "",
     private val usageSink: (suspend (UsageRecord) -> Unit)? = null,
 ) : ContextSummarizer {
 
@@ -117,6 +119,7 @@ class EngineBackedSummarizer(
 
         val text = collected.toString().trim()
         if (text.isEmpty()) return SummaryResult.Failed("empty-output")
+        if (usage == null) reportEstimatedSummaryUsage(request, text)
         return SummaryResult.Ok(
             text = text,
             summaryTokens = TokenEstimator.estimate(text),
@@ -138,6 +141,33 @@ class EngineBackedSummarizer(
                     cacheWrite = u.cacheWrite,
                     estimated = false,
                     l2 = true,
+                    endpointId = endpointId,
+                ),
+            )
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            // 统计失败不影响摘要结果
+        }
+    }
+
+    /** W210（外审 A-P3-1）：provider 未回报 usage 时按字符估算兜底（estimated=true，l2 单列），不静默漏账。 */
+    private suspend fun reportEstimatedSummaryUsage(request: GenerationRequest, text: String) {
+        val sink = usageSink ?: return
+        val promptEstimated = TokenEstimator.estimateMessages(request.messages)
+        val completionEstimated = TokenEstimator.estimate(text)
+        if (promptEstimated == 0 && completionEstimated == 0) return
+        try {
+            sink(
+                UsageRecord(
+                    modelId = modelId,
+                    prompt = promptEstimated,
+                    completion = completionEstimated,
+                    cachedPrompt = null,
+                    cacheWrite = null,
+                    estimated = true,
+                    l2 = true,
+                    endpointId = endpointId,
                 ),
             )
         } catch (c: CancellationException) {

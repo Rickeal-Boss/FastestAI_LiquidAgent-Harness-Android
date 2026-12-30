@@ -69,6 +69,7 @@ class ContextBudget(
             engine,
             cacheIntent = intent,
             modelId = ctx.request.endpoint.modelId,
+            endpointId = ctx.request.endpoint.id,
             usageSink = ctx.usageSink,
         )
     },

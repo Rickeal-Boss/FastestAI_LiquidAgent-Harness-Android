@@ -24,6 +24,7 @@ internal suspend fun reportUsage(
                 cachedPrompt = u.cachedPromptTokens,
                 cacheWrite = u.cacheWriteTokens,
                 estimated = u.estimated,
+                endpointId = request.endpoint.id,
             ),
         )
     } catch (c: CancellationException) {

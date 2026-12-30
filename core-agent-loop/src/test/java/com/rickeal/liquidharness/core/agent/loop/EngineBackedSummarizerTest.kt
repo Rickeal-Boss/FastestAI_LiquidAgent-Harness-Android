@@ -242,4 +242,27 @@ class EngineBackedSummarizerTest {
         assertTrue(r.l2)
         assertTrue(!r.estimated)
     }
+
+    /** W210（外审 A-P3-1）：provider 未回报 usage 时估算兜底（estimated=true，l2 单列，endpointId 透传）。 */
+    @Test
+    fun estimatesSummaryUsageWhenEngineReportsNoUsage() {
+        val engine = FakeEngine(scripts = listOf(okScript()))
+        val records = mutableListOf<UsageRecord>()
+
+        runBlocking {
+            EngineBackedSummarizer(
+                engine,
+                modelId = "m-l2",
+                endpointId = "ep-1",
+                usageSink = { records += it },
+            ).summarize(dropped(), 512)
+        }
+
+        val r = records.single()
+        assertTrue(r.estimated, "无 usage 回报时必须走估算兜底，不得静默不记")
+        assertTrue(r.prompt > 0)
+        assertTrue(r.completion > 0)
+        assertTrue(r.l2)
+        assertEquals("ep-1", r.endpointId)
+    }
 }

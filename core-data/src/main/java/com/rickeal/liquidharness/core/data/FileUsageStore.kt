@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.core.data
 
+import com.rickeal.liquidharness.core.agent.log.AgentLogStore
 import com.rickeal.liquidharness.core.model.UsageLedger
 import com.rickeal.liquidharness.core.model.UsageRecord
 import kotlinx.coroutines.sync.Mutex
@@ -20,14 +21,22 @@ class FileUsageStore(
     /** 只读快照（用量页用）。 */
     suspend fun snapshot(): UsageLedger = mutex.withLock { read() ?: UsageLedger() }
 
-    /** 记一条 run 用量（累加到 total 与 byModel[modelId]）。 */
+    /** 记一条 run 用量（累加到 total / byModel / byEndpoint / recent）。写失败落 WARN（统计域不抛）。 */
     suspend fun record(record: UsageRecord) {
         mutex.withLock {
             val existing = read()
             if (existing == null && files.exists(FILE_NAME)) files.backup(FILE_NAME)
             val ledger = existing ?: UsageLedger()
-            files.write(FILE_NAME, UsageLedger.serializer(), ledger.plus(record, nowMillis()))
+            val written = files.write(FILE_NAME, UsageLedger.serializer(), ledger.plus(record, nowMillis()))
+            // W210（外审 C-P3-1）：W54·P0-1 同型 —— 丢返回值会让「记了」与「盘上没有」不可辨；
+            // 不抛（reportUsage 外层 catch Throwable 会吞），落 WARN 留可观测出口（非 key=value 形态，不进 w55 认领面）。
+            if (!written) AgentLogStore.warn("usage ledger write failed")
         }
+    }
+
+    /** W210：清空账本（删 `usage.json`，对不存在幂等；不清 `usage.json.corrupt` 取证现场）。 */
+    suspend fun clear() {
+        mutex.withLock { files.delete(FILE_NAME) }
     }
 
     private suspend fun read(): UsageLedger? = files.read(FILE_NAME, UsageLedger.serializer())
