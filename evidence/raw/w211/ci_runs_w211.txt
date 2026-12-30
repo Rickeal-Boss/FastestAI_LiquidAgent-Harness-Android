@@ -2,10 +2,12 @@ W211 CI run 登记（GitHub Actions 公开 API 实查四字段）
 ===========================================
 
 wave = w211
-head = 7e7116d（批1 代码修复 = 本波最后代码批；首笔 265ef68）
-at = 2026-12-30T08:xxZ（公开 API 实查）
+head = 7e7116d（批1 代码修复 = 本波最后代码批；首笔 265ef68；证据批 4b4d591）
+at = 2026-12-30T08:55Z（公开 API 实查）
 dirty = 0
 
-首笔（契约㉒补登 W210 终态 tip d17dd742 双 run：Build 52693589424 / Secret 52693589508 双 success，公开 API 四字段实查；+ ci_runs_w210 head 口径订正 + finalize-evidence 210 重算）+ 批1 7e7116d + 证据批（一次推送，push head 见下；推送后回填）：
-  （待回填）
+首笔 265ef68（契约㉒补登 W210 终态 tip d17dd742 双 run：Build 52693589424 / Secret 52693589508 双 success，公开 API 四字段实查；+ ci_runs_w210 head 口径订正 + finalize-evidence 210 重算）+ 批1 7e7116d + 证据批 4b4d591（一次推送，push head = 4b4d591）：
+  Build       52714381764  completed  success  push  2026-12-30T08:44:15Z  attempt 1
+  Secret      52714381734  completed  success  push  2026-12-30T08:44:15Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-30）
   （本波收尾批 tip 双 run 由 W212 首笔按契约㉒补登）

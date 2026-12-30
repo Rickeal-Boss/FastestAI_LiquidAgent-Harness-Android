@@ -2829,7 +2829,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **勘误（W210 汇总面 G10 终值）**：W210 段判据行与锚句、handoff-20261230-wave210.md:36、index.md:10 所记 `47848/49999（余 2151）` 系批1 腾行后时点值；干净树终值以 `g1_guard_w210.txt` 为准为 **48201/49999（余 1798）**，W211 起引用实测值（W207→W208 勘误先例；历史纸不回改）。另 W210 `aux_gates_w210.txt` 的 verify 段为中间态（59 份 470 行），终值 60 份 478 行见收尾批与 W211 aux 复核。W210 审查席「4 条 P3 已落 3」第 4 条原记录未留名（Android 外审 P3-②），结合 W210 深度审查报告唯一需字面项为「清空确认框并入共享弹窗纪律」，登记维持待用户字面。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；清空确认框弹窗形态（Material3 AlertDialog）维持待字面；`FileUsageStore.backup(overwrite=true)` 覆盖旧 `.corrupt` 与 `formatUsageTimestamp` 每次新建格式化器维持观察；接线判据裸 `contains` 可被注释伪造（审查席 N4）维持观察。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48232/49999（26 模块）**；`fulltest` **1706/0/0/0**；APK **71626212** B sha256 `55377343…`；`verify_contract_status` rc=0；scripts 单测 230 OK；`w55` OK 认领 23；`w46` 终值见 aux_gates_w211.txt；`verify-manifests` 终值见 aux_gates_w211.txt 与收尾批重算。
-> **CI 实况**：`265ef68`（首笔）+ `7e7116d`（批1）+ 证据批待推（推送后回填）；本波终态 tip 双 run 由 W212 首笔按契约㉒补登。
+> **CI 实况**：`265ef68`（首笔）+ `7e7116d`（批1）+ `4b4d591`（证据批）一次推送（push head = 4b4d591）→ 双绿（Build `52714381764` / Secret `52714381734`，created 2026-12-30T08:44:15Z，attempt 1）；本波收尾批 tip 双 run 由 W212 首笔按契约㉒补登。
 
 ### W210 段（2026-12-30）— Token 用量 v2 全量件（清空/最近 N/按端点/导出）+ 极致压缩冗余注释腾行（−1531）+ 外审 P3 收口（功能+修复混合波；后期阶段第 68 波）
 
