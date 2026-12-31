@@ -2830,7 +2830,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 72571617 B sha256 `dba09469…`，装机三步法 Success（session 1738438035），pm path 回读 sha256 逐字节一致；冷启 COLD 1287ms；:app-ui 拆分后导航回归（对话页 → 切换页签 → 设置首页七入口 → 回对话）；弹卡频率提示词链：模型 memory_write → 审批卡四键 → 允许一次 → saved memory (30 chars) → 回答确认 → memory.json 新条目 conversationId = b48ef6ed…（== 当前会话 id）；journal 143/143 配平；logcat FATAL/ANR 0。未真机行使：多条事实合并为一次写入的收敛行为（概率性）⛔vacuous，由单测 + m1 承重。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；导航异常（W164 页签回落根语义）维持登记不修；候选 2/3、McpServerEditScreen trailingIcon 维持后续波；vacuous 存量 8 项维持不测（本轮按用户字面）；弹卡频率 ⓓ-① 按名会话授权维持挂账（本轮仅提示词批量化）；W215 外审 P3-2 --audit-errata、P3-3 --latest 漏落、P3-4 注释剥离措辞 维持后续评估；AGENTS.md 头部 Verified-as-of 戳陈旧（W195）登记下一轮全量复核。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48334/49999（27 模块）**；`fulltest` **1726/0/0/0**；APK **72571617** B sha256 `dba09469…`；`verify_contract_status` rc=0；scripts 单测 246 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w216.txt 与收尾批重算。
-> **CI 实况**：W216 首笔 `0a29f13` + 批1 `5fc40bb` + 批2 `604d4c3` + 证据批 `PENDING` 一次推送（push head = 证据批）→ 双绿（Build `PENDING` / Secret `PENDING`，created `PENDING`，attempt 1，公开 API 四字段实查 total_count=2）；收尾批 tip 双 run 由 W217 首笔按契约㉒补登。
+> **CI 实况**：W216 首笔 `0a29f13` + 批1 `5fc40bb` + 批2 `604d4c3` + 证据批 `755a536` 一次推送（push head = 755a536 = 本波终态）→ 双绿（Build `52936885575` / Secret `52936885548`，created 2026-12-31T09:08:08Z，attempt 1，公开 API 四字段实查 total_count=2，Build 五 job 全 success）；收尾批 tip 双 run 由 W217 首笔按契约㉒补登。
 
 ### W215 段（2026-12-31）— 证据链对账工具化：G10 锚句自动对账 + g2 sha 链核验 + P3-1 扫描 B/C 收口（治理波；后期阶段第 73 波）
 
