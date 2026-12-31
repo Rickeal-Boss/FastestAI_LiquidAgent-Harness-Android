@@ -2832,7 +2832,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 72379848 B sha256 `eeba17ee…`，装机三步法 Success（session 1885616900），pm path 回读 sha256 逐字节一致；冷启 COLD 1388ms；设置首页可达 → 三屏删除链实证（长期记忆 3→2 / MCP 新增 w214srv 连接失败态→确认删除回空 / 沙箱 w214probe.txt 1→0）；journal 142/142 配平；logcat FATAL 0。未真机行使（⛔vacuous）：deleting 在途禁用态（真机无法确定性构造慢 IO 窗口；JVM 形态钉承重）、两路并发（JVM 分位钉承重）。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；导航异常（W164 页签回落根语义）维持登记不修；候选 2/3、McpServerEditScreen trailingIcon 维持后续波；新增 ⓒ = 删除在途行为级并发测（AppContainer 可测化抽取后补，W214 登记）；G10 锚句自动对账工具登记 W215 一等项（W212 48232 为现成负控样本）；UsageViewModel.loading 在途位（幂等无害）登记观察不动。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48304/49999（26 模块）**；`fulltest` **1723/0/0/0**；APK **72379848** B sha256 `eeba17ee…`；`verify_contract_status` rc=0；scripts 单测 230 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w214.txt 与收尾批重算。
-> **CI 实况**：W214 首笔 `87e14d4` + 批1 `a3164b5` + 批2 `bd9ad46` + 证据批一次推送（push head 见收尾批回填）→ 双 run 由收尾批回填；收尾批 tip 双 run 由 W215 首笔按契约㉒补登。
+> **CI 实况**：W214 首笔 `87e14d4` + 批1 `a3164b5` + 批2 `bd9ad46` + 证据批 `d49a41a` 一次推送（push head = d49a41a）→ 双绿（Build `52895822747` / Secret `52895822789`，created 2026-12-31T03:42:37Z，attempt 1，公开 API 四字段实查 total_count=2）；收尾批 tip 双 run 由 W215 首笔按契约㉒补登。
 
 ### W213 段（2026-12-30）— 修复批：用量页顶栏玻璃化 + 三处删除在途守卫（confirmEnabled 同型收口）+ confirmTint 参数化（修复波；后期阶段第 71 波）
 

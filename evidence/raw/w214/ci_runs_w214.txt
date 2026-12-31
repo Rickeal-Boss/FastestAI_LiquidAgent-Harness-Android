@@ -12,4 +12,8 @@ W213 收尾批 tip e0ecc80（ci_runs_w213 回填 8f6e629 push head 双绿 + 台�
   **双绿**（公开 API 四字段实查 2026-12-31，head_sha=e0ecc80…e9c49c 全长精确匹配，total_count=2）
   （以上由 W214 首笔按契约㉒补登，落点同时回填 ci_runs_w213.txt）
 
-（W214 本波批1 + 批2 + 证据批 push head 双 run 由收尾批回填；收尾批 tip 双 run 由 W215 首笔补登）
+W214 首笔 87e14d4 + 批1 a3164b5 + 批2 bd9ad46 + 证据批 d49a41a 一次推送（push head = d49a41a = 本波代码终态）：
+  Build       52895822747  completed  success  push  2026-12-31T03:42:37Z  attempt 1
+  Secret      52895822789  completed  success  push  2026-12-31T03:42:37Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-31，head_sha=d49a41a…8bbcb 全长精确匹配，total_count=2）
+  （收尾批 tip 双 run 由 W215 首笔按契约㉒补登）
