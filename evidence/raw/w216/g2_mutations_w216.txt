@@ -1,0 +1,30 @@
+W216 g2 变异必红（注入 -> 实跑定向测试 -> 原字节还原；批2 提交后干净树实跑）
+wave = w216
+head = 604d4c37bf21c632216fb0f73908a5bace568517bd41914d1887bee6d3ddd482
+at = 2026-12-31T08:35Z
+dirty = no（每次注入后以备份原字节还原；before/mutated/restored 三态逐条留痕）
+============
+
+[m1] MEMORY_MAINTENANCE 第 3 条删去审批合并指引（回退 W215 原文）
+  file=core-agent/src/main/java/com/rickeal/liquidharness/core/agent/prompt/AgentPromptComposer.kt
+  sha_before=039404fbffa39169ade64de4f0577d044b35f8f5bc5c21da4065f6c530340a87 sha_mutated=0dc52cd5005dbc4442ef510d08d88e51fe5ff6b5b7f9dec4bf5611f8edfde9c3 sha_restored=039404fbffa39169ade64de4f0577d044b35f8f5bc5c21da4065f6c530340a87 restored_ok=True
+  cmd=localbuild.sh :core-agent:testDebugUnitTest --tests com.rickeal.liquidharness.core.agent.prompt.AgentPromptComposerTest rc=1
+  RESULT=RED
+  note: tests=17 failures=1；断言失败 memoryMaintenanceCarriesApprovalBatchingGuidance「MEMORY_MAINTENANCE 第 3 条必须带审批提示：每次 memory_write 都要用户批准」
+
+[m2] verify-wave-anchors 必选载体回退为含 ledger-判据（W215 批1 形态）
+  file=scripts/verify-wave-anchors.py
+  sha_before=091a24060c9f54621ab951019a71adda93fac36dcedefe0f6b9a7a0b9ff14805 sha_mutated=e185b8225ccc1e4062a8a8f67734ced9ecda15e225c28b914c4de11b33e1ae05 sha_restored=091a24060c9f54621ab951019a71adda93fac36dcedefe0f6b9a7a0b9ff14805 restored_ok=True
+  cmd=python3 -m unittest scripts/tests/test_verify_wave_anchors.py rc=1
+  RESULT=RED
+  note: Ran 16 tests / FAILED (failures=1)；W203 形态用例抓出 FAULT G10 锚句载体缺失：ledger-判据
+
+[m3] G24 navhost 路径回退到拆前旧路径（app/src/...，文件已迁 app-ui）
+  file=scripts/arch-guard.sh
+  sha_before=6f764cdf0d4318837ffa5672fba54f1c903d38a0145fb7e0d322d805a7d3a384 sha_mutated=421453bcb318917a452170f3cb3c4adbd30dab5e945598c8089e660bfc10aece sha_restored=6f764cdf0d4318837ffa5672fba54f1c903d38a0145fb7e0d322d805a7d3a384 restored_ok=True
+  cmd=scripts/arch-guard.sh rc=1
+  RESULT=RED
+  note: G24 SELF_FAULT 门闩三文件缺失（app/src/.../AppNavHost.kt 不存在）→ result=FAIL ok=27 fault=1
+
+============
+summary: 3 mutations, all_red=True

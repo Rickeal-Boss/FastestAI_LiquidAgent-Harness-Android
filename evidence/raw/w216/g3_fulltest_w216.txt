@@ -1,0 +1,23 @@
+W216 g3 干净树 fulltest 终值
+wave = w216
+head = 604d4c37bf21c632216fb0f73908a5bace568517bd41914d1887bee6d3ddd482
+at = 2026-12-31T08:28Z
+dirty = no（批1/批2 提交后干净树实跑；fulltest.sh 汇总）
+============
+
+构建 = localbuild.sh test → BUILD SUCCESSFUL in 1m 29s（rc=0）
+TEST-*.xml 汇总（235 份）：
+  tests=1726 failures=0 errors=0 skipped=0
+  覆盖模块数 24（settings include 条目 = 27；3 个豁免模块已登记 scripts/test-module-exemptions.txt）
+  XML mtime 范围 2026-12-31 16:26:54 ~ 16:27:04（本地时区 = UTC+8）
+
+模块分布（tests / failures / errors）：
+  core-agent 239 / 0 / 0（含 AgentPromptComposerTest 17 tests，新增 memoryMaintenanceCarriesApprovalBatchingGuidance）
+  core-chat 49 / 0 / 0；core-chat-history 32；core-chat-state 65；core-context 64；core-data 208；
+  core-design 194；core-design-interactive 13；core-design-liquid 51；core-diagnostics 2；core-engine 117；
+  core-kernel 4；core-log 7；core-mcp 43；core-model 136；core-net 55；core-settings-extras 9；
+  core-skills 45；feature-chat 61；feature-settings 81；feature-tools 34；app-ui 31；app 20
+  （app-ui 7 测试文件 31 tests 为自 :app 随迁，迁移前后 @Test 数守恒；
+   app 2 测试文件 20 tests）
+
+diff：@Test 1725 → 1726（+1 = memoryMaintenanceCarriesApprovalBatchingGuidance）；EXPECTED_TESTS '1726' 同提交。

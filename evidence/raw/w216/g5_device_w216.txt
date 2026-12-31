@@ -1,0 +1,33 @@
+W216 g5 真机行使（:app-ui 拆分后导航回归 + 弹卡频率提示词生效链；简化治理不回灌截图）
+wave = w216
+head = 604d4c37bf21c632216fb0f73908a5bace568517bd41914d1887bee6d3ddd482
+at = 2026-12-31T08:42Z
+dirty = no（干净树构建的终态 APK 装机实测；逐字节回读一致）
+============
+
+终态包 72571617 B，sha256 dba094697850835471c5a71da24990c0f7ad10775bce3c507a9e9fb222711969
+装机三步法 Success（session 1738438035）；pm path 回读 sha256 逐字节一致。
+
+冷启：force-stop + am start -W → LaunchState: COLD / TotalTime 1287ms / WaitTime 1290ms。
+首屏 = 对话页（「开始一段对话」空态），顶栏三钮（打开对话列表 / 更多操作 / 沙箱工作空间 / 新对话）在屏。
+
+[1] 导航回归（:app-ui 拆分后 AppNavHost / AppNavigation / AppScaffold / TabDockHost 全走新模块）：
+    对话页 → 点「切换页签」→ 页签坞出现（对话 / 设置）→ 点「设置」→ 设置首页可达
+    （端点管理 / 技能 / MCP 服务器 / 长期记忆 / Agent 工具 / 沙箱文件 / Token 用量 七入口在屏）
+    → 再切回对话页（空态正常）。
+[2] 弹卡频率提示词链（MEMORY_MAINTENANCE 第 3 条新增审批合并指引后的行为观测）：
+    输入并发送「Please remember this durable preference: I always prefer dark blue」
+    → 模型调用 memory_write（参数 {"title":"user prefers dark blue","content":"User always prefers dark blue."}）
+    → 审批卡弹出「工具「memory_write」请求授权」+ 四键（允许一次 / 拒绝 / 本会话允许相同调用 / 停止运行）
+    → 点「允许一次」→ 工具结果 "saved memory: user prefers dark blue (30 chars)"
+    → 最终回答 "Your preference for dark blue has been saved."
+    → memory.json 新条目 title=user prefers dark blue / content=User always prefers dark blue. /
+      conversationId=b48ef6ed1ca74fadb429d9e1b871579c（== conversation.json 当前 conversationId，逐字节一致）
+[3] 终态：run journal started/settled = 143/143 配平（286 行）；logcat FATAL EXCEPTION / ANR / Fatal signal 0。
+
+未真机行使（如实）：
+- 「多条持久事实合并为一次 memory_write」的真实收敛行为（提示词为概率性引导，本轮模型只写了 1 次 1 条
+  ⇒ 合并判据不可确定性构造）⛔vacuous —— 由 JVM 钉（AgentPromptComposerTest 新用例）+ m1 变异承重。
+- 「本会话允许相同调用」路径未行使（本轮点「允许一次」；该路径既有测试承重，指纹含参数本来对 memory_write 不命中）。
+- :app-ui 拆分的审批/用量/诊断分享回调（ShellCallbacks shareUsage/shareDiagnostics）本轮未触发（未做导出操作），
+  由既有单测与源码钉承重。

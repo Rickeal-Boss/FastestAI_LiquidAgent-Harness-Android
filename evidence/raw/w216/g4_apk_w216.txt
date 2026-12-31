@@ -1,0 +1,23 @@
+W216 g4 终态 APK（干净树 604d4c3 构建）
+wave = w216
+head = 604d4c37bf21c632216fb0f73908a5bace568517bd41914d1887bee6d3ddd482
+at = 2026-12-31T08:40Z
+dirty = no（批1/批2 提交后干净树构建）
+============
+
+APK: app/build/outputs/apk/debug/app-debug.apk
+bytes = 72571617
+sha256 = dba094697850835471c5a71da24990c0f7ad10775bce3c507a9e9fb222711969
+构建 = localbuild.sh :app:assembleDebug → BUILD SUCCESSFUL in 41s（rc=0）
+
+注：W216 有 src/main 变更（:app-ui 拆分 + 提示词）⇒ APK 字节与 W215 不同（W215 为 72379848 B /
+eeba17ee…）；本次构建为拆分后干净树产物，:app:assembleDebug 在提交后本地实跑返回
+BUILD SUCCESSFUL（UP-TO-DATE = 输入面自 16:15 干净树构建后未再变，无未构建改动）。
+
+装机（真机 OPPO / API 33）：
+  install-create/-write/-commit 三步法 session=1738438035
+    → Success: created install session [1738438035] / Success: streamed 72571617 bytes / Success
+  pm path 回读 = /data/app/~~zW8ZIAIKOI8UgibpA58B9g==/…/base.apk
+  pm path 回读 sha256 = dba094697850835471c5a71da24990c0f7ad10775bce3c507a9e9fb222711969（与构建产物一致）
+
+版本：versionCode 15 / versionName 1.0.14-debug（不发正式签名版）。
