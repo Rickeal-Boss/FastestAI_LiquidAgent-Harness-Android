@@ -16,4 +16,9 @@ W214 首笔 87e14d4 + 批1 a3164b5 + 批2 bd9ad46 + 证据批 d49a41a 一次推�
   Build       52895822747  completed  success  push  2026-12-31T03:42:37Z  attempt 1
   Secret      52895822789  completed  success  push  2026-12-31T03:42:37Z  attempt 1
   **双绿**（公开 API 四字段实查 2026-12-31，head_sha=d49a41a…8bbcb 全长精确匹配，total_count=2）
-  （收尾批 tip 双 run 由 W215 首笔按契约㉒补登）
+
+W214 收尾批 tip 4bf1398（ci_runs_w214 回填 d49a41a push head 双绿 + 台账/handoff CI 实况同步 + finalize-evidence 214 重算；W214 实际终态 tip）：
+  Build       52896573560  completed  success  push  2026-12-31T03:48:50Z  attempt 1
+  Secret      52896573775  completed  success  push  2026-12-31T03:48:50Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-31，head_sha=4bf1398…e2a774c 全长精确匹配，total_count=2）
+  （以上由 W215 首笔按契约㉒补登）

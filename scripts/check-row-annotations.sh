@@ -109,7 +109,7 @@ ids="$(printf '%s\n' "$seg" | grep -oE 'W[0-9]+-[0-9]+' | sort -u)"
 if [ -z "$ids" ]; then
   standing_check; st_rc=$?
   [ "$st_rc" -ne 0 ] && exit "$st_rc"
-  echo "OK NO_IDS: W${WAVE} 段未提及任何挂账 ID（纯裁决段，合法；常驻载体已单独校验）"
+  echo "OK NO_IDS: W${WAVE} 段未宣称行级留痕 ID（纯裁决段，合法；常驻载体已单独校验）"
   exit 0
 fi
 
