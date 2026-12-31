@@ -10,4 +10,4 @@ dirty = 0
   Build       52735545607  completed  success  push  2026-12-30T10:57:25Z  attempt 1
   Secret      52735545669  completed  success  push  2026-12-30T10:57:25Z  attempt 1
   **双绿**（公开 API 四字段实查 2026-12-30）
-  （本波收尾批 tip 双 run 由 W213 首笔按契约㉒补登）
+  （本波实际终态 tip d305a944 双 run 由 W213 首笔在 evidence/raw/w213/ci_runs_w213.txt 按契约㉒补登）
