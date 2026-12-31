@@ -144,6 +144,27 @@ class AgentPromptComposerTest {
     }
 
     /**
+     * W216：memory_write 每次调用都要审批卡（W201 移出免审集），且第 1 条「结束前写」与
+     * 第 3 条「立即写」叠加会让单任务多次弹卡。第 3 条补「合并成少量调用」指引（提示词
+     * 批量化，不改审批模型）—— 删掉这句全测仍绿，钉精确子串防静默丢失。
+     */
+    @Test
+    fun memoryMaintenanceCarriesApprovalBatchingGuidance() {
+        assertTrue(
+            AgentPromptComposer.MEMORY_MAINTENANCE.contains(
+                "Each memory_write call asks the user for approval",
+            ),
+            "MEMORY_MAINTENANCE 第 3 条必须带审批提示：每次 memory_write 都要用户批准",
+        )
+        assertTrue(
+            AgentPromptComposer.MEMORY_MAINTENANCE.contains(
+                "group the durable facts of this task into as few calls as possible (prefer one) and do not write the same fact twice",
+            ),
+            "MEMORY_MAINTENANCE 第 3 条必须带合并/不重复指引（prefer one）",
+        )
+    }
+
+    /**
      * W204：第 4 条「压缩前沉淀」是行为承诺 —— 长会话/部分内容被压缩后那段就再也读不到，
      * 模型必须尽早把持久事实蒸馏进记忆。此前只靠全 ASCII 判据间接存在，删掉该行全测仍绿。
      * 钉精确子串防重构静默丢失（同上条第 3 条钉）。

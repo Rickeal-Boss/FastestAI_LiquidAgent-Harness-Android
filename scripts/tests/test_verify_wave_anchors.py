@@ -106,6 +106,50 @@ class G10AnchorTests(unittest.TestCase):
         rc, lines = RW.evaluate(str(self.root), 99)
         self.assertEqual(2, rc, "\n".join(lines))
 
+    def test_w203_w204_shape_without_g10_criterion_line_is_green(self):
+        # W215 内审 P3-1 回归：W203/W204 台账判据行无 G10（只有锚句行）——
+        # ledger-判据 是可选载体，缺失不得 fault，rc=0。
+        self.tmp2 = tempfile.TemporaryDirectory()
+        root = Path(self.tmp2.name)
+        try:
+            _fixture(root, 203, 49781, 49999)
+            _write(root / "docs/06-deferred-ledger.md",
+                   "### W203 段（2026-12-31）\n"
+                   "> **判据**：+1（1654→1655），本波无独立变异；\n"
+                   "> **机器对账锚句**：**49781/49999（26 模块）**；\n"
+                   "\n### W202 段（2026-12-31）\n"
+                   "> **判据**：G10 **11111/49999**；\n")
+            rc, lines = RW.evaluate(str(root), 203)
+            self.assertEqual(0, rc, "\n".join(lines))
+            self.assertFalse(any(l.startswith("FAULT") for l in lines), lines)
+        finally:
+            self.tmp2.cleanup()
+
+    def test_missing_ledger_anchor_line_is_still_fault(self):
+        # 放宽的只是 ledger-判据（可选）；锚句行缺失仍须 fail-closed。
+        ledger = self.root / "docs/06-deferred-ledger.md"
+        ledger.write_text(
+            "### W99 段（2026-12-31）\n"
+            "> **判据**：fulltest **1/0/0/0**；G10 **48304/49999**（余 1）；\n"
+            "\n### W98 段（2026-12-31）\n"
+            "> **判据**：G10 **11111/49999**；\n",
+            encoding="utf-8", newline="\n")
+        rc, lines = RW.evaluate(str(self.root), 99)
+        self.assertEqual(2, rc, "\n".join(lines))
+        self.assertTrue(any("载体缺失：ledger-锚句" in l for l in lines), lines)
+
+    def test_ledger_criterion_line_participates_when_present(self):
+        # ledger-判据 存在且含 G10 ⇒ 仍照常参与断言（错值必红）。
+        ledger = self.root / "docs/06-deferred-ledger.md"
+        ledger.write_text(
+            ledger.read_text(encoding="utf-8").replace(
+                "G10 **48304/49999**", "G10 **48000/49999**"),
+            encoding="utf-8", newline="\n")
+        rc, lines = RW.evaluate(str(self.root), 99)
+        self.assertEqual(1, rc, "\n".join(lines))
+        self.assertTrue(any("ledger-判据" in l and "G10 锚句不符" in l for l in lines),
+                        lines)
+
     def test_erratum_narrative_line_not_scanned(self):
         # 勘误叙述行（含 G10 勘误 + = **48241/49999**）不得被当成当波锚句。
         ledger = self.root / "docs/06-deferred-ledger.md"

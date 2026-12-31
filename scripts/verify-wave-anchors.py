@@ -16,9 +16,10 @@
 本工具把两件事钉成只读判据（`--wave N`，缺省取 evidence/raw 最大现存波号）：
   A. G10 锚句对账
      源 = evidence/raw/wN/g1_guard_wN.txt 的 `[G10] 全仓合计 X/49999`。
-     四载体（作用域 = 当波；历史段只读、不参与断言）：
-       1) 台账 docs/06-deferred-ledger.md `### WN 段` 的 `**判据**` 行与
-          `**机器对账锚句**` 行；
+     三个稳定载体必选（作用域 = 当波；历史段只读、不参与断言）：
+       1) 台账 docs/06-deferred-ledger.md `### WN 段` 的
+          `**机器对账锚句**` 行（`**判据**` 行若含 G10 值亦参与断言，可选 ——
+          W203/W204 判据行无 G10，该载体无值不参与断言）；
        2) docs/handoff-*-waveN.md 的 `G10 **X/49999**` 锚句行；
        3) evidence/raw/wN/index.md 的 g1_guard 行。
      每个 `NNNN/49999` 必须 == X（分子分母都比）。已登记勘误（ERRATA）命中时
@@ -45,7 +46,6 @@ import sys
 # 源行（g1 纸）：`[G10] 全仓合计 48304/49999（各模块行数见上）`；老波亦有
 # `G10 行数闸门（22 模块；全仓 49053/49999…）` 形态 ⇒ 谓词 = 行含「全仓」+ 数值，
 # 全文件取值集合必须恰 1 个元素（g1 内部自洽，W214 审查 R6）。
-G10_TOTAL_RE = re.compile(r"\[G10\]\s*全仓合计\s+(\d+)/(\d+)")
 # 锚句数值形态：4–6 位分子 / 5 位分母（`1723/0/0/0` 之类不会误中）。
 ANCHOR_VAL_RE = re.compile(r"(\d{4,6})/(\d{5})")
 # 台账段边界：`### W<N> 段` 起、下一个 `### W… 段` 止（历史段只读）。
@@ -145,7 +145,7 @@ def _ledger_section(lines, wave):
 
 
 def collect_g10_anchors(root, wave):
-    """收集当波四载体的 G10 锚句数值。
+    """收集当波载体的 G10 锚句数值（三个稳定载体 + 可选 ledger-判据）。
 
     返回 (anchors, faults)。anchor = (carrier, lineno, num, den, snippet)。
     选行谓词按 W214 审查「公平选行」要求：只取锚句行，避开勘误叙述行。
@@ -210,11 +210,13 @@ def collect_g10_anchors(root, wave):
                 anchors.append(("index", lineno, int(m.group(1)),
                                 int(m.group(2)), line.strip()[:100]))
 
-    # 载体齐全性（缺失任一载体 ⇒ fail-closed，防「删掉锚句逃过对账」）。
+    # 载体齐全性（缺失任一稳定载体 ⇒ fail-closed，防「删掉锚句逃过对账」）。
+    # 三个稳定载体必选：ledger-锚句 / handoff / index；`ledger-判据` 行可选
+    # （W203/W204 判据行无 G10 ⇒ 该载体无值不参与断言；存在则照常参与断言）。
     carriers = set(a[0] for a in anchors)
-    for need in ("ledger-判据", "ledger-锚句", "handoff", "index"):
+    for need in ("ledger-锚句", "handoff", "index"):
         if need not in carriers:
-            faults.append("G10 锚句载体缺失：%s（当波四载体缺一即 fail-closed）" % need)
+            faults.append("G10 锚句载体缺失：%s（三个稳定载体缺一即 fail-closed）" % need)
     return anchors, faults
 
 
