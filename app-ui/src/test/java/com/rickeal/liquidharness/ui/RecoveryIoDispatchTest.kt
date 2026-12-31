@@ -20,9 +20,9 @@ class RecoveryIoDispatchTest {
     @Test
     fun recoveryJournalIoStaysOffMainAndNonCancellable() {
         val rel = "src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt"
-        val source = listOf(File(rel), File("app/$rel"))
+        val source = listOf(File(rel), File("app-ui/$rel"))
             .firstOrNull { it.isFile }?.readText()
-        assertNotNull("AppNavHost.kt 不可达（已试 $rel / app/$rel）—— 本钉子不得静默跳过", source)
+        assertNotNull("AppNavHost.kt 不可达（已试 $rel / app-ui/$rel）—— 本钉子不得静默跳过", source)
         val lines = source!!.lines()
 
         val findLine = lines.singleOrNull { it.contains("findUnsettled()") }

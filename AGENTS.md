@@ -151,7 +151,8 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 | `:core-settings-extras` | 设置附加域子页：MCP 管理双屏 + 记忆页 + ExtrasViewModel（W203 自 feature-settings 拆出，包名保留） | 只许 `:core-model`/`:core-data`/`:core-design`/`:core-log`/`:core-mcp`；消费者 = `:feature-settings` |
 | `:feature-tools` | 文件浏览页 + 工具页 | 依赖其它 `feature-*`、`app`、`core-data` |
 | `:feature-skills` | 技能管理页 + 新建技能 | 依赖其它 `feature-*`、`app` |
-| `:app` | 壳、DI 装配 | 承载业务逻辑 |
+| `:app-ui` | 壳 UI 层：导航 / 脚手架 / 路由 / 转场（W216 自 `:app` 拆出，包名保留） | 依赖 `feature-*` / `core-*`；仅被 `:app` 消费（`app-ui ↛ app`，壳回调经 `ShellCallbacks` 注入） |
+| `:app` | 壳、DI 装配、进程入口 | 承载业务逻辑 |
 
 - **禁边的唯一出处 = `scripts/arch-guard.sh` 的 `FORBIDDEN_EDGES`**；本表「禁止」列是人读摘要，与脚本冲突时以脚本为准。
 - **DI 只走 `AppContainer`**（手写），不引入 Hilt/Dagger/Koin。

@@ -33,7 +33,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.rickeal.liquidharness.R
+import com.rickeal.liquidharness.ui.R
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.design.liquid.backdrops.LayerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.layerBackdrop
@@ -63,6 +63,7 @@ internal fun AppNavHost(
     reduceMotion: Boolean,
     recordBackdrop: LayerBackdrop?,
     onOpenDrawer: () -> Unit,
+    callbacks: ShellCallbacks,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -102,8 +103,8 @@ internal fun AppNavHost(
             // W99 诊断导出：预览页已迁 :feature-chat，设置模块仍只留一行入口 —— 与上面两个入口同一套回调注入。
             onOpenDiagnostics = { navController.navigate(DiagnosticsRoute.ROUTE) },
             onOpenSkills = { navController.navigate(SkillRoute.ROUTE) },
-            // W210：用量导出件的系统分享（FileProvider lambda，同 W99 诊断导出的注入方式）。
-            onShareUsage = { file -> com.rickeal.liquidharness.shareUsage(context, file) },
+            // W210：用量导出件的系统分享（FileProvider lambda，同 W99 诊断导出的注入方式；W216 经 ShellCallbacks 注入）。
+            onShareUsage = { file -> callbacks.shareUsage(context, file) },
             // 会话导入（W6）：解析在设置页，落点是对话页的 ChatViewModel ⇒ 外壳转交；仅 debuggable 注入。
             onImportSession = if (importEnabled) {
                 { messages ->
@@ -132,7 +133,7 @@ internal fun AppNavHost(
         )
         // W99 诊断导出页（已迁 :feature-chat）：产物目录与两个 app 内部符号仍留 :app，lambda 注入。
         composable(DiagnosticsRoute.ROUTE) {
-            DiagnosticsTiltedDestination(navController, container, reduceMotion, appVersion, context)
+            DiagnosticsTiltedDestination(navController, container, reduceMotion, appVersion, context, callbacks)
         }
     }
     if (pendingRecovery.value != null) {
@@ -265,13 +266,14 @@ private fun AnimatedContentScope.DiagnosticsTiltedDestination(
     reduceMotion: Boolean,
     appVersion: String,
     context: android.content.Context,
+    callbacks: ShellCallbacks,
 ) {
     TiltedPage(reduceMotion) {
         DiagnosticsScreen(
             container = container,
             appVersion = appVersion,
-            isProbeLine = { com.rickeal.liquidharness.DiagnosticLogSink.isProbeLine(it) },
-            onShare = { file -> com.rickeal.liquidharness.shareDiagnostics(context, file) },
+            isProbeLine = callbacks.isProbeLine,
+            onShare = { file -> callbacks.shareDiagnostics(context, file) },
             onBack = { navController.popBackStack() },
         )
     }

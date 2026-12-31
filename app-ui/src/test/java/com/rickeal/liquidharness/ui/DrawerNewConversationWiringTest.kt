@@ -37,7 +37,7 @@ class DrawerNewConversationWiringTest {
         assertTrue("必须比较基线（重入对话页不得重复触发新建）", route.contains("if (drawerNewTick != handledDrawerTick)"))
     }
 
-    private fun read(rel: String, module: String = "app"): String {
+    private fun read(rel: String, module: String = "app-ui"): String {
         val source = listOf(File(rel), File("$module/$rel"), File("../$module/$rel"))
             .firstOrNull { it.isFile }?.readText()
         assertNotNull("$rel 不可达（已试 $rel / $module/$rel）—— 本钉子不得静默跳过", source)

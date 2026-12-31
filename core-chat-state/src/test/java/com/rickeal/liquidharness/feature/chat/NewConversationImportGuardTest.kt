@@ -164,8 +164,8 @@ class NewConversationImportGuardTest {
     @Test
     fun chatRouteKeepsPendingImportWhenDroppedAndRetriesOnSwitch() {
         val route = listOf(
-            File("../app/src/main/java/com/rickeal/liquidharness/ui/ChatRoute.kt"),
-            File("app/src/main/java/com/rickeal/liquidharness/ui/ChatRoute.kt"),
+            File("../app-ui/src/main/java/com/rickeal/liquidharness/ui/ChatRoute.kt"),
+            File("app-ui/src/main/java/com/rickeal/liquidharness/ui/ChatRoute.kt"),
         ).firstOrNull { it.isFile }?.readText()
         assertTrue("ChatRoute.kt 不可达——不得静默跳过", route != null && route.isNotEmpty())
         val switchingIdx = route!!.indexOf("val switching = state.identitySwitching")

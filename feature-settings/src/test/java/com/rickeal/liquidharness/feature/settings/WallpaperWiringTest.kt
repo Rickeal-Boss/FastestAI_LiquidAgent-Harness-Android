@@ -27,7 +27,7 @@ class WallpaperWiringTest {
     }
 
     private fun appSource(relative: String): String =
-        readSource("../app/$relative", "app/$relative")
+        readSource("../app-ui/$relative", "app-ui/$relative")
 
     private fun settingsSource(relative: String): String =
         readSource(relative, "feature-settings/$relative")

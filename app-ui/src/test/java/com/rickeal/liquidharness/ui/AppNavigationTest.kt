@@ -212,7 +212,7 @@ class AppNavigationTest {
      * （同 GlassSplitStructureTest 的防 flaky 约定）。
      */
     private fun readAppSource(relative: String): String {
-        val candidates = listOf(File(relative), File("app/$relative"))
+        val candidates = listOf(File(relative), File("app-ui/$relative"))
         val source = candidates.firstOrNull { it.isFile }?.readText()
         assertNotNull(
             source,

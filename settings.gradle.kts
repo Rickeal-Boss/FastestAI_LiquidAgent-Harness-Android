@@ -25,7 +25,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "FastestAI-Harness"
 
-// ---- 26 个模块，按依赖拓扑排序（下层在前） ----
+// ---- 27 个模块，按依赖拓扑排序（下层在前） ----
 // W66 从 :feature-chat 拆出 :core-chat（UI 状态 + 事件归约，纯状态层），
 // W70 从 :app 拆出 :core-overlay（覆盖层 UI）⇒ 15 → 16 个模块。
 // W87 结构专波：从 :core-kernel 拆出 :core-log（AgentLogStore，C2）、
@@ -41,6 +41,8 @@ rootProject.name = "FastestAI-Harness"
 // （诊断页 + 工具轨迹卡；feature-chat 3520/3520 顶格）⇒ 24 → 25 个模块。
 // W203 拆分总案第四批：从 :core-design-liquid 拆出 :core-design-interactive
 // （interactive/ 交互动效三文件；core-design-liquid 4500/4500 顶格）⇒ 25 → 26 个模块。
+// W216「app 命名裁决已定」：从 :app 拆出 :app-ui（壳 UI 7 文件 1140 行；app 1600/1600 顶格）
+// ⇒ 26 → 27 个模块。包名保留 com.rickeal.liquidharness.ui ⇒ 下游 import 零改动。
 include(":core-model")
 include(":core-net")
 // :core-engine 在 core-net 之后、core-agent 之前：依赖 core-model + core-net，
@@ -111,4 +113,8 @@ include(":feature-tools")
 // （feature-settings 3497/3500 触顶，批 F 的表单没有行位）。上限 500/600；
 // feature ↛ feature 硬边 ⇒ 与 :feature-settings 是并列关系，不互相依赖。
 include(":feature-skills")
+// W216：壳 UI 层（AppNavHost / AppNavigation / AppScaffold / ChatRoute / HarnessApp /
+// TabDockHost / TiltTransition）从 :app 拆出。方向单向：:app → :app-ui（唯一消费者）；
+// app-ui 消费 feature-* 与 core-*；壳回调经 ShellCallbacks 由 :app 注入（app-ui ↛ app）。
+include(":app-ui")
 include(":app")

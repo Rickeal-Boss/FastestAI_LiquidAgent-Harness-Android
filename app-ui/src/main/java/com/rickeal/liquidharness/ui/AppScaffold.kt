@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.rickeal.liquidharness.R
+import com.rickeal.liquidharness.ui.R
 import com.rickeal.liquidharness.core.data.AppContainer
 import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.GlassWallpaper
@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
 // 抽屉宽度（DRAWER_WIDTH）单一定义在 :core-overlay 的 ConversationDrawer.kt（同源共用）。
 /** 主界面外壳：自适应一级导航（Bottom/Rail/Top，纯函数 tabBarPlacement）+ NavHost + 抽屉 + 覆盖层背景模糊；导航注册在 [AppNavHost]、页签形态在 [GlassNavBar] / [GlassNavRail]。 */
 @Composable
-internal fun AppScaffold(container: AppContainer) {
+internal fun AppScaffold(container: AppContainer, callbacks: ShellCallbacks) {
     val windowSize = rememberWindowSizeClass()
     val tabPlacement = windowSize.tabBarPlacement()
     val navController = rememberNavController()
@@ -146,6 +146,7 @@ internal fun AppScaffold(container: AppContainer) {
                 navBarBackdrop = navBarBackdrop,
                 // 抽屉入口由外壳持有（drawerState/drawerScope 在这里），ShellContent 只转发。
                 onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                callbacks = callbacks,
                 dockState = dockState,
                 dockTarget = dockTarget,
                 onDockTargetChange = { dockTarget = it },
@@ -189,6 +190,7 @@ private fun ShellContent(
     recordBackdrop: LayerBackdrop?,
     navBarBackdrop: Backdrop,
     onOpenDrawer: () -> Unit,
+    callbacks: ShellCallbacks,
     dockState: LiquidTabDockState,
     dockTarget: Boolean,
     onDockTargetChange: (Boolean) -> Unit,
@@ -236,6 +238,7 @@ private fun ShellContent(
                         reduceMotion = reduceMotion,
                         recordBackdrop = recordBackdrop,
                         onOpenDrawer = onOpenDrawer,
+                        callbacks = callbacks,
                     )
                 }
                 if (recordBackdrop != null && tabPlacement == TabBarPlacement.Bottom && selected != TopDestination.CHAT) {

@@ -27,7 +27,7 @@ import kotlin.math.max
  * 「解码中」= 派生态 `decodedUri != wallpaperUri`——命令式置位在 uri 写盘帧与冷启动首帧各有一帧「失败」
  * 误报（三席复审 U3/Q2），派生归零。 */
 @Composable
-fun HarnessApp(container: AppContainer) {
+fun HarnessApp(container: AppContainer, callbacks: ShellCallbacks) {
     val overlayBlurState = remember { OverlayBlurState() }
     val wallpaperUri by container.settings.wallpaperUri.collectAsStateWithLifecycle("")
     var wallpaper by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -48,6 +48,6 @@ fun HarnessApp(container: AppContainer) {
         LocalWallpaperImage provides wallpaper,
         LocalWallpaperDecoding provides decoding,
     ) {
-        AppScaffold(container)
+        AppScaffold(container, callbacks)
     }
 }

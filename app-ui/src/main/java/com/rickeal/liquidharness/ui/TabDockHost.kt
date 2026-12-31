@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.rickeal.liquidharness.R
+import com.rickeal.liquidharness.ui.R
 import com.rickeal.liquidharness.core.design.GlassIconButton
 import com.rickeal.liquidharness.core.design.LiquidBottomTabs
 import com.rickeal.liquidharness.core.design.LiquidTabDockState

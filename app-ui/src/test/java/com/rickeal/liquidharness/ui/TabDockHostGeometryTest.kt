@@ -23,7 +23,7 @@ class TabDockHostGeometryTest {
     private fun readSource(relative: String): String {
         // Gradle 单测工作目录 = app 模块目录；IDE 里可能是仓库根 —— 两个候选都试
         // （同 GlassSplitStructureTest 的防 flaky 约定，必须能读到源码、不得静默跳过）。
-        val candidates = listOf(File(relative), File("app/$relative"))
+        val candidates = listOf(File(relative), File("app-ui/$relative"))
         val source = candidates.firstOrNull { it.isFile }?.readText()
         assertNotNull(
             source,

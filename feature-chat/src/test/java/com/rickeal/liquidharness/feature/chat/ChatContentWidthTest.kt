@@ -38,8 +38,8 @@ class ChatContentWidthTest {
     @Test
     fun topTabBarAndEmptyStateUseWidthLimit() {
         val appScaffold = readSource(
-            "../app/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt",
-            "app/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt",
+            "../app-ui/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt",
+            "app-ui/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt",
         )
         val alignIdx = appScaffold.indexOf(".align(Alignment.TopCenter)")
         val widthIdx = appScaffold.indexOf(".widthIn(max = LandscapeContentMaxWidth)")

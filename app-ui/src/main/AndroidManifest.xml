@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- W216：壳 UI 层，不声明任何组件与权限（壳入口 HarnessApp 由 :app 的 MainActivity 消费） -->
+</manifest>

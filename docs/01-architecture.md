@@ -100,6 +100,14 @@
 > core-agent-loop 3100 → **1889**（余 1211）。依赖方向单向：`core-agent-loop → core-agent-run`。
 > 六模块顶格余三（P2 core-diagnostics / P3 core-design-interactive 已随本波批3-4 落地；
 > P4 core-overlay 腾挪随批4；app 挂账见当波 handoff）。
+>
+> **W216 注（app 命名裁决已定，用户字面批准执行）**：`:app` 1600/1600 顶格 ⇒
+> 壳 UI 7 文件（`AppNavHost` 278 / `AppNavigation` 201 / `AppScaffold` 301 / `ChatRoute` 129 /
+> `HarnessApp` 53 / `TabDockHost` 113 / `TiltTransition` 65 = 1140 行）拆出为 `:app-ui`
+> （400/1400，包名保留 `com.rickeal.liquidharness.ui`，namespace 同名 ⇒ R import 换 4 行；
+> `TOTAL_LINE_CAP=49999` 一字未动，`app` 上限 350/1600 一字未动）。三个 :app 符号
+> （`shareUsage` / `shareDiagnostics` / `DiagnosticLogSink.isProbeLine`）经 `ShellCallbacks`
+> 回调注入（`app-ui ↛ app`）。8 个只被 ui 引用的字符串键迁入 app-ui `strings.xml`。
 
 ### 依赖拓扑（硬边，由守卫 G9 机械校验）
 
@@ -132,6 +140,8 @@ core-chat-state, feature-chat ← core-chat-history 的消费者（implementatio
 core-chat-state ← feature-chat
 core-design  ← feature-*, app        （core-design 反向零依赖）
 core-design  ← core-design-liquid    （W87 拆出：liquid/motion 渲染内核，core-design 经 api 传递消费）
+core-model, core-data, core-design, core-design-liquid, core-overlay, core-diagnostics, feature-chat, feature-settings, feature-skills, feature-tools ← app-ui （W216 拆出：壳 UI 层，仅被 app 消费）
+app-ui       ← app                   （W216：app 唯一消费者；壳回调 ShellCallbacks 注入）
 app          ← 全部
 ```
 
@@ -176,7 +186,8 @@ app          ← 全部
 | `:core-settings-extras` | 设置附加域子页：MCP 管理双屏 + 记忆页 + ExtrasViewModel（W203 拆分总案第二批自 `:feature-settings` 拆出；feature-settings 3500/3500 顶格；包名保留 `feature.settings`，namespace 另取 `...feature.settings.extras` ⇒ R import +4 行） | 500 | 1500 | 无（W203 新增，1206 行由 `:feature-settings` 搬入） |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
 | `:feature-skills` | 技能管理页 + 新建技能（W101 从 `:feature-settings` 拆出；现役实占 463/600，W104 复核） | 500 | 600 | 无（W101 新增，约 420 行由 `:feature-settings` 搬入；旧述「3497/3500 触顶」系拆分前 `:feature-settings` 历史值，与同表 `:feature-settings` 已订正的 3230 同批） |
-| `:app` | Application、导航、首启引导 | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
+| `:app-ui` | 壳 UI 层：AppNavHost / AppNavigation / AppScaffold / ChatRoute / HarnessApp / TabDockHost / TiltTransition（W216 从 `:app` 拆出；app 1600/1600 顶格；包名保留 `com.rickeal.liquidharness.ui`，namespace 同名 ⇒ 本模块 R 独立；壳回调经 `ShellCallbacks` 由 `:app` 注入；仅被 `:app` 消费） | 400 | 1400 | 无（W216 新增，1140 行由 `:app` 搬入） |
+| `:app` | Application、首启引导、壳入口装配（W216 拆出壳 UI 层到 `:app-ui` 后约 440 行） | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
 
 > **拆分代价：可见性放宽 5 处（W95 拆模块登记，W96 补记）**：Kotlin `internal` 按 Gradle 模块隔离，跨模块拆分必然放宽为 `public`。清单：`ChatSkillInput`(object)、`NO_ENDPOINT`、`RUN_SETUP_FAILED`、`MANUAL_COMPRESS_NOOP`（四个在 `:core-chat-state`，被 `:feature-chat` 消费）、`ClipboardTool` 构造器（`:core-agent`，审批判据测试随 `loop/` 迁入 `:core-agent-loop`）。五处均有 KDoc 写原因、语义未变；`ClipboardTool` 构造器暂不回退（生产封装风险 > 收益）。本波**只登记不加 G 编号守卫**（M3 冻结净 0、零新增 G 编号）。
 >
@@ -240,6 +251,7 @@ app          ← 全部
 | 设置 UI | `:feature-settings` | `com.rickeal.liquidharness.feature.settings` | `feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/` |
 | 设置附加域 | `:core-settings-extras` | `com.rickeal.liquidharness.feature.settings`（包名保留，W203 拆出；`namespace` 另取 `...feature.settings.extras`） | `core-settings-extras/src/main/java/com/rickeal/liquidharness/feature/settings/` |
 | 工具/文件 UI | `:feature-tools` | `com.rickeal.liquidharness.feature.tools` | `feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/` |
+| 壳 UI | `:app-ui` | `com.rickeal.liquidharness.ui`（包名保留，W216 自 `:app` 拆出；`namespace` 同名 ⇒ R 类独立） | `app-ui/src/main/java/com/rickeal/liquidharness/ui/` |
 | 壳 | `:app` | `com.rickeal.liquidharness`（注意：**无 `.app` 后缀**，`MainActivity` / `LiquidHarnessApplication` 直接在这个包下） | `app/src/main/java/com/rickeal/liquidharness/` |
 
 **两条与旧仓不同的地方，写下来防误改**：
@@ -250,6 +262,15 @@ app          ← 全部
 ### 2.2 为什么 `AppContainer` 单文件 ≤ 400（旧仓 861 行）
 
 旧仓 `core-data/AppContainer.kt` 实测 **861 行**，是唯一一个「什么都装」的上帝对象。新仓强制拆成 `AppContainer`（≤200，只做持有与生命周期）+ 三个 `*Graph`（`EngineGraph` / `AgentGraph` / `UiGraph`，各 ≤200）—— 否则 W5 接入 MCP 时它必然突破 1000 行。
+
+### 2.3 模块命名规则（W216 落档）
+
+| 前缀 | 含义 | 依赖纪律 |
+|---|---|---|
+| `core-*` | 无 feature 依赖的纯层（契约 / 内核 / 传输 / 设计系统 / 覆盖层 / 诊断域等） | 不依赖 `feature-*`；具体禁边以 `scripts/arch-guard.sh` 的 `FORBIDDEN_EDGES` 为准 |
+| `feature-*` | 业务页（Compose 页面 + ViewModel） | `feature ↛ feature`；不依赖 `app` |
+| `app-*` | 壳与壳的 UI（仅 `:app` 自身与 `:app-ui`） | 壳 UI 层只被 `:app` 消费 |
+| `:app-ui` | 壳 UI 层：导航 / 脚手架 / 路由 / 转场 / 壳回调 | 依赖 `feature-*` 与 `core-*`；仅被 `:app` 消费（`app-ui ↛ app`）；壳内入口 `HarnessApp(container, callbacks)` |
 
 ---
 

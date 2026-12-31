@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.rickeal.liquidharness.R
+import com.rickeal.liquidharness.ui.R
 import com.rickeal.liquidharness.core.design.TabBarPlacement
 import com.rickeal.liquidharness.core.design.TabSpec
 import com.rickeal.liquidharness.feature.settings.SettingsRoute

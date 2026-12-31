@@ -174,7 +174,7 @@ class DockAutoExpandTest {
 
     /** 同 AppNavigationTest 的防 flaky 约定：Gradle 工作目录 = 模块目录，IDE 可能是仓库根。 */
     private fun readAppSource(relative: String): String {
-        val candidates = listOf(File(relative), File("app/$relative"))
+        val candidates = listOf(File(relative), File("app-ui/$relative"))
         val source = candidates.firstOrNull { it.isFile }?.readText()
         assertNotNull(
             source,

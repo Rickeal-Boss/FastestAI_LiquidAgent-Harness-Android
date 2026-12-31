@@ -8,7 +8,7 @@
 - **模型**：任意 OpenAI 兼容端点（OpenAI / DeepSeek / Ollama / vLLM / SiliconFlow / 自建等）；
   Anthropic / Gemini 原生协议在 `ProviderAdapter` 中预留了扩展位，目前仅实现 OpenAI 兼容族
 - **不含**：本地推理引擎、模型权重、模型下载器。本仓不跑模型，只驱动模型
-- **现状**：v1.0.14（W191；后续自审修复波不发版），26 个 Gradle 模块，1725 条 JVM 单测，29 条架构守卫，三套 GitHub Actions 流水线
+- **现状**：v1.0.14（W191；后续自审修复波不发版），27 个 Gradle 模块，1725 条 JVM 单测，29 条架构守卫，三套 GitHub Actions 流水线
 
 ## 为什么另起一个仓
 
@@ -39,7 +39,7 @@
 
 ## 架构
 
-26 个模块，单向依赖，行数闸门 + 模块边界守卫机械校验：
+27 个模块，单向依赖，行数闸门 + 模块边界守卫机械校验：
 
 | 层 | 模块 |
 |---|---|
@@ -50,7 +50,7 @@
 | 持久化 | `core-data`（AppContainer 手写 DI、端点 / 密钥 / 会话 / 日志 / 运行账本） |
 | 设计系统 | `core-design`（Glass 组件 + 轻量 Markdown 文本渲染）、`core-design-liquid`（渲染内核）、`core-design-interactive`（交互动效）、`core-overlay` |
 | 会话状态 | `core-chat`（UI 状态 + 事件归约）、`core-chat-history`、`core-chat-state`（ViewModel / 会话操作） |
-| 界面 | `feature-chat`、`feature-settings`、`core-settings-extras`（MCP / 记忆附加域）、`core-diagnostics`（诊断域）、`feature-tools`、`feature-skills`、`app`（壳 / 导航 / DI 装配） |
+| 界面 | `feature-chat`、`feature-settings`、`core-settings-extras`（MCP / 记忆附加域）、`core-diagnostics`（诊断域）、`feature-tools`、`feature-skills`、`app-ui`（壳 UI 层：导航 / 脚手架 / 路由 / 转场）、`app`（壳 / DI 装配） |
 
 依赖规则：DI 只走 `AppContainer`；禁止 KSP / Room / Retrofit / Coil / JitPack / 注解处理器；
 `core-agent` 不依赖网络或持久化；`core-design` 零业务依赖；`core-model` 零 Android 依赖。

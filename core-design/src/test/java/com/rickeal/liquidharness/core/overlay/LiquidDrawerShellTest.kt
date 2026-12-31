@@ -221,8 +221,8 @@ class LiquidDrawerShellTest {
     @Test
     fun drawerBackHandlerUsesDerivedStateOf() {
         val source = listOf(
-            File("../app/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt"),
-            File("app/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt"),
+            File("../app-ui/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt"),
+            File("app-ui/src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt"),
         ).firstOrNull { it.isFile }?.readText()
         assertNotNull("AppScaffold.kt 源码不可达——本钉子不得静默跳过", source)
         val text = source!!

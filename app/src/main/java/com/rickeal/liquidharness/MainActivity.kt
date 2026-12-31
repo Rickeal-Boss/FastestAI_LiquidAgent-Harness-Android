@@ -16,6 +16,7 @@ import com.rickeal.liquidharness.core.design.GlassMaterialPreset
 import com.rickeal.liquidharness.core.design.GlassPresetOverride
 import com.rickeal.liquidharness.core.design.LiquidAgentTheme
 import com.rickeal.liquidharness.ui.HarnessApp
+import com.rickeal.liquidharness.ui.ShellCallbacks
 import kotlinx.coroutines.flow.first
 
 /**
@@ -28,6 +29,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val container = (application as LiquidHarnessApplication).container
+        // W216：app-ui ↛ app（G6 单向）⇒ 三个 :app 符号经 ShellCallbacks 注入壳 UI。
+        val callbacks = ShellCallbacks(
+            shareUsage = ::shareUsage,
+            shareDiagnostics = ::shareDiagnostics,
+            isProbeLine = DiagnosticLogSink::isProbeLine,
+        )
         setContent {
             val darkTheme = isSystemInDarkTheme()
             // 玻璃渲染开关：读 core-design 的进程级覆盖值；W167 起设置页有「背景模糊」开关（DataStore 持久），
@@ -44,7 +51,7 @@ class MainActivity : ComponentActivity() {
             }
             LiquidAgentTheme(darkTheme = darkTheme, glassConfig = glassConfig) {
                 SyncSystemBarIcons(darkTheme = darkTheme)
-                HarnessApp(container)
+                HarnessApp(container, callbacks)
             }
         }
     }

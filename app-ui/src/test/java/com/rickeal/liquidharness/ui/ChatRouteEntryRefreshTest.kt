@@ -32,9 +32,9 @@ class ChatRouteEntryRefreshTest {
     }
 
     private fun read(rel: String): String {
-        val source = listOf(File(rel), File("../app/$rel"))
+        val source = listOf(File(rel), File("app-ui/$rel"))
             .firstOrNull { it.isFile }?.readText()
-        assertNotNull("$rel 不可达（已试 $rel / ../app/$rel）—— 本钉子不得静默跳过", source)
+        assertNotNull("$rel 不可达（已试 $rel / app-ui/$rel）—— 本钉子不得静默跳过", source)
         return source!!
     }
 }

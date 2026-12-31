@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W216：从 :app 迁入（只被 ui 7 文件引用，术语「app-ui」独立 namespace 后由本模块 R 解析） -->
+    <!-- 一级导航（W89：竖屏底部条 / 平板左侧竖栏 / 横屏手机顶部横条，同一组标签） -->
+    <string name="tab_chat">对话</string>
+    <string name="tab_settings">设置</string>
+    <string name="nav_rail_brand">Liquid</string>
+    <!-- ④（W127 批2d）：竖屏底部页签坞收起态单按钮的无障碍描述。 -->
+    <string name="tab_dock_switch">切换页签</string>
+
+    <!-- W61 / R5：杀进程恢复卡。会话正文不落盘，故「继续」只清未结算标记、不承诺还原正文。 -->
+    <string name="recovery_title">上次运行被中断</string>
+    <string name="recovery_body">检测到上一次运行没有正常结束。会话正文尚未持久化，「继续」会清掉中断标记并回到新对话；「丢弃」会清空运行记录。</string>
+    <string name="recovery_continue">继续</string>
+    <string name="recovery_discard">丢弃</string>
+</resources>
