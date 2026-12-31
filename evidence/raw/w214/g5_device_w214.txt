@@ -1,0 +1,29 @@
+W214 g5 真机行使（记忆 / MCP / 沙箱三屏删除链 + 冒烟；简化治理不回灌截图）
+wave = w214
+head = bd9ad46cb31e16d7ba786d892f8143d37664c04791788eb17b5e0e08db65a64d
+at = 2026-12-31T03:20Z
+dirty = no（干净树构建的终态 APK 装机实测）
+============
+
+终态包 72379848 B，sha256 eeba17ee67e50ccbc2a7da37b26ae43f2cc209562874bb43273e20db4a3d1c7a，
+装机三步法 Success（session 1885616900）；pm path 回读 sha256 逐字节一致。
+
+冷启：force-stop + sleep + am start -W → LaunchState: COLD / TotalTime 1388ms / WaitTime 1393ms。
+首屏 = 对话页（当前端点 <endpoint-label>）；「切换页签」→ 设置 → 设置首页可达。
+
+[长期记忆删除链]：设置首页 → 长期记忆（3 条）→ 点第一条「删除」→ 确认弹窗
+（「删除这条记忆？」/「「user prefers red panda」将从本机删除，模型不再记得它。」；取消 / 删除 均 enabled）
+→ 点「删除」→ 列表 3→2（red panda 消失，剩 deep blue / window seats）。
+[W213 vacuous 项解锁之一] 记忆屏删除确认弹窗实际弹出 + 确认键在位（enabled=true，deleting=false 时）。
+[MCP 删除链]：MCP 服务器（空态）→ 新增 w214srv / https://example.com/mcp → 保存 → 列表 1 项
+（显示「连接失败 / 0 个工具」）→ 点「删除」→ 确认弹窗（「删除 MCP 服务器？」/
+「「w214srv」及其缓存的工具列表会一并移除。」）→ 点「删除」→ 列表回空态「还没有 MCP 服务器」。
+[沙箱删除链]：run-as 向当前会话沙箱 workspace 写 w214probe.txt（11 B）→ 沙箱文件页「共 1 项」
+→ 点「删除」→ 确认弹窗（「删除这一项？」/「「w214probe.txt」将从沙箱中永久删除，Agent 之后读不到它。」）
+→ 点「删除」→ 共 0 项。
+[终态]：run journal started/settled = 142/142 配平（284 行）；logcat FATAL EXCEPTION 0。
+
+未真机行使（如实，⛔vacuous）：
+- deleting 在途禁用态（IO 慢于动画时重开弹窗二次确认下的确认键 disabled）——真机无法确定性构造慢 IO 窗口；
+  JVM 源码形态钉（ExtrasDeleteGuardTest 4 + SandboxDeleteGuardTest 3）承重；
+- 两路并发（MCP/记忆各自在途位互不干扰）—— JVM 分位钉（deletePathsUseSeparateInFlightFlags）承重。

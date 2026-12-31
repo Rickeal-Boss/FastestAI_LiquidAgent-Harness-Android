@@ -1,0 +1,12 @@
+# MANIFEST W214 — 证据清单（文本 LF 归一 / 二进制原始字节，双口径）
+
+> 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
+> 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
+4952b06e977bb6c52336a7617e3a29f3f8a88181b2fcf070316dfd20e987dfc3  1282  evidence/raw/w214/aux_gates_w214.txt
+1aaea161f284031ea2e7ca3b7d2bc005a1661fd0d8c52a99a96b6f321b48f911  1030  evidence/raw/w214/ci_runs_w214.txt
+b70028cadcb8a158de9ef7d77f5c2a377edf3cb8cbb1c9b51ef2dda356b984f8  4973  evidence/raw/w214/g1_guard_w214.txt
+dd440de11bb96aaab3bc54b32f7e524a6ef73ff45a9e5ea7710161022b1d3342  6590  evidence/raw/w214/g2_mutations_w214.txt
+1fb229d45269fe7a2df0b5b8ce814718368008ec7b6f3c1deea0d13735d4510f  728  evidence/raw/w214/g3_fulltest_w214.txt
+0b2821423b2e8628f2909955199c1fa6b7af754bc1f610a9f96acccfc5bbfd7a  1081  evidence/raw/w214/g4_apk_w214.txt
+d59e18bae5b7d782c95de92247d2d74bd3513dc7191342985d557757e848749a  2345  evidence/raw/w214/g5_device_w214.txt
+dbca9c7e66f3997dafa02978b139e21efc80666ad9cd83b7a81a95f627583eba  1132  evidence/raw/w214/index.md

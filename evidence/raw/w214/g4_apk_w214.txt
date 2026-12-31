@@ -1,0 +1,20 @@
+W214 g4 终态 APK（干净树 bd9ad46 构建）
+wave = w214
+head = bd9ad46cb31e16d7ba786d892f8143d37664c04791788eb17b5e0e08db65a64d
+at = 2026-12-31T03:09Z
+dirty = no（批1/批2 提交后干净树构建）
+============
+
+APK: app/build/outputs/apk/debug/app-debug.apk
+bytes = 72379848
+sha256 = eeba17ee67e50ccbc2a7da37b26ae43f2cc209562874bb43273e20db4a3d1c7a
+构建 = localbuild.sh :app:assembleDebug rc=0（2026-12-31 11:09 本地时区）
+
+装机（真机 PDRM00 / API 33）：
+  install-create/-write/-commit 三步法 session=1885616900 → Success: streamed 72379848 bytes / Success
+  pm path 回读 = /data/app/~~Gzuh7kPgMdVb7ak1Qp27-g==/…/base.apk
+  pm path 回读 sha256 = eeba17ee67e50ccbc2a7da37b26ae43f2cc209562874bb43273e20db4a3d1c7a（与构建产物一致）
+
+注：W213 APK 同为 72379848 B（sha 不同）。W213 外审「观察③ APK 双波连续尺寸漂移」—
+W214 干净树构建尺寸 = W213 同尺寸（本波无资源/依赖变更），未见漂移；W212→W213 的 +971KB 未做同树
+双构建对照，维持观察（如实登记，未定性）。

@@ -1,0 +1,67 @@
+W214 g2 变异必红（注入 -> 实跑定向测试 -> 原字节还原；代码批提交后干净树实跑）
+wave = w214
+head = bd9ad46cb31e16d7ba786d892f8143d37664c04791788eb17b5e0e08db65a64d
+at = 2026-12-31T03:08Z
+dirty = no（每次注入后以备份原字节还原；before/mutated/restored 三态逐条留痕）
+============
+
+[m1] UsageScreen 顶栏清除键改回 TextButton（合法 import 形态；玻璃化钉断言红）
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/UsageScreen.kt
+  sha_before=d4c1299618396d96b5df2a7b7d672d19b69b2d31df96b3d9b8672c9b94434985 sha_mutated=ff50425343a976592ea092314ea3a19978b01b613b7b277e397185b31583cd03 sha_restored=d4c1299618396d96b5df2a7b7d672d19b69b2d31df96b3d9b8672c9b94434985 restored_ok=True
+  cmd=localbuild.sh :feature-settings:testDebugUnitTest --tests UsageWiringTest rc=1
+  RESULT=RED
+[m2] ExtrasViewModel.deleteMcp 删 deletingMcp = true 置位（W213 m2 等价变形）
+  file=core-settings-extras/src/main/java/com/rickeal/liquidharness/feature/settings/ExtrasViewModel.kt
+  sha_before=d0603277ba76b1e08a99d3956ef83e1a160adfe159545aca9389d0ff1e2c49b0 sha_mutated=250bbeeea097f2e2d1731a2e60df11137c187a596251a21fb2c709b5885997ee sha_restored=d0603277ba76b1e08a99d3956ef83e1a160adfe159545aca9389d0ff1e2c49b0 restored_ok=True
+  cmd=localbuild.sh :core-settings-extras:testDebugUnitTest --tests ExtrasDeleteGuardTest rc=1
+  RESULT=RED
+[m3] GlassConfirmDialog confirmTint 默认参 Danger→Accent（染色钉必红，W213 m3 同树重做）
+  file=core-design/src/main/java/com/rickeal/liquidharness/core/design/GlassConfirmDialog.kt
+  sha_before=39c8f4e065e15c3ac98e5c5ea57262015aa5635ccb4eef4a81b122789f185324 sha_mutated=1af26f7929fb1a773582689dd5b913c8852e9eca24ee9f156c77803362884433 sha_restored=39c8f4e065e15c3ac98e5c5ea57262015aa5635ccb4eef4a81b122789f185324 restored_ok=True
+  cmd=localbuild.sh :core-design:testDebugUnitTest --tests GlassConfirmDialogTintTest rc=1
+  RESULT=RED
+[m4] SandboxFilesScreen 删除确认键删 enabled = !state.deleting（沙箱守卫钉必红，W213 m4 同树重做）
+  file=feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/SandboxFilesScreen.kt
+  sha_before=d276e7a347143298bd6dab620837e777f2c6350f0719645a1906241f160ccbc8 sha_mutated=8fc63d87aa00fd53d968ee2ab8369e2e6481205b3f8905b236669182671bc77a sha_restored=d276e7a347143298bd6dab620837e777f2c6350f0719645a1906241f160ccbc8 restored_ok=True
+  cmd=localbuild.sh :feature-tools:testDebugUnitTest --tests SandboxDeleteGuardTest rc=1
+  RESULT=RED
+[x1] ExtrasViewModel.deleteMcp 删在途互斥早退（P2-1 必红）
+  file=core-settings-extras/src/main/java/com/rickeal/liquidharness/feature/settings/ExtrasViewModel.kt
+  sha_before=d0603277ba76b1e08a99d3956ef83e1a160adfe159545aca9389d0ff1e2c49b0 sha_mutated=518ffde1f741cb0bf86c4e0daf86b1adf7229aae0a9d5e108b95acea7ae2f5e4 sha_restored=d0603277ba76b1e08a99d3956ef83e1a160adfe159545aca9389d0ff1e2c49b0 restored_ok=True
+  cmd=localbuild.sh :core-settings-extras:testDebugUnitTest --tests ExtrasDeleteGuardTest rc=1
+  RESULT=RED
+[x2] ExtrasViewModel.deleteMemory 在途早退回退共用 deletingMcp 位（分位必红）
+  file=core-settings-extras/src/main/java/com/rickeal/liquidharness/feature/settings/ExtrasViewModel.kt
+  sha_before=d0603277ba76b1e08a99d3956ef83e1a160adfe159545aca9389d0ff1e2c49b0 sha_mutated=dfe3b5291b2642880bab2c334e3dc1a33b1dcdbd7efdc203a2c1d6350e3c964e sha_restored=d0603277ba76b1e08a99d3956ef83e1a160adfe159545aca9389d0ff1e2c49b0 restored_ok=True
+  cmd=localbuild.sh :core-settings-extras:testDebugUnitTest --tests ExtrasDeleteGuardTest rc=1
+  RESULT=RED
+[x3] SettingsRoute McpServerListScreen 透传回退 state.deleting（P3-1 路由切片必红）
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt
+  sha_before=1ddf0f8bdc8d9e407aa22941bf3ffb4c6e27785fd2e7bdf50353795d37bc0c48 sha_mutated=deaa3eb6d29db4a079765dedd5630fcb0721a129d21cdd89a8854a13be5d0e34 sha_restored=1ddf0f8bdc8d9e407aa22941bf3ffb4c6e27785fd2e7bdf50353795d37bc0c48 restored_ok=True
+  cmd=localbuild.sh :core-settings-extras:testDebugUnitTest --tests ExtrasDeleteGuardTest rc=1
+  RESULT=RED
+[x4] SettingsRoute 删 MemoryScreen 的 deleting 透传行（P3-1 路由切片必红）
+  file=feature-settings/src/main/java/com/rickeal/liquidharness/feature/settings/SettingsRoute.kt
+  sha_before=1ddf0f8bdc8d9e407aa22941bf3ffb4c6e27785fd2e7bdf50353795d37bc0c48 sha_mutated=7976cadc6e0521148d77f234ed3d761f26078a66b82cec3a4a1d828e9aa929ab sha_restored=1ddf0f8bdc8d9e407aa22941bf3ffb4c6e27785fd2e7bdf50353795d37bc0c48 restored_ok=True
+  cmd=localbuild.sh :core-settings-extras:testDebugUnitTest --tests ExtrasDeleteGuardTest rc=1
+  RESULT=RED
+[x5] SandboxFilesViewModel.delete 删在途互斥早退（P2-1 必红）
+  file=feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/SandboxFiles.kt
+  sha_before=8c25c2e842dfa7dbfb2aad8edb9ee25d33577bfe52f0ceab78b3bdbba18adfe4 sha_mutated=4f9d9b736f5525220c39e464c919923b59ce9b0be1a1176f87760db2ec29dcdf sha_restored=8c25c2e842dfa7dbfb2aad8edb9ee25d33577bfe52f0ceab78b3bdbba18adfe4 restored_ok=True
+  cmd=localbuild.sh :feature-tools:testDebugUnitTest --tests SandboxDeleteGuardTest rc=1
+  RESULT=RED
+[x6] EngineBackedSummarizer 主路径剥 withContext(NonCancellable) 壳（W212 P3-2 判据必红）
+  file=core-agent-loop/src/main/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizer.kt
+  sha_before=4547ca4c30ac1bcada878187d238e0b7f805935fbade013fecfd99b204fa8d16 sha_mutated=d6e82d9e8ab0589ed1c47455dac1c5a29dc0e7c7f3632191b83979a96012f295 sha_restored=4547ca4c30ac1bcada878187d238e0b7f805935fbade013fecfd99b204fa8d16 restored_ok=True
+  cmd=localbuild.sh :core-agent-loop:testDebugUnitTest --tests EngineBackedSummarizerTest rc=1
+  RESULT=RED
+
+============
+summary: 10 mutations, all_red=True
+
+注 1：W213 g2 纸跑在批1 提交前的中间态工作树（4/4 sha_before 与终态树不一致，m4 更等于 BASE blob）；
+      W214 起变异固定在「代码批 commit 后干净树」上跑。m1/m3/m4 的目标文件 W214 未改动，
+      sha_before 与 W213 终态 blob 逐字节一致（d4c12996… / 39c8f4e0… / d276e7a3…），即同树重做；
+      m2 因 deleting 已分位，按新形态以「删 deletingMcp 置位」等价变形重做。
+注 2：m1 注入采用合法 import + 合法 TextButton 调用形态（GlassIconButton 的 contentDescription 参数 TextButton 没有，
+      直接换名会编译错；补 import 并改成 TextButton(onClick, enabled) 后断言红 UsageWiringTest.kt:161）。

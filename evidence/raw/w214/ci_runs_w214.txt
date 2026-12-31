@@ -1,0 +1,15 @@
+W214 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w214
+head = e0ecc80（W213 收尾批 tip = W214 BASE；本波首笔按契约㉒补登其双 run）
+at = 2026-12-31T02:35Z（公开 API 实查；CI 席独立复核：逐 run GET 详情 + head_sha 列表 total_count=2 无第三 run）
+dirty = 0
+
+W213 收尾批 tip e0ecc80（ci_runs_w213 回填 8f6e629 push head 双绿 + 台账/handoff CI 实况同步 + finalize-evidence 213 重算；W213 实际终态 tip）：
+  Build       52795462216  completed  success  push  2026-12-30T16:48:47Z  attempt 1
+  Secret      52795462423  completed  success  push  2026-12-30T16:48:47Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-31，head_sha=e0ecc80…e9c49c 全长精确匹配，total_count=2）
+  （以上由 W214 首笔按契约㉒补登，落点同时回填 ci_runs_w213.txt）
+
+（W214 本波批1 + 批2 + 证据批 push head 双 run 由收尾批回填；收尾批 tip 双 run 由 W215 首笔补登）

@@ -1,0 +1,14 @@
+W214 g3 干净树 fulltest 终值
+wave = w214
+head = bd9ad46cb31e16d7ba786d892f8143d37664c04791788eb17b5e0e08db65a64d
+at = 2026-12-31T02:52:05Z
+dirty = no（批1/批2 提交后干净树实跑；fulltest.sh 汇总）
+============
+
+构建 = localbuild.sh test → BUILD SUCCESSFUL in 53s（rc=0）
+TEST-*.xml 汇总（235 份）：
+  tests=1723 failures=0 errors=0 skipped=0
+  （EXPECTED_TESTS = 1723 同批同步：1719 + 4 = 1723——P2-1 分位+早退钉 1 / 路由调用块切片 1 / 沙箱早退 1 / W212 P3-2 NonCancellable 源码钉 1）
+
+工作树实跑 @Test 严格行首计数 = 1723（与常量精确相等）。
+模块覆盖：23 个模块出 XML + 3 个豁免（scripts/test-module-exemptions.txt）= 26 include。
