@@ -169,29 +169,33 @@ class ExtrasViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun deleteMcp(id: String) = viewModelScope.launch {
+        // W214：在途互斥早退（防连点 / 重开弹窗二次确认）；置位与复位走 MCP 专属位 deletingMcp。
+        if (_state.value.deletingMcp) return@launch
         // W213：删除在途置位（与端点两屏 deleting 同型）——UI 据此禁用确认键，防「IO 慢于动画时
         // 弹窗已关、重开弹窗再点确认 ⇒ delete() 静默早退」；finally 收口（viewModelScope 取消也复位，不 catch CE）。
-        _state.update { it.copy(deleting = true) }
+        _state.update { it.copy(deletingMcp = true) }
         try {
             val removed = suspendResultOf { container.mcpServers.remove(id) }.isSuccess
             if (removed) container.mcpTools.unregister(id, currentRegistry())
             loadMcp()
             if (!removed) _state.update { it.copy(error = "delete_failed") }
         } finally {
-            _state.update { it.copy(deleting = false) }
+            _state.update { it.copy(deletingMcp = false) }
         }
     }
 
     /** W201 · P3-3：delete 对不存在标题返回 false（不抛异常），`.isSuccess` 恒真 ⇒ getOrDefault(false) 让两种失败都落 error。 */
     fun deleteMemory(title: String) = viewModelScope.launch {
+        // W214：在途互斥早退与 deleteMcp 同型，走记忆专属位 deletingMemory（两路互不干扰）。
+        if (_state.value.deletingMemory) return@launch
         // W213：同 deleteMcp 的在途置位与 finally 收口。
-        _state.update { it.copy(deleting = true) }
+        _state.update { it.copy(deletingMemory = true) }
         try {
             val removed = suspendResultOf { container.memory.delete(title) }.getOrDefault(false)
             loadMemory()
             if (!removed) _state.update { it.copy(error = "delete_failed") }
         } finally {
-            _state.update { it.copy(deleting = false) }
+            _state.update { it.copy(deletingMemory = false) }
         }
     }
 
@@ -230,8 +234,10 @@ data class ExtrasUiState(
     val memoryRenderedCount: Int = 0,
     val mcpTesting: Boolean = false,
     val mcpTestResult: String? = null,
-    /** W213：删除在途（MCP / 记忆共用一条守卫位）——子屏删除确认键据它禁用。 */
-    val deleting: Boolean = false,
+    /** W214：MCP 删除在途位（W213 的共用 deleting 拆分后的 MCP 一路，互不干扰）——子屏删除确认键据它禁用。 */
+    val deletingMcp: Boolean = false,
+    /** W214：记忆删除在途位（与 [deletingMcp] 分位，互不干扰）——子屏删除确认键据它禁用。 */
+    val deletingMemory: Boolean = false,
     val error: String? = null,
 )
 

@@ -52,7 +52,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 液态弹窗（本仓唯一对话框组件）：自绘玻璃面板 + 进出场动画。
+ * 液态弹窗：自绘玻璃面板 + 进出场动画。
  * 独立窗口 ⇒ [LocalBackdrop] 恒 [EmptyBackdrop]、恒走退化路径（常驻 THICK 底色 +
  * accent 描边 + 常驻高光）；宽度自管（fillMaxWidth + 左右 20dp，usePlatformDefaultWidth=false）；
  * 背景深度模糊经 [LocalOverlayBlurState] 登记 SHELL 由 MainShell 处理（requestDismiss 提前归还）。

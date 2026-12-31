@@ -255,6 +255,8 @@ class SandboxFilesViewModel(private val sandboxRoot: suspend () -> File) : ViewM
      * 复用一个已经失效的 children 缓存会显示「本来不存在」的内容。
      */
     fun delete(node: SandboxTreeNode) = viewModelScope.launch {
+        // W214：在途互斥早退（防连点 / 重开弹窗二次确认）。
+        if (_state.value.deleting) return@launch
         // W213：删除在途置位 + finally 收口（viewModelScope 取消也复位，不 catch CE）——
         // 与 MCP / 记忆 / 端点两屏的 deleting 守卫同型。
         _state.update { it.copy(deleting = true) }

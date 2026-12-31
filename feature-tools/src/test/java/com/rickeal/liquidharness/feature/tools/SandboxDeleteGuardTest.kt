@@ -45,6 +45,26 @@ class SandboxDeleteGuardTest {
         )
     }
 
+    /** W214：delete 前必须有在途互斥早退，且早退先于置位（防连点 / 重开弹窗二次确认）。 */
+    @Test
+    fun sandboxDeleteIsInFlightGuarded() {
+        val dataLayer = readModuleSource(
+            "src/main/java/com/rickeal/liquidharness/feature/tools/SandboxFiles.kt",
+            "feature-tools/src/main/java/com/rickeal/liquidharness/feature/tools/SandboxFiles.kt",
+        )
+        val body = bodyOf(dataLayer, "fun delete(node: SandboxTreeNode)")
+        assertTrue(
+            "delete 必须含在途互斥早退",
+            body.contains("if (_state.value.deleting) return@launch"),
+        )
+        val guardIdx = body.indexOf("if (_state.value.deleting) return@launch")
+        val setIdx = body.indexOf("_state.update { it.copy(deleting = true) }")
+        assertTrue(
+            "delete 的在途早退必须先于置位 [$guardIdx,$setIdx]",
+            guardIdx in 0 until setIdx,
+        )
+    }
+
     @Test
     fun sandboxScreenDisablesDeleteConfirmWhileDeleting() {
         val screen = readModuleSource(
