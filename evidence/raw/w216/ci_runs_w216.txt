@@ -17,3 +17,9 @@ W216 首笔 0a29f13 + 批1 5fc40bb + 批2 604d4c3 + 证据批 755a536 一次推�
   Secret      52936885548  completed  success  push  2026-12-31T09:08:08Z  attempt 1
   **双绿**（公开 API 四字段实查 2026-12-31，head_sha=755a536…11ce0c 全长精确匹配，total_count=2；Build 五 job 全 success）
   （收尾批 tip 双 run 由 W217 首笔按契约㉒补登）
+
+W216 收尾批 tip 7537cdd（ci_runs_w216 回填 + 台账/handoff CI 实况同步 + finalize-evidence 216 重算；W216 实际终态 tip）：
+  Build       52937708307  completed  success  push  2026-12-31T09:13:57Z  attempt 1
+  Secret      52937708563  completed  success  push  2026-12-31T09:13:58Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-31，head_sha=7537cdd…b2147d4 全长精确匹配，total_count=2；Build 五 job 全 success）
+  （以上由 W217 首笔按契约㉒补登）
