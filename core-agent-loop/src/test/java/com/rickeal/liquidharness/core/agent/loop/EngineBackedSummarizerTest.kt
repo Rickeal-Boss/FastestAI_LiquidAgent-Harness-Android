@@ -515,4 +515,26 @@ class EngineBackedSummarizerTest {
         assertEquals(120, r.prompt)
         assertEquals(30, r.completion)
     }
+
+    /**
+     * W214（W212 深度审查遗留 P3-2）：收尾上报的**主路径**与**异常路径**都必须包
+     * `withContext(NonCancellable)`（CE 路径由 [realCancellationStillReportsUsageOnce] 行为测承重）。
+     * 源码形态钉：单行形态 `withContext(NonCancellable) { reportUsageOnce(...) }` 恰 2 处
+     * （异常路径 + 主路径）；剥掉任一处 NonCancellable 壳 ⇒ 计数 1 ⇒ 本用例必红。
+     * 行为面不可测（collect 完成后到上报之间无挂起点，外部取消无法确定性插入），故按仓内惯例
+     * 钉生产写点形态，如实登记「源码形态钉」。
+     */
+    @Test
+    fun mainAndExceptionPathUsageReportsAreWrappedInNonCancellable() {
+        val rel = "src/main/java/com/rickeal/liquidharness/core/agent/loop/EngineBackedSummarizer.kt"
+        val src = listOf(rel, "core-agent-loop/$rel").map { java.io.File(it) }.firstOrNull { it.isFile }?.readText()
+        assertTrue(src != null, "EngineBackedSummarizer.kt 源码不可达（不得静默跳过）")
+        val wrapped = "withContext(NonCancellable) { reportUsageOnce(usage, request, collected.toString().trim()) }"
+        val hits = src!!.split(wrapped).size - 1
+        assertEquals(
+            2,
+            hits,
+            "异常路径与主路径的收尾上报都必须包 withContext(NonCancellable)（单行形态恰 2 处，实测 $hits）",
+        )
+    }
 }
