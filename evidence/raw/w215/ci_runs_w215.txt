@@ -12,5 +12,8 @@ W214 收尾批 tip 4bf1398（ci_runs_w214 回填 d49a41a push head 双绿 + 台�
   **双绿**（公开 API 四字段实查 2026-12-31，head_sha=4bf1398…e2a774c 全长精确匹配，total_count=2）
   （以上由 W215 首笔按契约㉒补登）
 
-W215 首笔 530f08a + 批1 528e1f5 + 批2 26dc0af + 证据批（一次推送，push head = 证据批 = 本波终态）：
-  （双 run 待推送后回填 —— 收尾批按契约㉒ 补登）
+W215 首笔 530f08a + 批1 528e1f5 + 批2 26dc0af + 证据批 3c0179c 一次推送（push head = 3c0179c = 本波终态）：
+  Build       52920977924  completed  success  push  2026-12-31T07:07:46Z  attempt 1
+  Secret      52920977936  completed  success  push  2026-12-31T07:07:46Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-31，head_sha=3c0179c…fb6565 全长精确匹配，total_count=2）
+  （收尾批 tip 双 run 由 W216 首笔按契约㉒补登）

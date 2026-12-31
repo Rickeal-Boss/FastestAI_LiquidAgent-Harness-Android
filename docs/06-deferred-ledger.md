@@ -2830,7 +2830,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK 72379848 B sha256 `eeba17ee…`（= W214 同 sha：本波无 src/main 变更），装机三步法 Success（session 1251461706），pm path 回读 sha256 一致；冷启 COLD 1338ms；对话页 → 切换页签 → 设置首页可达；journal 142/142 配平；logcat FATAL 0。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；导航异常（W164 页签回落根语义）维持登记不修；候选 2 残余 = SwitchDialogs LiquidDialog 直组（扫描 B 泛化 / 扫描 C 调用点计数已本波落地）；候选 3 维持后续波；McpServerEditScreen trailingIcon 维持后续波；vacuous 清零专波维持候选（存量 8 项）；APK 同字节异 sha 留痕一行：W213/W214 已双实证（72379848 B，sha 987f8160→eeba17ee），本波同 sha 复现。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48304/49999（26 模块）**；`fulltest` **1725/0/0/0**；APK **72379848** B sha256 `eeba17ee…`；`verify_contract_status` rc=0；scripts 单测 243 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w215.txt 与收尾批重算。
-> **CI 实况**：W215 首笔 `530f08a` + 批1 `528e1f5` + 批2 `26dc0af` + 证据批（待推）一次推送 → 双 run 待补登（收尾批回填）；W214 收尾批 tip `4bf1398` 双 run 已由本波首笔按契约㉒补登（Build 52896573560 / Secret 52896573775）。
+> **CI 实况**：W215 首笔 `530f08a` + 批1 `528e1f5` + 批2 `26dc0af` + 证据批 `3c0179c` 一次推送（push head = 3c0179c）→ 双绿（Build `52920977924` / Secret `52920977936`，created 2026-12-31T07:07:46Z，attempt 1，公开 API 四字段实查 total_count=2）；收尾批 tip 双 run 由 W216 首笔按契约㉒补登；W214 收尾批 tip `4bf1398` 双 run 已由本波首笔按契约㉒补登（Build 52896573560 / Secret 52896573775）。
 
 ### W214 段（2026-12-31）— W213 外审收口：删除在途互斥分位（deletingMcp/deletingMemory）+ 路由透传判据切片 + W212 G10 勘误 + P3 收口（修复波；后期阶段第 72 波）
 
