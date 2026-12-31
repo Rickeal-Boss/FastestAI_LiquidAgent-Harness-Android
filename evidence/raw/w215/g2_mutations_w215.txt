@@ -1,0 +1,27 @@
+W215 g2 变异必红（注入 -> 实跑定向测试 -> 原字节还原；批2 提交后干净树实跑）
+wave = w215
+head = 26dc0af6baba51f5629375d82c165effa578d4bbab4c5fe1a249d14e611a47e2
+at = 2026-12-31T06:35Z
+dirty = no（每次注入后以备份原字节还原；before/mutated/restored 三态逐条留痕）
+============
+
+[y1] 扫描 B 泛化必红：SkillListScreen 创建确认键 R.string.settings_skills_create_confirm 改 R.string.settings_action_delete
+  file=feature-skills/src/main/java/com/rickeal/liquidharness/feature/skills/SkillListScreen.kt
+  sha_before=66d3007efc123f471e9a0ffa9ad25f0958ae0d07323963b1c7e0d34a113aa75f sha_mutated=76ffef0110c4a63f76ac5eee6700ded4d15a8b0c74be65144255a7246a2c4d89 sha_restored=66d3007efc123f471e9a0ffa9ad25f0958ae0d07323963b1c7e0d34a113aa75f restored_ok=True
+  cmd=localbuild.sh :feature-settings:testDebugUnitTest --tests DestructiveConfirmInventoryTest rc=1
+  RESULT=RED
+[y2] 扫描 C 调用点计数必红：AppNavHost 头部插入第二个 AlertDialog( 调用点（1 -> 2）
+  file=app/src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt
+  sha_before=7880afdd1b82ae9f4ea521f66ac4a9ad2467af32040a83f6da535206f3208f48 sha_mutated=d5ed2d55ed826194073479e71f1db551fdaeeec94ee404266fe0cc871d3f2c94 sha_restored=7880afdd1b82ae9f4ea521f66ac4a9ad2467af32040a83f6da535206f3208f48 restored_ok=True
+  cmd=localbuild.sh :feature-settings:testDebugUnitTest --tests DestructiveConfirmInventoryTest rc=1
+  RESULT=RED
+
+============
+summary: 2 mutations, all_red=True
+
+注 1：y1 注入点为 SkillListScreen 创建对话框确认键（feature-skills）；目标测试域
+      :feature-settings 不编译 feature-skills，注入不参与编译域，纯由全树文本扫描
+      命中 —— 集合多出 SkillListScreen ⇒ DestructiveConfirmInventoryTest 断言红。
+注 2：y2 在 AppNavHost.kt 现有 AlertDialog( 调用（原 1 处）前插入一行合法调用形态
+      `AlertDialog(onDismissRequest = {})`（app 模块亦不在 :feature-settings 测试编译域）；
+      调用点计数 1->2 与白名单 {AppNavHost×1, SwitchDialogs×2} 不符 ⇒ 断言红。

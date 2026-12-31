@@ -1,0 +1,14 @@
+W215 g3 干净树 fulltest 终值
+wave = w215
+head = 26dc0af6baba51f5629375d82c165effa578d4bbab4c5fe1a249d14e611a47e2
+at = 2026-12-31T06:27Z
+dirty = no（批1/批2 提交后干净树实跑；fulltest.sh 汇总）
+============
+
+构建 = localbuild.sh test → BUILD SUCCESSFUL in 1m 11s（rc=0）
+TEST-*.xml 汇总（235 份）：
+  tests=1725 failures=0 errors=0 skipped=0
+  （EXPECTED_TESTS = 1725 同批同步：1723 + 2 = 1725 —— P3-1 扫描 B 泛化正负控 1 + 扫描 C 调用点计数 1）
+
+工作树实跑 @Test 严格行首计数 = 1725（与常量精确相等）。
+模块覆盖：23 个模块出 XML + 3 个豁免（scripts/test-module-exemptions.txt）= 26 include。

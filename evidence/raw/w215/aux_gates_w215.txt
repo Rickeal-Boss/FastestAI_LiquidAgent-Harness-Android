@@ -1,0 +1,43 @@
+W215 aux gates（干净树闸门链汇总）
+wave = w215
+head = 26dc0af6baba51f5629375d82c165effa578d4bbab4c5fe1a249d14e611a47e2
+at = 2026-12-31T06:58Z
+dirty = no（批1/批2 提交后干净树实跑；证据批落笔后仅 aux 自身实跑）
+============
+
+== w55（PROBE_FORMS 写点形态同步）==
+[w59-sync] PROBE_FORMS 区域提取 26 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+（认领 23 持平）
+
+== w46（本地密钥面自扫）==
+summary: scanned=1783 legacy_exempt=795 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+
+== verify_contract_status（docs/03-contracts §五机读对账）==
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+
+== scripts 单测 ==
+Ran 243 tests in 42.671s
+OK
+（W215 新增 test_verify_wave_anchors.py 13 用例：230 -> 243）
+
+== arch-guard-selftest ==
+selftest: 56/56 PASS  （1243s；独占后台实跑，与 fulltest 不并发）
+
+== check-row-annotations 215 ==
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK NO_IDS: W215 段未宣称行级留痕 ID（纯裁决段，合法；常驻载体已单独校验）
+
+== verify-wave-anchors（W215 正控 + W212 负控）==
+--latest（=w215 最大现存波号）rc=0 notes=1 faults=0 mismatches=0
+--wave 214 rc=0 notes=0 faults=0 mismatches=0
+--wave 211 rc=0 notes=0 faults=0 mismatches=0
+--wave 213 rc=0 notes=3 faults=0 mismatches=0（ERRATA_G2 豁免：W214 已披露）
+--wave 213 --no-exempt rc=1 notes=0 faults=0 mismatches=3（g2 链 3 条不符）
+--wave 212 --no-exempt rc=1 notes=0 faults=0 mismatches=4（G10 四载体 48232 != g1 48241 负控）
+--wave 212 rc=0 notes=4 faults=0 mismatches=0（ERRATA 豁免 NOTE）
+
+== verify-manifests ==
+见证据批 finalize-evidence 215 重算输出（gen 215 → verify 全仓）。

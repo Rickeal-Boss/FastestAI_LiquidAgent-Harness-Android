@@ -1,0 +1,20 @@
+W215 g4 终态 APK（干净树 26dc0af 构建）
+wave = w215
+head = 26dc0af6baba51f5629375d82c165effa578d4bbab4c5fe1a249d14e611a47e2
+at = 2026-12-31T06:50Z
+dirty = no（批1/批2 提交后干净树构建）
+============
+
+APK: app/build/outputs/apk/debug/app-debug.apk
+bytes = 72379848
+sha256 = eeba17ee67e50ccbc2a7da37b26ae43f2cc209562874bb43273e20db4a3d1c7a
+构建 = localbuild.sh :app:assembleDebug → BUILD SUCCESSFUL（:app:assembleDebug UP-TO-DATE）rc=0
+
+注：W215 无 src/main 变更（只改测试源集 / scripts / workflows / AGENTS.md）⇒ 干净树构建
+APK 与 W214 终态同字节同 sha（72379848 B / eeba17ee…；:app:assembleDebug UP-TO-DATE 实证），
+非「未重跑构建」——localbuild 已实跑并在干净树验过输入面无变更。
+
+装机（真机 PDRM00 / API 33）：
+  install-create/-write/-commit 三步法 session=1251461706 → Success: streamed 72379848 bytes / Success
+  pm path 回读 = /data/app/~~x-IlzWV8hqIJBv4WvaCxZQ==/…/base.apk
+  pm path 回读 sha256 = eeba17ee67e50ccbc2a7da37b26ae43f2cc209562874bb43273e20db4a3d1c7a（与构建产物一致）

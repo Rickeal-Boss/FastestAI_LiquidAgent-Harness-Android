@@ -1,0 +1,19 @@
+W215 g5 真机行使（回归冒烟：安装 / 冷启 / 设置页可达 / journal / logcat；简化治理不回灌截图）
+wave = w215
+head = 26dc0af6baba51f5629375d82c165effa578d4bbab4c5fe1a249d14e611a47e2
+at = 2026-12-31T06:55Z
+dirty = no（干净树构建的终态 APK 装机实测）
+============
+
+终态包 72379848 B，sha256 eeba17ee67e50ccbc2a7da37b26ae43f2cc209562874bb43273e20db4a3d1c7a
+（= W214 同 sha：本波无 src/main 变更），装机三步法 Success（session 1251461706）；
+pm path 回读 sha256 逐字节一致。
+
+冷启：force-stop + am start -W → LaunchState: COLD / TotalTime 1338ms / WaitTime 1342ms。
+首屏 = 对话页（「开始一段对话」空态）；「切换页签」→ 页签条（对话 / 设置）→ 点「设置」→
+设置首页可达（端点管理 / 能力-技能 / MCP 服务器 / 长期记忆 / Agent 工具 / 沙箱文件 / Token 用量 各入口在屏）。
+[本波唯一改动面是判据脚本与测试源集，UI 行为与 W214 等价；本波真机 = 回归冒烟]
+[终态] run journal started/settled = 142/142 配平（284 行）；logcat FATAL EXCEPTION 0（E 级日志 1198 行扫描）。
+
+未真机行使（如实）：本波无主代码/UI 变更，无新增真机判据（P3-1 扫描 B/C 加固为 JVM 单元测试面，
+真机不涉）；W214 已真机行使的三屏删除链维持（同 APK 同 sha）。
