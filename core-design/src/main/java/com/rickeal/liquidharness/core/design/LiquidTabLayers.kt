@@ -151,12 +151,7 @@ internal fun LiquidTabPanelLayer(
     val preset = GlassPresetOverride.preset
     CompositionLocalProvider(
         LocalLiquidBottomTabScale provides { registered ->
-            if (registered) {
-                lerp(1f, 1.2f, dampedDragAnimation.pressProgress) *
-                    dampedDragAnimation.scaleY
-            } else {
-                1f
-            }
+            tabContentPressScale(dampedDragAnimation.scaleY, registered)
         }
     ) {
         Row(
@@ -257,10 +252,10 @@ internal fun LiquidTabEchoLayer(
 ) {
     val preset = GlassPresetOverride.preset
     CompositionLocalProvider(
-        // 签名随 (Boolean) -> Float 走：回显行所有格统一按 1.2p 缩放
-        //（不管 selected —— 回显行本来就是折射素材，行为逐帧不变）。
+        // 签名随 (Boolean) -> Float 走：回显行所有格统一随弹簧内容缩放
+        //（不管 selected —— 回显行本来就是折射素材；W217 起与面板行同口径，钳到上限）。
         LocalLiquidBottomTabScale provides { _ ->
-            lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
+            tabContentPressScale(dampedDragAnimation.scaleY, true)
         }
     ) {
         Row(
@@ -398,9 +393,8 @@ internal fun LiquidTabCapsuleLayer(
                     InnerShadow(radius = 8f.dp * progress, alpha = progress)
                 },
                 layerBlock = {
-                    // 速度各向异性：拖得快沿运动方向拉长、垂直方向压扁。
-                    scaleX = dampedDragAnimation.scaleX
-                    scaleY = dampedDragAnimation.scaleY
+                    // W217：按压不再放大胶囊外壳（旧 1.2×1.393≈1.67 越出坞带被裁）；
+                    // 只保留速度各向异性：拖得快沿运动方向拉长、垂直方向压扁。
                     val velocity = dampedDragAnimation.velocity / 10f
                     scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
                     scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)

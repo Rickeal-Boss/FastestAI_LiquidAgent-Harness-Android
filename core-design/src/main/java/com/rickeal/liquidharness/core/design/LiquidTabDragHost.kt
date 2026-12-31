@@ -102,7 +102,7 @@ internal fun rememberTabDragAnimation(
             valueRange = 0f..(tabsCount - 1).toFloat(),
             visibilityThreshold = 0.001f,
             initialScale = 1f,
-            pressedScale = TabPressedHeight.value / TabCapsuleHeight.value,
+            pressedScale = TabContentPressScale,
             consumeSlopPx = consumeSlopPx,
             canYieldToParent = false,
             canStartDrag = { pos ->

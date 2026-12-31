@@ -98,34 +98,71 @@ internal fun popSlideDirection(initialRoute: String?, targetRoute: String?): Int
 internal fun isChatRoute(route: String): Boolean =
     route == CHAT_ROUTE || route.startsWith("$CHAT_ROUTE?")
 
-/** 顶层页签跳转：必须 popUpTo 到起始目的地（否则回退栈无限增长且每次切页重建 ViewModel）。 */
+/**
+ * 顶层页签跳转：必须 popUpTo 到起始目的地（否则回退栈无限增长且每次切页重建 ViewModel）。
+ * W217：去掉状态保存/恢复（用户字面裁决「页签点击固定回落根路由」）——切回设置页签时
+ * 不再恢复上次停留的子页（如 settings/tools），只落设置根；子页栈随之清空。
+ */
 internal fun NavHostController.navigateTop(route: String) {
     navigate(route) {
         popUpTo(graph.startDestinationId) {
-            saveState = true
             inclusive = false
         }
         launchSingleTop = true
-        restoreState = true
     }
 }
 
 /** 返回键兜底收敛的 pop 次数上限（固定上限，不押在 Navigation 内部实现上）。 */
 internal const val MAX_BACK_STACK_DRAIN = 12
 
-/** 系统返回键两段式（先回对话页，再一次退出应用）。W127 外提至本文件，行为逐字节保留。 */
-internal fun twoStageBack(navController: NavHostController, activity: Activity?) {
+/** W217：系统返回键分派动作（层级回落：设置子页 → 页签根/对话根 → 退出）。 */
+internal enum class BackAction { EXIT_APP, POP_SUB, GO_CHAT }
+
+/**
+ * W217 层级返回判定（纯函数）：对话根且无上一页 → 退出；设置族且栈内有上一页 → pop 一级；
+ * 其余 → 收敛回对话根。设置根（settings）同样吃 POP_SUB —— popBackStack 回到对话根。
+ */
+internal fun backAction(route: String?, hasPrevious: Boolean): BackAction = when {
+    route == null -> BackAction.GO_CHAT
+    isChatRoute(route) && !hasPrevious -> BackAction.EXIT_APP
+    routeTop(route) == TopDestination.SETTINGS && hasPrevious -> BackAction.POP_SUB
+    else -> BackAction.GO_CHAT
+}
+
+/**
+ * W217：层级返回后是否补展开坞 —— 只有真的落到对话根且返回前不在对话页
+ * （子页 pop 回设置根时不得展开坞）。
+ */
+internal fun shouldExpandDockAfterBack(landedRoute: String?, selected: TopDestination): Boolean =
+    landedRoute != null && isChatRoute(landedRoute) && shouldExpandDockOnBack(selected)
+
+/**
+ * 系统返回键分派（W217 层级回落）：子页 pop 一级 → 页签根收敛回对话根 → 对话根且无上一页
+ * 才退出应用。返回本次分派动作（供调用方按落点决定是否补展开坞）。
+ */
+internal fun twoStageBack(navController: NavHostController, activity: Activity?): BackAction {
     val route = navController.currentBackStackEntry?.destination?.route
-    if (route != null && isChatRoute(route) && navController.previousBackStackEntry == null) {
-        // 第二步：已在对话页且栈里只剩它 → 退出应用。显式判空：解析不到 Activity 时静默什么都不做会让用户「按返回没反应」且无迹可寻，这条日志是唯一线索。
-        if (activity != null) {
-            activity.finish()
-        } else {
-            Log.w(TAG, "back exit failed: LocalActivity is null, cannot call finish()")
+    val action = backAction(route, navController.previousBackStackEntry != null)
+    when (action) {
+        BackAction.EXIT_APP -> {
+            // 已在对话根且栈里只剩它 → 退出应用。显式判空：解析不到 Activity 时静默什么都不做会让用户「按返回没反应」且无迹可寻，这条日志是唯一线索。
+            if (activity != null) {
+                activity.finish()
+            } else {
+                Log.w(TAG, "back exit failed: LocalActivity is null, cannot call finish()")
+            }
         }
-        return
+        BackAction.POP_SUB -> {
+            // 设置族子页逐级回落；pop 失败时退回对话根兜底（不留在死页）。
+            if (!navController.popBackStack()) goChatRoot(navController)
+        }
+        BackAction.GO_CHAT -> goChatRoot(navController)
     }
-    // 第一步：无论当前在哪个页签、哪个子页，一律先回到对话页。
+    return action
+}
+
+/** 收敛回对话根（W217 自 [twoStageBack] 抽出，行为与 W127 起逐字节一致）。 */
+private fun goChatRoot(navController: NavHostController) {
     navController.navigateTop(CHAT_ROUTE)
     // 兜底收敛：navigateTop 依赖 graph.startDestinationId 命中对话页，一旦被改坏 popUpTo 会静默失败、
     // 栈继续增长；这里强制 pop 到只剩栈底，让「再按一次就退出」不依赖 popUpTo 是否生效。

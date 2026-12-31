@@ -167,9 +167,10 @@ internal fun AppScaffold(container: AppContainer, callbacks: ShellCallbacks) {
         drawerState = drawerState,
         drawerScope = drawerScope,
         onTwoStageBack = {
-            // W131 P2：返回键回对话页显式补展开（动画窗内返回被 dockActive 门压掉后无 selected 变化）。
-            if (shouldExpandDockOnBack(selected)) dockTarget = true
+            // W217：层级回落；只有真的落到对话根且返回前不在对话页才补展开坞（子页 pop 到设置根不展开）。
             twoStageBack(navController, activity)
+            val landed = navController.currentBackStackEntry?.destination?.route
+            if (shouldExpandDockAfterBack(landed, selected)) dockTarget = true
         },
     )
     // ④：坞打开时返回键先收坞（LIFO 后注册先派发）；收起动画窗内 dockTarget 已 false ⇒ 放行不吞键。

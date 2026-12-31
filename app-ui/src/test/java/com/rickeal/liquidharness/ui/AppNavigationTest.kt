@@ -207,6 +207,109 @@ class AppNavigationTest {
         )
     }
 
+    // ── W217：系统返回层级回落 ─────────────────────────────────────────────
+
+    /**
+     * 对话根且无上一页 → 退出应用（含带会话参数形态）。
+     * 变异自证：把 backAction 的 EXIT_APP 分支删掉 ⇒ 本条红。
+     */
+    @Test
+    fun backActionChatRootWithoutPreviousExits() {
+        assertEquals(BackAction.EXIT_APP, backAction(CHAT_ROUTE, hasPrevious = false))
+        assertEquals(BackAction.EXIT_APP, backAction("chat?conversationId=x", hasPrevious = false))
+    }
+
+    /**
+     * 设置族任意子页且栈内有上一页 → 只 pop 一级（工具页 → 设置总页；endpoints/edit → endpoints）。
+     * 变异自证：POP_SUB 分支条件去掉 hasPrevious ⇒ 无上一页也会误判 POP_SUB（见下一条红）。
+     */
+    @Test
+    fun backActionSettingsRoutesPopOneLevel() {
+        val routes = listOf(
+            "settings",
+            "settings/tools",
+            "settings/sandbox",
+            "settings/skills",
+            "settings/endpoints",
+            "settings/endpoints/edit?id={id}",
+            "settings/mcp",
+            "settings/mcp/edit?id={id}",
+            "settings/memory",
+            "settings/usage",
+            "settings/diagnostics",
+        )
+        routes.forEach { route ->
+            assertEquals("route=$route 应逐级回落", BackAction.POP_SUB, backAction(route, hasPrevious = true))
+        }
+    }
+
+    /**
+     * 设置族无上一页 / null / 未知路由 → 收敛回对话根；对话页有上一页也 GoChat。
+     * 变异自证：把 null 分支删掉 ⇒ 编译不过（when 非穷尽）或行为变 ExitApp；改 else 为 EXIT_APP ⇒ 本条红。
+     */
+    @Test
+    fun backActionSettingsAndUnknownWithoutPreviousFallBackToChat() {
+        assertEquals(BackAction.GO_CHAT, backAction(null, hasPrevious = true))
+        assertEquals(BackAction.GO_CHAT, backAction(null, hasPrevious = false))
+        assertEquals(BackAction.GO_CHAT, backAction("settings", hasPrevious = false))
+        assertEquals(BackAction.GO_CHAT, backAction("settings/tools", hasPrevious = false))
+        assertEquals(BackAction.GO_CHAT, backAction("settings-not-really", hasPrevious = true))
+        assertEquals(BackAction.GO_CHAT, backAction(CHAT_ROUTE, hasPrevious = true))
+        assertEquals(BackAction.GO_CHAT, backAction("chat?conversationId=x", hasPrevious = true))
+    }
+
+    /**
+     * 返回后补展开坞只在「真落到对话根且返回前不在对话页」：设置子页 pop 到设置根不得展开坞。
+     * 变异自证：去掉 isChatRoute 判定 ⇒ (settings, SETTINGS) 误为 true 红。
+     */
+    @Test
+    fun shouldExpandDockAfterBackOnlyOnChatLanding() {
+        assertTrue(shouldExpandDockAfterBack(CHAT_ROUTE, TopDestination.SETTINGS))
+        assertFalse(shouldExpandDockAfterBack("settings", TopDestination.SETTINGS))
+        assertFalse(shouldExpandDockAfterBack(CHAT_ROUTE, TopDestination.CHAT))
+        assertFalse(shouldExpandDockAfterBack(null, TopDestination.SETTINGS))
+        assertFalse(shouldExpandDockAfterBack("settings/tools", TopDestination.SETTINGS))
+    }
+
+    /**
+     * W217：页签跳转不再保存/恢复子页状态（用户字面裁决「页签点击固定回落根路由」）。
+     * 变异自证：加回任一状态保存/恢复开关 ⇒ 本条红；删掉 popUpTo 块 ⇒ popUpTo 断言红。
+     */
+    @Test
+    fun navigateTopDoesNotRestoreSavedSubRouteState() {
+        val source = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavigation.kt")
+        assertFalse(
+            "navigateTop 不得恢复子页状态（否则坞点设置落回上次子页）",
+            source.contains("restoreState = true"),
+        )
+        assertFalse(
+            "navigateTop 不得保存子页状态（popUpTo 保存会导致 restore 复活）",
+            source.contains("saveState = true"),
+        )
+        assertTrue(
+            "navigateTop 必须保留 popUpTo（删掉会回退栈无限增长、每次切页重建 ViewModel）",
+            source.contains("popUpTo(graph.startDestinationId)"),
+        )
+    }
+
+    /**
+     * W217：twoStageBack 按 BackAction 分派（POP_SUB 分支体必须 popBackStack）。
+     * 变异自证：把 POP_SUB 分支体改回 goChatRoot（W216 旧行为：子页返回直跳对话根）⇒
+     * 分支体唯一字样断言红（W217 审查 P1：旧两条 contains 在 enum 定义 / drain 里恒绿）。
+     */
+    @Test
+    fun twoStageBackDispatchesBackAction() {
+        val source = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavigation.kt")
+        assertTrue(
+            "POP_SUB 分支体必须调 popBackStack 并回落 goChatRoot（唯一字面）",
+            source.contains("if (!navController.popBackStack()) goChatRoot(navController)"),
+        )
+        assertTrue(
+            "POP_SUB 分支标签必须存在",
+            source.contains("BackAction.POP_SUB ->"),
+        )
+    }
+
     /**
      * Gradle 单测工作目录 = 模块目录；IDE 里可能是仓库根 —— 两个候选都试
      * （同 GlassSplitStructureTest 的防 flaky 约定）。
