@@ -54,6 +54,7 @@ bash scripts/arch-guard-selftest.sh     # 守卫自测：数十分钟，后台�
 bash scripts/w55-probe-form-sync.sh     # 生产写点形态 ↔ PROBE_FORMS 认领自检（认领数波动即红）
 bash scripts/w46-local-secret-gate.sh   # 3b-ext：路径/设备标识/PAT/端点名 自扫（含双分隔符转义形）
 python3 scripts/verify_contract_status.py  # docs/03-contracts §五「现役状态」列机读对账
+python3 scripts/verify-wave-anchors.py --latest  # 波次证据锚句对账（G10 四载体 ↔ g1 + g2 sha 链）
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'   # scripts 单测
 
 # 证据链（每波；N = 波次号）
@@ -68,6 +69,9 @@ bash scripts/check-row-annotations.sh <N>   # 台账行注记核对（参数是�
   `g*_guard_w*.txt`。数字无件 = 欠账。
 - 🔴 **证据件必须带身份句**：`wave = w<N>` / `head = <完整 sha>`（本仓 SHA-256，64 位）/ `at = <UTC>` /
   `dirty = yes|no`（W78 起）。代码批提交后要在**干净树**重跑另存纸，不得拿提交前的 dirty 工作树纸冒充终态。
+- **head 口径（W215 补注）**：证据基线件（g1/g2/g3/g4/g5/aux/index）的 `head` = 本波代码批终态 tip；
+  `ci_runs_w<N>.txt` 抬头的 `head` = 本波首笔按契约㉒补登的对象（上一波终态 tip = BASE）—— 两种口径并存，
+  前者指「证据取自哪棵树」，后者指「补登哪一 tip 的双 run」。
 - 🔴 **证据链**：每波产物进 `evidence/raw/w<N>/`（`g1_guard` / `g2_mutations` / `g3_fulltest` / `g4_apk` /
   `g5_device` / `aux_gates` / `ci_runs_w<N>` / `index.md` / `MANIFEST_w<N>.txt`），一律 `.txt`（`.gitignore`
   静默排除 `*.log`）。顺序固定「最后一改 → `gen-manifest` → `verify-manifests`」
