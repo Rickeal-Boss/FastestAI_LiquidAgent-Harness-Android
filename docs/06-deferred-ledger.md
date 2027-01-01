@@ -2828,7 +2828,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK **72573357** B sha256 `3257c2ba…`，装机三步法 Success（session 1966985205），pm path 回读 sha256 一致；冷启 COLD 1282ms；返回层级链（设置 → Agent 工具 → 返回 → 设置总页 → 返回 → 对话主页 → 坞点设置 → 设置总页）逐屏 uiautomator 核对；替代链（设置 → 工具 → 坞点对话 → 坞点设置 → 设置总页）通过；坞栏按压/拖动 5s/6s 截图核对不越界；journal 143/143 配平（286 行）；logcat FATAL/ANR 0。
 > **挂账**：W144-ⓒ-1 / W136-ⓒ-1 / W137-ⓒ-1 与 ⓓ 全维持不代裁；W215 外审 P3-2 --audit-errata、P3-3 --latest 漏落、P3-4 注释剥离措辞 维持后续评估；AGENTS.md 头部 Verified-as-of 戳陈旧（W195）登记下一轮全量复核；候选 2/3、McpServerEditScreen trailingIcon 维持后续波；弹卡频率 ⓓ-① 按名会话授权维持挂账；vacuous 存量 8 项维持不测。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48382/49999（27 模块）**；`fulltest` **1736/0/0/0**；APK **72573357** B sha256 `3257c2ba…`；`verify_contract_status` rc=0；scripts 单测 246 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w217.txt 与收尾批重算。
-> **CI 实况**：W217 推送双 run 见 ci_runs_w217.txt（收尾批回填）。
+> **CI 实况**：W217 首笔 `c571c6d` + 批1 `65194ea` + 证据批 `7e2fe3a` 一次推送（push head = 7e2fe3a = 本波终态）→ 双绿（Build `53086988135` / Secret `53086988099`，created 2027-01-01T04:13:54Z，attempt 1，公开 API 四字段实查 total_count=2，Build 五 job 全 success）；收尾批 tip 双 run 由 W218 首笔按契约㉒补登；W216 收尾批 tip `7537cdd` 双 run 已由本波首笔按契约㉒补登（Build 52937708307 / Secret 52937708563）。
 
 ### W216 段（2026-12-31）— app 命名裁决落地（:app-ui 拆分）+ 弹卡频率提示词批量化 + W215 外审 P2-1/P3 + 内审 P3-1 收口（结构+修复波；后期阶段第 74 波）
 
