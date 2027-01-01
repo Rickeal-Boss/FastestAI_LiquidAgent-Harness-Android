@@ -1,0 +1,72 @@
+W221 g5 真机行使（结构化回归 14 项 + P2/P3 修复复验 + 最终包重装；简化治理不回灌截图、端点标识/密钥不进仓）
+wave = w221
+head = ac111b199a4198d4282bb265cd0cf3e88c76c68c69a4abcb0c91788e9b6be32f（W221 批2 tip = 代码批终态）
+at = 2027-01-02T01:45Z
+dirty = no
+============
+
+== A. 装机身份（三轮装机均身份比对）==
+  最终 APK 70006931 B，sha256 e21900361c91d5540ff831c5e1acddc58dfb08be15f4ffec61c253eb8f3986d2；
+  adb push + pm install -r Success（屏亮态一次成功）；pm path 拉回已装 base.apk sha256
+  逐字节一致（w221_fix2_installed.apk）；冷启 am start -W Status ok / COLD / TotalTime 1308ms；
+  应用数据保留（端点配置/会话均在）。
+  （过程如实：P2 修复首建包 e653b33d/72467669 曾装机行使回归与修复复验——行为与最终包
+  一致（helper 抽取 + @Composable 注解修复为行为保持重构，真机 bounds 逐字节相同）；
+  最终取证与装机身份锚净态 e2190036。）
+
+== B. 结构化回归矩阵（第一轮 14 项）==
+  0  唤醒 + 在线：WAKEUP → mWakefulness=Awake → 截图非全黑；adb devices 在线。 ✅
+  2a 冷启：force-stop → pidof 空 → am start -W Status ok / WaitTime 3022ms。 ✅
+  2b 会话发送/流式/停止：流式中三点指示器 + 停止键 + 顶栏轮次计数；完成后用量行
+     「2.4k in / 169 out (0.0%, 0 cached)」；停止 journal cancelled=true activeMs=9985
+     且气泡在单词中间截断。 ✅
+  2c 工具审批：file_list 自动放行（工具卡 ✓16ms empty directory）；file_write 审批弹窗
+     参数明文 + 四操作；拒绝 → 模型确认未创建；允许一次 → journal tools=2（write+读回），
+     模型确认 11 chars created。 ✅
+  2d 技能页：列表两卡（notes-organizer / pdf-toolkit，来源 asset，开关 ON）+ 新建/刷新；
+     卡片本体与长按均无详情入口（uiautomator 证实仅开关 clickable）——「打开技能详情」
+     无此界面，⛔ 不适用。 ✅/⛔
+  2e MCP 页：空态「还没有 MCP 服务器」渲染正常（设备无 MCP 配置，列表语义为空）。 ✅
+  2f 设置 + 端点编辑：端点列表 3 预置 + 新端点带「当前」标记；编辑屏全字段 +
+     API Key 留空沿用现有密钥（不回显）+ 高级配置展开（工具调用 ON / 图片输入 ON）；
+     未改任何配置（中途误触删除曾弹确认框，已「取消」，配置原样）。 ✅
+  2g 诊断页：72 行产物预览、被拒 0 行、脱敏警示 +「导出并分享」未触发；账行含
+     memory_rendered=2/2、prefix fp、auto_compact=noop reason=below_trigger。 ✅
+  2h 导航：页签切换（对话↔设置）、Tab 坞玻璃胶囊 + active 高亮、两级返回
+     （编辑屏→列表→设置；诊断→设置→会话）。 ✅
+  2i W14-11 视觉复测：附件 chip + 原图缩略图入气泡 → 模型回读「Left is red and right is
+     green.」与图片语义逐字一致；journal inputChars=75 tools=0 cancelled=false。 ✅
+  4  稳定性：crash 缓冲 0 字节；无 FATAL EXCEPTION、无 ANR；pid 自冷启全程存活；
+     应用 pid 的 E 级日志仅 ColorOS 框架噪音，无应用代码异常。 ✅
+
+== C. P2/P3 修复复验（第二轮，e653b33d 装机）==
+  P2 齿轮坞按钮遮挡（批2 修复：视口底部内缩 66dp）：
+  · 端点列表页滚到底，末卡（SenseNova）删除钮文本节点 [120,1725][205,1779] 完全在视口内；
+    底部坞/齿轮区起点 y≈2154，间隙约 375px（修复前为被齿轮盖住的残条 [120,2145][205,2154]）；
+    + FAB 亦不再压卡；DeepSeek/Ollama 卡「设为当前/删除」正常无回归。 ✅
+  · 编辑页内容超高后可滚动（上滚 ~311px 后）红色删除钮 [42,1722][1866] 与坞按钮
+    [42,2154][210,2245] 完全无重叠；展开高级配置「图片输入」标签与描述完整可见，
+    齿轮退到卡片下方空区（工具调用 ON / 图片输入 ON 原样未动）。 ✅
+  P3 端侧措辞（批2 修复）：
+  · 抽屉副标题「Agent 本地运行 · 数据不出设备」；设置页 about hint「云端模型 Agent
+    harness · 数据留在本机」；dump 复核两新文案 FOUND、旧词「端侧运行」「端侧 Agent
+    harness」NOT-FOUND。 ✅
+  残留 P3 观察（如实登记，不阻塞）：编辑页初始滚动位（未滚动）删除胶囊左下角与坞按钮
+    仍有 168×23px 角部重叠（x42-210 / y2154-2177）；文字与点击区不受影响，滚到底完全可见。
+    若要初始位也零重叠需再加大内缩或上移删除钮——登记为观察项，主会话裁决不追改。
+
+== D. 最终包重装复验（第三轮，e2190036）==
+  装机身份：本地源 APK sha256 e2190036…986d2 / 70006931 B；push + pm install -r Success
+    （屏亮态一次成功）；pm path 拉回已装 base.apk sha256 逐字节一致（w221_fix2_installed.apk）。
+  冷启：am start -W Status ok / COLD / TotalTime 1308ms。
+  3a 端点列表滚到底末卡删除钮 [120,1725][205,1779] 完全在视口内，与底部坞/齿轮区
+    （y≈2154+）间隙约 375px；+ FAB 不压卡；其余卡片无回归（w221_fix2_endpointlist.png）。
+  3b 编辑页滚到底删除钮 [42,1722][1866] 与坞按钮 [42,2154][210,2245] 完全无重叠
+    （w221_fix2_endpointedit.png）。
+  稳定性：crash 缓冲 0 字节；main 缓冲无 FATAL/ANR；应用 pid 25897 存活。
+  一致性：与上轮 e653b33d 两处靶点删除钮 bounds 逐字节相同——helper 抽取 + @Composable
+    注解修复为行为保持重构，真机表现零漂移。设备现装字节 = g4 纸记录字节。
+
+== E. 未行使（沿用 W218/W219/W220 清单）==
+  退化路径 / RTL / 1M 满窗 / 外部 https MCP / 真机 400 自愈 / speak TTS；
+  技能详情界面不存在（⛔ 不适用，非 vacuous）；编辑页初始位角部重叠观察项（见 C）。

@@ -1,0 +1,25 @@
+W221 g2 变异必红（GEN_RE POSIX 盘符挂载形第十二态两条负控；干净树 ac111b1）
+wave = w221
+head = ac111b199a4198d4282bb265cd0cf3e88c76c68c69a4abcb0c91788e9b6be32f
+at = 2027-01-02T01:58Z
+dirty = no
+============
+m1: GEN_RE 去掉 POSIX_RE 段 ⇒ 第十二态正控不响（STATE12a/c/d 连带 3 失败）；还原后 sha == before；restored_ok=true 必红
+m2: 删 STATE12 探针清理行 ⇒ 回绿检查失败（STATE12e 1 失败）；还原后 sha == before；restored_ok=true 必红
+基线 sha_before=e2e27dec6aa6f715decf80aafbe767260b13a42476a9dd17b3af890f52826437
+m1 RED | sha_before=e2e27dec6aa6f715decf80aafbe767260b13a42476a9dd17b3af890f52826437 | sha_mutated=599c5de2a2afae47b5cfaece5825be60a5ce2fc0a3568f3001ab94eaddb28820 | sha_restored=e2e27dec6aa6f715decf80aafbe767260b13a42476a9dd17b3af890f52826437 | selftest_rc=1 | SELFTEST_FAILS=3 | RESULT=RED
+m2 RED | sha_before=e2e27dec6aa6f715decf80aafbe767260b13a42476a9dd17b3af890f52826437 | sha_mutated=c438bc6e1b60bbcef50201693436b5c54bc64011d17fe0252648222ceac1d081 | sha_restored=e2e27dec6aa6f715decf80aafbe767260b13a42476a9dd17b3af890f52826437 | selftest_rc=1 | SELFTEST_FAILS=1 | RESULT=RED
+
+[c1] m1 GEN_RE 去掉 POSIX_RE 段（scripts/w46-local-secret-gate.sh）
+  file=scripts/w46-local-secret-gate.sh
+  sha_before=e2e27dec6aa6f715decf80aafbe767260b13a42476a9dd17b3af890f52826437 sha_mutated=599c5de2a2afae47b5cfaece5825be60a5ce2fc0a3568f3001ab94eaddb28820 sha_restored=e2e27dec6aa6f715decf80aafbe767260b13a42476a9dd17b3af890f52826437
+  cmd=bash scripts/w46-local-secret-gate.sh --selftest rc=1
+  RESULT=RED
+  note: SELFTEST_FAILS=3（STATE12a 正控不响 / STATE12c 门禁子调用 rc 期望 1 实得 0 / STATE12d RED 行数期望 1 实得 0）；还原后 sha == before；restored_ok=True
+
+[c2] m2 删 STATE12 探针清理行（scripts/w46-local-secret-gate.sh）
+  file=scripts/w46-local-secret-gate.sh
+  sha_before=e2e27dec6aa6f715decf80aafbe767260b13a42476a9dd17b3af890f52826437 sha_mutated=c438bc6e1b60bbcef50201693436b5c54bc64011d17fe0252648222ceac1d081 sha_restored=e2e27dec6aa6f715decf80aafbe767260b13a42476a9dd17b3af890f52826437
+  cmd=bash scripts/w46-local-secret-gate.sh --selftest rc=1
+  RESULT=RED
+  note: SELFTEST_FAILS=1（STATE12e 移除后回绿检查失败：探针未清理 ⇒ 门禁子调用仍 rc=1）；还原后 sha == before；restored_ok=True

@@ -1,0 +1,31 @@
+W221 g4 APK 构建（最终树 ac111b1）
+wave = w221
+head = ac111b199a4198d4282bb265cd0cf3e88c76c68c69a4abcb0c91788e9b6be32f（W221 批2 tip：P2 修复 + P3 措辞 + G11 拆分；BASE = c9baa43）
+at = 2027-01-02T01:40Z
+dirty = no
+============
+[localbuild] WARN  回落代理 127.0.0.1:1799 无监听且未显式给 *_proxy ⇒ 本次直连（网络不可达时请自行 export https_proxy）
+[localbuild] repo            = <workspace>
+[localbuild] JAVA_HOME       = <env>/jdk/jdk-21.0.12.1+1
+[localbuild] ANDROID_HOME    = <env>/sdk
+[localbuild] GRADLE_USER_HOME= <env>/gradle-home
+[localbuild] launcher        = ./gradlew  task=:app:assembleDebug
+[localbuild] 开始构建
+-------------------------------------------------------------------
+BUILD SUCCESSFUL（净态构建 38s；504 actionable tasks: 1 executed, 503 up-to-date）
+-------------------------------------------------------------------
+终态 APK 70006931 B，sha256 e21900361c91d5540ff831c5e1acddc58dfb08be15f4ffec61c253eb8f3986d2
+（164 文件 multi-dex：classes.dex 41215688 B / classes18.dex 14147212 B / classes19.dex 8748836 B 等）
+
+== 确定性复核（G1 判据：删包重建两次字节一致）==
+  删 app-debug.apk → 构建 A：70006931 B rc=0
+  删 app-debug.apk → 构建 B：70006931 B rc=0
+  A == B ⇒ 净态构建确定性成立。
+  构建史如实：增量中间态曾现两态——e653b33d/72467669（P2 修复首建，19 executed）与
+  babacfb9/73396261（helper 抽取首建，7 executed）；两者为增量打包中间态差异，
+  净态（删包）两复一致取 e2190036。g4 取证与装机身份均锚净态 e2190036。
+
+== 装机 ==
+  adb push + pm install -r Success（屏亮态一次成功）；pm path 拉回已装 base.apk
+  sha256 逐字节比对 e2190036 一致（w221_fix2_installed.apk）；冷启 am start -W
+  Status ok / COLD / TotalTime 1308ms（见 g5）。

@@ -1,0 +1,14 @@
+W221 CI run 登记（GitHub Actions 公开 API 实查四字段）
+wave = w221
+head = （本波证据批 push head；双 run 由收尾批回填）
+registered_head = c9baa4315fc273df5dee638b6f789a69a653a8b26db212315642a642a18f7434（补登对象：契约㉒ 的上一波 tip = W220 收尾批 tip；本波首笔 599da5c 已补登）
+push_head = （本波证据批 push head；双 run 由收尾批回填）
+closing_head = （本波收尾批 tip；双 run 由 W222 首笔按契约㉒补登）
+at = 2027-01-02T02:00Z（公开 API 实查；head_sha 列表 total_count=2）
+dirty = 0
+============
+
+W220 收尾批 tip c9baa43 双 run 已由本波首笔 599da5c 按契约㉒补登（Build 53161501277 / Secret 53161501206，均 success 2027-01-01T15:51:04Z attempt 1；见 evidence/raw/w220/ci_runs_w220.txt）。
+
+W221 首推（证据批 push head）：
+  （推送后由收尾批回填四字段）
