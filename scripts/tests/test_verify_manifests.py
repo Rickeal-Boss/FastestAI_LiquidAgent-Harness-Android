@@ -212,10 +212,10 @@ class SelftestPaperGuardTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         return str(paper)
 
-    def test_cases_parse_yields_52_with_unescaped_quotes(self):
+    def test_cases_parse_yields_53_with_unescaped_quotes(self):
         cases = VM.parse_selftest_cases(self.root)
         self.assertIsNotNone(cases)
-        self.assertEqual(52, len(cases))
+        self.assertEqual(53, len(cases))
         g19 = [c for c in cases if c[0] == "G19"]
         self.assertEqual(1, len(g19))
         # shell 双引号内的 \" 已还原，与 selftest 实际 print 的 PASS 行同形

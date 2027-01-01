@@ -114,8 +114,8 @@ SELFTEST_CONTROL_ENTRIES = [
 # W205：selftest CASES +3（G6 core-agent-run 禁边 / G5b 注释化 / G15b 注释化）
 # ⇒ 51 / 55（本常量与 CASES、纸抬头三处对账，见上方 W116 注）。
 # W210：selftest CASES +1（G15c 受保护清单第三锚 m_g15c_anchor）⇒ 52 / 56。
-EXPECTED_SELFTEST_CASES = 52
-EXPECTED_SELFTEST_TOTAL = 56
+EXPECTED_SELFTEST_CASES = 53
+EXPECTED_SELFTEST_TOTAL = 57
 
 # W116（判据 ⑩）：纸 ↔ 代码树绑定的路径形态与机器字段（全部行首锚定）。
 # 波号必须由**路径**独立推出，再与纸内 `wave = w<N>` 自指行互证 ——

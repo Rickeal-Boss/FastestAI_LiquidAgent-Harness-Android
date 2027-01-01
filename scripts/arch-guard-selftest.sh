@@ -229,6 +229,11 @@ CASES=(
   "G20|挂账不丢失：从台账副本删掉 W3-05 那一行|m_g20|"
   "G22|切换守卫被调用：删掉 SettingsViewModel 里全部 evaluateSwitch 调用行|m_g22|0 处「val x = evaluateSwitch("
   "G23|自动压缩被调用：删掉 ChatViewModel 里 .autoCompactOnSettled( 调用行|m_g23|调用 = 0 处（要求恰好 1）"
+  # W218（外审 P1-2）：G24 五锚此前 0 变异自证 —— 误删任一锚（如删 readWhenSettled
+  # 体内的 awaitSettled() 调用行）旧 selftest 照样全绿。选 ② 锚 = 守卫自注的靶心
+  # （W118 外审 P1-1 实证「删生产 awaitSettled 后 JVM 用例仍 BUILD SUCCESSFUL」）；
+  # 只删独立调用行，不动定义本体与其余四锚（batch 同树归因保持单一）。
+  "G24|冷启门闩被删：删 readWhenSettled 体内 awaitSettled() 独立调用行（五锚之②）|m_g24|readWhenSettled 缺非注释 awaitSettled()（门闩被删/被注释）"
 )
 
 if [ "$LIST_ONLY" -eq 1 ]; then
@@ -925,6 +930,21 @@ m_g23() {
   sed -i '/\.autoCompactOnSettled(/d' "$abs"
   if grep -q '\.autoCompactOnSettled(' "$abs"; then return 1; fi
   ev G23 ".autoCompactOnSettled( 调用 = 0 处（要求恰好 1）"
+}
+
+# W218（外审 P1-2）：G24 五锚（readWhenSettled 唯一实现 / awaitSettled 非注释 /
+# 双门面 / AppNavHost 双接线）此前 0 变异自证。本 case 选 ② 锚 = 守卫自注的靶心：
+# 删 ActiveSessionRegistry.readWhenSettled 体内的 awaitSettled() 独立调用行 ⇒
+# G24 必红，证据串取守卫 detail 的独有措辞。只删独立调用行
+# （^[[:space:]]*awaitSettled()$），不动 awaitSettled 定义本体与其余四锚。
+# grep 用 ERE（\(\) 转义字面括号），sed 默认 BRE（() 即字面量）——与 m_g22/m_g23 同型。
+m_g24() {
+  local abs="$1/core-data/src/main/java/com/rickeal/liquidharness/core/data/ActiveSessionRegistry.kt"
+  [ -f "$abs" ] || return 1
+  grep -qE '^[[:space:]]*awaitSettled\(\)[[:space:]]*$' "$abs" || return 1
+  sed -i '/^[[:space:]]*awaitSettled()[[:space:]]*$/d' "$abs"
+  if grep -qE '^[[:space:]]*awaitSettled\(\)[[:space:]]*$' "$abs"; then return 1; fi
+  ev G24 "readWhenSettled 缺非注释 awaitSettled()（门闩被删/被注释）"
 }
 
 # =============================================================================

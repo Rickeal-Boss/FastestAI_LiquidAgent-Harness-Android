@@ -48,12 +48,16 @@
   排除（跨设备迁移会把模型使用痕迹静默带走，且统计与本机配置不再对应）。
   W210：损坏备份 `.corrupt` 同族排除（`memory.json.corrupt` / `usage.json.corrupt`
   原文含同样内容，只排除真值源不排除备份等于开了一个侧门）。
+  W218（P3-3）：`endpoints.json.corrupt` 同口径补入 —— EndpointStore.loadOrSeed
+  失败时另存的损坏备份含 baseUrl 等端点元数据，与真值源同族（只排真值源不排
+  备份等于开侧门）。
 -->
 <data-extraction-rules>
     <!-- 云备份（Auto Backup，Android 12+ 的规则形态） -->
     <cloud-backup>
         <exclude domain="file" path="harness/secrets/" />
         <exclude domain="file" path="harness/endpoints.json" />
+        <exclude domain="file" path="harness/endpoints.json.corrupt" />
         <exclude domain="file" path="harness/mcp-servers.json" />
         <exclude domain="file" path="harness/conversation.json" />
         <exclude domain="file" path="harness/memory.json" />
@@ -70,6 +74,7 @@
     <device-transfer>
         <exclude domain="file" path="harness/secrets/" />
         <exclude domain="file" path="harness/endpoints.json" />
+        <exclude domain="file" path="harness/endpoints.json.corrupt" />
         <exclude domain="file" path="harness/mcp-servers.json" />
         <exclude domain="file" path="harness/conversation.json" />
         <exclude domain="file" path="harness/memory.json" />

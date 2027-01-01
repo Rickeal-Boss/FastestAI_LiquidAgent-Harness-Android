@@ -1537,6 +1537,7 @@ DATA_EXTRACTION_RULES="app/src/main/res/xml/data_extraction_rules.xml"
 G15C_PROTECTED_PATHS=(
   'harness/secrets/'
   'harness/endpoints.json'
+  'harness/endpoints.json.corrupt'
   'harness/mcp-servers.json'
   'harness/conversation.json'
   'harness/memory.json'
