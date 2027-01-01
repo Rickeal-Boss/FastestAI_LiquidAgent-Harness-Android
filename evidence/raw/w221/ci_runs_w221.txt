@@ -3,7 +3,7 @@ wave = w221
 head = 437e4cf6782905e6cc89322269d5810d62940c75b026467b2ea183c1abd77070（本波证据批 push head）
 registered_head = c9baa4315fc273df5dee638b6f789a69a653a8b26db212315642a642a18f7434（补登对象：契约㉒ 的上一波 tip = W220 收尾批 tip；本波首笔 599da5c 已补登）
 push_head = 437e4cf6782905e6cc89322269d5810d62940c75b026467b2ea183c1abd77070（本波证据批 push head，其双绿见下）
-closing_head = （本波收尾批 tip；双 run 由 W222 首笔按契约㉒补登）
+closing_head = 5b3622040e66019409febcbf35c33fd5bd74adb8e6c1425835ae9fb559d64744（本波收尾批 tip；双 run 已由 W222 首笔按契约㉒补登，见文末）
 at = 2027-01-02T02:22Z（公开 API 实查；head_sha 列表 total_count=2）
 dirty = 0
 ============
@@ -16,3 +16,13 @@ W221 首推 437e4cf（证据批 push head）：
   **双绿**（公开 API 四字段实查 2027-01-02 W221，head_sha=437e4cf…7070 全长精确匹配，total_count=2；
   updated_at Build 18:15:42Z / Secret 18:14:03Z）
   （收尾批 tip 双 run 由 W222 首笔按契约㉒补登）
+
+W222 首笔按契约㉒补登（公开 API 四字段实查 2027-01-02，head_sha 全长精确匹配）：
+  收尾批 tip 5b362204…44744（total_count=2）：
+    Build       53179616980  completed  success  push  2027-01-01T18:20:07Z  attempt 1
+    Secret      53179616942  completed  success  push  2027-01-01T18:20:07Z  attempt 1
+    **双绿**
+  尾笔 e34e577…4c5a（AGENTS.md 纯文档；total_count=1）：
+    Secret      53180151129  completed  success  push  2027-01-01T18:24:26Z  attempt 1
+    Build 0 run——build.yml on.push.paths-ignore 命中 `**/*.md`（按 AGENTS §八既定口径：
+    纯文档提交 Build 跳过 0 run，不算绿也不算红；Secret scan 无 paths 过滤必跑）。
