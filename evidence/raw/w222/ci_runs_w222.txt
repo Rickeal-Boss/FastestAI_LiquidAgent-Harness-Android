@@ -1,10 +1,10 @@
 W222 CI run 登记（GitHub Actions 公开 API 实查四字段）
 wave = w222
-head = （本波证据批 push head，推送后由 API 实查回填；双 run 由 W223 首笔按契约㉒补登）
+head = 5ef830bc22d42c579df7ab787f44dccc5bf2faeca8c3d8b2ff0c3c3701c5eb84（本波证据批 push head）
 registered_head = e34e577ba31851ae540828184eeee6b1998fd1a29f693b63b4ae1a1d64c44c5a（补登对象：W221 尾笔；本波首笔 4a97a0f 已补登其 Secret 单 run）
-push_head = （本波证据批 push head）
+push_head = 5ef830bc22d42c579df7ab787f44dccc5bf2faeca8c3d8b2ff0c3c3701c5eb84（本波证据批 push head，其双绿见下）
 closing_head = （本波收尾批 tip；双 run 由 W223 首笔按契约㉒补登）
-at = 2027-01-02T04:20Z
+at = 2027-01-01T20:20Z（公开 API 实查；head_sha 列表 total_count=2）
 dirty = 0
 ============
 
@@ -17,4 +17,10 @@ W222 首笔 4a97a0f 按契约㉒补登（公开 API 四字段实查 2027-01-02�
     Secret      53180151129  completed  success  push  2027-01-01T18:24:26Z  attempt 1
     Build 0 run——build.yml on.push.paths-ignore 命中 `**/*.md`（按 AGENTS §八既定口径：
     纯文档提交 Build 跳过 0 run，不算绿也不算红；Secret scan 无 paths 过滤必跑）。
-  （本波证据批 push head 双 run 由 W223 首笔按契约㉒补登）
+
+W222 首推 5ef830b（证据批 push head）：
+  Build       53193750419  completed  success  push  2027-01-01T20:16:49Z  attempt 1
+  Secret      53193750446  completed  success  push  2027-01-01T20:16:49Z  attempt 1
+  **双绿**（公开 API 四字段实查 2027-01-02 W222，head_sha=5ef830bc…eb84 全长精确匹配，
+  total_count=2；**首推即绿**——POSIX 引号分支收口后 Secret scan 一次过）
+  （收尾批 tip 双 run 由 W223 首笔按契约㉒补登）

@@ -2833,7 +2833,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48101/49999（27 模块）**；`fulltest` **1781/0/0/0**；APK **71183013** B sha256 `d629d41f…`；`verify_contract_status` rc=0；scripts 单测 268 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w222.txt；w46 selftest 全态 GREEN。
 > **挂账**：OPEN 2（常驻载体两行，按双键白名单维持，1M 真机面永久不得写成通过）；其余 214 行状态列 CLOSED（风险未随之清零，见 writeoff §四）。本波不新增台账 ID 行。
 > **ⓓ 待字面（维持挂账，不代裁）**：① _WORDS 扩表（本波实证必要性）③ verify_ledger_stats 射程扩到全台账 216 行 ④ 段级 canonical 数 / ci_runs 三字段纳入机读对账 ⑤ 剪贴板读取关死确认 ⑥ CI 3b-ext 同步 POSIX（**执行面已由本波批B 完成，销账待字面**）。② finalize 第 4 步已由本波批D2 完成（销账待字面）。
-> **CI 实况**：首笔补登（API 四字段实查 2027-01-02）：W221 收尾批 `5b36220` 双绿 Build `53179616980` / Secret `53179616942`（success 2027-01-01T18:20:07Z attempt 1）；尾笔 `e34e577` Secret `53180151129` success（18:24:26Z，Build 按 paths-ignore 0 run）。本波 push head 双 run 由 W223 首笔按契约㉒补登。
+> **CI 实况**：本波证据批 `5ef830b`（push head）**双绿**（Build `53193750419` / Secret `53193750446`，均 success 2027-01-01T20:16:49Z attempt 1，公开 API 四字段实查 total_count=2；**首推即绿**——POSIX 引号分支收口后 Secret scan 一次过）；收尾批 tip 双 run 由 W223 首笔按契约㉒补登；W221 收尾批 `5b36220` 双绿（Build `53179616980` / Secret `53179616942`，18:20:07Z）+ 尾笔 `e34e577` Secret `53180151129`（18:24:26Z，Build 0 run）已由本波首笔 4a97a0f 补登。
 
 ### W221 段（2027-01-02）— W220 四份外审收尾收口 + GEN_RE POSIX 形态加固 + 真机结构化回归 + P2 修复（收官质量波；后期阶段第 79 波）
 
