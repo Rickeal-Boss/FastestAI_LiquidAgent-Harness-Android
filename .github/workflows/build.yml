@@ -503,7 +503,8 @@ env:
   # W216：1725 + 1 = 1726（MEMORY_MAINTENANCE 第 3 条审批合并指引钉 1；:app-ui 拆分 @Test 守恒）
   # W217：1726 + 10 = 1736（导航层级返回纯函数 4 + 源码钉 2；Tab 坞按压内容缩放纯函数 3 + 源码钉 1）
   # W218 批1：1736 + 4 = 1740（Tab 坞硬边界几何纯函数 3 + 静态折射/冻结窗/面板外扩源码钉 1）
-  EXPECTED_TESTS: '1740'
+  # W218 批3：1740 + 22 = 1762（结构化输出：OutputSchemaSpec 校验真值表 + 持久化兼容 9；OpenAiCompatibleAdapter json_schema 形态 6；SettingsContractTest 源码钉 1；OutputSchemaEditorTest 纯逻辑 6）
+  EXPECTED_TESTS: '1762'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若

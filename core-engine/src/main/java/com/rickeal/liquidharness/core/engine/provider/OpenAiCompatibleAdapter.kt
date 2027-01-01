@@ -86,14 +86,15 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
                 put("tools", buildJsonArray { tools.forEach { add(toolObject(it)) } })
                 put("tool_choice", "auto")
             }
-            if (endpoint.jsonMode && tools.isEmpty()) {
-                // 强制 JSON 模式（端点 jsonMode 开关，用户 W8 需求 B 路）。
-                // north 无 response_format ⇒ 由 UI 侧降级标 ⚠️，adapter 不做能力探测请求。
-                // tools 优先、jsonMode 让路：`json_object` 强制模型只输出 JSON 对象，与
-                // `tool_calls` 协议冲突，部分端点同时收到两者直接 400；工具循环是 harness
-                // 主体，故 tools 在场时本轮不发 response_format（无 tools 的轮次照发，
-                // 不是静默丢弃用户设置）。
-                put("response_format", buildJsonObject { put("type", "json_object") })
+            if (tools.isEmpty()) {
+                // W218：spec 合法 ⇒ `json_schema`（优先于 jsonMode）；否则 jsonMode ⇒
+                // `json_object`（W218 前的现役字节，逐字节不变）。两种形态都让路给 tools：
+                // 都强制模型只输出 JSON，与 `tool_calls` 协议冲突，部分端点同时收到两者
+                // 直接 400；工具循环是 harness 主体，故 tools 在场时本轮不发 response_format
+                // （无 tools 的轮次照发，不是静默丢弃用户设置）。构造器在 OutputSchemaBody.kt
+                // （本文件余量不足，G10）。north 无 response_format ⇒ UI 侧降级标 ⚠️，
+                // adapter 不做能力探测请求。
+                responseFormatObject(endpoint)?.let { put("response_format", it) }
             }
             applyReasoningStyle(endpoint, this)
             // 自定义协议**最后** merge：可追加新键，RESERVED_BODY_KEYS 一律跳过（不许覆盖上面已定的键）。

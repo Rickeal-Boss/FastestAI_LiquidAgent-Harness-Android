@@ -6,6 +6,8 @@ import com.rickeal.liquidharness.core.model.FinishReason
 import com.rickeal.liquidharness.core.model.ThinkingMode
 import com.rickeal.liquidharness.core.model.GenerationEvent
 import com.rickeal.liquidharness.core.model.GenerationRequest
+import com.rickeal.liquidharness.core.model.OutputSchemaField
+import com.rickeal.liquidharness.core.model.OutputSchemaSpec
 import com.rickeal.liquidharness.core.model.PromptCacheStatus
 import com.rickeal.liquidharness.core.model.promptCacheStatus
 import com.rickeal.liquidharness.core.model.ReasoningStyle
@@ -603,6 +605,117 @@ class OpenAiCompatibleAdapterTest {
             )
         )
         assertNull(body["response_format"], "tools 在场时 jsonMode 必须让路")
+        assertEquals("auto", body["tool_choice"]!!.jsonPrimitive.content)
+        assertTrue((body["tools"] as JsonArray).isNotEmpty(), "tools 本身照发")
+    }
+
+    // ------------------------------------------------------------ W218 结构化输出
+
+    /** spec 合法 ⇒ `type=json_schema`、`strict` 恒显式 true、name 落位在 `json_schema.name`。 */
+    @Test
+    fun structuredOutputEmitsJsonSchemaWithStrictTrue() {
+        val spec = OutputSchemaSpec(
+            fields = listOf(
+                OutputSchemaField("status", ToolParamType.STRING, "state", listOf("ok", "fail")),
+            ),
+        )
+        val body = adapter.buildBody(request(endpoint = endpoint().copy(outputSchema = spec)))
+        val rf = body["response_format"]!!.jsonObject
+        assertEquals("json_schema", rf["type"]!!.jsonPrimitive.content)
+        val js = rf["json_schema"]!!.jsonObject
+        assertEquals("harness_output", js["name"]!!.jsonPrimitive.content)
+        assertTrue(js["strict"]!!.jsonPrimitive.boolean, "strict 必须恒显式 true")
+    }
+
+    /** schema 形态：required 覆盖全部字段、additionalProperties==false、enum / description 透传。 */
+    @Test
+    fun structuredOutputSchemaShapeCoversAllFields() {
+        val spec = OutputSchemaSpec(
+            fields = listOf(
+                OutputSchemaField("status", ToolParamType.STRING, "state", listOf("ok", "fail")),
+                OutputSchemaField("count", ToolParamType.INTEGER, "how many"),
+                OutputSchemaField("ratio", ToolParamType.NUMBER),
+                OutputSchemaField("flag", ToolParamType.BOOLEAN, "on?"),
+            ),
+        )
+        val body = adapter.buildBody(request(endpoint = endpoint().copy(outputSchema = spec)))
+        val schema = body["response_format"]!!
+            .jsonObject["json_schema"]!!.jsonObject["schema"]!!.jsonObject
+        assertEquals("object", schema["type"]!!.jsonPrimitive.content)
+        assertFalse(
+            schema["additionalProperties"]!!.jsonPrimitive.boolean,
+            "strict 要求 additionalProperties=false",
+        )
+        val properties = schema["properties"]!!.jsonObject
+        assertEquals(4, properties.size)
+        assertEquals("string", properties["status"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("state", properties["status"]!!.jsonObject["description"]!!.jsonPrimitive.content)
+        assertEquals(
+            listOf("ok", "fail"),
+            (properties["status"]!!.jsonObject["enum"] as JsonArray).map { it.jsonPrimitive.content },
+            "enum 透传",
+        )
+        assertEquals("integer", properties["count"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("number", properties["ratio"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("boolean", properties["flag"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals(
+            listOf("status", "count", "ratio", "flag"),
+            (schema["required"] as JsonArray).map { it.jsonPrimitive.content },
+            "strict：required 必须覆盖全部字段",
+        )
+    }
+
+    /** 回归正控：spec==null && jsonMode ⇒ 仍发 json_object（W218 前的老字节不变）。 */
+    @Test
+    fun jsonModeStillEmitsJsonObjectWhenSpecNull() {
+        val body = adapter.buildBody(request(endpoint = endpoint().copy(jsonMode = true)))
+        assertEquals("json_object", body["response_format"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+    }
+
+    /**
+     * fail-closed：spec 非法 ⇒ 当作未设置。jsonMode 关 ⇒ 完全不发 response_format；
+     * jsonMode 开 ⇒ 回落 json_object（不静默丢掉用户已有的 JSON 模式）。
+     */
+    @Test
+    fun invalidSpecIsTreatedAsUnset() {
+        val bad = OutputSchemaSpec(fields = listOf(OutputSchemaField("a-b", ToolParamType.STRING)))
+        val off = adapter.buildBody(request(endpoint = endpoint().copy(outputSchema = bad)))
+        assertNull(off["response_format"], "非法 spec + jsonMode 关 ⇒ 不发")
+        val on = adapter.buildBody(
+            request(endpoint = endpoint().copy(outputSchema = bad, jsonMode = true)),
+        )
+        assertEquals(
+            "json_object",
+            on["response_format"]!!.jsonObject["type"]!!.jsonPrimitive.content,
+            "非法 spec + jsonMode 开 ⇒ 回落 json_object",
+        )
+    }
+
+    /** spec 优先于 jsonMode：两者都设置 ⇒ json_schema（不是 json_object）。 */
+    @Test
+    fun structuredOutputTakesPriorityOverJsonMode() {
+        val spec = OutputSchemaSpec(fields = listOf(OutputSchemaField("status", ToolParamType.STRING)))
+        val body = adapter.buildBody(
+            request(endpoint = endpoint().copy(outputSchema = spec, jsonMode = true)),
+        )
+        assertEquals(
+            "json_schema",
+            body["response_format"]!!.jsonObject["type"]!!.jsonPrimitive.content,
+            "spec 合法时优先于 jsonMode",
+        )
+    }
+
+    /** tools 在场 + spec ⇒ 与 jsonMode 同款让路：无 response_format，tools / tool_choice 照发。 */
+    @Test
+    fun structuredOutputYieldsToToolsWhenBothPresent() {
+        val spec = OutputSchemaSpec(fields = listOf(OutputSchemaField("status", ToolParamType.STRING)))
+        val body = adapter.buildBody(
+            request(
+                tools = listOf(ToolSpec(name = "x", description = "d")),
+                endpoint = endpoint().copy(outputSchema = spec),
+            )
+        )
+        assertNull(body["response_format"], "tools 在场时 json_schema 必须让路")
         assertEquals("auto", body["tool_choice"]!!.jsonPrimitive.content)
         assertTrue((body["tools"] as JsonArray).isNotEmpty(), "tools 本身照发")
     }

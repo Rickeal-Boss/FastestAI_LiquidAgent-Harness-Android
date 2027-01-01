@@ -17,6 +17,7 @@ import com.rickeal.liquidharness.core.design.GlassSwitch
 import com.rickeal.liquidharness.core.design.GlassTextField
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.model.Modality
+import com.rickeal.liquidharness.core.model.OutputSchemaSpec
 import com.rickeal.liquidharness.core.model.ReasoningEffort
 import com.rickeal.liquidharness.core.model.ReasoningStyle
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
@@ -35,6 +36,7 @@ import com.rickeal.liquidharness.core.model.uiKey
 @Composable
 fun AdvancedConfigSection(initial: RemoteEndpoint, onChange: (RemoteEndpoint) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
+    var schemaEditorOpen by rememberSaveable { mutableStateOf(false) }
     GlassSettingRow(
         title = stringResource(R.string.adv_section),
         onClick = { open = !open },
@@ -50,6 +52,11 @@ fun AdvancedConfigSection(initial: RemoteEndpoint, onChange: (RemoteEndpoint) ->
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         GroupLabel(stringResource(R.string.adv_group_capabilities))
         capabilityToggles(initial).forEach { spec -> RenderToggle(initial, onChange, spec) }
+        // W218：schema 开启后才给字段编辑入口（v1 零自由文本 JSON，编辑器见 OutputSchemaEditor.kt）。
+        val schema = initial.outputSchema
+        if (initial.supportsOpenAiAdvanced && schema != null) {
+            OutputSchemaEditorRow(count = schema.fields.size) { schemaEditorOpen = true }
+        }
         GroupLabel(stringResource(R.string.adv_group_thinking))
         // W9-00 P0-2/P1-1：降级 reason 必须上屏（判定逻辑在 core-model，这里只渲染）。
         val hardOffDowngraded = initial.hardOffDowngraded
@@ -93,6 +100,16 @@ fun AdvancedConfigSection(initial: RemoteEndpoint, onChange: (RemoteEndpoint) ->
             }
         }
     }
+    if (schemaEditorOpen) {
+        OutputSchemaEditorDialog(
+            initial = initial.outputSchema,
+            onDismiss = { schemaEditorOpen = false },
+            onSaved = { next ->
+                onChange(initial.copy(outputSchema = next))
+                schemaEditorOpen = false
+            },
+        )
+    }
 }
 
 /** 一个布尔开关项：`apply` 在 [RemoteEndpoint] 上返回改完的新实例（调用方统一 onChange）。 */
@@ -121,6 +138,17 @@ private fun capabilityToggles(e: RemoteEndpoint): List<ToggleSpec> = listOf(
         e.supportsOpenAiAdvanced,
         R.string.adv_kind_unsupported,
     ) { copy(jsonMode = it) },
+    // W218：结构化输出（json_schema + strict）。开启态副标题写明让路与降级边界；
+    // 非 OpenAI 兼容族复用 adv_kind_unsupported（禁用态入口 + 原因，不静默隐藏）。
+    ToggleSpec(
+        R.string.adv_output_schema,
+        if (e.outputSchema != null) R.string.adv_output_schema_yield else R.string.adv_output_schema_sub,
+        e.outputSchema != null,
+        e.supportsOpenAiAdvanced,
+        R.string.adv_kind_unsupported,
+    ) { v ->
+        if (v) copy(outputSchema = outputSchema ?: OutputSchemaSpec()) else copy(outputSchema = null)
+    },
 )
 
 private fun hardOffToggle(e: RemoteEndpoint): ToggleSpec =

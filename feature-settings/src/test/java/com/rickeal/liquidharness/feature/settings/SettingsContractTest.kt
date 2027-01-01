@@ -319,4 +319,36 @@ class SettingsContractTest {
         val strings = File("src/main/res/values/strings_advanced.xml").readText()
         assertTrue(strings.contains("adv_json_mode_yield"), "让路文案必须在 strings_advanced.xml 里登记")
     }
+
+    /**
+     * W218：结构化输出开关源码钉 —— 开关存在、禁用原因复用 adv_kind_unsupported、
+     * 副标题按开关态切换（开启态写明「工具轮次不生效；部分端点会 400 或静默降级」）、
+     * schema 开启后必须给字段编辑入口。
+     *
+     * 变异自证：删掉 outputSchema 开关 / 把禁用原因换成静默隐藏 / 删编辑入口行，对应断言即红。
+     */
+    @Test
+    fun outputSchemaToggleIsPinnedWithBlockedReasonAndEditorEntry() {
+        val source = File("src/main/java/com/rickeal/liquidharness/feature/settings/EndpointAdvancedConfig.kt").readText()
+        assertTrue(source.contains("R.string.adv_output_schema"), "结构化输出开关必须存在")
+        val schemaBlock = source.substringAfter("R.string.adv_output_schema").substringBefore("OutputSchemaSpec()")
+        assertTrue(
+            schemaBlock.contains("e.supportsOpenAiAdvanced"),
+            "非兼容族必须走禁用态入口（enabled = supportsOpenAiAdvanced）",
+        )
+        assertTrue(
+            schemaBlock.contains("R.string.adv_kind_unsupported"),
+            "禁用原因必须复用 adv_kind_unsupported，不静默隐藏",
+        )
+        assertTrue(
+            source.contains(
+                "if (e.outputSchema != null) R.string.adv_output_schema_yield else R.string.adv_output_schema_sub",
+            ),
+            "副标题必须按开关态切换（开启态写明让路与降级边界）",
+        )
+        assertTrue(source.contains("OutputSchemaEditorRow"), "schema 开启后必须有字段编辑入口")
+        val strings = File("src/main/res/values/strings_advanced.xml").readText()
+        assertTrue(strings.contains("adv_output_schema_yield"), "开启态副标题必须在 strings_advanced.xml 登记")
+        assertTrue(strings.contains("adv_schema_fields_row"), "字段编辑入口文案必须登记")
+    }
 }
