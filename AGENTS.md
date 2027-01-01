@@ -73,9 +73,12 @@ bash scripts/check-row-annotations.sh <N>   # 台账行注记核对（参数是�
 - **head 口径（W215 补注）**：证据基线件（g1/g2/g3/g4/g5/aux/index）的 `head` = 本波代码批终态 tip；
   `ci_runs_w<N>.txt` 抬头的 `head` = 本波首笔按契约㉒补登的对象（上一波终态 tip = BASE）—— 两种口径并存，
   前者指「证据取自哪棵树」，后者指「补登哪一 tip 的双 run」。
+- **ci_runs 三字段（W220 补注，W219 外审 P2-4）**：`ci_runs_w<N>.txt` 纸头写全 `registered_head`（契约㉒ 补登对象 =
+  上一波收尾批 tip）/ `push_head`（本波推送 head）/ `closing_head`（本波收尾批 tip，双 run 由下一波首笔补登）
+  三字段；`head` 行保留历史原值不回改（W218 纸 = 补登对象、W219 纸 = 推送 head，两种历史语义并存，以三字段为准）。
 - 🔴 **证据链**：每波产物进 `evidence/raw/w<N>/`（`g1_guard` / `g2_mutations` / `g3_fulltest` / `g4_apk` /
   `g5_device` / `aux_gates` / `ci_runs_w<N>` / `index.md` / `MANIFEST_w<N>.txt`），一律 `.txt`（`.gitignore`
-  静默排除 `*.log`）。顺序固定「最后一改 → `gen-manifest` → `verify-manifests`」
+  静默排除 `*.log`）。顺序固定「最后一改 → `gen-manifest` → `verify-manifests` → 3b-ext 复扫（W220 起 `finalize-evidence.sh` 三步一体，缺脚本/命中即红）」
   （或一条命令：`bash scripts/finalize-evidence.sh <N>`）；CI 的
   `Verify evidence manifests` 差集非空即红。
 - 🔴 **契约㉒（tip 补登）**：每次推送后，为**上一次 tip** 在 `ci_runs` 补登 Build 与 Secret scan 两个 run 的

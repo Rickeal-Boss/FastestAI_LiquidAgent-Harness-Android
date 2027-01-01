@@ -8,14 +8,18 @@ unit-tests step 在 Gradle 之前执行。EXPECTED_TESTS 只统计 Kotlin @Test�
 不影响该基线。
 
 夹具 = 临时树整链实跑：拷入 gen-manifest.py / verify-manifests.py /
-finalize-evidence.sh 三件 + 合成 evidence/raw/w<N>/ 单个探针证据件 + 最小
-build.yml（verify-manifests 无 flag 全仓模式的 ⑫ 钉波判据需要 CURRENT_WAVE）。
+finalize-evidence.sh 三件 + 写一个桩 w46-local-secret-gate.sh（W220 起第 3 步
+为 fail-closed 3b-ext 复扫，真门需要 git 与全树，夹具只钉管道行为）+ 合成
+evidence/raw/w<N>/ 单个探针证据件 + 最小 build.yml（verify-manifests 无 flag
+全仓模式的 ⑫ 钉波判据需要 CURRENT_WAVE）。
 不触碰真实 evidence/ 与真实 git 树。
 
 必红样本（变异提示，改动后至少一条用例必红）：
   1. 删参数数字闸（非数字直接透传）⇒ UsageTests 两条必红；
   2. `|| exit $?` 改 `|| true` ⇒ gen 失败传播用例必红；
-  3. 末行 OK 字样改写 / 删 gen 步骤 ⇒ happy path 与 slip 修复用例必红。
+  3. 末行 OK 字样改写 / 删 gen 步骤 ⇒ happy path 与 slip 修复用例必红；
+  4. 删 step 3 的 `bash "$GATE" || exit $?` 传播 ⇒ 3b-ext 失败传播用例必红；
+  5. 删 step 3 的 GATE 存在性检查 ⇒ 缺脚本用例必红。
 """
 
 import hashlib
@@ -41,6 +45,10 @@ class FinalizeEvidenceFixture(unittest.TestCase):
         (self.root / "scripts").mkdir()
         for name in COPIED:
             shutil.copy2(SCRIPTS / name, self.root / "scripts" / name)
+        # W220：finalize 第 3 步 = 3b-ext 复扫（fail-closed）。真门依赖 git 与全仓
+        # 扫描，夹具只钉「被调用 / rc 传播 / 缺脚本判 2」这三条管道行为。
+        self.gate = self.root / "scripts" / "w46-local-secret-gate.sh"
+        self.gate.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
         wave_dir = self.root / "evidence" / "raw" / ("w%d" % self.WAVE)
         wave_dir.mkdir(parents=True)
         self.probe = wave_dir / ("aux_gates_w%d.txt" % self.WAVE)
@@ -132,6 +140,21 @@ class PipelineTests(FinalizeEvidenceFixture):
         self.assertEqual(
             "finalize-evidence: wave=%d OK" % self.WAVE,
             r.stdout.strip().splitlines()[-1])
+
+    def test_gate_failure_propagates_without_ok_line(self):
+        # W220：第 3 步 3b-ext 复扫失败必须原样传播退出码、不打印 OK 行。
+        self.gate.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
+        r = self.run_script(str(self.WAVE))
+        self.assertEqual(1, r.returncode, r.stdout + r.stderr)
+        self.assertNotIn("finalize-evidence: wave=%d OK" % self.WAVE, r.stdout)
+
+    def test_missing_gate_is_fault_exit_2(self):
+        # W220：缺 3b-ext 复扫脚本 ⇒ fail-closed（rc=2 + FAULT 提示），不得静默绿。
+        self.gate.unlink()
+        r = self.run_script(str(self.WAVE))
+        self.assertEqual(2, r.returncode, r.stdout + r.stderr)
+        self.assertIn("FAULT:", r.stderr)
+        self.assertNotIn("finalize-evidence: wave=%d OK" % self.WAVE, r.stdout)
 
 
 if __name__ == "__main__":

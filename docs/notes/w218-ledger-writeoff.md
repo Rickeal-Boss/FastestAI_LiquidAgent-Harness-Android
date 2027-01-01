@@ -15,6 +15,8 @@
 | E | 真机/外部条件永久边界 | 8 |
 
 > 注（W219）：W14-11 依据复核后由 D 改判 A（A 19→20、D 22→21，合计 161 不变）；见 §二 W14-11 行 W219 订正注。
+>
+> 注（W220）：本表为 W218 时点计数。§二 所列 15 行 C 类 CARRIED 的承接目标均已在前文 W218 关闭，W220 按「承接链闭合」把这 15 行销账为 CLOSED（逐行注记见台账各行「W220 销账复核」，成组链见 §三）；全台账 216 行终态 = CLOSED 214 / CARRIED 0 / OPEN 2（常驻载体两行按双键白名单维持）。
 
 ## 二、逐行处置（161 行 + 2 行常驻载体维持 OPEN）
 
@@ -211,7 +213,7 @@
 - 真机刻意 400 自愈未行使（W5-02 / W9-08）：CONTEXT_OVERFLOW 自愈仅 JVM 判据覆盖。
 - speak 工具未注册（W3-01）：真机 TTS 行为未知。
 - 思考能力位无 UI 直写（W9-12 残余）：supportsReasoning 经端点声明 / JSON 导入设置，预置全 false。
-- @ 下拉整串 query（W18-09 残余）：`ChatInputBar` 用整串草稿过滤技能下拉，多词时可能失配（UX 面）。
+- @ 下拉整串 query（W18-09 残余）：`ChatInputBar` 用整串草稿过滤技能下拉，多词时可能失配（UX 面）。〔W220 处置登记：维持冻结——UX 打磨面收官不做（W18-09 行 W218 注记「残余冻结两项」在案），复活须新开号。〕
 - 压缩两把尺子（W9-01 残余）：errorMessage 同源偏差、切换守卫 calibrated 率与 L3 下限未同尺；compressThreshold 无生产写点（防退化注记在 BudgetFormula KDoc）。
 - 编辑端点非 BLOCKED 放行即直存、无二次确认 UI（W8-04）；release 安装入口隐藏机制在位但未在 release 包上行使（W7-06）。
 - displayText 显示层链路无单测（W20-09）；端点切换「静默回退」从未归因（W20-18，⛔vacuous）。
@@ -220,8 +222,9 @@
 - 多模态真图能力依赖设备侧声明 IMAGE（W14-11 订正）：`RemoteEndpoint.inputModalities` 默认 TEXT-only、预置端点均未声明 IMAGE ⇒ 需在端点高级配置手动开「图片输入」；W37（端点无 IMAGE）与 W41（选择器曝光敏感条目）为条件型未行使。
 - 剪贴板读默认关闭（W6-05 收紧）：`allowClipboardRead = false` 后无 UI setter，`clipboard get` 永被 policy 拦下；`clipboard set` 仍审批可用。
 - W199 段标题缺失（台账历史缺口）：`verify-wave-anchors.py --wave 199` 恒 2 条 FAULT / rc=2（已知 fail-closed 边界；历史纸不回改、不补标题）。
-- 多模态真图输入再测（W14-11 订正残余）：真图格 W23–W39（8 波 9 格）设备侧已 PASS，W37 PARTIAL（端点无 IMAGE）/ W41 VACUOUS（选择器暴露敏感条目拒绝授权）为末次环境态；用户已裁决发版前再测一次，再测结果按四态落笔，落地前不得引用为「发版已验」。
-- W217 收官审查第二档 3 项（W219 冻结）：P3-1 本地拒绝请求不入 usage 账本（需 UsageRecord 新行语义 + 账本兼容，新机制封版不做）；P2-1 `extraHeaders` 明文落盘守卫（全仓零 UI 写入面，守卫随编辑器同波落地）；P2-2 依赖黑名单按坐标判（精度增强非缺陷，G4a/G4b 现役 PASS）。② P3-2 `EndpointStore.observe()` 锁外预热已由 W219 一行锁内预热（零判据：行为面未行使，不写成已通过）。
+- 多模态真图输入再测（W14-11 订正残余）：真图格 W23–W39（8 波 9 格）设备侧已 PASS，W37 PARTIAL（端点无 IMAGE）/ W41 VACUOUS（选择器暴露敏感条目拒绝授权）为末次环境态；用户已裁决发版前再测一次，再测结果按四态落笔，落地前不得引用为「发版已验」。〔W220 订正：W219 已按裁决行使一次 ⛔vacuous（图片挂载成功、端点连续 503→403、语义回读未取得，见 W219 段/g5）；W220 换端点再测一次 ✅PASS——480×240 真图（左红方块 / 右绿圆）挂载后语义回读「Left is red, right is green.」逐字一致（usage 2.5k in / 10 out，上下文 2.6K / 27.9K），见 W220 段与 `evidence/raw/w220/g5_device_w220.txt`；发版依据 = 本次 PASS。〕
+- W217 收官审查第二档 3 项（W219 冻结）：P3-1 本地拒绝请求不入 usage 账本（需 UsageRecord 新行语义 + 账本兼容，新机制封版不做）；P2-1 `extraHeaders` 明文落盘守卫（全仓零 UI 写入面，守卫随编辑器同波落地）；P2-2 依赖黑名单按坐标判（精度增强非缺陷，G4a/G4b 现役 PASS）。② P3-2 `EndpointStore.observe()` 锁外预热已由 W219 一行锁内预热（零判据：行为面未行使，不写成已通过）。〔W220 补解冻触发信号〕P3-1 解冻信号 = UsageRecord 新行语义立项；P2-1 解冻信号 = feature-settings 出现 `extraHeaders` 写入口（加高级头 UI 前必须先补落盘守卫、同波落地）；P2-2 解冻信号 = G4a/G4b 出现按坐标误判的真实案例。
+- aux 纸生成链本机临时路径（W219 首推 Secret 红 run 根因，W49 纪律同型第 4 次）：W220 双收口——`test_register_late_anchor.py:120` 改 `read_bytes()`（消 ResourceWarning 源）+ `finalize-evidence.sh` 增 step 3/3 3b-ext 复扫（fail-closed，缺脚本/命中即红）；红 run 不销不掩。
 
 ## 五、无法逐处复核的项（对象文件已随 W161 瘦身清退，按现役承载物关闭）
 

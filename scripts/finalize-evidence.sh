@@ -12,13 +12,15 @@
 # 判定：
 #   1) python3 scripts/gen-manifest.py <wave>   生成 evidence/raw/w<wave>/MANIFEST_w<wave>.txt
 #   2) python3 scripts/verify-manifests.py      全仓清单逐件复算（含刚生成的这份）
+#   3) bash scripts/w46-local-secret-gate.sh    3b-ext 复扫（W220：收口即复扫，缺脚本/命中即红）
 #   任一步 rc!=0 ⇒ 以该 rc 立即退出（fail-closed，不吞不绕）；
-#   两步全过 ⇒ 末行打印 `finalize-evidence: wave=<N> OK`。
+#   三步全过 ⇒ 末行打印 `finalize-evidence: wave=<N> OK`。
 #   参数缺省 / 多参 / 非数字 ⇒ usage + exit 2。
 #
 # 注：本脚本是证据链工具、不是 arch-guard 的 G 编号守卫（M3 冻结净 0，不新增 G）；
-# 不改 gen-manifest.py / verify-manifests.py 的判定语义，只把既有两步串行并传播退出码。
-# 分步打点的好处：挂起 / 失败时能立刻定位是「生成」还是「复算」卡住（与安装三步法同哲学）。
+# 不改 gen-manifest.py / verify-manifests.py / w46-local-secret-gate.sh 的判定语义，
+# 只把既有步骤串行并传播退出码。
+# 分步打点的好处：挂起 / 失败时能立刻定位是「生成」「复算」还是「复扫」卡住（与安装三步法同哲学）。
 set -u
 
 if [ "$#" -ne 1 ]; then
@@ -33,16 +35,24 @@ fi
 
 GEN="scripts/gen-manifest.py"
 VERIFY="scripts/verify-manifests.py"
+GATE="scripts/w46-local-secret-gate.sh"
 if [ ! -f "$GEN" ] || [ ! -f "$VERIFY" ]; then
   echo "FAULT: $GEN 或 $VERIFY 不存在（本脚本必须从仓库根运行）" >&2
   exit 2
 fi
+if [ ! -f "$GATE" ]; then
+  echo "FAULT: $GATE 不存在（本脚本必须从仓库根运行；缺 3b-ext 复扫脚本即 fail-closed）" >&2
+  exit 2
+fi
 
-echo "[finalize-evidence] step 1/2: gen-manifest w$WAVE"
+echo "[finalize-evidence] step 1/3: gen-manifest w$WAVE"
 python3 "$GEN" "$WAVE" || exit $?
 
-echo "[finalize-evidence] step 2/2: verify-manifests（全仓清单复算，含 w$WAVE）"
+echo "[finalize-evidence] step 2/3: verify-manifests（全仓清单复算，含 w$WAVE）"
 python3 "$VERIFY" || exit $?
+
+echo "[finalize-evidence] step 3/3: w46-local-secret-gate（3b-ext 复扫）"
+bash "$GATE" || exit $?
 
 echo "finalize-evidence: wave=$WAVE OK"
 exit 0

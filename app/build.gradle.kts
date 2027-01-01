@@ -128,7 +128,7 @@ kotlin {
 
 dependencies {
     // W216：壳 UI 层（AppNavHost / AppNavigation / AppScaffold / ChatRoute / HarnessApp /
-    // TabDockHost / TiltTransition）从 app 拆出为 :app-ui（app 1600/1600 顶格）。
+    // TabDockHost / TiltTransition）从 app 拆出为 :app-ui（app 行数触顶）。
     // 方向单向：:app → :app-ui；壳 UI 回调经 ShellCallbacks 注入（app-ui ↛ app）。
     implementation(project(":app-ui"))
     // 全部 feature（业务实现落在 feature 模块；app 只做壳与 DI 组装）

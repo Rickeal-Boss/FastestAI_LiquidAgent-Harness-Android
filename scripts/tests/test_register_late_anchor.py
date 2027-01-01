@@ -117,7 +117,7 @@ class QuadSameSourceTests(unittest.TestCase):
             blob, sha, nbytes, _ = RLA.quad_tuple("evidence/raw/w99/a.txt")
         finally:
             RLA.ROOT = old
-        wt = open(self.f, "rb").read().replace(b"\r\n", b"\n")
+        wt = self.f.read_bytes().replace(b"\r\n", b"\n")
         # blob 必须可由同一份字节复算（--stdin 口径）
         r = subprocess.run(["git", "hash-object", "--stdin"],
                            cwd=self.root, input=wt, capture_output=True)

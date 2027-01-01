@@ -41,7 +41,7 @@ rootProject.name = "FastestAI-Harness"
 // （诊断页 + 工具轨迹卡；feature-chat 3520/3520 顶格）⇒ 24 → 25 个模块。
 // W203 拆分总案第四批：从 :core-design-liquid 拆出 :core-design-interactive
 // （interactive/ 交互动效三文件；core-design-liquid 4500/4500 顶格）⇒ 25 → 26 个模块。
-// W216「app 命名裁决已定」：从 :app 拆出 :app-ui（壳 UI 7 文件 1140 行；app 1600/1600 顶格）
+// W216「app 命名裁决已定」：从 :app 拆出 :app-ui（壳 UI 7 文件 1140 行；app 行数触顶）
 // ⇒ 26 → 27 个模块。包名保留 com.rickeal.liquidharness.ui ⇒ 下游 import 零改动。
 include(":core-model")
 include(":core-net")
