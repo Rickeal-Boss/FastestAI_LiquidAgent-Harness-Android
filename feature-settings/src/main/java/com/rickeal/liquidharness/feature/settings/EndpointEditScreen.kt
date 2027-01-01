@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +43,8 @@ import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
+import com.rickeal.liquidharness.core.design.TabDockButtonBottomMargin
+import com.rickeal.liquidharness.core.design.TabDockButtonSize
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.model.UiPreset
 
@@ -108,15 +111,9 @@ fun EndpointEditScreen(
             )
         },
     ) { _ ->
+        val scrollState = rememberScrollState()
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                // 键盘升起时必须把可滚动视口压短（edge-to-edge 下系统不会自动顶）；先 ime 后 nav：ime 不含导航栏高度。
-                .imePadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-                .padding(bottom = LocalBottomBarOverlay.current),
+            modifier = endpointEditScrollModifier(scrollState),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             LabeledField(
@@ -170,6 +167,24 @@ fun EndpointEditScreen(
 
     EndpointDeleteConfirm(initial, pendingDelete, { pendingDelete = false }, onDelete, deleting)
 }
+
+/**
+ * 编辑屏滚动视口 modifier（W221 P2 真机拆分：EndpointEditScreen 原贴 G11 120 行顶）：
+ * 键盘/导航栏 inset + 底部内缩收起态坞按钮占位（56dp + 10dp，内容不再渲染在按钮后面）
+ * + 滚动 + 内容边距。scrollState 由调用方 remember（挂起点不在本函数）；
+ * 本函数读 LocalBottomBarOverlay.current（CompositionLocal），故须 @Composable。
+ */
+@Composable
+private fun endpointEditScrollModifier(scrollState: ScrollState): Modifier =
+    Modifier
+        .fillMaxSize()
+        // 键盘升起时必须把可滚动视口压短（edge-to-edge 下系统不会自动顶）；先 ime 后 nav：ime 不含导航栏高度。
+        .imePadding()
+        .navigationBarsPadding()
+        .padding(bottom = TabDockButtonSize + TabDockButtonBottomMargin)
+        .verticalScroll(scrollState)
+        .padding(horizontal = 14.dp, vertical = 12.dp)
+        .padding(bottom = LocalBottomBarOverlay.current)
 
 @Composable
 private fun EndpointDeleteConfirm(

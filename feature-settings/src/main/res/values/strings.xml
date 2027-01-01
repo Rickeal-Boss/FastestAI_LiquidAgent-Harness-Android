@@ -76,7 +76,7 @@
     <string name="settings_about_app">应用</string>
     <string name="settings_app_name">LiquidHarness</string>
     <string name="settings_about_version">版本</string>
-    <string name="settings_about_hint">端侧 Agent harness · 数据留在本机</string>
+    <string name="settings_about_hint">云端模型 Agent harness · 数据留在本机</string>
     <string name="settings_diagnostics_log">诊断信息导出</string>
     <string name="settings_diagnostics_log_hint">诊断信息可导出；分享前请逐行复核</string>
     <!-- W99：采集开关（只管落盘；进程内诊断页不受影响）。默认开。
