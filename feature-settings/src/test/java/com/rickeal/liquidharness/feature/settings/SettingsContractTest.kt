@@ -350,5 +350,15 @@ class SettingsContractTest {
         val strings = File("src/main/res/values/strings_advanced.xml").readText()
         assertTrue(strings.contains("adv_output_schema_yield"), "开启态副标题必须在 strings_advanced.xml 登记")
         assertTrue(strings.contains("adv_schema_fields_row"), "字段编辑入口文案必须登记")
+        // W218 真机 FATAL：LiquidDialog 内容区自带滚动，编辑器再套一层 verticalScroll 会被以
+        // 无限高度测量直接崩溃（Vertically scrollable component … infinity maximum height）。
+        val editor = File("src/main/java/com/rickeal/liquidharness/feature/settings/OutputSchemaEditor.kt").readText()
+        assertFalse(editor.contains(".verticalScroll("), "编辑器对话框内容不得再套 verticalScroll（LiquidDialog 自带滚动，嵌套即崩）")
+        val validateFirst = editor.indexOf("val spec = save() ?: return@GlassButton")
+        assertTrue(validateFirst > 0, "保存必须先校验（save() ?: return 留在对话框内报错；W218 真机：先 dismiss 再校验 ⇒ 非法输入零报错且草稿丢失）")
+        assertTrue(
+            editor.indexOf("dismiss()", validateFirst) > validateFirst,
+            "合法路径的 dismiss() 必须排在校验之后",
+        )
     }
 }

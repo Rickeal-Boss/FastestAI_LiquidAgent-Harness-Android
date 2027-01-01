@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -118,19 +116,21 @@ internal fun OutputSchemaEditorDialog(
     var rowErrors by remember { mutableStateOf<Map<Int, OutputSchemaViolation>>(emptyMap()) }
     var topErrorRes by remember { mutableStateOf<Int?>(null) }
 
-    fun save() {
+    /** 校验 + 组装；null = 有违规（已写进 rowErrors / topErrorRes 就地显示），调用方不得关对话框。 */
+    fun save(): OutputSchemaSpec? {
         val rowViolations = drafts.mapIndexedNotNull { index, draft ->
             draftFieldViolation(draft, drafts)?.let { index to it }
         }.toMap()
         rowErrors = rowViolations
-        topErrorRes = null
-        if (rowViolations.isNotEmpty()) return
         // v1 不开放 name 编辑：原值合法则保留，否则回落默认 —— 避免手改坏 name 的
         // endpoints.json 在编辑器里永远存不了（name 不是本对话框可修的字段）。
         val name = initial?.name
             ?.takeIf { validateOutputSchemaSpec(OutputSchemaSpec(name = it)) == null }
             ?: OutputSchemaSpec().name
-        onSaved(OutputSchemaSpec(name = name, fields = drafts.map { it.toField() }))
+        val spec = OutputSchemaSpec(name = name, fields = drafts.map { it.toField() })
+        val whole = validateOutputSchemaSpec(spec)
+        topErrorRes = whole?.let { violationRes(it) }
+        return if (rowViolations.isEmpty() && whole == null) spec else null
     }
 
     LiquidDialog(
@@ -148,13 +148,23 @@ internal fun OutputSchemaEditorDialog(
                 text = stringResource(R.string.adv_schema_save),
                 tint = GlassTint.Accent,
                 enabled = drafts.isNotEmpty(),
-                onClick = { if (!acted) { acted = true; dismiss(); save() } },
+                onClick = {
+                    if (acted) return@GlassButton
+                    // W218 真机：必须**先校验再关**——旧序先 dismiss() 再 save()，非法输入时对话框
+                    // 直接消失、零报错、草稿丢失（「就地报错不落盘」未兑现）。
+                    val spec = save() ?: return@GlassButton
+                    acted = true
+                    dismiss()
+                    onSaved(spec)
+                },
             )
         },
     ) {
+        // ⚠️ 不得再套 verticalScroll：LiquidDialog 的内容区自带滚动，嵌套滚动容器会被以无限高
+        // 度测量 ⇒ `Vertically scrollable component was measured with an infinity maximum height`
+        // 直接 FATAL（W218 真机打开本对话框即崩）。字段多时由对话框自身滚动承载。
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.verticalScroll(rememberScrollState()),
         ) {
             topErrorRes?.let { res ->
                 Text(

@@ -408,20 +408,19 @@ internal fun LiquidTabCapsuleLayer(
                 },
                 onDrawBackdrop = { drawBackdrop ->
                     drawBackdrop()
-                    if (blurEnabled) {
-                        val v = dampedDragAnimation.value.coerceIn(0f, (tabsCount - 1).toFloat())
-                        drawTabEchoUnderCapsule(
-                            echo = tabsBackdrop,
-                            springScaleX = dampedDragAnimation.scaleX,
-                            springScaleY = dampedDragAnimation.scaleY,
-                            velocity = dampedDragAnimation.velocity,
-                            renderValue = v,
-                            tabsCount = tabsCount,
-                            tabWidthPx = tabWidthState.floatValue,
-                            containerWidthPx = containerWidthState.floatValue,
-                            isLtr = isLtr,
-                        )
-                    }
+                    // 与旧 combined 背景同口径：背景模糊关（退化路径）时回显拷贝照画，不随 blurEnabled 分叉。
+                    val v = dampedDragAnimation.value.coerceIn(0f, (tabsCount - 1).toFloat())
+                    drawTabEchoUnderCapsule(
+                        echo = tabsBackdrop,
+                        springScaleX = dampedDragAnimation.scaleX,
+                        springScaleY = dampedDragAnimation.scaleY,
+                        velocity = dampedDragAnimation.velocity,
+                        renderValue = v,
+                        tabsCount = tabsCount,
+                        tabWidthPx = tabWidthState.floatValue,
+                        containerWidthPx = containerWidthState.floatValue,
+                        isLtr = isLtr,
+                    )
                 },
                 onDrawSurface = {
                     drawTabCapsuleSurface(config, thick, colors, dampedDragAnimation.pressProgress)

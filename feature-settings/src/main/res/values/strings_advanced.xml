@@ -57,7 +57,7 @@
          buildBody 的 tools 让路、fail-closed 口径同源）。 -->
     <string name="adv_output_schema">结构化输出（json_schema）</string>
     <string name="adv_output_schema_sub">按声明的 Schema 强制返回 JSON（部分端点不支持会 400）</string>
-    <string name="adv_output_schema_yield">工具调用优先：带工具的轮次不生效；部分端点会 400 或静默降级</string>
+    <string name="adv_output_schema_yield">工具调用优先：带工具的轮次不生效；未声明字段时不发送；部分端点会 400 或静默降级</string>
     <string name="adv_schema_fields_row">Schema 字段（%1$d）· 编辑</string>
     <string name="adv_schema_editor_title">编辑 Schema 字段</string>
     <string name="adv_schema_field_name">字段名（ASCII 标识符）</string>
