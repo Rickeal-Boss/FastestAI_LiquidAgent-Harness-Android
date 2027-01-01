@@ -2833,7 +2833,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **Tab 坞叙述勘误**：`docs/handoff-20270101-wave218.md:20` 根因③「16dp 屏边距」数字失实——现役屏边距 = `TabDockHost.kt:65` `padding(horizontal = 14.dp)`；「78dp 面板」仓内无失实载体（78dp 为 W217 已删除的 `TabPressedHeight` 历史值）。handoff 历史原文不回改，登记本指针。
 > **批E 口径说明**：W219 证据批内 `EndpointStore.kt` 一行注释订正为注释-only，不改证据取自的树（g2/g4/g5/index 的 head = 代码批 tip `bbf86e5` 口径成立）。另登记：`check-row-annotations` / `verify-wave-anchors` / `verify-manifests` 三个取值口径不同源（台账最大段号 / evidence 最大波号 / CURRENT_WAVE），短暂分裂由 verify-wave-anchors 的 FAULT 兜住（W219 外审 P3-7 已知边界）。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48028/49999（27 模块）**；`fulltest` **1769/0/0/0**；APK **72467669** B sha256 `feb888a9…`；`verify_contract_status` rc=0；scripts 单测 266 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w220.txt；selftest 57/57（W219 现值，本波 arch-guard 仅注释改动，未重跑）。
-> **CI 实况**：CIPLACEHOLDER
+> **CI 实况**：本波证据批 `9f086b1`（push head）双绿（Build `53160539044` / Secret `53160539158`，均 success 2027-01-01T15:43:00Z attempt 1，公开 API 四字段实查 total_count=2）；收尾批 tip 双 run 由 W221 首笔按契约㉒补登；W219 收尾批 tip 80d7872 双 run 已由本波首笔 a4de596 补登（Build 53138845124 / Secret 53138845225）。
 
 ### W219 段（2027-01-01）— W218 外审/专项复核纸面订正 + W6-05 剪贴板默认收紧 + W14-11 族 D→A 订正 + Tab 坞回显行为判据 + 结构化输出凭据词 + 台账统计机读对账（收官质量波；后期阶段第 77 波）
 

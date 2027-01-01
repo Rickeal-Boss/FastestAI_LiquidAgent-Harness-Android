@@ -1,0 +1,17 @@
+W220 CI run 登记（GitHub Actions 公开 API 实查四字段）
+wave = w220
+head = 9f086b10dd38684a2b561e33a931f5ba511da1c5d124d62b63297348eef27532（本波证据批 push head）
+registered_head = 80d78729646c8bd11e1972da7c78ea526a7790d11eedde08c9497849b07b44a3（补登对象：契约㉒ 的上一波 tip = W219 收尾批 tip；本波首笔 a4de596 已补登）
+push_head = 9f086b10dd38684a2b561e33a931f5ba511da1c5d124d62b63297348eef27532（本波证据批 push head，其双绿见下）
+closing_head = （本波收尾批 tip；双 run 由 W221 首笔按契约㉒补登）
+at = 2027-01-01T15:45Z（公开 API 实查；head_sha 列表 total_count=2）
+dirty = 0
+============
+
+W219 收尾批 tip 80d7872 双 run 已由本波首笔 a4de596 按契约㉒补登（Build 53138845124 / Secret 53138845225，均 success 2027-01-01T12:31:54Z attempt 1；见 evidence/raw/w219/ci_runs_w219.txt）。
+
+W220 首推 9f086b1（证据批 push head）：
+  Build       53160539044  completed  success  push  2027-01-01T15:43:00Z  attempt 1
+  Secret      53160539158  completed  success  push  2027-01-01T15:43:00Z  attempt 1
+  **双绿**（公开 API 四字段实查 2027-01-01 W220，head_sha=9f086b1…f27532 全长精确匹配，total_count=2）
+  （收尾批 tip 双 run 由 W221 首笔按契约㉒补登）
