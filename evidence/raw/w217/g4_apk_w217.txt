@@ -1,8 +1,9 @@
-W217 g4 终态 APK（干净树 2421e20 构建）
+W217 g4 终态 APK（干净树 65194ea 构建）
 wave = w217
 head = 65194eaca719fff6e552b3b4a19680fc847adb2587d100660ee9d849654c15f0
 at = 2027-01-01T03:28Z
 dirty = no（批1 提交后干净树构建）
+订正（W218 首笔，受控回改）：首行原写「干净树 2421e20 构建」—— 2421e20 是批1 amend 前的中间态号（handoff §4 留痕「同提交 amend，未推送」），远端对象库无此对象（`git cat-file -t 2421e20` fatal）；构建树实为批1 终态 65194ea（与 head 句一致）。判定（bytes / sha256）与计数逐字不变；原件见提交 6db6858 同路径文件。
 ============
 
 APK: app/build/outputs/apk/debug/app-debug.apk

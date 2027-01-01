@@ -17,3 +17,9 @@ W217 首笔 c571c6d + 批1 65194ea + 证据批 7e2fe3a 一次推送（push head 
   Secret      53086988099  completed  success  push  2027-01-01T04:13:54Z  attempt 1
   **双绿**（公开 API 四字段实查 2027-01-01，head_sha=7e2fe3a…9373e9f 全长精确匹配，total_count=2；Build 五 job 全 success）
   （收尾批 tip 双 run 由 W218 首笔按契约㉒补登）
+
+W217 收尾批 tip 6db6858（ci_runs_w217 回填 + 台账/handoff CI 实况同步 + finalize-evidence 217 重算；W217 实际终态 tip）：
+  Build       53087969037  completed  success  push  2027-01-01T04:23:15Z  attempt 1
+  Secret      53087969090  completed  success  push  2027-01-01T04:23:15Z  attempt 1
+  **双绿**（公开 API 四字段实查 2027-01-01，head_sha=6db6858…1b1a6fc5 全长精确匹配，total_count=2；Build 五 job 全 success）
+  （以上由 W218 首笔按契约㉒补登）
