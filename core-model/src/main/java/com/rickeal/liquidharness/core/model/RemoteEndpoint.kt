@@ -147,6 +147,13 @@ data class RemoteEndpoint(
      *  校验落在 `core-model/JsonFormatCheck.kt`（气泡动作键），本字段只管**请求体**；
      *  north 的 `supported_parameters` 无 `response_format` ⇒ 对它必须显式降级标 ⚠️。 */
     val jsonMode: Boolean = false,
+    /**
+     * 结构化输出（W218）：`response_format: json_schema + strict` 的用户声明面。`null` = 未设置。
+     * 前提 / strict 语义 / 已知边界的完整 KDoc 在 [OutputSchemaSpec]（本处只留指针，G10 余量
+     * 让给字段本体）；消费点唯一：`OpenAiCompatibleAdapter`（经 `OutputSchemaBody.kt`），
+     * 仅 `OPENAI_COMPATIBLE` 族、fail-closed。
+     */
+    val outputSchema: OutputSchemaSpec? = null,
     val extraHeaders: Map<String, String> = emptyMap(),
     /** 允许指向 RFC1918 / loopback（本地 Ollama / 局域网 vLLM）。默认 false = fail-closed。 */
     val allowPrivateNetwork: Boolean = false,
