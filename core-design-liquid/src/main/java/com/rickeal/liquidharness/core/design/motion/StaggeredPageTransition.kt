@@ -32,8 +32,8 @@ import kotlinx.coroutines.delay
  *     每 item 独立持状态则旧页的动画早已收敛在 1f，退场全程 identity，零跳变。
  *
  * ## 重播语义（自动、无需 playKey）
- * `navigateTop` 的 saveState/restoreState 恢复的是 SavedState（rememberSaveable），
- * **普通 `remember` 不在恢复范围**——每次切回该页都是全新组合，`Animatable` 从 0
+ * 页签切换走 `navigateTop` 的 `popUpTo` 且**不保存/恢复 SavedState**（W217 起去掉了
+ * saveState/restoreState）——每次切回该页都是全新组合，`Animatable` 从 0
  * 重新播放；页内其它状态变化只重组不重播（remember 存活）。这正是"每次切页都
  * 级联、页内操作不闪"的语义，天然获得，不需要调用方传 key。
  *

@@ -311,6 +311,56 @@ class AppNavigationTest {
     }
 
     /**
+     * W218：页签点击守卫按**当前路由**判，不按选中态判（兑现「页签点击固定回落根」的另一半：
+     * 停留在 settings/tools 点「设置」页签也要回设置根）。变异自证：守卫改回
+     * `destination != selected` ⇒ 两处源码钉红；纯函数把 `!=` 写反 ⇒ 真值表红。
+     */
+    @Test
+    fun tabClickGuardIsRouteBasedNotSelectionBased() {
+        assertFalse("已在页签根不动作", shouldNavigateTopForTab(TopDestination.SETTINGS.route, TopDestination.SETTINGS))
+        assertTrue("停在子页点本页签须回落根", shouldNavigateTopForTab("settings/tools", TopDestination.SETTINGS))
+        assertTrue("跨页签须跳转", shouldNavigateTopForTab(CHAT_ROUTE, TopDestination.SETTINGS))
+        assertTrue("路由未知时保守跳转", shouldNavigateTopForTab(null, TopDestination.CHAT))
+        val scaffold = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt")
+        val guard = "if (shouldNavigateTopForTab(navController.currentBackStackEntry?.destination?.route, destination)) {"
+        assertEquals("竖栏与坞两处守卫都必须走路由判据", 2, Regex(Regex.escape(guard)).findAll(scaffold).count())
+        assertFalse("不得回到按选中态判的旧守卫", scaffold.contains("destination != selected) navController.navigateTop"))
+    }
+
+    /**
+     * W218（W217 深审 N1/N2 + P2-5）：navigateTop 必须保留 launchSingleTop（删掉 ⇒ 对话根再点
+     * 「对话」会压入第二个 chat 条目，返回键多一次按压）；坞展开判定必须挂在调用点
+     * （纯函数有单测但接线无钉 ⇒ 变异回 shouldExpandDockOnBack(selected) 仍绿）；
+     * twoStageBack 返回 Unit（原返回值零消费，KDoc 承诺与实现不符）。
+     */
+    @Test
+    fun navigationWiringPinsCoverLaunchSingleTopDockCallSiteAndUnitBack() {
+        val navigation = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavigation.kt")
+        assertTrue("navigateTop 必须保留 launchSingleTop", navigation.contains("launchSingleTop = true"))
+        assertTrue(
+            "twoStageBack 必须 Unit（返回值无消费者）",
+            navigation.contains("internal fun twoStageBack(navController: NavHostController, activity: Activity?) {"),
+        )
+        val scaffold = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppScaffold.kt")
+        assertTrue(
+            "坞展开判定必须用落点判据（landed + selected）",
+            scaffold.contains("if (shouldExpandDockAfterBack(landed, selected)) dockTarget = true"),
+        )
+    }
+
+    /**
+     * W218（W216 P3-1）：ShellCallbacks 三回调在 NavHost 的接线（no-op 变异后全绿的风险面）。
+     * 变异自证：任一接线改成空实现 / 删除 ⇒ 对应字面红。
+     */
+    @Test
+    fun shellCallbacksHooksAreWiredInNavHost() {
+        val navHost = readAppSource("src/main/java/com/rickeal/liquidharness/ui/AppNavHost.kt")
+        assertTrue("shareUsage 必须接到用量页", navHost.contains("onShareUsage = { file -> callbacks.shareUsage(context, file) }"))
+        assertTrue("isProbeLine 必须接到诊断页", navHost.contains("isProbeLine = callbacks.isProbeLine,"))
+        assertTrue("shareDiagnostics 必须接到诊断页", navHost.contains("onShare = { file -> callbacks.shareDiagnostics(context, file) }"))
+    }
+
+    /**
      * Gradle 单测工作目录 = 模块目录；IDE 里可能是仓库根 —— 两个候选都试
      * （同 GlassSplitStructureTest 的防 flaky 约定）。
      */

@@ -137,10 +137,19 @@ internal fun shouldExpandDockAfterBack(landedRoute: String?, selected: TopDestin
     landedRoute != null && isChatRoute(landedRoute) && shouldExpandDockOnBack(selected)
 
 /**
- * 系统返回键分派（W217 层级回落）：子页 pop 一级 → 页签根收敛回对话根 → 对话根且无上一页
- * 才退出应用。返回本次分派动作（供调用方按落点决定是否补展开坞）。
+ * 页签点击是否需要执行 navigateTop —— **按当前路由判，不按选中态判**（W218，兑现用户字面
+ * 「页签点击固定回落根」的另一半）：停留在本页签的子页（如 settings/tools）时点本页签，
+ * 选中态未变但路由不是页签根 ⇒ 仍须回落根；已在页签根 ⇒ 不动作。
+ * route 为 null 时保守跳转（fail-safe，与 backAction 的 null 分支同向）。
  */
-internal fun twoStageBack(navController: NavHostController, activity: Activity?): BackAction {
+internal fun shouldNavigateTopForTab(currentRoute: String?, destination: TopDestination): Boolean =
+    currentRoute != destination.route
+
+/**
+ * 系统返回键分派（W217 层级回落）：子页 pop 一级 → 页签根收敛回对话根 → 对话根且无上一页
+ * 才退出应用。落点由调用方回读当前路由判定（见 [shouldExpandDockAfterBack]）。
+ */
+internal fun twoStageBack(navController: NavHostController, activity: Activity?) {
     val route = navController.currentBackStackEntry?.destination?.route
     val action = backAction(route, navController.previousBackStackEntry != null)
     when (action) {
@@ -158,7 +167,6 @@ internal fun twoStageBack(navController: NavHostController, activity: Activity?)
         }
         BackAction.GO_CHAT -> goChatRoot(navController)
     }
-    return action
 }
 
 /** 收敛回对话根（W217 自 [twoStageBack] 抽出，行为与 W127 起逐字节一致）。 */

@@ -207,7 +207,9 @@ private fun ShellContent(
                 selectedIndex = selectedIndex,
                 onSelect = { index ->
                     val destination = TopDestination.entries[index]
-                    if (destination != selected) navController.navigateTop(destination.route)
+                    if (shouldNavigateTopForTab(navController.currentBackStackEntry?.destination?.route, destination)) {
+                        navController.navigateTop(destination.route)
+                    }
                 },
                 windowSize = windowSize,
                 brandLabel = stringResource(R.string.nav_rail_brand),
@@ -257,7 +259,9 @@ private fun ShellContent(
                 }
                 val onSelectTab: (Int) -> Unit = { index ->
                     val destination = TopDestination.entries[index]
-                    if (destination != selected) navController.navigateTop(destination.route)
+                    if (shouldNavigateTopForTab(navController.currentBackStackEntry?.destination?.route, destination)) {
+                        navController.navigateTop(destination.route)
+                    }
                 }
                 if (tabPlacement == TabBarPlacement.Bottom) {
                     TabDockHost(
