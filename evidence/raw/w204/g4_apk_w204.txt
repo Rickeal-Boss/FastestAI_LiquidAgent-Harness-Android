@@ -4,6 +4,7 @@ head = 943f048ebd354da05c6b9adba5a801464738483b3d255337017f7482874e354e
 at = 2026-12-29T10:2xZ
 dirty = no
 ====
-apk = /e/_newrepo_work/app/build/outputs/apk/debug/app-debug.apk
+apk = <workspace>/app/build/outputs/apk/debug/app-debug.apk
 size = 72363180
 sha256 = 8ff714fcd2089c5313c7276fef1b06915b0affd763be787df13e6735748baea9
+〔W220 受控回改：POSIX 形态本机路径脱敏（<workspace> / <env>），判定内容与计数逐行未变；原件见 git 历史〕

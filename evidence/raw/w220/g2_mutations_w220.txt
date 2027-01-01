@@ -1,0 +1,25 @@
+W220 g2 变异必红（finalize-evidence.sh 新增 3b-ext 复扫的两条负控；干净树 5f7889c）
+wave = w220
+head = 5f7889cd90ffe1144420c45031acab7dc5542e689f06b01af0ef465fea02f1e4
+at = 2027-01-01T15:22Z
+dirty = no
+============
+m1: step3 `bash "$GATE" || exit $?` → `|| true` ⇒ test_gate_failure_propagates_without_ok_line；还原后 sha == before；restored_ok=True 必红
+m2: 删 step3 GATE 存在性检查块 ⇒ test_missing_gate_is_fault_exit_2；还原后 sha == before；restored_ok=True 必红
+基线 sha_before=fd70ae602a5e7f1e99ec30666461f02dbf826abbef02ddf5ea40966c02fa4d00
+m1 RED | sha_before=fd70ae602a5e7f1e99ec30666461f02dbf826abbef02ddf5ea40966c02fa4d00 | sha_mutated=73a6d238dbb4ac57a5e0a1f697d2020e900c486b13276d745d5c3d9f652040ba | sha_restored=fd70ae602a5e7f1e99ec30666461f02dbf826abbef02ddf5ea40966c02fa4d00 | test_rc=1 | FAILED (failures=1)
+m2 RED | sha_before=fd70ae602a5e7f1e99ec30666461f02dbf826abbef02ddf5ea40966c02fa4d00 | sha_mutated=3f5f1d501a355479c5fbc47b5eca011359cdc0bb095955a2012d5a50b87877f2 | sha_restored=fd70ae602a5e7f1e99ec30666461f02dbf826abbef02ddf5ea40966c02fa4d00 | test_rc=1 | FAILED (failures=1)
+
+[c1] m1 finalize-evidence.sh step3 传播 `bash "$GATE" || exit $?` → `|| true`
+  file=scripts/finalize-evidence.sh
+  sha_before=fd70ae602a5e7f1e99ec30666461f02dbf826abbef02ddf5ea40966c02fa4d00 sha_mutated=73a6d238dbb4ac57a5e0a1f697d2020e900c486b13276d745d5c3d9f652040ba sha_restored=fd70ae602a5e7f1e99ec30666461f02dbf826abbef02ddf5ea40966c02fa4d00
+  cmd=python3 -m unittest discover -s scripts/tests -p 'test_finalize_evidence.py' rc=1
+  RESULT=RED
+  note: FAILED (failures=1) —— test_gate_failure_propagates_without_ok_line；还原后 sha == before；restored_ok=True
+
+[c2] m2 删 step3 GATE 存在性检查块
+  file=scripts/finalize-evidence.sh
+  sha_before=fd70ae602a5e7f1e99ec30666461f02dbf826abbef02ddf5ea40966c02fa4d00 sha_mutated=3f5f1d501a355479c5fbc47b5eca011359cdc0bb095955a2012d5a50b87877f2 sha_restored=fd70ae602a5e7f1e99ec30666461f02dbf826abbef02ddf5ea40966c02fa4d00
+  cmd=python3 -m unittest discover -s scripts/tests -p 'test_finalize_evidence.py' rc=1
+  RESULT=RED
+  note: FAILED (failures=1) —— test_missing_gate_is_fault_exit_2；还原后 sha == before；restored_ok=True

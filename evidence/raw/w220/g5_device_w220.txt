@@ -1,0 +1,25 @@
+W220 g5 真机行使（W14-11 多模态真图再测第 2 次 ✅PASS；端点配置与 UI 视觉核对；简化治理不回灌截图、端点标识/密钥不进仓）
+wave = w220
+head = 5f7889cd90ffe1144420c45031acab7dc5542e689f06b01af0ef465fea02f1e4
+at = 2027-01-01T15:22Z
+dirty = no（干净树构建的终态 APK 装机实测）
+============
+
+终态 APK 72467669 B，sha256 feb888a9f0e46065dc17c116ba8554bd046ae34ca4d4e9ea6e43f6a1e451b32f；adb push + pm install-create / install-write / install-commit 三步法 Success（屏亮态）；安装后冷启正常。
+
+== A. W14-11 多模态真图再测（第 2 次行使，换端点）==
+  端点准备：设备端点（OpenAI 兼容）改为新端点（模型 sensenova-6.8-flash-lite；Base URL 为对应服务 /v1；上下文窗口 262144；「测试连接」显示「连接正常（1477 ms）」）；高级配置开「图片输入」ON（inputModalities = TEXT,IMAGE）、工具调用 ON、结构化输出 ON（answer 字段）。
+  行使链：真实图 480×240（左红方块 / 右绿圆，w219vision.png，MediaStore 已在册）→ 聊天页 + → 添加图片 → 图片 → Pictures → 选中 w219vision.png → 附件 chip 显示 w219vision.png → 题面 `What are the colors of the two shapes left and right Answer one short line.` → 发送。
+  结果：模型回复「Left is red, right is green.」⇒ 语义逐字回读一致 ✅PASS。用量 2.5k in / 10 out（0.0%，0 cached）；上下文 2.6K / 27.9K。
+  四态：✅ 通过（判据被行使，语义回读取得）。
+  过程记录（如实）：首次填错密钥保存后请求返回 HTTP 401（authentication failed）；回编辑页重填密钥 → 测试连接「连接正常（1477 ms）」→ 保存后重发成功。
+
+== B. UI 视觉 / 功能核对（边看截图边操作）==
+  · 端点编辑页：名称 / Base URL / 模型 ID / 上下文窗口 262144 / 图片输入开关 ON 显示正确；保存后端点列表当前标记在新端点。
+  · 聊天页顶栏：显示「SenseNova 6.8 Flash Lite · sensenova-6.8-flash-lite」。
+  · 图片选择器：Pictures 列表可见 w219vision.png；点文件名文本节点选中（预览按钮进预览，返回可选）。
+  · 附件 chip：w219vision.png 可见；发送后用户气泡含原图缩略图。
+  · logcat：本轮行使面未新增 FATAL/ANR。
+
+== C. 未行使（沿用 W218/W219 清单）==
+  退化路径 / RTL / 1M 满窗 / 外部 https MCP / 真机 400 自愈 / speak TTS 等。

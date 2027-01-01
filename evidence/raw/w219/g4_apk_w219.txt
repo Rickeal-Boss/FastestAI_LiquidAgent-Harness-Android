@@ -4,10 +4,10 @@ at = 2027-01-01T10:44:08Z
 dirty = no
 --- cmd: scripts/localbuild.sh (default :app:assembleDebug) ---
 [localbuild] WARN  回落代理 127.0.0.1:1799 无监听且未显式给 *_proxy ⇒ 本次直连（网络不可达时请自行 export https_proxy）
-[localbuild] repo            = /e/_newrepo_work
-[localbuild] JAVA_HOME       = /e/_j2env/jdk/jdk-21.0.12.1+1
-[localbuild] ANDROID_HOME    = /e/_j2env/sdk
-[localbuild] GRADLE_USER_HOME= /e/_j2env/gradle-home
+[localbuild] repo            = <workspace>
+[localbuild] JAVA_HOME       = <env>/jdk/jdk-21.0.12.1+1
+[localbuild] ANDROID_HOME    = <env>/sdk
+[localbuild] GRADLE_USER_HOME= <env>/gradle-home
 [localbuild] proxy           = direct（回落代理无监听，未挂代理参数）
 [localbuild] java -version   = openjdk version "21.0.12.1" 2026-08-18 LTS
 [localbuild] launcher        = ./gradlew  task=:app:assembleDebug
@@ -669,3 +669,4 @@ build rc=0
 apk = app/build/outputs/apk/debug/app-debug.apk
 bytes = 71707117
 sha256 = 841befb555b5dbab2b10018c0b42ccaba17662d108a42fa5e81614a6f051f7ec
+〔W220 受控回改：POSIX 形态本机路径脱敏（<workspace> / <env>），判定内容与计数逐行未变；原件见 git 历史〕

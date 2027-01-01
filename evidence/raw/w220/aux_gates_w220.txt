@@ -1,0 +1,52 @@
+W220 aux 本地闸门链（终值；脚本单测 266 OK；w46 unregistered=0；verify-manifests 终值见文末）
+wave = w220
+head = 5f7889cd90ffe1144420c45031acab7dc5542e689f06b01af0ef465fea02f1e4
+at = 2027-01-01T15:30Z
+dirty = no
+============
+===== w55-probe-form-sync =====
+[w59-sync] PROBE_FORMS 区域提取 26 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+w55 rc=0
+===== check_endpoint_names (local) =====
+summary: scanned=1846 legacy_exempt=795 unregistered=0 rc=0
+check_endpoint_names rc=0
+===== w46-ledger-symbol-check =====
+w46-ledger-symbol-check: test-class refs=104 test-method refs=137 kt-files=541
+OK all backticked test symbols (with test context) resolvable in *.kt
+ledger-symbol rc=0
+===== verify_contract_status =====
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+verify_contract_status rc=0
+===== verify-wave-anchors --latest =====
+MISMATCH g2 [c1] restored_ok 非 True（还原未确认）
+MISMATCH g2 [c2] restored_ok 非 True（还原未确认）
+summary: rc=2 notes=1 faults=4 mismatches=2
+verify-wave-anchors latest rc=2
+===== verify_ledger_stats =====
+ledger-stats: §一 编号行 = 46（CLOSED=45 CARRIED=0 OPEN=1）
+ledger-stats: §二 表值 = CLOSED 45 / CARRIED 0 / OPEN 1 / 合计 46
+summary: rc=0 rows=46（表值 == 实数）
+verify_ledger_stats rc=0
+===== check-row-annotations 220 =====
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK row-annotations: W220 段提及 15 个 ID，行内均含 W220 注记
+check-row-annotations rc=0
+===== scripts unittest =====
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-stability: code_tree 为 pending / 缺失（主批阶段），⑯-d 收尾批内容稳定锚待收尾批回填后行使
+NOTE  paper-stability: evidence/raw/w121/g9_new_in_closing.txt 在 code_tree 提交时不存在（收尾批新建纸，⑯-d 跳过；身份锚 ⑩ / ⑯-b 仍行使）
+scripts unittest rc=0
+===== w46-local-secret-gate =====
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=1846 legacy_exempt=795 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+w46 rc=0
+===== verify-manifests =====
+  evidence/raw/w219/MANIFEST_w219.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+summary: manifests=69 rows=550 ok=550 bad=0 selfref=0 faults=0 backslash=0  rc=0
+verify-manifests rc=0
+
+===== verify-manifests（finalize 220 后终值） =====
+summary: manifests=70 rows=557 ok=557 bad=0 selfref=0 faults=0 backslash=0  rc=0
