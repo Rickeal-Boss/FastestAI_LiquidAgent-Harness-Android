@@ -76,6 +76,10 @@ bash scripts/check-row-annotations.sh <N>   # 台账行注记核对（参数是�
 - **ci_runs 三字段（W220 补注，W219 外审 P2-4）**：`ci_runs_w<N>.txt` 纸头写全 `registered_head`（契约㉒ 补登对象 =
   上一波收尾批 tip）/ `push_head`（本波推送 head）/ `closing_head`（本波收尾批 tip，双 run 由下一波首笔补登）
   三字段；`head` 行保留历史原值不回改（W218 纸 = 补登对象、W219 纸 = 推送 head，两种历史语义并存，以三字段为准）。
+  **closing_head 写纸口径（W222 补注）**：证据批写纸时收尾批尚未提交、自身 sha 不可知 ⇒ closing_head 允许留空
+  （带「双 run 由下一波首笔按契约㉒补登」说明），下一波首笔回填全 sha 并追加补登段——w219/w220/w221 三波实践
+  支撑，非缺陷；若收尾批之后还有纯文档尾笔，其 Secret-only run 一并在下一波首笔补登段登记（Build 按
+  paths-ignore 0 run，不算绿也不算红）。
 - 🔴 **证据链**：每波产物进 `evidence/raw/w<N>/`（`g1_guard` / `g2_mutations` / `g3_fulltest` / `g4_apk` /
   `g5_device` / `aux_gates` / `ci_runs_w<N>` / `index.md` / `MANIFEST_w<N>.txt`），一律 `.txt`（`.gitignore`
   静默排除 `*.log`）。顺序固定「最后一改 → `gen-manifest` → `verify-manifests` → 3b-ext 复扫（W220 起 `finalize-evidence.sh` 三步一体，缺脚本/命中即红）」
