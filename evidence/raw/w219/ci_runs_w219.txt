@@ -1,6 +1,9 @@
 W219 CI run 登记（GitHub Actions 公开 API 实查四字段）
 wave = w219
 head = 522b796b9952e2c90bbdebbc663141ed4bfc0633497177b1b2954fac1a681e77（本波证据批勘误 tip = 推送 head）
+registered_head = 80d78729646c8bd11e1972da7c78ea526a7790d11eedde08c9497849b07b44a3（补登对象：契约㉒ 的上一波 tip = W219 收尾批 tip；W220 首笔按契约㉒补登其双 run，见文末）
+push_head = 522b796b9952e2c90bbdebbc663141ed4bfc0633497177b1b2954fac1a681e77（本波证据批勘误 tip = 推送 head，与首行 head 同值）
+closing_head = 80d78729646c8bd11e1972da7c78ea526a7790d11eedde08c9497849b07b44a3（本波收尾批 tip，双 run 由 W220 首笔补登，见文末）
 at = 2027-01-01T12:27Z（公开 API 实查；head_sha 列表 total_count=2）
 dirty = 0
 ============
@@ -16,4 +19,9 @@ W219 证据批勘误 522b796（push head）：
   Build       53138147115  completed  success  push  2027-01-01T12:25:30Z  attempt 1
   Secret      53138147230  completed  success  push  2027-01-01T12:25:31Z  attempt 1
   **双绿**（公开 API 四字段实查 2027-01-01，head_sha=522b796b9952…1e77 全长精确匹配，total_count=2）
-  （收尾批 tip 双 run 由 W220 首笔按契约㉒补登）
+  （收尾批 tip 双 run 由 W220 首笔按契约㉒补登 —— 已补，见文末）
+
+W219 收尾批 tip 80d7872（ci_runs_w219 回填 + 台账 W219 段 / handoff CI 实况同步 + MANIFEST_w219 重算；W219 实际终态 tip）：
+  Build       53138845124  completed  success  push  2027-01-01T12:31:54Z  attempt 1
+  Secret      53138845225  completed  success  push  2027-01-01T12:31:54Z  attempt 1
+  **双绿**（公开 API 四字段实查 2027-01-01 W220 首笔，head_sha=80d7872…b44a3 全长精确匹配，total_count=2）
