@@ -2832,7 +2832,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **真机行使（简化治理不回灌截图）**：终态 APK **72633705** B sha256 `00858eb0…`，装机 Success；Tab 坞修前包逐帧复现 16 帧（回显随胶囊走 / 面板外扩 / 左拖贴屏边 / 快拖越坞条 / 边缘伪影），修后终态包逐帧核对（按压面板不外扩、胶囊有界放大、拖动回显静止被玻璃折射、两端过冲钳在格内、快拖拉伸钳在面板内、边缘伪影消失）；页签点击回落根链（设置 → Agent 工具 → 坞点设置 → 设置根 → 返回 → 对话根）；结构化输出：开关 + 副标题切换 + 编辑器打开/加字段/保存 + 空名保存留驻报错，D2 工具在场让路（任意 JSON 无 400），D1 关工具后回答严格 `{ "answer": "ready" }`；journal 145/145 配平；logcat FATAL/ANR 0。未行使：D3 不支持端点样本 ⛔vacuous、D4 jsonMode 真机回归（单测承重）⚠️、退化路径观感、RTL。
 > **挂账**：OPEN 2（常驻载体两行，按双键白名单维持，1M 真机面永久不得写成通过）；其余全部销账。收官残余风险（已 CLOSED 但风险仍在）15 项见 `docs/notes/w218-ledger-writeoff.md` §四；未做项：P3-1 本地拒绝请求不入 usage 账本、P3-2 `EndpointStore.observe()` 锁外预热、P2-1 `extraHeaders` 明文落盘守卫、P2-2 依赖黑名单按坐标判（W217 收官审查第二档，如需续波承接）；发版口径仍为不发正式版（v1.0.14 后 44 波未发版）。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48580/49999（27 模块）**；`fulltest` **1765/0/0/0**；APK **72633705** B sha256 `00858eb0…`；`verify_contract_status` rc=0；scripts 单测 246 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值 68 份 542 行 ok=542 bad=0 rc=0（aux_gates_w218.txt 文末原文）；selftest 57/57 PASS。
-> **CI 实况**：本波全部提交（首笔 c451aea … 证据批）一次推送，push head 双 run（Build / Secret）由收尾批按契约㉒回填；W217 收尾批 tip `6db6858` 双 run 已由本波首笔补登（Build 53087969037 / Secret 53087969090）。
+> **CI 实况**：本波全部提交（首笔 c451aea … 证据批 `bc7957b`）一次推送，push head `bc7957b` 双 run **双绿**（Build `53110303345` / Secret `53110303341`，均 success，2027-01-01T08:01:12Z attempt 1，公开 API 四字段实查 total_count=2，Build 五 job 全 success）；收尾批 tip 双 run 由 W219 首笔按契约㉒补登；W217 收尾批 tip `6db6858` 双 run 已由本波首笔补登（Build 53087969037 / Secret 53087969090）。
 
 ### W217 段（2027-01-01）— 系统返回层级回落 + 页签点击回落根 + Tab 坞按压内容缩放修复（修复波；后期阶段第 75 波）
 

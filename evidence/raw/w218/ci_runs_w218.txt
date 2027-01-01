@@ -1,7 +1,7 @@
 W218 CI run 登记（GitHub Actions 公开 API 实查四字段）
 wave = w218
-head = 56e5548ef493ac0bb8a84d910daa5f31f1025658b443f659967ea03c7589f269
-at = 2027-01-01T07:38Z
+head = 6db68581e5399c7d7da07eb435ceaf877f8f56a421ec7635f2858f5f1b1a6fc5（W217 收尾批 tip = W218 BASE；本波首笔按契约㉒补登其双 run）
+at = 2027-01-01T08:06Z（公开 API 实查；head_sha 列表 total_count=2 无第三 run）
 dirty = 0
 ============
 
@@ -9,5 +9,8 @@ dirty = 0
 W217 收尾批 tip 6db6858（ci_runs_w217 回填 + 台账/handoff CI 实况同步 + finalize-evidence 217 重算；W217 实际终态 tip）：
   已由本波首笔 c451aea 按契约㉒补登进 evidence/raw/w217/ci_runs_w217.txt（Build 53087969037 / Secret 53087969090 双 success 2027-01-01T04:23:15Z attempt 1）。
 
-W218 首笔 c451aea + 批1 1b07891 + 批2 b8b1f52 + 批3 e9549bb/合并 02c10d7 + 批4 3f1bfdc + 批5 93bd88e + 批6 f5b1b92 + 批6b 56e5548 + 批7 bbaa781 + 证据批 一次推送：
-  （双 run 由收尾批按契约㉒回填：Build / Secret id + 结论 + created + attempt，公开 API 四字段实查）
+W218 首笔 c451aea + 批1 1b07891 + 批2 b8b1f52 + 批3 e9549bb/合并 02c10d7 + 批4 3f1bfdc + 批5 93bd88e + 批6 f5b1b92 + 批6b 56e5548 + 批7 bbaa781 + 证据批 bc7957b 一次推送（push head = bc7957b；本波证据批 tip）：
+  Build       53110303345  completed  success  push  2027-01-01T08:01:12Z  attempt 1
+  Secret      53110303341  completed  success  push  2027-01-01T08:01:12Z  attempt 1
+  **双绿**（公开 API 四字段实查 2027-01-01，head_sha=bc7957b…d9ee94 全长精确匹配，total_count=2；Build 5 job 全 success：Arch guard (29 guards + mutation selftest) / Unit tests / Assemble Debug (JDK 21) / Secret scan (gitleaks + trufflehog) / Lint (baseline gate)）
+  （收尾批 tip 双 run 由 W219 首笔按契约㉒补登）
