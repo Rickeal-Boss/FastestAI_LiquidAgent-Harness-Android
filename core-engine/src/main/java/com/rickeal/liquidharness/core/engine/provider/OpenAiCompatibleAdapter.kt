@@ -92,7 +92,7 @@ class OpenAiCompatibleAdapter : ProviderAdapter {
                 // 都强制模型只输出 JSON，与 `tool_calls` 协议冲突，部分端点同时收到两者
                 // 直接 400；工具循环是 harness 主体，故 tools 在场时本轮不发 response_format
                 // （无 tools 的轮次照发，不是静默丢弃用户设置）。构造器在 OutputSchemaBody.kt
-                // （本文件余量不足，G10）。north 无 response_format ⇒ UI 侧降级标 ⚠️，
+                // （本文件余量不足，G10）。端点不认 response_format 时 UI 侧降级标 ⚠️，
                 // adapter 不做能力探测请求。
                 responseFormatObject(endpoint)?.let { put("response_format", it) }
             }
