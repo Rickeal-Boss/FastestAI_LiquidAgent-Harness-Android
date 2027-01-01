@@ -2834,7 +2834,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **挂账**：OPEN 2（常驻载体两行，按双键白名单维持，1M 真机面永久不得写成通过）；其余 214 行状态列 CLOSED（风险未随之清零，见 writeoff §四）。本波不新增台账 ID 行。
 > **ⓓ 待字面（本波登记，不代裁）**：① _WORDS 扩表（新词面入表；现 0 命中，扩表只挡再写同词面）② finalize-evidence.sh 第 4 步 verify-wave-anchors ③ verify_ledger_stats 射程扩到全台账 216 行 ④ 段级 canonical 数 / ci_runs 三字段纳入机读对账 ⑤ 剪贴板读取关死确认（接受关死 or 新开号加开关）⑥ CI secret-scan.yml 3b-ext 是否同步扩 POSIX 形态。
 > **P3-C 沉底三项去向（本波登记）**：① 冻结三项补触发信号（上波裁决三项：本地拒绝请求不入 usage 账本 / extraHeaders 明文落盘守卫 / 依赖黑名单按坐标判）——触发信号 = 对应能力上线或再触碰该面时守卫/判据同批复活（可落字）② 剪贴板读取关死确认——默认 false 已落地（上波），设置页开关冻结未落地，待用户一字（维持挂账）③ @ 下拉多词失配——ChatInputBar.kt:313 按 @ 后整串 contains 过滤，技能名字符集 [A-Za-z0-9._-] 无空白，token 前缀过滤的既定语义，不按缺陷处理；多词模糊搜索属新功能另开号（可落字，已知行为边界）。
-> **CI 实况**：（待推送后回填）
+> **CI 实况**：本波证据批 `437e4cf`（push head）双绿（Build `53178777184` / Secret `53178777285`，均 success 2027-01-01T18:13:30Z attempt 1，公开 API 四字段实查 total_count=2）；收尾批 tip 双 run 由 W222 首笔按契约㉒补登；W220 收尾批 tip c9baa43 双 run 已由本波首笔 599da5c 补登（Build 53161501277 / Secret 53161501206）。
 
 ### W220 段（2027-01-01）— 账务销账收尾（15 CARRIED→CLOSED）+ 上波外审遗留候选收口 + 注释腾行 + 多模态真图再测 PASS（收尾质量波；后期阶段第 78 波）
 
