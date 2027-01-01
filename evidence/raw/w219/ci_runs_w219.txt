@@ -1,0 +1,19 @@
+W219 CI run 登记（GitHub Actions 公开 API 实查四字段）
+wave = w219
+head = 522b796b9952e2c90bbdebbc663141ed4bfc0633497177b1b2954fac1a681e77（本波证据批勘误 tip = 推送 head）
+at = 2027-01-01T12:27Z（公开 API 实查；head_sha 列表 total_count=2）
+dirty = 0
+============
+
+W218 收尾批 tip 966957f 双 run 已由本波首笔 c88d69a 按契约㉒补登（Build 53111181032 / Secret 53111181069，均 success 2027-01-01T08:09:38Z attempt 1；见 evidence/raw/w218/ci_runs_w218.txt）。
+
+W219 首推 389d8bc（证据批）：
+  Build       53137629739  completed  success  push  2027-01-01T12:20:43Z  attempt 1
+  Secret      53137629745  completed  failure  push  2027-01-01T12:20:43Z  attempt 1
+  **Secret 红**：3b-ext 命中 `evidence/raw/w219/aux_gates_w219.txt:119` 的 Windows 临时路径（含用户名；旁 83 行亦有）→ 红 run 不销不掩；脱敏后 522b796 再推。
+
+W219 证据批勘误 522b796（push head）：
+  Build       53138147115  completed  success  push  2027-01-01T12:25:30Z  attempt 1
+  Secret      53138147230  completed  success  push  2027-01-01T12:25:31Z  attempt 1
+  **双绿**（公开 API 四字段实查 2027-01-01，head_sha=522b796b9952…1e77 全长精确匹配，total_count=2）
+  （收尾批 tip 双 run 由 W220 首笔按契约㉒补登）

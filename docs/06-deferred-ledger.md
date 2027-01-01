@@ -1,4 +1,4 @@
-# 06 — 挂账单一台账（deferred ledger）
+﻿# 06 — 挂账单一台账（deferred ledger）
 
 > **本文件是挂账的唯一条目来源**。`docs/handoff-*.md` 里的「## 挂账」表是**开立记录**
 > （写那一波时的事实），不再是状态来源。判状态、判是否丢失，只认本文件。
@@ -2833,7 +2833,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **判据**：fulltest **1769/0/0/0**（239 XML，24 模块出 XML）；arch-guard PASS ok=28 vacuous=1 violation=0 fault=0；G10 **48618/49999**（27 模块）；变异 g2（批B 6 / 批C 3 / CI 2 条 RED，reviewer 抽查 4 条 RED）；scripts 单测 264 OK；w55 认领 23；w46 unregistered=0；verify_contract_status rc=0；verify-wave-anchors --latest rc=0 / w200 errata-exempt rc=0 / --no-exempt rc=1 / --wave 199 rc=2（登记边界）；check-row-annotations 219 OK；verify_ledger_stats rc=0；verify-manifests 终值见 aux_gates_w219.txt。
 > **挂账**：OPEN 2（常驻载体两行，按双键白名单维持，1M 真机面永久不得写成通过）；其余 199 行状态列 CLOSED（风险未随之清零，见 writeoff §四 19 条）。
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48618/49999（27 模块）**；`fulltest` **1769/0/0/0**；APK **71707117** B sha256 `841befb5…`；`verify_contract_status` rc=0；scripts 单测 264 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w219.txt；selftest 57/57（W218 现值，本波 arch-guard 未改，未重跑）。
-> **CI 实况**：本波提交链一次推送（push head 待补）；收尾批 tip 双 run 由 W220 首笔按契约㉒补登；W218 收尾批 tip 966957f 双 run 已由本波首笔补登（Build 53111181032 / Secret 53111181069）。
+> **CI 实况**：首推 `389d8bc`（证据批）Build `53137629739` success / Secret `53137629745` **failure**（3b-ext 命中 aux_gates_w219.txt 临时路径含用户名——红 run 不销不掩）→ 脱敏 `522b796` 再推双绿（Build `53138147115` / Secret `53138147230`，均 success 2027-01-01T12:25:30Z attempt 1，公开 API 四字段实查 total_count=2）；收尾批 tip 双 run 由 W220 首笔按契约㉒补登；W218 收尾批 tip 966957f 双 run 已由本波首笔补登（Build 53111181032 / Secret 53111181069）。
 
 
 ### W218 段（2027-01-01）— Tab 坞越界修复（修向订正）+ 结构化输出升级 + 挂账销账 + 外审零裁决项收口（收官前综合波；后期阶段第 76 波）
