@@ -2,9 +2,9 @@
 
 > 授权：用户 2027-01-01 字面「执行历史账务深度分析并以现在的角度及经验进行销账；简化治理」。
 > 方法：两席方案分析各回 2027-01-01 现役树逐行核实（git 只读命令 / Read），不沿用行内历史注记结论；应用由脚本按 ID 精确改写状态列与阻塞列、追加「W218 销账复核」注记，**行不删、历史注记不改**（原件 = 提交 `c451aea` 同路径文件）。
-> 判定口径：A/B/C 是「事实已变」的关闭；D 是「真实缺口、封版不实现」的冻结（复活须新开号）；E 是「本仓无法行使的真机/外部面」的边界登记（⛔vacuous：未行使，不是通过）。全部 216 行终态：CLOSED 201 / CARRIED 15 / OPEN 0。
+> 判定口径：A/B/C 是「事实已变」的关闭；D 是「真实缺口、封版不实现」的冻结（复活须新开号）；E 是「本仓无法行使的真机/外部面」的边界登记（⛔vacuous：未行使，不是通过）。全部 216 行终态：CLOSED 199 / CARRIED 15 / OPEN 2（常驻载体 W9-08 / W5-02，按 `check-row-annotations` 双键白名单维持，W59 裁决「1M 真机面永久不得写成通过」）。
 
-## 一、处置计数（本波处置 163 行 = 原 OPEN 153 + 原 CARRIED 10）
+## 一、处置计数（本波处置 161 行 = 原 OPEN 151 + 原 CARRIED 10；常驻载体 W9-08 / W5-02 不销）
 
 | 类 | 含义 | 条数 |
 |---|---|---|
@@ -12,9 +12,9 @@
 | B | 已失效/被证伪 | 26 |
 | C | 同物多名/承接链闭合 | 86 |
 | D | 尾声封版冻结 | 22 |
-| E | 真机/外部条件永久边界 | 10 |
+| E | 真机/外部条件永久边界 | 8 |
 
-## 二、逐行处置（163 行）
+## 二、逐行处置（161 行 + 2 行常驻载体维持 OPEN）
 
 | ID | 类 | 新状态 | 阻塞/关闭于 | 一句理由 | 核实依据 |
 |---|---|---|---|---|---|
@@ -26,7 +26,7 @@
 | W4-02 | C | CLOSED | 关闭于 W218（承接目标 W5-03 已销账，承接链闭合） | 目标行已终态，老号按承接完成收口。 | 读台账行 77（CARRIED 指向）与行 85（W5-03 处置）。 |
 | W4-03 | C | CLOSED | 关闭于 W218（承接目标 W5-04 已销账，承接链闭合） | 目标行已终态，老号按承接完成收口。 | 读台账行 78（CARRIED 指向）与行 86（W5-04 处置）。 |
 | W4-04 | C | CLOSED | 关闭于 W218（承接目标 W5-07 已销账，承接链闭合） | 目标行已终态，老号按承接完成收口。 | 读台账行 79（CARRIED 指向）与行 89（W5-07 处置）。 |
-| W5-02 | E | CLOSED | 关闭于 W218（销账复核·边界登记） | W92 已证伪外审处方（BudgetFormula 实现更强），W93 落地内核级自愈后仅剩「真机面性质改判待用户字面」（W93 行内注记）。销账授权覆盖该字面，按真机面永久边界登记，与 W9-08 同族。 | 读 BudgetFormula.kt:27-32（verified ?: declared、下限 window/2 兜底）；BudgetFormulaTest.kt 在 core-context/src/test 实存。 |
+| W5-02 | E | OPEN（维持） | 常驻载体，双键白名单：行内零当波注记 | W59 裁决「1M 真机面永久不得写成通过」；提案原判 E 类关闭，应用时按 `check-row-annotations` 机器契约回退为维持 OPEN | 读 BudgetFormula.kt:27-32（verified ?: declared、下限 window/2 兜底）；BudgetFormulaTest.kt 在 core-context/src/test 实存。 |
 | W5-03 | E | CLOSED | 关闭于 W218（销账复核·边界登记） | MCP 出站、令牌回填/撤销、错误面已在 W191 用本地假服务真机行使；剩余未行使面只有「外部 https 真实服务器」。多年 0 服务器，按外部条件永久边界登记，残余一句话可登记。 | grep -i authorization evidence/raw/w191/g5_device_w191.txt 命中 :23-31 全链取证；git grep usesCleartextTraffic 命中 AndroidManifest.xml:25。 |
 | W5-04 | E | CLOSED | 关闭于 W218（销账复核·边界登记） | W9-11 双阻断在位使 1M 满窗在本仓结构不可达；W59 裁决已定为永久边界。销账授权下按边界登记收口，承接链（W3-06/W4-03 及 W14-W19 同族行）随之闭合。 | git grep RoundHeadGate -- *.kt 命中 RoundHeadGate.kt:22 + TurnLoop 接线；读 PreStepBudget.kt:66-107；ls docs/notes 命中 w5-provider-matrix.md。 |
 | W5-05 | C | CLOSED | 关闭于 W218（同物多名：与 W9-06 同物，随其封版冻结销账） | W8-03 已 CARRIED 至 W9-06 承接二选一，本行是同一事项的 §一 老号，多年未单独跟踪。W9-06 按 D 冻结（不接线、不删字段、警报用例钉住），本行随其同口关闭。 | git grep autoApproveDangerous -- *.kt：仅 AgentPolicy.kt:81 定义 + AgentPolicyTest + ApprovalChokepointAuditTest 警报用例，零生产消费点。 |
@@ -50,7 +50,7 @@
 | W9-03 | A | CLOSED | 关闭于 W218（销账复核·机制已落地并行使） | 原行拆两记：会话级（W10 落地 + W122 真机 M9 行使）与请求级 L2 冷请求（外审主张，经 D1 裁决 2 定为有意设计——摘要请求带工具会诱导 tool_calls 而非摘要）。两记均有终态，无未决子项。 | 读 EngineBackedSummarizer.kt:22/52/81（D1 裁决 KDoc + tools=emptyList() 写点）与台账行 150 W122 注记。 |
 | W9-06 | D | CLOSED | 关闭于 W218（销账复核·封版冻结） | 二选一的第三条路（冻结现状）在收官语境最优：字段与警报用例共同构成防复活闸门，删除反而损失防线。涉 14 文件的重构（行内注记）不值得在收官期执行。 | git grep autoApproveDangerous 与 EngineCapabilities -- *.kt：消费点分布与行内注记一致（零生产消费）。 |
 | W9-07 | D | CLOSED | 关闭于 W218（销账复核·封版冻结，四子项分账） | 聚合行的四个子项各有归宿：两个冻结（各有独立行）、一个已被后续波机制覆盖、一个空转显式化。聚合行本身不再有独立责任面，按分账收口。 | ls scripts/ 命中 w46-local-secret-gate.sh；w217 g1 纸空转项=G19；W3-04/W6-05 行另有处置。 |
-| W9-08 | E | CLOSED | 关闭于 W218（销账复核·边界登记） | W93 已实现内核级自愈（5 条 JVM 判据），真机构造成因未行使属供给方窗口条件；与 W5-02 同族按边界登记。 | 读 GenerationRound.kt:271,338 与 GenerationRoundOverflowRecoveryTest.kt:31（W9-08 标注）。 |
+| W9-08 | E | OPEN（维持） | 常驻载体，双键白名单：行内零当波注记 | W59 裁决「1M 真机面永久不得写成通过」；提案原判 E 类关闭，应用时按 `check-row-annotations` 机器契约回退为维持 OPEN | 读 GenerationRound.kt:271,338 与 GenerationRoundOverflowRecoveryTest.kt:31（W9-08 标注）。 |
 | W9-10 | A | CLOSED | 关闭于 W218（销账复核·子项分载已齐） | 守卫与口径专项的各子项在 W69-W98 间分批落地；唯一未做的 G20 扩展收官不再做。聚合行按分账收口。 | grep count_lines scripts/arch-guard.sh 命中 :664；ls scripts/w55-probe-form-sync.sh 存在；读台账 W7-07 行 Σcaps 注记。 |
 | W9-11 | E | CLOSED | 关闭于 W218（销账复核·边界登记，随 W5-04 同族） | 双阻断是保护机制不是待解除项；行内 W50-W53 注记链已把它定位为条件触发边界。收官按永久边界登记，与 1M 家族（W5-04 及 W14-W19 同号）同口。 | git grep RoundHeadGate -- *.kt 命中 RoundHeadGate.kt:22 与 TurnLoop.kt 接线；读 PreStepBudget.kt:66-107。 |
 | W9-12 | A | CLOSED | 关闭于 W218（销账复核·机制已落地） | W9 时点的「UI 只读、生产不可达」已被后续波推翻：思考模式/档位选择器、降级原因上屏（hardOffDowngraded）全部落地，W195 真机证思考链路可达。残余：supportsReasoning 能力位经端点声明/JSON 导入设置、无独立 UI 直写开关——按边界一句话登记，不另开号。 | 读 EndpointAdvancedConfig.kt:36-96 与 OpenAiCompatibleAdapter.kt:241 五风格分支；EndpointStore.kt:196/208/220 预置全 false（能力位属端点声明）。 |

@@ -1,0 +1,13 @@
+W218 CI run 登记（GitHub Actions 公开 API 实查四字段）
+wave = w218
+head = 56e5548ef493ac0bb8a84d910daa5f31f1025658b443f659967ea03c7589f269
+at = 2027-01-01T07:38Z
+dirty = 0
+============
+
+
+W217 收尾批 tip 6db6858（ci_runs_w217 回填 + 台账/handoff CI 实况同步 + finalize-evidence 217 重算；W217 实际终态 tip）：
+  已由本波首笔 c451aea 按契约㉒补登进 evidence/raw/w217/ci_runs_w217.txt（Build 53087969037 / Secret 53087969090 双 success 2027-01-01T04:23:15Z attempt 1）。
+
+W218 首笔 c451aea + 批1 1b07891 + 批2 b8b1f52 + 批3 e9549bb/合并 02c10d7 + 批4 3f1bfdc + 批5 93bd88e + 批6 f5b1b92 + 批6b 56e5548 + 批7 bbaa781 + 证据批 一次推送：
+  （双 run 由收尾批按契约㉒回填：Build / Secret id + 结论 + created + attempt，公开 API 四字段实查）

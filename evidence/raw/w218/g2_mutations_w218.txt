@@ -1,0 +1,72 @@
+W218 g2 变异必红（注入 -> 实跑定向测试 -> 原字节还原；代码批终态 tip 干净树实跑）
+wave = w218
+head = 56e5548ef493ac0bb8a84d910daa5f31f1025658b443f659967ea03c7589f269
+at = 2027-01-01T07:38Z
+dirty = no（每次注入后以备份原字节还原；before/mutated/restored 三态逐条留痕；m1–m5/s1–s3 在 bbaa781 干净树、s4 在 56e5548（批6b 注释-only 提交后）干净树，目标文件两 tip 间仅 OpenAiCompatibleAdapter.kt 注释行变化）
+============
+
+
+[m1] 回显层静态对位平移被删（回显内容重新被胶囊带走）
+  file=core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidTabLayers.kt
+  sha_before=9f9bf35e7557a08360fa719001b338a92cce04bc1c86b1d62e8bb4a8c839b602 sha_mutated=9f680f9da91f4707c5a5e7a0f2538f40fc014ac9dee66e8382ec764fa3be1cef sha_restored=9f9bf35e7557a08360fa719001b338a92cce04bc1c86b1d62e8bb4a8c839b602 restored_ok=True
+  cmd=localbuild.sh :core-design:testDebugUnitTest --tests *LiquidTabCapsuleGeometryTest rc=1
+  RESULT=RED
+  note: tests=4 failures=1 errors=0；FAILED staticEchoAndPanelContainmentSourcePins
+
+[m2] 胶囊重新进入滚动冻结窗
+  file=core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidTabLayers.kt
+  sha_before=9f9bf35e7557a08360fa719001b338a92cce04bc1c86b1d62e8bb4a8c839b602 sha_mutated=19deee205bf5a6a1b5d1b8c344714638fcb320248ad9f0ddd3f3720fe5905f5b sha_restored=9f9bf35e7557a08360fa719001b338a92cce04bc1c86b1d62e8bb4a8c839b602 restored_ok=True
+  cmd=localbuild.sh :core-design:testDebugUnitTest --tests *LiquidTabCapsuleGeometryTest rc=1
+  RESULT=RED
+  note: tests=4 failures=1 errors=0；FAILED staticEchoAndPanelContainmentSourcePins
+
+[m3] 横向拉伸去掉面板内缘封顶
+  file=core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidTabGeometry.kt
+  sha_before=148b676b19c6cb86634c859bb1298c2a8d69aa89ec1801c2e3d5b53e1de98eb0 sha_mutated=b206e6e3340a2cc336136f8c04b9ff092aafc3703c3c3d6f63b67bebd9dbf81b sha_restored=148b676b19c6cb86634c859bb1298c2a8d69aa89ec1801c2e3d5b53e1de98eb0 restored_ok=True
+  cmd=localbuild.sh :core-design:testDebugUnitTest --tests *LiquidTabCapsuleGeometryTest rc=1
+  RESULT=RED
+  note: tests=4 failures=1 errors=0；FAILED velocityStretchNeverLeavesPanelOrBar
+
+[m4] 按压弹簧改回内容缩放常量（外壳无按压反馈）
+  file=core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidTabDragHost.kt
+  sha_before=449a3e5016a96171bd6fb938511fc67c21a312ffdd48f4221d26280a2afacd91 sha_mutated=46f82dc303554d0a9b3991cd8f77f24d0cbd29acd9bf856d75abfa4a2508ef7c sha_restored=449a3e5016a96171bd6fb938511fc67c21a312ffdd48f4221d26280a2afacd91 restored_ok=True
+  cmd=localbuild.sh :core-design:testDebugUnitTest --tests *LiquidTabPressScaleTest rc=1
+  RESULT=RED
+  note: tests=4 failures=1 errors=0；FAILED pressScaleWiringUsesBoundedCapsuleScale
+
+[m5] 冻结判定去掉逐节点开关（所有节点一律冻结）
+  file=core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/DrawBackdropModifier.kt
+  sha_before=c20a2c42791d542f18b62f9cab09dd294bdf5b876afa1e80a42abff7c754430b sha_mutated=5bced7c8d746998bb1ae3108f758f3c398328a2be36fa473c4a16a2e023af7e1 sha_restored=c20a2c42791d542f18b62f9cab09dd294bdf5b876afa1e80a42abff7c754430b restored_ok=True
+  cmd=localbuild.sh :core-design-liquid:testDebugUnitTest --tests *DrawBackdropFreezeTest rc=1
+  RESULT=RED
+  note: tests=9 failures=1 errors=0；FAILED drawPathHonorsFreezeBeforeRecord
+
+[s1] strict 改 false
+  file=core-engine/src/main/java/com/rickeal/liquidharness/core/engine/provider/OutputSchemaBody.kt
+  sha_before=a605fbb713eb38ea8d815c6000287db834ede26365cc137db7058019489550ad sha_mutated=018b4f13815f2d8fd32e847be7cebd96dae5d9696bd110fa2053fd976966aab1 sha_restored=a605fbb713eb38ea8d815c6000287db834ede26365cc137db7058019489550ad restored_ok=True
+  cmd=localbuild.sh :core-engine:testDebugUnitTest --tests *OpenAiCompatibleAdapterTest rc=1
+  RESULT=RED
+  note: tests=49 failures=1 errors=0；FAILED structuredOutputEmitsJsonSchemaWithStrictTrue
+
+[s2] 去掉 fail-closed 校验门
+  file=core-engine/src/main/java/com/rickeal/liquidharness/core/engine/provider/OutputSchemaBody.kt
+  sha_before=a605fbb713eb38ea8d815c6000287db834ede26365cc137db7058019489550ad sha_mutated=d6382fa8e9a34e91fa36f924ee97e50cff786fa01bce726f2a435c21729e4316 sha_restored=a605fbb713eb38ea8d815c6000287db834ede26365cc137db7058019489550ad restored_ok=True
+  cmd=localbuild.sh :core-engine:testDebugUnitTest --tests *OpenAiCompatibleAdapterTest rc=1
+  RESULT=RED
+  note: tests=49 failures=1 errors=0；FAILED invalidSpecIsTreatedAsUnset
+
+[s3] additionalProperties 改 true
+  file=core-engine/src/main/java/com/rickeal/liquidharness/core/engine/provider/OutputSchemaBody.kt
+  sha_before=a605fbb713eb38ea8d815c6000287db834ede26365cc137db7058019489550ad sha_mutated=e35d45c1c4dd768f7f1db6424ce06a9dbc4cbd73b9019afe458a82309cf11b77 sha_restored=a605fbb713eb38ea8d815c6000287db834ede26365cc137db7058019489550ad restored_ok=True
+  cmd=localbuild.sh :core-engine:testDebugUnitTest --tests *OpenAiCompatibleAdapterTest rc=1
+  RESULT=RED
+  note: tests=49 failures=1 errors=0；FAILED structuredOutputSchemaShapeCoversAllFields
+
+[s4] 去掉 tools 让路
+  file=core-engine/src/main/java/com/rickeal/liquidharness/core/engine/provider/OpenAiCompatibleAdapter.kt
+  sha_before=bd349333d162aba668aa7b2bf3cacd0628cbdb025631426b1e2e8789b42fd898 sha_mutated=10f1fc384a8c6d272ce4a7c40e2e99673ea7c83525bb2d0643e509507ea12c71 sha_restored=bd349333d162aba668aa7b2bf3cacd0628cbdb025631426b1e2e8789b42fd898 restored_ok=True
+  cmd=localbuild.sh :core-engine:testDebugUnitTest --tests *OpenAiCompatibleAdapterTest rc=1
+  RESULT=RED
+  note: tests=49 failures=2 errors=0；FAILED jsonModeYieldsToToolsWhenBothEnabled；FAILED structuredOutputYieldsToToolsWhenBothPresent
+
+变异合计 9/9 RED（Tab 坞 m1–m5：回显静态对位平移 / 滚动冻结窗开关 / 横向拉伸封顶 / 按压弹簧常量 / 冻结判定逐节点开关；结构化输出 s1–s4：strict / fail-closed 门 / additionalProperties / tools 让路）

@@ -135,6 +135,15 @@ interface EndpointSecretStore {
 }
 ```
 
+### 请求体 `response_format`（W218，OpenAI 兼容族）
+
+`tools` 在场时一律让路（本轮不发 `response_format`，`tools` / `tool_choice` 照发，W11-04 同款）。无 tools 轮次两形态：
+
+- `jsonMode=true` → `{"type":"json_object"}`（现役字节，不变）；
+- `outputSchema` 合法且字段非空 → `{"type":"json_schema","json_schema":{"name","strict":true,"schema":{"type":"object","properties":{…},"required":[全部字段名],"additionalProperties":false}}}`，优先于 `jsonMode`；校验失败 fail-closed 当作未设置（回落 `jsonMode` 或不发）。
+
+v1 边界：`refusal` 未解析；部分端点 200 但静默不约束；首次带新 schema 的请求有额外处理延迟；`strict` 只约束「完成的、非拒绝的」输出。本节不触 §五 矩阵与四条冻结基线。
+
 ---
 
 ## 二、工具

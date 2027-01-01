@@ -1,0 +1,140 @@
+W218 aux gates（干净树闸门链汇总）
+wave = w218
+head = 56e5548ef493ac0bb8a84d910daa5f31f1025658b443f659967ea03c7589f269
+at = 2027-01-01T07:38Z
+dirty = no（代码批终态 tip 56e5548 干净树实跑；证据批落笔后 w46 / row-annotations / verify-manifests 复扫见文末）
+============
+
+
+=== w55 ===
+[w59-sync] PROBE_FORMS 区域提取 26 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+=== check_endpoint_names ===
+summary: scanned=1817 legacy_exempt=795 unregistered=0 rc=0
+=== ledger-symbol-check ===
+OK all backticked test symbols (with test context) resolvable in *.kt
+=== verify_contract_status ===
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+=== verify-wave-anchors --latest ===
+NOTE wave: 缺省取 evidence/raw 最大现存波号 = 217
+summary: rc=0 notes=1 faults=0 mismatches=0
+rc=0
+=== verify-wave-anchors --wave 200 ===
+NOTE g2: 本波 g2 纸为非结构化旧形态（无 sha_before= 字段，sha 链跳过）：evidence/raw/w200/g2_mutations_w200.txt
+summary: rc=0 notes=2 faults=0 mismatches=0
+rc=0
+=== verify-wave-anchors --wave 200 --no-exempt (负控) ===
+summary: rc=1 notes=1 faults=0 mismatches=1
+rc=0
+=== scripts unittest ===
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-stability: code_tree 为 pending / 缺失（主批阶段），⑯-d 收尾批内容稳定锚待收尾批回填后行使
+NOTE  paper-stability: evidence/raw/w121/g9_new_in_closing.txt 在 code_tree 提交时不存在（收尾批新建纸，⑯-d 跳过；身份锚 ⑩ / ⑯-b 仍行使）
+
+（负控说明：`--wave 200 --no-exempt` 的 summary rc=1 为预期负控；上行 `rc=0` 是管道尾命令 echo 的退出码，以 summary 行为准。）
+== selftest（CI 席实跑，快照 = 3f1bfdc + 批7 工作树改动）==
+selftest: 57/57 PASS  （1108s）
+  定点 --only G24 1/1 PASS（删 readWhenSettled 体内 awaitSettled() 独立调用行 ⇒ G24 必红）
+
+== 证据批落笔后复扫（工作树 = 代码批终态 tip 56e5548 + 证据批未提交改动；全部只读闸门）==
+=== arch-guard（G20 读台账 W218 段 + handoff）===
+[G20] 挂账不丢失        OK  (7 个 handoff ID 全在台账内，CLOSED 行证据均非空)
+[arch-guard] result=PASS ok=28 vacuous=1 violation=0 fault=0
+=== check-row-annotations 218 ===
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK NO_IDS: W218 段未宣称行级留痕 ID（纯裁决段，合法；常驻载体已单独校验）
+（订正记录：首版销账把两条常驻载体行一并关了 ⇒ 本闸门先报 RED standing ×2；两行回退原状（维持 OPEN）、W218 段内不再字面点名后转 OK；处置计数随之 163→161 / CLOSED 201→199 / OPEN 0→2。）
+=== verify_contract_status ===
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+=== ledger-symbol-check ===
+OK all backticked test symbols (with test context) resolvable in *.kt
+=== check_endpoint_names ===
+summary: scanned=1817 legacy_exempt=795 unregistered=0 rc=0
+=== w46 ===
+summary: scanned=1826 legacy_exempt=795 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+=== scripts unittest ===
+Ran 246 tests in 25.885s
+OK
+OK   evidence/raw/w99/a.txt
+OK   evidence/raw/w99/a.txt
+OK   evidence/raw/w99/a.txt
+=== verify-wave-anchors --latest（W218 段落笔后 = w218）===
+verify-wave-anchors: wave=(latest) no_exempt=False
+NOTE wave: 缺省取 evidence/raw 最大现存波号 = 218
+summary: rc=0 notes=1 faults=0 mismatches=0
+=== verify-manifests（finalize-evidence 218 实跑原文；本段追加后再次 finalize，件数/行数不变）===
+wrote evidence\raw\w218\MANIFEST_w218.txt (8 rows)
+verify-manifests: head = 56e5548ef493ac0bb8a84d910daa5f31f1025658b443f659967ea03c7589f269  ts = 2027-01-01T07:54:58Z
+  evidence/raw/w132c/MANIFEST_w132c.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w152/MANIFEST_w152.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w153/MANIFEST_w153.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w154/MANIFEST_w154.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w155/MANIFEST_w155.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w156/MANIFEST_w156.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w157/MANIFEST_w157.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w158/MANIFEST_w158.txt  rows=3  verified=3  selfref=0  backslash=0  OK
+  evidence/raw/w159/MANIFEST_w159.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w160/MANIFEST_w160.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w161/MANIFEST_w161.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w162/MANIFEST_w162.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w163/MANIFEST_w163.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w164/MANIFEST_w164.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w165/MANIFEST_w165.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w166/MANIFEST_w166.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w167/MANIFEST_w167.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w168/MANIFEST_w168.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w169/MANIFEST_w169.txt  rows=6  verified=6  selfref=0  backslash=0  OK
+  evidence/raw/w170/MANIFEST_w170.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w171/MANIFEST_w171.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w172/MANIFEST_w172.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w173/MANIFEST_w173.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w174/MANIFEST_w174.txt  rows=9  verified=9  selfref=0  backslash=0  OK
+  evidence/raw/w175/MANIFEST_w175.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w176/MANIFEST_w176.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w177/MANIFEST_w177.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w178/MANIFEST_w178.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w179/MANIFEST_w179.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w180/MANIFEST_w180.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w181/MANIFEST_w181.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w182/MANIFEST_w182.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w183/MANIFEST_w183.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w184/MANIFEST_w184.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w185/MANIFEST_w185.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w186/MANIFEST_w186.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w187/MANIFEST_w187.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w188/MANIFEST_w188.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w189/MANIFEST_w189.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w190/MANIFEST_w190.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w191/MANIFEST_w191.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w192/MANIFEST_w192.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w193/MANIFEST_w193.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w194/MANIFEST_w194.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w195/MANIFEST_w195.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w196/MANIFEST_w196.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w197/MANIFEST_w197.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w198/MANIFEST_w198.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w199/MANIFEST_w199.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w200/MANIFEST_w200.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w201/MANIFEST_w201.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w202/MANIFEST_w202.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w203/MANIFEST_w203.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w204/MANIFEST_w204.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w205/MANIFEST_w205.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w206/MANIFEST_w206.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w207/MANIFEST_w207.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w208/MANIFEST_w208.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w209/MANIFEST_w209.txt  rows=7  verified=7  selfref=0  backslash=0  OK
+  evidence/raw/w210/MANIFEST_w210.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w211/MANIFEST_w211.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w212/MANIFEST_w212.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w213/MANIFEST_w213.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w214/MANIFEST_w214.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w215/MANIFEST_w215.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w216/MANIFEST_w216.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w217/MANIFEST_w217.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+  evidence/raw/w218/MANIFEST_w218.txt  rows=8  verified=8  selfref=0  backslash=0  OK
+summary: manifests=68 rows=542 ok=542 bad=0 selfref=0 faults=0 backslash=0  rc=0
+finalize-evidence: wave=218 OK

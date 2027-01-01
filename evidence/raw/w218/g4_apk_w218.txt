@@ -1,0 +1,14 @@
+W218 g4 终态 APK（干净树 56e5548 构建）
+wave = w218
+head = 56e5548ef493ac0bb8a84d910daa5f31f1025658b443f659967ea03c7589f269
+at = 2027-01-01T07:38Z
+dirty = no（代码批终态提交后干净树构建）
+============
+
+
+APK: app/build/outputs/apk/debug/app-debug.apk
+bytes = 72633705
+sha256 = 00858eb0628de81988a3160dca515554d613bbd6122a1000366932deb23d7f12
+构建 = localbuild.sh :app:assembleDebug → BUILD SUCCESSFUL in 38s（rc=0）
+
+注：W218 有 src/main 变更（core-design Tab 坞四文件 / core-design-liquid DrawBackdropModifier / core-model·core-engine·feature-settings 结构化输出 / app-ui 导航守卫 / 14 文件注释压缩）⇒ APK 字节与 W217 不同（W217 为 72573357 B / 3257c2ba…）。不发正式签名版。

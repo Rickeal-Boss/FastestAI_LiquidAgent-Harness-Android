@@ -7,7 +7,8 @@
 > 纪律：本文件只写「能指到仓内既有机制」的规则。写不出出处的规则不写 —— 无出处的规则
 > 会变成「看起来像规矩、实际无人执行」的装饰。
 >
-> `Verified as of 2026-12-27`（对照 W195 tip `0f97d86` 全量复核；上一版戳 2026-10-29，W1 开荒波）。
+> `Verified as of 2027-01-01`（对照 W218 代码批终态 tip `56e5548` 复核：27 模块表 / 闸门链命令 / CI 三工作流挂载面；
+> 上一版戳 2026-12-27（W195 tip `0f97d86`），W216/W217 两次外审点名陈旧）。
 > **日期戳过期即视为可疑**：先复核再引用。
 
 ---
@@ -144,9 +145,9 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
 | `:core-design` | 设计系统（Glass 组件层） | 依赖业务模块 |
 | `:core-design-liquid` | 渲染内核（liquid/ + motion/） | 依赖任何模块（零 project 依赖） |
 | `:core-design-interactive` | 交互动效层：阻尼拖拽 + 交互高亮（W203 自 core-design-liquid 拆出，包名保留） | 零 project 依赖（只认 androidx/kotlinx）；消费者 = `:core-design`、`:core-overlay` |
-| `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条 | 只许依赖 `:core-design` / `:core-design-liquid`（唯一消费者 = `:app`） |
+| `:core-overlay` | 覆盖层 UI：会话抽屉、页签导航条 | 只许依赖 `:core-design` / `:core-design-liquid`（消费者 = `:app-ui`；W216 拆分后 `:app` 不再直接消费） |
 | `:feature-chat` | 会话 UI + ViewModel | 依赖其它 `feature-*`、`app` |
-| `:core-diagnostics` | 会话诊断域：诊断页 + 工具轨迹卡（W203 自 feature-chat 拆出，包名保留） | 只许 `:core-model`/`:core-data`/`:core-chat`/`:core-design`；消费者 = `:feature-chat`、`:app` |
+| `:core-diagnostics` | 会话诊断域：诊断页 + 工具轨迹卡（W203 自 feature-chat 拆出，包名保留） | 只许 `:core-model`/`:core-data`/`:core-chat`/`:core-design`；消费者 = `:feature-chat`、`:app-ui`（W218 订正：原写 `:app`，实为 `:app-ui` 接线） |
 | `:feature-settings` | 端点/MCP/审批/诊断 管理 UI | 依赖其它 `feature-*`、`app` |
 | `:core-settings-extras` | 设置附加域子页：MCP 管理双屏 + 记忆页 + ExtrasViewModel（W203 自 feature-settings 拆出，包名保留） | 只许 `:core-model`/`:core-data`/`:core-design`/`:core-log`/`:core-mcp`；消费者 = `:feature-settings` |
 | `:feature-tools` | 文件浏览页 + 工具页 | 依赖其它 `feature-*`、`app`、`core-data` |
@@ -234,7 +235,8 @@ MSYS_NO_PATHCONV=1 $A shell pm install-commit $S     # 成功输出 "Success"
     secret-scan / lint。unit-tests 跑 scripts 单测、`EXPECTED_TESTS` 对账、`verify-manifests.py`。
   - `release.yml`：tag `v*` + dispatch，带签名。
   - `secret-scan.yml`：**独立，对每个 push 都跑（含纯文档）** —— gitleaks + trufflehog 全历史、
-    `check_endpoint_names.py`、`w55-probe-form-sync.sh`、`verify_contract_status.py`。
+    `check_endpoint_names.py`、`w55-probe-form-sync.sh`、`verify_contract_status.py`、`verify-wave-anchors.py --latest`、
+    `arch-guard.sh`（W218 补挂：G20 读台账/handoff、G9/G10 读架构文档，纯文档提交此前零守卫）。
 - **新建/切换分支第一件事 = 核对 `build.yml` 的 `on.push.branches`**。不在列表 ⇒ 推送 **0 run**，
   而 0 run 看起来和「构建通过」一模一样（旧仓有两个波次因此从未触发 CI）。
 - **纯文档提交**：Build 按 `paths-ignore` 跳过（0 run，不算绿也不算红）；Secret scan 仍必跑 ⇒

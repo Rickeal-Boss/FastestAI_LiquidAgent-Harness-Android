@@ -379,7 +379,7 @@ TOTAL_LINE_CAP=49999
 # 格式：<模块>|<禁止依赖，逗号分隔>
 # W66：新增 :core-chat 后，除 :feature-chat（唯一允许的消费者）与 :app 之外，
 #   所有模块一律禁止依赖它 —— 反向边（state → feature-chat / app）必须编译期就红。
-# W70：新增 :core-overlay 后，除 :app（唯一消费者）之外，所有模块一律禁止依赖它
+# W70：新增 :core-overlay 后，除其唯一消费者（W216 起为 :app-ui，此前为 :app）之外，所有模块一律禁止依赖它
 #   （照 W66 的「非消费者 + 自身」模式：14 行加边 + 自身 1 行）；:core-overlay 自身
 #   只许依赖 :core-design —— feature-*、业务内核、app 全部列禁。
 FORBIDDEN_EDGES=(
