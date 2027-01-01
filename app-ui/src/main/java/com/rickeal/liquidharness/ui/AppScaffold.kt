@@ -217,6 +217,7 @@ private fun ShellContent(
             )
         }
         // 悬浮页签占位：底部 84dp = 条高 64 + 上下内边距 10×2（锚定 TabDockHost 面板）；顶部 72dp = 64 + 4×2（Top 形态锚定 GlassNavBar 的 verticalPadding 4.dp）。
+        // 收起态单钮的视口让位走 core-design 的 TabDockCollapsedOverlay（W222 单源，各列表页直读），不经本 CompositionLocal。
         CompositionLocalProvider(
             LocalBottomBarOverlay provides if (tabPlacement == TabBarPlacement.Bottom) 84.dp else 0.dp,
             LocalTopBarOverlay provides if (tabPlacement == TabBarPlacement.Top) 72.dp else 0.dp,

@@ -43,8 +43,7 @@ import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
-import com.rickeal.liquidharness.core.design.TabDockButtonBottomMargin
-import com.rickeal.liquidharness.core.design.TabDockButtonSize
+import com.rickeal.liquidharness.core.design.TabDockCollapsedOverlay
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 import com.rickeal.liquidharness.core.model.UiPreset
 
@@ -170,9 +169,10 @@ fun EndpointEditScreen(
 
 /**
  * 编辑屏滚动视口 modifier（W221 P2 真机拆分：EndpointEditScreen 原贴 G11 120 行顶）：
- * 键盘/导航栏 inset + 底部内缩收起态坞按钮占位（56dp + 10dp，内容不再渲染在按钮后面）
- * + 滚动 + 内容边距。scrollState 由调用方 remember（挂起点不在本函数）；
- * 本函数读 LocalBottomBarOverlay.current（CompositionLocal），故须 @Composable。
+ * 键盘/导航栏 inset + 底部内缩收起态坞按钮占位（W222 改引 TabDockCollapsedOverlay 单源，
+ * 56+10，内容不再渲染在实心按钮后面）+ 滚动 + 内容边距 + 滚动内尾垫悬浮页签占位
+ * （展开态面板带按叠层穿过）。scrollState 由调用方 remember（挂起点不在本函数）；
+ * 本函数读 CompositionLocal，故须 @Composable。
  */
 @Composable
 private fun endpointEditScrollModifier(scrollState: ScrollState): Modifier =
@@ -181,7 +181,7 @@ private fun endpointEditScrollModifier(scrollState: ScrollState): Modifier =
         // 键盘升起时必须把可滚动视口压短（edge-to-edge 下系统不会自动顶）；先 ime 后 nav：ime 不含导航栏高度。
         .imePadding()
         .navigationBarsPadding()
-        .padding(bottom = TabDockButtonSize + TabDockButtonBottomMargin)
+        .padding(bottom = TabDockCollapsedOverlay)
         .verticalScroll(scrollState)
         .padding(horizontal = 14.dp, vertical = 12.dp)
         .padding(bottom = LocalBottomBarOverlay.current)

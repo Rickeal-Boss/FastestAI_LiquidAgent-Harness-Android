@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,6 +33,7 @@ import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.TabDockCollapsedOverlay
 import com.rickeal.liquidharness.core.model.RecentUsageEntry
 import com.rickeal.liquidharness.core.model.UsageLedger
 import com.rickeal.liquidharness.core.model.UsageTotals
@@ -93,7 +95,12 @@ fun UsageScreen(
         },
     ) { _ ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                // W222：视口底边内缩收起态坞按钮占位（TabDockCollapsedOverlay = 56+10）——末卡不再
+                // 渲染在实心按钮后面，滚到底天然露出（挂滚动容器之外；展开态面板带按叠层穿过）。
+                .padding(bottom = TabDockCollapsedOverlay),
             contentPadding = PaddingValues(
                 start = 14.dp,
                 end = 14.dp,

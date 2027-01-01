@@ -57,24 +57,41 @@ val LocalWallpaperDecoding: ProvidableCompositionLocal<Boolean> =
     staticCompositionLocalOf { false }
 
 /**
- * 底部悬浮页签的**占位高度**（2026-09-26「Tab 悬浮叠层」需求）。
+ * 底部悬浮坞的**占位高度**（2026-09-26「Tab 悬浮叠层」需求）。
  *
- * app 层 MainShell 把 [LiquidBottomTabs] 从独立布局槽改为**悬浮叠层**（Box 覆盖在
- * NavHost 之上，对齐参考设计的"页签叠在页面上"形态）后，页面内容会延伸到页签
- * 区域底下 —— 本地值告诉各屏：滚动内容的**内边距**（contentPadding / 尾部 padding，
- * 在滚动容器**之内**）要加这么多，让末尾条目能滚出页签区；玻璃页签下透出的正是
- * 滚过的内容与壁纸（refraction 实时跟随）。
+ * app 层把页签从独立布局槽改为**悬浮叠层**（Box 覆盖在 NavHost 之上，对齐参考设计的
+ * "页签叠在页面上"形态）后，页面内容会延伸到页签区域底下 —— 本地值告诉各屏底部要让
+ * 出多少。单值 **84dp** = 条高 64 + 上下 padding 10×2（锚定 [LiquidBottomTabs] 面板的
+ * 实际组成，改那边必须同步 app 层提供点）；宽屏（GlassNavRail）/ 顶部条形态无底栏坞，
+ * provide 默认 0.dp；[GlassScaffold] 内部也用它抬升 FAB / snackbar 槽位。
  *
- *  - app MainShell 在 COMPACT（显示 GlassNavBar）时 provide **84.dp**
- *    （TabBarHeight 64 + GlassNavBar 上下 padding 10×2 —— 与 GlassNavBar 的实际
- *    组成同步，改那边必须同步这边）；宽屏（GlassNavRail，无底栏）不 provide，
- *    默认 0.dp；[GlassScaffold] 内部也用它抬升 FAB / snackbar 槽位。
- *
- * ⚠️ 必须消费在**滚动内边距**上，不要挂在滚动容器自身的 layout padding 上：
- * 后者会把视口压短，内容就不再"穿过"页签了（叠层失去意义）。
+ * 两种合法消费形态（按页面需求二选一，同一页不得混用叠加）：
+ *  ① **滚动内边距**（contentPadding / 尾部 padding，在滚动容器**之内**）：末尾条目能滚出
+ *     玻璃条，玻璃底下透出滚过的内容与壁纸（refraction 实时跟随，叠层保留）——
+ *     现役各列表页的 contentPadding 尾留白用这个；
+ *  ② **视口内缩**（挂在滚动容器自身的 padding 上，W222 统一口径）：收起态玻璃单钮是
+ *     实心、不透内容，末卡行内控件（删除钮 / 开关）不许渲染在它后面 —— 列表页视口
+ *     统一读 [TabDockCollapsedOverlay]（收起态专用，与本案 84dp 面板带分态分工）。
  */
 val LocalBottomBarOverlay: ProvidableCompositionLocal<Dp> =
     staticCompositionLocalOf { 0.dp }
+
+/**
+ * 坞**收起态**视口让位（W222 单源化）：`TabDockButtonSize + TabDockButtonBottomMargin`
+ * （56 + 10 = 66dp，锚定 TabDockHost 单钮实占位；单源派生，改任一基础常量本值自动跟随）。
+ *
+ * 双态双语义契约（与 [LocalBottomBarOverlay] 交叉引用）：
+ *  - 收起态 = 玻璃**单钮**（实心、不透内容）⇒ 消费在**滚动容器视口**上（padding 挂在
+ *    verticalScroll / LazyColumn 之前）：内容不渲染在按钮后面，末卡控件滚到底天然露出；
+ *  - 展开态 = 玻璃**面板条**（透出滚过的内容，叠层语义）⇒ 由 [LocalBottomBarOverlay]
+ *    （84dp）在**滚动内边距**上让位 —— 面板带不读本常量；本常量也不覆盖面板（展开态
+ *    视口只内缩到单钮线，面板带与本值的 18dp 差值按叠层由玻璃折射穿过，真机批验收项）。
+ *
+ * W222 起列表页视口内缩统一读本常量（设置 / 技能 / 用量 / MCP 两页 / 记忆 / 工具 /
+ * 沙箱 / 端点两页）；DiagnosticsScreen（外层 padding=overlay 形态本就对）与
+ * ChatInputSlot（自有贴坞插值）除外。
+ */
+val TabDockCollapsedOverlay = TabDockButtonSize + TabDockButtonBottomMargin
 
 /**
  * 顶部悬浮页签条的**占位高度**（W89：横屏手机的一级导航改成顶部横条）。

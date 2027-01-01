@@ -45,6 +45,7 @@ import com.rickeal.liquidharness.core.design.LiquidDialog
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.TabDockCollapsedOverlay
 
 /** 错误横幅的 LazyColumn key：与节点路径命名空间隔离（`node:` 前缀），防撞 key 崩溃。 */
 internal const val SANDBOX_ERROR_ITEM_KEY = "__sentinel:error__"
@@ -174,7 +175,10 @@ private fun SandboxFilesBody(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            // W222：视口底边内缩收起态坞按钮占位（TabDockCollapsedOverlay = 56+10）——末行操作
+            // 不再渲染在实心按钮后面，滚到底天然露出（挂滚动容器之外；展开态面板带按叠层穿过）。
+            .padding(bottom = TabDockCollapsedOverlay),
         // 底部两份让位：悬浮页签（overlay）+ 本页内边距，顺序与其它子页一致。
         contentPadding = PaddingValues(
             start = 14.dp,

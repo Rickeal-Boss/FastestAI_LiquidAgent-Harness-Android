@@ -39,8 +39,7 @@ import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
-import com.rickeal.liquidharness.core.design.TabDockButtonBottomMargin
-import com.rickeal.liquidharness.core.design.TabDockButtonSize
+import com.rickeal.liquidharness.core.design.TabDockCollapsedOverlay
 import com.rickeal.liquidharness.core.model.RemoteEndpoint
 
 /**
@@ -101,9 +100,9 @@ fun EndpointListScreen(
                     .fillMaxWidth()
                     .weight(1f)
                     .navigationBarsPadding()
-                    // W221（P2 真机）：收起态坞按钮（左下 56dp + 10dp）悬浮在内容上；
-                    // 视口底边内缩其占位高度，内容不再渲染在按钮后面（滚动到底控件天然露出）。
-                    .padding(bottom = TabDockButtonSize + TabDockButtonBottomMargin),
+                    // W221（P2 真机）：收起态坞按钮（左下 56dp + 10dp）悬浮在内容上；视口底边内缩其
+                    // 占位高度，内容不再渲染在按钮后面（滚动到底控件天然露出）。W222 改引单源常量。
+                    .padding(bottom = TabDockCollapsedOverlay),
                 contentPadding = PaddingValues(
                     start = 14.dp,
                     end = 14.dp,

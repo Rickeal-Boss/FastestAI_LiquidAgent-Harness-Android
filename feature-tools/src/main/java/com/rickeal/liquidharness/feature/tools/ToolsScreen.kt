@@ -33,6 +33,7 @@ import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.TabDockCollapsedOverlay
 import com.rickeal.liquidharness.core.model.ToolEffect
 import com.rickeal.liquidharness.core.model.ToolSourceKind
 
@@ -120,7 +121,10 @@ fun ToolsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                // W222：视口底边内缩收起态坞按钮占位（TabDockCollapsedOverlay = 56+10）——末行开关
+                // 不再渲染在实心按钮后面，滚到底天然露出（挂滚动容器之外；展开态面板带按叠层穿过）。
+                .padding(bottom = TabDockCollapsedOverlay),
             contentPadding = PaddingValues(
                 start = 14.dp,
                 end = 14.dp,

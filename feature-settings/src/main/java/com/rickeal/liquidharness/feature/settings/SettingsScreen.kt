@@ -37,6 +37,7 @@ import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
 import com.rickeal.liquidharness.core.design.LocalGlassConfig
 import com.rickeal.liquidharness.core.design.LocalGlassTokens
+import com.rickeal.liquidharness.core.design.TabDockCollapsedOverlay
 import com.rickeal.liquidharness.core.design.WallpaperFade
 import com.rickeal.liquidharness.core.design.liquid.Backdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.layerBackdrop
@@ -107,6 +108,9 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                // W222：视口底边内缩收起态坞按钮占位（TabDockCollapsedOverlay = 56+10）——内容不再
+                // 渲染在实心按钮后面，末卡滚到底天然露出（挂滚动容器之外；展开态面板带按叠层穿过）。
+                .padding(bottom = TabDockCollapsedOverlay)
                 .verticalScroll(scrollState)
                 .padding(top = headerHeight + 12.dp, start = 14.dp, end = 14.dp, bottom = 12.dp)
                 // 滚动内容**之内**垫悬浮页签 + 32dp 让收起态悬浮钮（32dp 使末卡满滚动时越过底部渐隐带）。

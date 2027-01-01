@@ -44,6 +44,7 @@ import com.rickeal.liquidharness.core.design.GlassTint
 import com.rickeal.liquidharness.core.design.GlassTopBar
 import com.rickeal.liquidharness.core.design.LocalBottomBarOverlay
 import com.rickeal.liquidharness.core.design.LocalGlassColors
+import com.rickeal.liquidharness.core.design.TabDockCollapsedOverlay
 import com.rickeal.liquidharness.feature.settings.extras.R
 
 /** MCP 服务器的编辑草稿。`token` 为空串 = 本次保存不携带令牌（落盘占位符会被剔除，编辑后需重填）。 */
@@ -125,6 +126,9 @@ fun McpServerEditScreen(
                 .fillMaxSize()
                 .imePadding()
                 .navigationBarsPadding()
+                // W222：视口底边内缩收起态坞按钮占位（TabDockCollapsedOverlay = 56+10）——内容不再
+                // 渲染在实心按钮后面（挂滚动容器之外；展开态面板带按叠层穿过）。
+                .padding(bottom = TabDockCollapsedOverlay)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp, vertical = 12.dp)
                 .padding(bottom = LocalBottomBarOverlay.current),
