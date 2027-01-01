@@ -221,7 +221,7 @@
 - 剪贴板读默认关闭（W6-05 收紧）：`allowClipboardRead = false` 后无 UI setter，`clipboard get` 永被 policy 拦下；`clipboard set` 仍审批可用。
 - W199 段标题缺失（台账历史缺口）：`verify-wave-anchors.py --wave 199` 恒 2 条 FAULT / rc=2（已知 fail-closed 边界；历史纸不回改、不补标题）。
 - 多模态真图输入再测（W14-11 订正残余）：真图格 W23–W39（8 波 9 格）设备侧已 PASS，W37 PARTIAL（端点无 IMAGE）/ W41 VACUOUS（选择器暴露敏感条目拒绝授权）为末次环境态；用户已裁决发版前再测一次，再测结果按四态落笔，落地前不得引用为「发版已验」。
-- W217 收官审查第二档 3 项（W219 冻结）：P3-1 本地拒绝请求不入 usage 账本（需 UsageRecord 新行语义 + 账本兼容，新机制封版不做）；P2-1 `extraHeaders` 明文落盘守卫（全仓零 UI 写入面，守卫随编辑器同波落地）；P2-2 依赖黑名单按坐标判（精度增强非缺陷，G4a/G4b 现役 PASS）。② P3-2 `EndpointStore.observe()` 锁外预热已由 W219 一行锁内预热（仅正控）。
+- W217 收官审查第二档 3 项（W219 冻结）：P3-1 本地拒绝请求不入 usage 账本（需 UsageRecord 新行语义 + 账本兼容，新机制封版不做）；P2-1 `extraHeaders` 明文落盘守卫（全仓零 UI 写入面，守卫随编辑器同波落地）；P2-2 依赖黑名单按坐标判（精度增强非缺陷，G4a/G4b 现役 PASS）。② P3-2 `EndpointStore.observe()` 锁外预热已由 W219 一行锁内预热（零判据：行为面未行使，不写成已通过）。
 
 ## 五、无法逐处复核的项（对象文件已随 W161 瘦身清退，按现役承载物关闭）
 

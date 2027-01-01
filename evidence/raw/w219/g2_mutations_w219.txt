@@ -1,0 +1,41 @@
+﻿W219 g2 变异必红（批B 6 / 批C 3 / 批D 2；reviewer 抽查 4 条独立复核 RED）
+wave = w219
+head = bbf86e552c70f56c9e23aa6a1a0a1ab4c1ddfb518fe24347ef0750c1dc0ae61d
+at = 2027-01-01T11:56Z
+dirty = no
+============
+
+说明：各席变异自检均「注入 → 跑目标测试类/脚本 → 记录红 → 从仓库外备份 cp 还原 → git diff 确认干净」；
+所有还原后 git status --short / git diff --stat HEAD 为空（干净树）。三态 sha 数值由各席临时脚本生成，本纸以触发测试名为准。
+
+== 批B（core-design / core-design-liquid，6 条，全部 RED）==
+B1 pivot 改 Offset.Zero                → RED  staticEchoAndPanelContainmentSourcePins（LiquidTabCapsuleGeometryTest 6 tests 1 failed）
+B2 交换 scale/translate 顺序            → RED  staticEchoAndPanelContainmentSourcePins
+B3 tabEchoLayoutX RTL 分支返回 padPx    → RED  echoLayoutXFollowsRtl
+B4 删 update() 内 node.freezeBackdrop = freezeBackdrop → RED  drawPathHonorsFreezeBeforeRecord（W218 深审 P3-1 假绿缺口已封）
+B5 删 shouldFreezeBackdropRecord 的 freezeEnabled 短路 → RED  freezeEnabledGateShortCircuitsTruthTable
+B6 tabEchoInverseX 去掉 /sx            → RED  echoInverseCancelsShellForwardTransform
+
+== 批C（core-model，3 条，全部 RED）==
+C1 删 OutputSchemaSpecValidator.kt:49 凭据词判定行 → RED  credentialishFieldNamesAreRejected（10 tests 1 failed）
+C2 判定挪到 SCHEMA_IDENT_REGEX 之前      → RED  credentialishFieldNamesAreRejected（判序断言 1api_key）
+C3 CREDENTIALISH_KEY_FRAGMENTS 改回 private → 编译红（fail-closed）
+
+== 批D（scripts，2 条，全部 RED）==
+D1 check-row-annotations.sh --latest 改回物理末段 tail -1 → RED  test_check_row_annotations（--latest ⇒ W218 not found；复现 ⇒ W148）
+D2 verify_ledger_stats --ledger 指向改了状态列的台账副本 → rc=1 MISMATCH（CLOSED 44 / OPEN 2 vs 表值 46/0）
+
+== reviewer 抽查复核（4 条，独立注入 → 跑 → 还原）==
+R1 批C M1：删凭据词判定行 → RED credentialishFieldNamesAreRejected（唯一失败）
+R2 批B M4：删 update() 内 node.freezeBackdrop = freezeBackdrop → RED drawPathHonorsFreezeBeforeRecord（唯一失败）
+R3 批B M6：tabEchoInverseX 去 /sx → RED echoInverseCancelsShellForwardTransform（唯一失败）
+R4 批D D1：--latest 改回 tail -1 → RED test_check_row_annotations
+复核后 git status --porcelain 为空、git diff --stat HEAD 为空（4 次还原逐字节）。
+
+
+[c1] 批C M1 删 OutputSchemaSpecValidator.kt:49 凭据词判定行（实算 sha 三态，补 sha 链）
+  file=core-model/src/main/java/com/rickeal/liquidharness/core/model/OutputSchemaSpecValidator.kt
+  sha_before=bb6a859cc0d49a5dc1590452a596e6002d586aee069e7b9b7c49a30422c45764 sha_mutated=15ba5218b9131df4893fc51a1fa165d00de3b5abc68271bbb3d40bfe2e71f99f sha_restored=bb6a859cc0d49a5dc1590452a596e6002d586aee069e7b9b7c49a30422c45764
+  cmd=:core-model:testDebugUnitTest --tests *OutputSchemaSpecTest rc=1
+  RESULT=RED
+  note: tests=10 failures=1（credentialishFieldNamesAreRejected）——reviewer 独立复核同结果；还原后 sha == before；restored_ok=True

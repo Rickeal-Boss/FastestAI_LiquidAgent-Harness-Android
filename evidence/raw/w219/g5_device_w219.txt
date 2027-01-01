@@ -1,0 +1,23 @@
+W219 g5 真机行使（W6-05 剪贴板读取默认收紧冒烟 + W14-11 多模态真图再测 ⛔vacuous；简化治理不回灌截图）
+wave = w219
+head = bbf86e552c70f56c9e23aa6a1a0a1ab4c1ddfb518fe24347ef0750c1dc0ae61d
+at = 2027-01-01T11:55Z
+dirty = no（干净树构建的终态 APK 装机实测；机型/序列号/端点标识不进仓）
+============
+
+终态包 71707117 B，sha256 841befb555b5dbab2b10018c0b42ccaba17662d108a42fa5e81614a6f051f7ec；adb push + pm install-create / install-write / install-commit 三步法 Success（屏亮态）。安装后冷启正常。
+
+== A. W6-05 剪贴板读取默认收紧（AgentPolicy.allowClipboardRead 默认 false） ==
+  A1 默认策略下 `clipboard get` 被拦：发「Call clipboard tool with action get and tell me the result.」→ 工具轨迹显示参数 {"action":"get"} 与结果 `clipboard read disabled by policy`；模型答「I'm unable to retrieve the clipboard content because doing so is disallowed by policy.」✅（策略门在工具体之前生效，未弹审批卡）
+  A2 `clipboard set` 仍走审批：发「Call clipboard tool with action set and text helloW219」→ 弹出「工具「clipboard」请求授权」卡，参数 {"action":"set","text":"helloW219"} → 点「拒绝」→ 工具轨迹 `denied by user` ✅（读侧收紧未连坐写侧）
+  注：本轮截屏只作主会话目视核对，按简化治理不回灌入仓；判定锚 = 工具轨迹文本与授权卡文本。
+
+== B. W14-11 多模态真图再测（用户裁决「再测一次」）==
+  判据（W219 判据表）：480×240 真图（左红方块 / 右绿圆，非 1×1，w219vision.png）→ Pictures/ push → MediaStore scan（content query `w219vision.png`, _id 命中）→ 端点高级配置开「图片输入」→ 添加附件 → 系统选择器「图片」集合搜索 w219 → 选中 → 附件 chip 显示 w219vision.png → 题面 `What are the colors of the two shapes left and right Answer one short line.`（ASCII，答案不泄漏）→ 语义逐字回读 + usage 佐证。
+  行使结果：图片挂载成功（chip 可见、移除附件按钮在）；发送后端点连续返回 HTTP 503（3 次）、换新端点 key 后 HTTP 403（authentication failed）。PC 侧同 key 同模型同体 curl 200、设备侧 curl 200（models 与 chat/completions stream 均 200）⇒ 用户 2027-01-01 确认系供应商侧问题、暂不测试 → 停止。
+  四态：⛔vacuous —— 判据未被行使（语义回读未取得）；不沿用 W39 PASS，不写成通过。
+  设备端点配置已还原（inputModalities TEXT-only；结构化输出 ON + answer 字段；工具调用开）。
+
+== C. 稳定性 ==
+logcat / run-journal 未新增 FATAL/ANR（本轮行使面；剪贴板两格与多模态发送尝试均无崩溃）。
+未行使：语义回读（端点外部故障）；其余同 W218 未行使清单。

@@ -115,7 +115,7 @@ class EndpointStore(
 
     /** 响应式观察端点清单。冷流：订阅即读盘并持续转发后续落盘。落盘点（[persist]）同步更新 [cache]，故同一进程内任何 upsert / remove / recordVerifiedContextLength 都会让订阅者立即拿到新清单——活跃端点能力位（supportsVision 等）变化不再依赖页面重入才被读到。 */
     fun observe(): Flow<List<RemoteEndpoint>> = flow {
-        mutex.withLock { loadOrSeed() } // 预热 cache（W219：锁内预热，与 list()/upsert 串行化；仅正控）
+        mutex.withLock { loadOrSeed() } // 预热 cache（W219：锁内预热，与 list()/upsert 串行化；零判据：行为面未行使）
         emitAll(cache.filterNotNull())
     }
 

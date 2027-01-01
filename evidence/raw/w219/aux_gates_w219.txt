@@ -1,0 +1,168 @@
+wave = w219
+head = bbf86e552c70f56c9e23aa6a1a0a1ab4c1ddfb518fe24347ef0750c1dc0ae61d
+at = 2027-01-01T12:18:42Z
+dirty = yes
+--- aux gates chain (W219) ---
+
+=== bash scripts/w55-probe-form-sync.sh ===
+[w59-sync] PROBE_FORMS 区域提取 26 条 raw 整行形态（已字符串感知跳注释） + 3 条命名常量形态，MAX_DIGEST_CHARS=160
+[w59-sync] OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下，A2 脱敏形态 equals(Cookie)/equals(X-Auth-Token) 两类齐备 + 控制流为最后返回表达式
+rc=0
+
+=== python3 scripts/check_endpoint_names.py ===
+summary: scanned=1830 legacy_exempt=795 unregistered=0 rc=0
+rc=0
+
+=== bash scripts/w46-local-secret-gate.sh ===
+w46-local-secret-gate: head = bbf86e552c70f56c9e23aa6a1a0a1ab4c1ddfb518fe24347ef0750c1dc0ae61d  at = 2027-01-01T12:18:54Z
+w46-local-secret-gate: dirty = yes
+w46-local-secret-gate: route1(tracked)=0 route2(untracked)=0 route3(ignored)=0
+summary: scanned=1837 legacy_exempt=795 unregistered=0 rc=0
+OK no sensitive leak in tracked / untracked / ignored sweeps
+rc=0
+
+=== bash scripts/w46-ledger-symbol-check.sh docs/06-deferred-ledger.md ===
+w46-ledger-symbol-check: test-class refs=104 test-method refs=137 kt-files=541
+OK all backticked test symbols (with test context) resolvable in *.kt
+rc=0
+
+=== python3 scripts/verify_contract_status.py ===
+verify_contract_status（docs/03-contracts.md §五 现役状态列机读对账）
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+rc=0
+
+=== python3 scripts/verify-wave-anchors.py --latest ===
+verify-wave-anchors: wave=(latest) no_exempt=False
+NOTE wave: 缺省取 evidence/raw 最大现存波号 = 219
+summary: rc=0 notes=1 faults=0 mismatches=0
+rc=0
+
+=== python3 scripts/verify-wave-anchors.py --wave 200 ===
+verify-wave-anchors: wave=200 no_exempt=False
+NOTE errata-exempt: ledger-锚句:3079 值 49572/49999 != g1 49643/49999（W218 段勘误（W200 汇总面 G10 终值）——真值 49643，以 g1_guard_w200.txt 为准；根因：49572 是 W199 终态真值（g1_guard_w199 / index / handoff 三载体一致），台账缺 `### W199 段` 标题，W199 正文被 `_ledger_section(200)` 吞并，其锚句（:3061）被误当 W200 段锚句与 49643 对账；历史纸不回改）
+NOTE g2: 本波 g2 纸为非结构化旧形态（无 sha_before= 字段，sha 链跳过）：evidence/raw/w200/g2_mutations_w200.txt
+summary: rc=0 notes=2 faults=0 mismatches=0
+rc=0
+
+=== python3 scripts/verify-wave-anchors.py --wave 200 --no-exempt ===
+verify-wave-anchors: wave=200 no_exempt=True
+NOTE g2: 本波 g2 纸为非结构化旧形态（无 sha_before= 字段，sha 链跳过）：evidence/raw/w200/g2_mutations_w200.txt
+MISMATCH G10 锚句不符：ledger-锚句:3079 写 49572/49999 != g1_guard 49643/49999（> **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**49572/49999（+17，core-data 4384→）
+summary: rc=1 notes=1 faults=0 mismatches=1
+rc=1
+
+=== python3 scripts/verify-wave-anchors.py --wave 199 ===
+verify-wave-anchors: wave=199 no_exempt=False
+NOTE g2: 本波无 g2 变异纸（evidence/raw/w199/g2_mutations_w199.txt 不存在，跳过）
+FAULT 台账缺 `### W199 段`（当波锚句无对象，fail-closed）
+FAULT G10 锚句载体缺失：ledger-锚句（三个稳定载体缺一即 fail-closed）
+summary: rc=2 notes=1 faults=2 mismatches=0
+rc=2
+
+=== bash scripts/check-row-annotations.sh 219 ===
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK row-annotations: W219 段提及 8 个 ID，行内均含 W219 注记
+rc=0
+
+=== bash scripts/check-row-annotations.sh --latest ===
+[row-annotations] --latest ⇒ W219
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK row-annotations: W219 段提及 8 个 ID，行内均含 W219 注记
+rc=0
+
+=== python3 scripts/verify_ledger_stats.py ===
+ledger-stats: §一 编号行 = 46（CLOSED=45 CARRIED=0 OPEN=1）
+ledger-stats: §二 表值 = CLOSED 45 / CARRIED 0 / OPEN 1 / 合计 46
+summary: rc=0 rows=46（表值 == 实数）
+rc=0
+
+=== python3 -m unittest discover -s scripts/tests -p test_*.py ===
+...............................................................................................warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+E:\_newrepo_work\scripts\tests\test_register_late_anchor.py:120: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\16896\\AppData\\Local\\Temp\\rla-src-w89-uqrkzehc\\evidence\\raw\\w99\\a.txt'>
+  wt = open(self.f, "rb").read().replace(b"\r\n", b"\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+............warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
+..................................................................................................................................................warning: in the working copy of 'core-model/src/main/java/Foo.kt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'core-model/src/main/java/Foo.kt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'core-model/src/main/java/Foo.kt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'core-model/src/main/java/Foo.kt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'core-model/src/main/java/Foo.kt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'core-model/src/main/java/Foo.kt', LF will be replaced by CRLF the next time Git touches it
+.warning: in the working copy of 'core-model/src/main/java/Foo.kt', LF will be replaced by CRLF the next time Git touches it
+.
+----------------------------------------------------------------------
+Ran 264 tests in 31.851s
+
+OK
+{
+  "wave": "w121",
+  "note": "W121 裁决 2 仓外只读真值源：数值/覆盖层四类真值（current_wave / reconcile_spec_sha / numbers_sha256 / index 四字段）。由 verify_spec_truth.py --emit 按工作树状态生成，于本波主批推送前上传 release spec-w121；CI unit-tests 对账 fail-closed。替换 asset 需独立 API 动作（release 审计面）。",
+  "current_wave": "219",
+  "reconcile_spec_sha": "886c61445376e9a6254d63122842ef338bbe049b616bf104d991e96a43fbd168",
+  "numbers_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+  "index": {
+    "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "code_tree": "75d143551913f524c379354d7ee9eeedc2893b05",
+    "final_evidence_tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "prev_final_evidence_tree": "cccccccccccccccccccccccccccccccccccccccc"
+  }
+}
+FAULT spec-truth --emit：--code-tree 必须是 40 位完整 hex（收到 12 位：f167ba35c995…）
+FAULT: 行级白名单缺失或为空 —— 判据未行使即放行视为故障：scripts\tests\__no_such_book__.txt
+FAULT：--allow-new 1 与实算新增 0 不符 —— 拒绝写册（先人工审 diff 再改声明）
+wrote C:\Users\16896\AppData\Local\Temp\tmp8oqmgdz2\book.txt (0 unique line-path keys / 0 hit lines / +0 new keys)
+FAULT：重建必须显式声明新增键数 —— 加 --allow-new N（N = 新增双键数）。实算新增 0 个。
+FAULT: 实际可扫描文件为 0（判据未行使），拒绝放行
+summary: run_ids=1 unregistered=0 rc=0
+FAULT：输入文件不含任何 run id（空输入 ⇒ 按故障处理，不放行）
+summary: run_ids=1 unregistered=0 rc=0
+UNREGISTERED_RUN 47276660001
+summary: run_ids=1 unregistered=1 rc=1
+UNREGISTERED_RUN 47275538249
+summary: run_ids=2 unregistered=1 rc=1
+RED WAVE_MISMATCH：路径（归一化后）不在 evidence/raw/w89/ 下或含 .. 分量，拒登
+late_anchor: path=evidence/raw/w89/a.txt sha256=73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac bytes=2 blob=587be6b4c3f93f93c489c0111bba5596147a26cb head=None at=2027-01-01T12:19:08Z
+late_anchor: path=evidence/raw/w89/a.txt sha256=73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac bytes=2 blob=587be6b4c3f93f93c489c0111bba5596147a26cb head=None at=2027-01-01T12:19:09Z
+RED PATH_ESCAPE：登记路径逃逸出仓库根，拒登
+RED PATH_ESCAPE：登记路径逃逸出仓库根，拒登
+RED WAVE_MISMATCH：路径（归一化后）不在 evidence/raw/w89/ 下或含 .. 分量，拒登
+OK   evidence/raw/w99/a.txt
+OK   evidence/raw/w99/a.txt
+summary: all rows=2 ok=2 bad=0 rc=0
+DRIFT L3 evidence/raw/w99/a.txt sha256 登记=c6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060 实际=b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060
+OK   evidence/raw/w99/a.txt
+summary: all rows=2 ok=1 bad=1 rc=1
+BAD  evidence/raw/w99/a.txt evidence/raw/w99/a.txt head 非当前 HEAD 祖先（手写/漂移？）
+summary: wave=99 rows=1 ok=0 bad=1 rc=1
+BAD  evidence/raw/w99/a.txt evidence/raw/w99/a.txt head 非当前 HEAD 祖先（手写/漂移？）
+summary: wave=99 rows=1 ok=0 bad=1 rc=1
+summary: wave=99 late_anchor_rows=0 NO_LATE_ANCHOR_ROWS rc=0
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  index-anchors: git 不可用（副本树/无 .git）—— ⑪″ git 对象库锚跳过（离线口径，登记表全串对账仍在）
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+selftest-paper: <path>  head=aaaaaaaaaaaa…  total=57  pass=57  cases=53  自洽 OK
+selftest-paper: <path>  head=aaaaaaaaaaaa…  total=57  pass=57  cases=53  自洽 OK
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-binding: git 不可用（副本树/无 .git）—— ⑩′ at 内容锚跳过（离线口径，登记表/三行绑定仍在）
+NOTE  paper-stability: code_tree 为 pending / 缺失（主批阶段），⑯-d 收尾批内容稳定锚待收尾批回填后行使
+NOTE  paper-stability: evidence/raw/w121/g9_new_in_closing.txt 在 code_tree 提交时不存在（收尾批新建纸，⑯-d 跳过；身份锚 ⑩ / ⑯-b 仍行使）
+rc=0
+=== aux chain done ===
