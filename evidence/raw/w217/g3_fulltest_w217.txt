@@ -1,0 +1,23 @@
+W217 g3 干净树 fulltest 终值
+wave = w217
+head = 65194eaca719fff6e552b3b4a19680fc847adb2587d100660ee9d849654c15f0
+at = 2027-01-01T03:20Z
+dirty = no（批1 提交后干净树实跑；fulltest.sh 汇总）
+============
+
+构建 = localbuild.sh test → BUILD SUCCESSFUL in 54s（rc=0）
+TEST-*.xml 汇总（236 份）：
+  tests=1736 failures=0 errors=0 skipped=0
+  覆盖模块数 24（settings include 条目 = 27；3 个豁免模块已登记 scripts/test-module-exemptions.txt）
+  XML mtime 范围 2027-01-01 11:21:07 ~ 11:21:19（本地时区 = UTC+8）
+
+模块分布（tests / failures / errors）：
+  app-ui 37 / 0 / 0（AppNavigationTest 18 tests，新增 6 条 backAction/落点展开坞/源码钉）
+  app 20 / 0 / 0
+  core-design 198 / 0 / 0（新增 LiquidTabPressScaleTest 4 条）
+  core-agent 239；core-agent-loop 166；core-chat 49；core-chat-history 32；core-chat-state 65；
+  core-context 64；core-data 208；core-design-interactive 13；core-design-liquid 51；core-diagnostics 2；
+  core-engine 117；core-kernel 4；core-log 7；core-mcp 43；core-model 136；core-net 55；
+  core-settings-extras 9；core-skills 45；feature-chat 61；feature-settings 81；feature-tools 34
+
+diff：@Test 1726 → 1736（+10 = AppNavigationTest +6 + LiquidTabPressScaleTest +4）；EXPECTED_TESTS '1736' 同提交。

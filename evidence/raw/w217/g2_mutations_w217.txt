@@ -1,0 +1,30 @@
+W217 g2 变异必红（注入 -> 实跑定向测试 -> 原字节还原；批1 提交后干净树实跑）
+wave = w217
+head = 65194eaca719fff6e552b3b4a19680fc847adb2587d100660ee9d849654c15f0
+at = 2027-01-01T04:05Z
+dirty = no（每次注入后以备份原字节还原；before/mutated/restored 三态逐条留痕）
+============
+
+[m1] backAction 的 POP_SUB 分支条件被短接（settings 族返回回退为 GO_CHAT）
+  file=app-ui/src/main/java/com/rickeal/liquidharness/ui/AppNavigation.kt
+  sha_before=0a435168b0eacf58980fc52f22a6191c74a82a5dfde43f38e8dced82afd96b4a sha_mutated=2fd8ba4ea9a8fe59e38729c19dbcc35bdc1a9ece260b29dbc9ddcc8ee83f8372 sha_restored=0a435168b0eacf58980fc52f22a6191c74a82a5dfde43f38e8dced82afd96b4a restored_ok=True
+  cmd=localbuild.sh :app-ui:testDebugUnitTest --tests com.rickeal.liquidharness.ui.AppNavigationTest rc=1
+  RESULT=RED
+  note: tests=18 failures=1；AppNavigationTest > backActionSettingsRoutesPopOneLevel FAILED (AssertionError)
+
+[m2] pressedScale 由 TabContentPressScale 改回常数 1.5f
+  file=core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidTabDragHost.kt
+  sha_before=8c833edcbc23e8cf36ad27869539cc2ae6de226a7350a674fafaba95cb8015da sha_mutated=24baaceb12d0244e272c18628f50dbbf873b7f3d61719879903ebccdbbeb8699 sha_restored=8c833edcbc23e8cf36ad27869539cc2ae6de226a7350a674fafaba95cb8015da restored_ok=True
+  cmd=localbuild.sh :core-design:testDebugUnitTest --tests com.rickeal.liquidharness.core.design.LiquidTabPressScaleTest rc=1
+  RESULT=RED
+  note: tests=4 failures=1；LiquidTabPressScaleTest > pressScaleWiringUsesContentScaleNotCapsuleScale FAILED (AssertionError at LiquidTabPressScaleTest.kt:76)
+
+[m3] 胶囊层 layerBlock 加回弹簧 scaleX = dampedDragAnimation.scaleX
+  file=core-design/src/main/java/com/rickeal/liquidharness/core/design/LiquidTabLayers.kt
+  sha_before=5cea855144ed92ff010c42b958d42fe1a087a37207f5d2c4c427c0db54e1a607 sha_mutated=5f49c7800451f7fb8ffe46726051035413927b73ba9bdaebca06e8471ecad7c4 sha_restored=5cea855144ed92ff010c42b958d42fe1a087a37207f5d2c4c427c0db54e1a607 restored_ok=True
+  cmd=localbuild.sh :core-design:testDebugUnitTest --tests com.rickeal.liquidharness.core.design.LiquidTabPressScaleTest rc=1
+  RESULT=RED
+  note: tests=4 failures=1；LiquidTabPressScaleTest > pressScaleWiringUsesContentScaleNotCapsuleScale FAILED (AssertionError at LiquidTabPressScaleTest.kt:86)
+
+============
+summary: 3 mutations, all_red=True

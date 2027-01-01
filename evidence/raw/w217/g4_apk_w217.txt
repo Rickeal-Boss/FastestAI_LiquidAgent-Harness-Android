@@ -1,0 +1,22 @@
+W217 g4 终态 APK（干净树 2421e20 构建）
+wave = w217
+head = 65194eaca719fff6e552b3b4a19680fc847adb2587d100660ee9d849654c15f0
+at = 2027-01-01T03:28Z
+dirty = no（批1 提交后干净树构建）
+============
+
+APK: app/build/outputs/apk/debug/app-debug.apk
+bytes = 72573357
+sha256 = 3257c2ba9782ac53d0f2a9474bdb843ea906beb04267417095f0f480de1d5c85
+构建 = localbuild.sh :app:assembleDebug → BUILD SUCCESSFUL in 39s（rc=0）
+
+注：W217 有 src/main 变更（AppNavigation / AppScaffold / LiquidTabGeometry / LiquidTabDragHost / LiquidTabLayers）
+⇒ APK 字节与 W216 不同（W216 为 72571617 B / dba09469…）。
+
+装机（真机 OPPO / API 33）：
+  install-create/-write/-commit 三步法 session=1966985205
+    → Success: created install session [1966985205] / Success: streamed 72573357 bytes / Success
+  pm path 回读 = /data/app/~~uNKglm8wQHZ0-ooxlXwuXA==/…/base.apk
+  pm path 回读 sha256 = 3257c2ba9782ac53d0f2a9474bdb843ea906beb04267417095f0f480de1d5c85（与构建产物一致）
+
+版本：versionCode 15 / versionName 1.0.14-debug（不发正式签名版）。

@@ -1,0 +1,16 @@
+W217 CI run 登记（GitHub Actions 公开 API 实查四字段）
+===========================================
+
+wave = w217
+head = 7537cdd（W216 收尾批 tip = W217 BASE；本波首笔按契约㉒补登其双 run）
+at = 2027-01-01T03:30Z（公开 API 实查；head_sha 列表 total_count=2 无第三 run）
+dirty = 0
+
+W216 收尾批 tip 7537cdd（ci_runs_w216 回填 + 台账/handoff CI 实况同步 + finalize-evidence 216 重算；W216 实际终态 tip）：
+  Build       52937708307  completed  success  push  2026-12-31T09:13:57Z  attempt 1
+  Secret      52937708563  completed  success  push  2026-12-31T09:13:58Z  attempt 1
+  **双绿**（公开 API 四字段实查 2026-12-31，head_sha=7537cdd…b2147d4 全长精确匹配，total_count=2；Build 五 job 全 success）
+  （以上由 W217 首笔按契约㉒补登）
+
+W217 首笔 c571c6d + 批1 2421e20 + 证据批（push head = 证据批）一次推送：
+  （待推送后按公开 API 四字段实查回填；收尾批补登，见收尾批重算）

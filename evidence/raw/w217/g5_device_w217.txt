@@ -1,0 +1,31 @@
+W217 g5 真机行使（系统返回层级回落 + 页签点击回落根 + Tab 坞按压内容缩放修复；简化治理不回灌截图）
+wave = w217
+head = 65194eaca719fff6e552b3b4a19680fc847adb2587d100660ee9d849654c15f0
+at = 2027-01-01T03:35Z
+dirty = no（干净树构建的终态 APK 装机实测；逐字节回读一致）
+============
+
+终态包 72573357 B，sha256 3257c2ba9782ac53d0f2a9474bdb843ea906beb04267417095f0f480de1d5c85
+装机三步法 Success（session 1966985205）；pm path 回读 sha256 逐字节一致。
+
+冷启：force-stop + am start -W → LaunchState: COLD / TotalTime 1282ms / WaitTime 1285ms。
+首屏 = 对话页（「开始一段对话」空态）。
+
+[1] 系统返回层级回落（用户主诉链，逐屏 uiautomator dump 核对）：
+    对话页 → 点「切换页签」→ 页签坞（对话 / 设置）→ 点「设置」→ 设置首页（七入口在屏）
+    → 点「Agent 工具」→ Agent 工具页（共 14 个 · 已启用 14 个）
+    → 系统返回（KEYCODE_BACK）→ **设置首页**（首屏 = 端点 / 端点管理 / 当前：<端点名>，非对话页）
+    → 系统返回 → **对话主页**（「开始一段对话」+ 页签坞自动展开 对话 / 设置）
+    → 坞点「设置」→ **设置首页**（首屏 = 端点 / 端点管理，不再落在工具页）
+[2] 替代链（坞内切走再切回，验证 navigateTop 不再恢复子页栈）：
+    设置首页 → Agent 工具 → 展开坞 → 点「对话」→ 对话页 → 展开坞 → 点「设置」→ **设置首页**（非工具页）
+[3] Tab 坞按压/拖动（修复验证，截图人工核对，不回灌）：
+    展开坞 → 按住选中页签（5s）→ 内容保持常态尺寸、胶囊保持 56dp、不越出坞条/屏幕（W217 前为
+    约 1.67× 内容越界被裁）；拖动胶囊至中间（6s 慢拖）→ 胶囊位置随手指、内容不放大越界。
+[4] 终态：run journal started/settled = 143/143 配平（286 行）；logcat FATAL EXCEPTION / ANR 0
+    （crash buffer 仅 2026-12-15 init 旧记录，与应用无关）。
+
+未真机行使（如实）：
+- 二级子页（endpoints/edit / mcp/edit）逐级返回链未逐个真机走查，由 backAction 纯函数矩阵
+  （AppNavigationTest.backActionSettingsRoutesPopOneLevel 11 条路由）+ m1 变异承重。
+- 胶囊 lens 折射/按压高光在真机上的逐帧观感未做录屏判据（JVM 层面钉内容缩放上界与源码形态）。
