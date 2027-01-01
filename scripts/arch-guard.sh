@@ -315,9 +315,9 @@ LINE_CAPS=(
   "feature-tools|600|2600"
   # W101：技能页从 :feature-settings 迁出（该模块 3497/3500 触顶，上限一字不动）。
   "feature-skills|500|600"
-  # W216：壳 UI 层从 :app 拆出（7 文件 1140 行；app 行数触顶）。**拆的是行数不是上限**：
-  #   app 上限 350/1600 一字不动；本模块 400/1400 —— 实占约 1155（1140 搬入 +
-  #   ShellCallbacks 17 行 + R import 换行等），余约 245；单文件最大 AppScaffold ~300 < 400。
+  # W216：壳 UI 层从 :app 拆出（W216 迁入 7 文件 1140 行；app 行数触顶）。**拆的是行数不是上限**：
+  #   app 上限 350/1600 一字不动；本模块 400/1400 —— 实占行数以 arch-guard 实跑为准
+  #   （W216 迁入 + ShellCallbacks 等）；单文件上限 400。
   #   TOTAL_LINE_CAP 49999 不动。
   "app-ui|400|1400"
   "app|350|1600"

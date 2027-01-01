@@ -4,9 +4,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // :app-ui — 壳 UI 层（W216 从 :app 拆出）
 //
 // 为什么要单独成模块（而不是调大 :app 的 G10 上限）：
-//   :app 行数触顶（7 个 ui 文件 1140 行占了绝大多数），W203 拆分总案收口
+//   :app 行数触顶（W216 迁入 7 个 ui 文件 1140 行占了绝大多数），W203 拆分总案收口
 //   五模块后 app 挂账；W216「app 命名裁决已定」按结构拆分执行——**拆的是行数不是上限**：
-//   :app 上限 350/1600 一字不动，本模块 400/1400（实占约 1155），TOTAL_LINE_CAP 49999 不动。
+//   :app 上限 350/1600 一字不动，本模块 400/1400（实占行数以 arch-guard 实跑为准），TOTAL_LINE_CAP 49999 不动。
 //
 // 命名规则（W216 落档，见 docs/01-architecture.md §2.3）：
 //   core-*  = 无 feature 依赖的纯层；feature-* = 业务页；app-* = 壳与壳的 UI；

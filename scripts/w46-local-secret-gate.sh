@@ -107,7 +107,18 @@ DBLSEP_RE='(?<![A-Za-z0-9])[A-Za-z]:[\\/][\\/](?![ntr](?![A-Za-z0-9_.-]))[A-Za-z
 UNC_RE='\\\\[A-Za-z0-9_-][A-Za-z0-9_.-]*\\[A-Za-z0-9_-]'
 MNT_RE='/mnt/[A-Za-z0-9_-]+/'
 USR_RE='/(?:home|Users)/[A-Za-z0-9_.-]+/'
-GEN_RE="(?:${PATH_RE})|(?:${DBLSEP_RE})|(?:${UNC_RE})|(?:${MNT_RE})|(?:${USR_RE})"
+# W221（外审 P3-A）：POSIX 盘符挂载形 —— Git Bash 把 Windows 盘符显示为「单字母盘符 +
+#   目录段」形态；既有五段（盘符单/双分隔符、UNC、/mnt、/home|Users）都不覆盖。W220
+#   受控回改脱敏的 E: 盘工作区 / 环境目录即此形（当时只脱敏未扩门禁，同型可再犯）。
+#   设计（W221 三方案对比探针定谳）：值位置 [=:] + 可选引号 + 单字母盘符 + 目录段
+#   ≥2 字符 + 先行 [/[:space:]]|$（不吃引号）；左上下文并集另含边界 lookbehind，
+#   使值位置 / 行尾 / 引号形 / 散文形四类正控全 HIT，而 A/B/C 列举、i/j/k、
+#   相对路径片段、URL 单字母段、脚本自身 P2 拼装行全 MISS。
+#   W221 首笔前探针实测：tracked 树 0 命中；正控 4/4 HIT；负控 6/6 MISS。
+#   已知残留（W221 审查席观察，同族盲区）：正斜杠 UNC 形与 URL 双斜杠同形，入正则
+#   必误伤 https://host/path 类内容，故不收；登记为边界（四份外审均未提及）。
+POSIX_RE="(?:[=:]\\s*[\"']?|(?<![A-Za-z0-9_]))/[A-Za-z]/[A-Za-z0-9_.-]{2,}(?=[/[:space:]]|$)"
+GEN_RE="(?:${PATH_RE})|(?:${DBLSEP_RE})|(?:${UNC_RE})|(?:${MNT_RE})|(?:${USR_RE})|(?:${POSIX_RE})"
 # 形态段编译自检：PCRE 组编译失败(rc≥2)必须**故障红**，绝不能让三路静默空过。
 # 覆盖面（如实写，不夸大）：本检查只挡「模式编不过」。
 #   - 若某个子模式被改成空值，GEN_RE 会退化成 `(?:)|(?:)|…` ⇒ **全命中** ⇒ 默认全扫立刻大面积
@@ -241,7 +252,7 @@ selftest() {
           _w49/selftest_book.txt _w50/hn_bypass_probe.txt _w50/hn_empty_probe.txt \
           _w80/win_fwd_probe.txt _w80/win_bs_probe.txt \
           _w81/p2_1_drive_probe.txt _w81/p2_1_drive_probe2.txt _w81/p2_1_json_guard.txt \
-          _w81/p2_2_mnt_probe.txt 2>/dev/null
+          _w81/p2_2_mnt_probe.txt _w81/p2_4_posix_probe.txt _w81/p2_4_posix_guard.txt 2>/dev/null
     git rm --cached -f _w48/forceadd_probe.jsonl >/dev/null 2>&1
     return 0
   }
@@ -427,6 +438,26 @@ selftest() {
   en_out=$(python3 "$ROOT/scripts/check_endpoint_names.py" --selftest 2>&1); en_rc=$?
   printf '%s\n' "$en_out" | tail -2
   if [ "$en_rc" -ne 0 ]; then echo "SELF_FAULT STATE10: endpoint-name selftest RED (rc=$en_rc)"; st_fail=$((st_fail+1)); fi
+
+  # W221 第十二态（外审 P3-A）：POSIX 盘符挂载形 —— 正控必 HIT、负控必 MISS、门禁子调用必红/移除回绿。
+  #   正控 = 值位置 + 散文形两类（W220 受控回改脱敏的同型，探针字面拼装避免自命中）；
+  #   负控 = URL 路径单字母段形态（必须不命中，防误伤）。
+  local pp1="_w81/p2_4_posix_probe.txt" pp2="_w81/p2_4_posix_guard.txt"
+  printf 'apk %s %se%s_newrepo_work%sfoo\nsee %se%s_newrepo_work%sbar\n' "=" "/" "/" "/" "/" "/" "/" > "$pp1"
+  printf 'api %sv1%schat%scompletions\n' "/" "/" "/" > "$pp2"
+  if grep -qIP "$GEN_RE" -- "$pp1"; then echo "RED p2-4 posix drive-mount probe (grep rc=0): $pp1"; else echo "SELF_FAULT STATE12a: posix probe not seen"; st_fail=$((st_fail+1)); fi
+  if grep -qIP "$GEN_RE" -- "$pp2" 2>/dev/null; then
+    echo "SELF_FAULT STATE12b: URL single-letter guard regressed (must NOT hit)"; st_fail=$((st_fail+1))
+  fi
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
+  local red12; red12=$(printf '%s\n' "$gate_out" | grep -c '^RED' || true)
+  echo "gate(scope=_w81) with p2-4 probe rc=$gate_rc (expect 1); RED lines=$red12 (expect 1)"
+  if [ "$gate_rc" -ne 1 ]; then echo "SELF_FAULT STATE12c: expected rc=1, got $gate_rc"; st_fail=$((st_fail+1)); fi
+  if [ "$red12" -ne 1 ]; then echo "SELF_FAULT STATE12d: expected 1 RED line, got $red12"; st_fail=$((st_fail+1)); fi
+  rm -f "$pp1" "$pp2"
+  gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
+  echo "gate(scope=_w81) after p2-4 removal rc=$gate_rc (expect 0)"
+  if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE12e: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
 
   echo "=== selftest end（探针已还原，工作树与 index 干净）==="
   echo "SELFTEST_FAILS=$st_fail"

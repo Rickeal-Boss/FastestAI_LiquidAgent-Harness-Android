@@ -101,7 +101,7 @@
 > 六模块顶格余三（P2 core-diagnostics / P3 core-design-interactive 已随本波批3-4 落地；
 > P4 core-overlay 腾挪随批4；app 挂账见当波 handoff）。
 >
-> **W216 注（app 命名裁决已定，用户字面批准执行）**：`:app` 1600/1600 顶格 ⇒
+> **W216 注（app 命名裁决已定，用户字面批准执行）**：`:app` 行数触顶 ⇒
 > 壳 UI 7 文件（`AppNavHost` 278 / `AppNavigation` 201 / `AppScaffold` 301 / `ChatRoute` 129 /
 > `HarnessApp` 53 / `TabDockHost` 113 / `TiltTransition` 65 = 1140 行）拆出为 `:app-ui`
 > （400/1400，包名保留 `com.rickeal.liquidharness.ui`，namespace 同名 ⇒ R import 换 4 行；
@@ -186,7 +186,7 @@ app          ← 全部
 | `:core-settings-extras` | 设置附加域子页：MCP 管理双屏 + 记忆页 + ExtrasViewModel（W203 拆分总案第二批自 `:feature-settings` 拆出；feature-settings 3500/3500 顶格；包名保留 `feature.settings`，namespace 另取 `...feature.settings.extras` ⇒ R import +4 行） | 500 | 1500 | 无（W203 新增，1206 行由 `:feature-settings` 搬入） |
 | `:feature-tools` | 文件浏览页 + 工具页（W4 从 `:feature-settings` 拆出） | 600 | 2600 | 无（W4 新增） |
 | `:feature-skills` | 技能管理页 + 新建技能（W101 从 `:feature-settings` 拆出；现役实占 463/600，W104 复核） | 500 | 600 | 无（W101 新增，约 420 行由 `:feature-settings` 搬入；旧述「3497/3500 触顶」系拆分前 `:feature-settings` 历史值，与同表 `:feature-settings` 已订正的 3230 同批） |
-| `:app-ui` | 壳 UI 层：AppNavHost / AppNavigation / AppScaffold / ChatRoute / HarnessApp / TabDockHost / TiltTransition（W216 从 `:app` 拆出；app 1600/1600 顶格；包名保留 `com.rickeal.liquidharness.ui`，namespace 同名 ⇒ 本模块 R 独立；壳回调经 `ShellCallbacks` 由 `:app` 注入；仅被 `:app` 消费） | 400 | 1400 | 无（W216 新增，1140 行由 `:app` 搬入） |
+| `:app-ui` | 壳 UI 层：AppNavHost / AppNavigation / AppScaffold / ChatRoute / HarnessApp / TabDockHost / TiltTransition（W216 从 `:app` 拆出；app 行数触顶；包名保留 `com.rickeal.liquidharness.ui`，namespace 同名 ⇒ 本模块 R 独立；壳回调经 `ShellCallbacks` 由 `:app` 注入；仅被 `:app` 消费） | 400 | 1400 | 无（W216 新增，1140 行由 `:app` 搬入） |
 | `:app` | Application、首启引导、壳入口装配（W216 拆出壳 UI 层到 `:app-ui` 后约 440 行） | 350 | 1600 | app 3100（LiquidAgentApp 1342 必须拆） |
 
 > **拆分代价：可见性放宽 5 处（W95 拆模块登记，W96 补记）**：Kotlin `internal` 按 Gradle 模块隔离，跨模块拆分必然放宽为 `public`。清单：`ChatSkillInput`(object)、`NO_ENDPOINT`、`RUN_SETUP_FAILED`、`MANUAL_COMPRESS_NOOP`（四个在 `:core-chat-state`，被 `:feature-chat` 消费）、`ClipboardTool` 构造器（`:core-agent`，审批判据测试随 `loop/` 迁入 `:core-agent-loop`）。五处均有 KDoc 写原因、语义未变；`ClipboardTool` 构造器暂不回退（生产封装风险 > 收益）。本波**只登记不加 G 编号守卫**（M3 冻结净 0、零新增 G 编号）。
