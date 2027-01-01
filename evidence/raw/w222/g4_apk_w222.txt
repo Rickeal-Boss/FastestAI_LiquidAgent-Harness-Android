@@ -1,0 +1,12 @@
+W222 g4 APK 身份（净态构建 + 装机比对）
+wave = w222
+head = e7bf34f2a8408a566b5033faf809d043490acbc38664ff75cfb151f3739b6340（W222 批C tip = 代码批终态）
+at = 2027-01-02T03:40Z
+dirty = no
+============
+
+  APK 71183013 B，sha256 d629d41fe27a5a8c5b9aa173c1d2e127681cc457337f0e88338ea081f60eec42；
+  构建：bash scripts/localbuild.sh（:app:assembleDebug，干净树 e7bf34f）。
+  装机：adb push + pm install-create/-write/-commit 三步 Success（屏亮态一次成功）；
+  pm path 拉回已装 base.apk sha256 逐字节一致（w222_installed.apk，71183013 B 同哈希）。
+  冷启：am start -W Status ok / COLD / TotalTime 1377ms。

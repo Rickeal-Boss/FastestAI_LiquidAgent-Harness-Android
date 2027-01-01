@@ -1,0 +1,38 @@
+W222 g3 全量 JVM 单测（干净树 e7bf34f 终态实跑）
+wave = w222
+head = e7bf34f2a8408a566b5033faf809d043490acbc38664ff75cfb151f3739b6340
+at = 2027-01-02T04:10Z
+dirty = no
+============
+命令：eval "$(bash scripts/localbuild.sh --env | grep '^export ')" && bash scripts/fulltest.sh
+构建：BUILD SUCCESSFUL in 1m 44s（535 actionable tasks: 24 executed, 511 up-to-date）
+
+[fulltest] tests=1781 failures=0 errors=0 skipped=0
+[fulltest]   - app: tests=20 failures=0 errors=0
+[fulltest]   - app-ui: tests=52 failures=0 errors=0
+[fulltest]   - core-agent: tests=239 failures=0 errors=0
+[fulltest]   - core-agent-loop: tests=166 failures=0 errors=0
+[fulltest]   - core-chat: tests=49 failures=0 errors=0
+[fulltest]   - core-chat-history: tests=32 failures=0 errors=0
+[fulltest]   - core-chat-state: tests=65 failures=0 errors=0
+[fulltest]   - core-context: tests=64 failures=0 errors=0
+[fulltest]   - core-data: tests=208 failures=0 errors=0
+[fulltest]   - core-design: tests=204 failures=0 errors=0
+[fulltest]   - core-design-interactive: tests=13 failures=0 errors=0
+[fulltest]   - core-design-liquid: tests=52 failures=0 errors=0
+[fulltest]   - core-diagnostics: tests=2 failures=0 errors=0
+[fulltest]   - core-engine: tests=123 failures=0 errors=0
+[fulltest]   - core-kernel: tests=4 failures=0 errors=0
+[fulltest]   - core-log: tests=7 failures=0 errors=0
+[fulltest]   - core-mcp: tests=43 failures=0 errors=0
+[fulltest]   - core-model: tests=146 failures=0 errors=0
+[fulltest]   - core-net: tests=55 failures=0 errors=0
+[fulltest]   - core-settings-extras: tests=9 failures=0 errors=0
+[fulltest]   - core-skills: tests=45 failures=0 errors=0
+[fulltest]   - feature-chat: tests=61 failures=0 errors=0
+[fulltest]   - feature-settings: tests=88 failures=0 errors=0
+[fulltest]   - feature-tools: tests=34 failures=0 errors=0
+[fulltest] 通过：tests=1781 failures=0 errors=0 skipped=0（全部用例绿）
+
+对账：EXPECTED_TESTS '1781'（build.yml，批C 同提交 1769→1781 +12 源码钉） ==
+严格行首 @Test 实数 1781；新增 12 = TabDockCollapsedOverlayWiringTest（app-ui 40→52）。

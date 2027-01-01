@@ -1,0 +1,22 @@
+W222 g2 变异记录（GEN_RE 引号闭合分支，STATE12f 必红验证）
+wave = w222
+head = e7bf34f2a8408a566b5033faf809d043490acbc38664ff75cfb151f3739b6340
+at = 2027-01-02T04:15Z
+dirty = no（变异期间工作树临时脏，终态已还原）
+============
+
+== c1：删 POSIX_RE 右先行的引号闭合分支 ==
+  注入：scripts/w46-local-secret-gate.sh 的 POSIX_RE 右先行
+  `(?=[/[:space:]]|$|[\"']([^\"']|$))` → `(?=[/[:space:]]|$)`（删引号闭合判定）。
+  - [c1] sha_before   = 460519b199d98600ea5a76b21f42af8449f4a5de01a3d3258ff3ac6c64d4f407
+  - [c1] sha_mutated  = 64d6db8fb224adf0203d7d4eb10dddc69f33a4429e6e9842f35f758c01d500df
+  - [c1] sha_restored = 460519b199d98600ea5a76b21f42af8449f4a5de01a3d3258ff3ac6c64d4f407
+  - [c1] restored_ok = True（sha_before == sha_restored；备份原字节写回）
+  - [c1] 变异后 w46 --selftest：SELFTEST RESULT: RED (2 state failure(s))；
+    SELF_FAULT STATE12f: quoted probe not seen（引号闭合形正控 MISS——判据抓住变异）；
+    连带 STATE12d（gate 子调用 RED lines 期望 2 实际 1，因引号探针不再命中）。
+  - [c1] RESULT=RED（变异必红成立；还原后复跑 selftest 全态 GREEN——见 aux_gates_w222）
+
+  探针与判据自证：第十二态 STATE12f（引号闭合形正控必 HIT）与 STATE12g（P2 拼装形
+  负控必 MISS）在现役正则下全绿（aux_gates_w222 w46 --selftest 段）；本变异删分支后
+  STATE12f 立即红 ⇒ 判据会响，非空转。
