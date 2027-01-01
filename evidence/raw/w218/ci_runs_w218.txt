@@ -1,6 +1,9 @@
 W218 CI run 登记（GitHub Actions 公开 API 实查四字段）
 wave = w218
 head = 6db68581e5399c7d7da07eb435ceaf877f8f56a421ec7635f2858f5f1b1a6fc5（W217 收尾批 tip = W218 BASE；本波首笔按契约㉒补登其双 run）
+registered_head = 6db68581e5399c7d7da07eb435ceaf877f8f56a421ec7635f2858f5f1b1a6fc5（补登对象：契约㉒ 的上一波 tip，与上一行同值）
+push_head = bc7957b1d22463d24e5b2509f2f2e8307efcfeeb208ecf407dd6a6e117d9ee94（本波证据批 push head，其双绿见下）
+closing_head = 966957f8e551a3cd7f91a14f63ed653bf6567d9ce3476f95870809dfa99738b7（本波收尾批 tip，双 run 由 W219 首笔补登，见文末）
 at = 2027-01-01T08:06Z（公开 API 实查；head_sha 列表 total_count=2 无第三 run）
 dirty = 0
 ============
@@ -13,4 +16,9 @@ W218 首笔 c451aea + 批1 1b07891 + 批2 b8b1f52 + 批3 e9549bb/合并 02c10d7 
   Build       53110303345  completed  success  push  2027-01-01T08:01:12Z  attempt 1
   Secret      53110303341  completed  success  push  2027-01-01T08:01:12Z  attempt 1
   **双绿**（公开 API 四字段实查 2027-01-01，head_sha=bc7957b…d9ee94 全长精确匹配，total_count=2；Build 5 job 全 success：Arch guard (29 guards + mutation selftest) / Unit tests / Assemble Debug (JDK 21) / Secret scan (gitleaks + trufflehog) / Lint (baseline gate)）
-  （收尾批 tip 双 run 由 W219 首笔按契约㉒补登）
+  （收尾批 tip 双 run 由 W219 首笔按契约㉒补登 —— 已补，见文末）
+
+W218 收尾批 tip 966957f（ci_runs_w218 回填 + 台账/handoff CI 实况同步 + finalize-evidence 218 重算；W218 实际终态 tip）：
+  Build       53111181032  completed  success  push  2027-01-01T08:09:38Z  attempt 1
+  Secret      53111181069  completed  success  push  2027-01-01T08:09:38Z  attempt 1
+  **双绿**（公开 API 四字段实查 2027-01-01 W219 首笔，head_sha=966957f…738b7 全长精确匹配，total_count=2；Build 5 job 全 success：Arch guard (29 guards + mutation selftest) / Unit tests / Assemble Debug (JDK 21) / Secret scan (gitleaks + trufflehog) / Lint (baseline gate)）
