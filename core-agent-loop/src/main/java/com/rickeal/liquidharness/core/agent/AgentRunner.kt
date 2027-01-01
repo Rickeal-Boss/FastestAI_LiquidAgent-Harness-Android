@@ -35,22 +35,16 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * 内核门面。**硬指标：本文件 ≤ 200 行**（`00-brief.md` A3）。
- *
- * 旧仓同类 2838 行（守卫 2900），接一个能力就踩线。本类只做四件事，第五件落 `loop/`：
- * 串行化（[runMutex]）、装配 [TurnContext]、取消收尾、状态广播（[isBusy]）。
+ * 内核门面。**硬指标：本文件 ≤ 200 行**（`00-brief.md` A3）。旧仓同类 2838 行，接一个能力就踩线；本类只做四件事，第五件落 `loop/`：串行化（[runMutex]）、装配 [TurnContext]、取消收尾、状态广播（[isBusy]）。
  *
  * ## 为什么是 `channelFlow`（单测逼出来的，别改回去）
  * ① 取消必须在子协程里跑：否则 `cancel()` 取消的是收集方本身，而 `Cancelled` 正要发给它。
  * ② `SafeCollector` 禁止跨协程 emit：子 job 里 emit 会抛 Flow invariant is violated。
  * `channelFlow` 的 `send` 内部是 Channel，天然允许任意子协程发，两条同时满足。
- * settled 事件由收尾路径发出；journal `runSettled` 落盘（W191）在 `finally` 内以
- * `NonCancellable + Dispatchers.IO` 执行，确保取消后仍写盘完成再释放 `runMutex`。
+ * settled 事件由收尾路径发出；journal `runSettled` 落盘在 `finally` 内以 `NonCancellable + Dispatchers.IO` 执行，确保取消后仍写盘完成再释放 `runMutex`。
  *
- * ## 为什么需要 runMutex（理由与旧仓不同）
- * 远程无 native 引擎生命周期，旧理由失效；保留它改为防数据竞争：两条 run 并发写
- * `working` / journal 会交错（`RunState` 明确单协程访问、不加锁，§6.3）。
- * 用 `tryLock` 让并发请求立刻得到 `GateRejected`，不排队、不吐迟到的回答。
+ * ## 为什么需要 runMutex
+ * 远程无 native 引擎生命周期，旧理由失效；保留它改为防数据竞争：两条 run 并发写 `working` / journal 会交错（`RunState` 明确单协程访问、不加锁）。用 `tryLock` 让并发请求立刻得到 `GateRejected`，不排队、不吐迟到的回答。
  */
 class AgentRunner(
     private val engine: LlmEngine,
@@ -80,20 +74,10 @@ class AgentRunner(
     /** 可订阅的忙碌状态。无 UI 消费者；`RunnerCache` 用 `keepWhile = { isBusy }` 判在途。 */
     val busy: StateFlow<Boolean> = busyState.asStateFlow()
 
-    /**
-     * 开一次 run。冷流：`collect` 才真正开始（不 collect 不花钱，与引擎契约一致）。
-     *
-     * [approval] 按 run 传入（不进构造参数，理由见 `ToolApprovalHandler` 的 KDoc）；
-     * `null` ⇒ 需要审批的工具一律拒绝（fail-closed）。[approvalCache] 是「本会话不再询问」
-     * 的授权存储：`null` ⇒ 本 run 内新建一个（范围 = 这次 run，单测 / 无宿主场景的默认）；
-     * 宿主传**会话级**实例 ⇒ 跨 run 生效，与 UI 文案一致。生命周期归调用方，**不得**挂
-     * 进程级单例（会把上一个会话的授权带进下一个）。
-     *
-     * `.buffer(BUFFERED)`：收集方退后台时 `send` 会挂起，突发事件（工具批）会被卡住；
-     * 缓冲吸收突发，配合 `ToolApprovalFlow` 的投递超时一起兜「审批卡发不出去」。
-     * 终态事件由 [TurnLoop] 内部经 [RunTermination] 发出；本类只在**异常与取消路径**补发，
-     * 因此正常路径不会出现两条 `Finished`。
-     */
+    /** 开一次 run。冷流：`collect` 才真正开始（不 collect 不花钱，与引擎契约一致）。
+     *  [approval] 按 run 传入（不进构造参数，理由见 `ToolApprovalHandler` 的 KDoc）；`null` ⇒ 需要审批的工具一律拒绝（fail-closed）。[approvalCache] 是「本会话不再询问」的授权存储：`null` ⇒ 本 run 内新建一个（范围 = 这次 run，单测 / 无宿主场景的默认）；宿主传会话级实例 ⇒ 跨 run 生效，与 UI 文案一致。生命周期归调用方，不得挂进程级单例（会把上一个会话的授权带进下一个）。
+     *  `.buffer(BUFFERED)`：收集方退后台时 `send` 会挂起，突发事件（工具批）会被卡住；缓冲吸收突发，配合 `ToolApprovalFlow` 的投递超时一起兜「审批卡发不出去」。
+     *  终态事件由 [TurnLoop] 内部经 [RunTermination] 发出；本类只在异常与取消路径补发，因此正常路径不会出现两条 `Finished`。 */
     fun run(
         request: AgentRequest,
         approval: ToolApprovalHandler? = null,
@@ -105,12 +89,11 @@ class AgentRunner(
             return@channelFlow
         }
 
-        // W64（W63 外审 P3-2）：`RunState.forRequest` 移进 try —— `newFreezeClock?.invoke()`
-        // 是装配期常量调用，异常概率极低，但一旦抛出会漏 finally ⇒ `runMutex` 永锁（与
-        // W62 修的 runStarted 同型）。state 提为可空 var，finally 侧仅构造成功后补 settled。
+        // forRequest 移进 try：`newFreezeClock?.invoke()` 抛出会漏 finally ⇒ runMutex 永锁；
+        // state 提为可空 var，finally 侧仅构造成功后补 settled。
         var state: RunState? = null
-        // W62（W61 外审 P1-3）：`try` 必须从 runStarted **之前**开始 —— 下文任一构造 / launch
-        // 抛出都要经过 finally，否则 `runMutex` 永锁 + 留下永久未结算 run（W63 在 finally 内兜底）。
+        // try 必须从 runStarted 之前开始：下文任一构造 / launch 抛出都要经过 finally，
+        // 否则 runMutex 永锁 + 留下永久未结算 run。
         try {
             state = RunState.forRequest(request, freezeClock = newFreezeClock?.invoke())
             withContext(Dispatchers.IO) { journal?.runStarted(state.runId, request.userInput.length, tools.revision, request.mode.name) }
@@ -137,12 +120,9 @@ class AgentRunner(
             // 子 job 已结束且**生产者协程仍活跃**（收集方没走），此处发 Cancelled 合法。
             if (state.cancelled && !state.terminalEmitted) termination.emitCancelled(ctx)
         } finally {
-            // 顺序与 W62 相同（已是清理先于 unlock）；W63 只补内层 finally 使 CE 也必达清理：
-            // 反序会让另一协程在两步之间拿锁并登记新 activeRun，随后被本 run 的清尾抹成 null
-            // （丢取消句柄 + 忙碌态误报）；锁持有窗口 = runSettled 同步写盘时长（与 W62 同量级）。
-            // 而 unlock 必达仍由内层 finally 保证：sink 抛 CE（按纪律上抛）也不会复活「mutex 永锁」。
-            // W64：state 可空化后，forRequest 抛异常 ⇒ state==null ⇒ 跳过 runSettled（无 run 可结算），
-            // 清理与 unlock 仍必达。
+            // 顺序：清理先于 unlock（反序会让另一协程在两步之间拿锁并登记新 activeRun，随后被
+            // 本 run 的清尾抹成 null：丢取消句柄 + 忙碌态误报）；unlock 必达由内层 finally 保证
+            // （sink 抛 CE 也不会复活「mutex 永锁」）；state==null ⇒ 跳过 runSettled，清理与 unlock 仍必达。
             try {
                 state?.let { s ->
                     withContext(NonCancellable + Dispatchers.IO) {
@@ -159,11 +139,7 @@ class AgentRunner(
         }
     }.buffer(Channel.BUFFERED)
 
-    /**
-     * 循环体。异常分类只做三件事：取消标记 / 失败事件 / 让出。
-     * 注意 `catch (c: CancellationException)` 必须前置：`catch (t: Throwable)` 吞掉它会让
-     * Job 从 cancelled 变 completed（`AGENTS.md` §五.4，旧仓真实事故）。
-     */
+    /** 循环体。异常分类只做三件事：取消标记 / 失败事件 / 让出。注意 `catch (c: CancellationException)` 必须前置：`catch (t: Throwable)` 吞掉它会让 Job 从 cancelled 变 completed（`AGENTS.md` §五.4，旧仓真实事故）。 */
     private suspend fun executeLoop(ctx: TurnContext) {
         try {
             when (loop.run(ctx)) {

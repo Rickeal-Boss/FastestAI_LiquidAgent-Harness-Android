@@ -13,50 +13,29 @@ import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-/**
- * 一次 [McpToolSources.refresh] 的**本次**结果（W190：成败从全局诊断字段迁入返回值）。
- *
- * [Ok.count] = 本次**真实提交**后注册成功的工具数（含合法 0 工具）；未提交（禁用 / 被取代 / 中断）返 [Skipped]；
- * [Failed.reason] = ASCII 原因码（同时写 [McpToolSources.lastMessage] 仅作诊断）。调用方必须读返回值判成败 ——
- * 并发刷新不同 server 时全局字段会被后完成者覆盖，不能当控制流输入。[Skipped] 不得被调用方记成 `{"count":0}` 缓存。
- */
+/** 一次 [McpToolSources.refresh] 的本次结果。[Ok.count] = 本次真实提交后注册成功的工具数（含合法 0 工具）；未提交（禁用 / 被取代 / 中断）返 [Skipped]；[Failed.reason] = ASCII 原因码（同时写 [McpToolSources.lastMessage] 仅作诊断）。调用方必须读返回值判成败——并发刷新不同 server 时全局字段会被后完成者覆盖，不能当控制流输入。[Skipped] 不得被调用方记成 `{"count":0}` 缓存。 */
 sealed interface McpRefreshOutcome {
     data class Ok(val count: Int) : McpRefreshOutcome
     data class Failed(val reason: String) : McpRefreshOutcome
     data class Skipped(val reason: String) : McpRefreshOutcome
 }
 
-/**
- * MCP 工具装配：把远端 server 的 `tools/list` 结果注册进内核注册表。
+/** MCP 工具装配：把远端 server 的 `tools/list` 结果注册进内核注册表。
  *
- * ## 为什么这里要重新包一层 [Tool]
+ *  ## 为什么这里要重新包一层 [Tool]
+ *  `McpClient` 实现的是 [com.rickeal.liquidharness.core.agent.tool.ToolSource]，它只产出声明（`ToolSpec`）；注册表要的是 `Tool`（带 `invoke`）。这层薄适配把「声明」和「调用」接起来，同时保证：
+ *  - 走 [ToolRegistry.registerContributed]（同名拒绝 + 强审批），不是 `register`——远端 server 是不可信来源，不能覆盖内置工具；
+ *  - 失败返回 `ToolResult(ok=false)` 而不是抛异常（工具层不许把网络错误变成崩溃）；
+ *  - 输出截断到 [MAX_OUTPUT_CHARS]：远端 server 可以返回任意长文本，不截断会直接把上下文撑爆（一次 `tools/call` 返回 200 KB 是真实存在的）。
  *
- * `McpClient` 实现的是 [com.rickeal.liquidharness.core.agent.tool.ToolSource]，
- * 它只产出**声明**（`ToolSpec`）。注册表要的是 `Tool`（带 `invoke`）。
- * 这一层薄适配把「声明」和「调用」接起来，同时保证：
+ *  ## 刷新语义
+ *  `refresh()` 是全量重建：先 `unregister` 本来源上次注册的名字，再重新注册。增量更新会留下「server 已删掉但注册表里还在」的僵尸工具——模型会去调一个必然 404 的名字，而 UI 上完全看不出来。
  *
- * - 走 [ToolRegistry.registerContributed]（**同名拒绝 + 强制审批**），
- *   不是 `register` —— 远端 server 是不可信来源，不能覆盖内置工具；
- * - 失败返回 `ToolResult(ok=false)` 而不是抛异常（工具层不许把网络错误变成崩溃）；
- * - 输出截断到 [MAX_OUTPUT_CHARS]：远端 server 可以返回任意长文本，不截断会直接
- *   把上下文撑爆（一次 `tools/call` 返回 200 KB 是真实存在的）。
- *
- * ## 刷新语义
- *
- * `refresh()` 是**全量重建**：先 `unregister` 本来源上次注册的名字，再重新注册。
- * 增量更新会留下「server 已删掉但注册表里还在」的僵尸工具 —— 模型会去调一个
- * 必然 404 的名字，而 UI 上完全看不出来。
- *
- * ## W173 竞态纪律（refresh × unregister）
- *
- * `client.load()` 是挂起点，期间用户可能删除 / 禁用 server 并调用 [unregister]。
- * 旧实现里 [unregister] 因 `registered` 已被清空而无效，refresh 恢复后又把已删
- * server 的工具重新注册并记账，永久驻留直到重启。现在按 `config.id`：
- * 1. 串行互斥（[refreshLocks]）：并发 refresh 同一 server 不交叉提交；
- * 2. 取消代次（[unregisterEpochs]）：[unregister] 递增代次，refresh 提交前 / 提交窗口
- *    内复检，代次变了只清不注册；
- * 3. 提交前重读 [McpServerStore]（测试注入时）：server 已删或不 enabled 一律不注册。
- */
+ *  ## 竞态纪律（refresh × unregister）
+ *  `client.load()` 是挂起点，期间用户可能删除 / 禁用 server 并调用 [unregister]。旧实现里 [unregister] 因 `registered` 已被清空而无效，refresh 恢复后又把已删 server 的工具重新注册并记账，永久驻留直到重启。现在按 `config.id`：
+ *  1. 串行互斥（[refreshLocks]）：并发 refresh 同一 server 不交叉提交；
+ *  2. 取消代次（[unregisterEpochs]）：[unregister] 递增代次，refresh 提交前 / 提交窗口内复检，代次变了只清不注册；
+ *  3. 提交前重读 [McpServerStore]（测试注入时）：server 已删或不 enabled 一律不注册。 */
 class McpToolSources(
     // 必须注入：网络栈在 :core-net，本模块只做适配（见 NetMcpTransport 的 KDoc）。
     private val transport: McpTransport,
@@ -83,11 +62,7 @@ class McpToolSources(
     /** W191 会话内敏感头内存镜像（只活内存、只缓存敏感头；仅 refresh 提交 Ok 时写，probe 只读不写不回填）。 */
     private val sessionHeaders = ConcurrentHashMap<String, CachedSessionHeaders>()
 
-    /**
-     * 合成出站 config（纯函数无副作用）：仅当缓存 url 与本次 url 完全一致**且** config 仍带该敏感头占位符时
-     * 回填对应键；留空 token 保存后 headers 无该键 ⇒ 不回填（W192 · P2-1 凭据可撤销）；其余走
-     * `stripRedactedPlaceholders`（只剥敏感名占位符，非敏感头值恰为 `***` 时保留）。
-     */
+    /** 合成出站 config（纯函数无副作用）：仅当缓存 url 与本次 url 完全一致且 config 仍带该敏感头占位符时回填对应键；留空 token 保存后 headers 无该键 ⇒ 不回填（凭据可撤销）；其余走 `stripRedactedPlaceholders`（只剥敏感名占位符，非敏感头值恰为 `***` 时保留）。 */
     private fun outboundConfig(config: com.rickeal.liquidharness.core.mcp.McpServerConfig): com.rickeal.liquidharness.core.mcp.McpServerConfig {
         val cached = sessionHeaders[config.id]
         val real = McpServerStore.stripRedactedPlaceholders(config.headers)
@@ -119,12 +94,7 @@ class McpToolSources(
         return store.get(configId)?.enabled == true
     }
 
-    /**
-     * 拉取并注册一个 server 的全部工具。
-     *
-     * @return 本次结果（W190/W191）：[McpRefreshOutcome.Ok] 仅表示真实提交（含合法 0 工具）；未提交返 [McpRefreshOutcome.Skipped]；
-     *   [McpRefreshOutcome.Failed] 携带 ASCII 原因码。**调用方判成败必须读返回值**，不得读全局 [lastMessage]。
-     */
+    /** 拉取并注册一个 server 的全部工具。@return [McpRefreshOutcome.Ok] 仅表示真实提交（含合法 0 工具）；未提交返 [McpRefreshOutcome.Skipped]；[McpRefreshOutcome.Failed] 携带 ASCII 原因码。调用方判成败必须读返回值，不得读全局 [lastMessage]。 */
     suspend fun refresh(config: com.rickeal.liquidharness.core.mcp.McpServerConfig, registry: ToolRegistry): McpRefreshOutcome {
         // 禁用分支放在 refreshLock 外：立即递增 epoch 取消在途 load 并全表下线，不排在慢网络请求后。
         if (!config.enabled) {
@@ -191,21 +161,11 @@ class McpToolSources(
         }
     }
 
-    /**
-     * 只探测、不注册（设置页「测试连接」按钮用）。
-     *
-     * 与 [refresh] 分开是刻意的：测试既不写内存令牌缓存、也不从缓存回填（失败探测不毒化真令牌）；用户点「测试」不该改动工具面 ——
-     * 一个配错地址的 server 不该把正在用的工具顶下线。
-     */
+    /** 只探测、不注册（设置页「测试连接」按钮用）。与 [refresh] 分开是刻意的：测试既不写内存令牌缓存、也不从缓存回填（失败探测不毒化真令牌）；用户点「测试」不该改动工具面——一个配错地址的 server 不该把正在用的工具顶下线。 */
     suspend fun probe(config: com.rickeal.liquidharness.core.mcp.McpServerConfig) =
         McpClient(config.copy(headers = McpServerStore.stripRedactedPlaceholders(config.headers)), transport).load()
 
-    /**
-     * 下线一个 server 的全部工具（删除 / 禁用时调用）。
-     *
-     * 即使记账当前为空（[refresh] 已先清、load 仍在途），也必须递增代次 ——
-     * 否则在途 refresh 恢复后会复活僵尸工具。
-     */
+    /** 下线一个 server 的全部工具（删除 / 禁用时调用）。即使记账当前为空（[refresh] 已先清、load 仍在途），也必须递增代次——否则在途 refresh 恢复后会复活僵尸工具。 */
     @Suppress("UNUSED_PARAMETER")
     fun unregister(configId: String, registry: ToolRegistry) {
         // 禁用/删除是全局语义：只清 currentRegistry 会让其它已缓存会话残留可调用工具。
@@ -222,10 +182,7 @@ class McpToolSources(
         }
     }
 
-    /**
-     * 最近一次失败原因码，**仅诊断用途，禁止作为控制流输入**（W190：并发刷新不同 server 时
-     * 会被后完成者覆盖；成败判定读 [refresh] 返回的 [McpRefreshOutcome]）。null = 最近一次终态为成功 / 取消。
-     */
+    /** 最近一次失败原因码，仅诊断用途，禁止作为控制流输入（并发刷新不同 server 时会被后完成者覆盖；成败判定读 [refresh] 返回的 [McpRefreshOutcome]）。null = 最近一次终态为成功 / 取消。 */
     @Volatile
     var lastMessage: String? = null
         private set

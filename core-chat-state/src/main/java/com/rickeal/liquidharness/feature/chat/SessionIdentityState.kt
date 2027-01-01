@@ -9,10 +9,7 @@ import com.rickeal.liquidharness.core.model.switchConversationIdentity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 
-/**
- * W188（G10 拆分，自 `ConversationOps.kt` 迁出）：会话身份状态机（[BranchSessionPort] 实现）。
- * 原文件 495/500 贴线且身份链/导入链同住一处；拆出后 ConversationOps 只留会话级写动作。
- */
+/** 会话身份状态机（[BranchSessionPort] 实现；G10 拆分自 `ConversationOps.kt`，拆出后 ConversationOps 只留会话级写动作）。 */
 internal class SessionIdentityState(private val container: AppContainer) : BranchSessionPort {
 
     /** 当前会话身份（sandboxId 定工具根，promptTemplate 是本段快照）。 */
@@ -27,21 +24,14 @@ internal class SessionIdentityState(private val container: AppContainer) : Branc
     var defaultTemplate: String = ""
         private set
 
-    /**
-     * 首启引导门闩（W102）：`bootstrap` 的 `first()`/`load()` 是挂起点，窗口期内 [identity]
-     * 还是构造期随机 sid；此时发消息会让首条 run 建到重启后不再被引用的工具根。
-     * 发送侧运行体先 await 本门闩；**必须 finally 开门**（抛异常不开门 = 发送永久挂起，
-     * 比错一个 sid 更坏）。
-     */
+    /** 首启引导门闩：`bootstrap` 的 `first()`/`load()` 是挂起点，窗口期内 [identity] 还是构造期随机 sid，此时发消息会让首条 run 建到重启后不再被引用的工具根。
+     *  发送侧运行体先 await 本门闩；必须 finally 开门（抛异常不开门 = 发送永久挂起，比错一个 sid 更坏）。 */
     private val ready = CompletableDeferred<Unit>()
 
     /** 等首启引导完成（立即返回 = 已完成）。 */
     suspend fun awaitReady() = ready.await()
 
-    /**
-     * 启动引导。顺序不可交换：先读设置，再恢复/新建身份 —— 首会话的 `promptTemplate` 快照
-     * 必须取到设置里的当前值。@param onSaveFailed 首启写盘失败时的留痕回调（固定账码）。
-     */
+    /** 启动引导。顺序不可交换：先读设置，再恢复/新建身份——首会话的 `promptTemplate` 快照必须取到设置里的当前值。@param onSaveFailed 首启写盘失败时的留痕回调（固定账码）。 */
     suspend fun bootstrap(onSaveFailed: () -> Unit) {
         try {
             defaultMode = container.settings.agentMode.first()
@@ -81,12 +71,8 @@ internal class SessionIdentityState(private val container: AppContainer) : Branc
         defaultMode = mode
     }
 
-    /**
-     * 从当前身份**分支**（W110 批4）：新 conversationId + 沿用父 sandboxId（共享文件工作区
-     * 与计划状态，见 `w105-acceptance` 规则值①②③）+ 全新上下文 + 沿用父模板快照。
-     *
-     * 与 [rotate] 同一 TOCTOU 纪律：**落盘成功才切换内存态**，失败保留旧身份并留痕。
-     */
+    /** 从当前身份分支：新 conversationId + 沿用父 sandboxId（共享文件工作区与计划状态）+ 全新上下文 + 沿用父模板快照。
+     *  与 [rotate] 同一 TOCTOU 纪律：落盘成功才切换内存态，失败保留旧身份并留痕。 */
     override suspend fun branch(onSaveFailed: () -> Unit): Boolean {
         val previous = identity
         val candidate = branchIdentity(previous)
@@ -98,11 +84,7 @@ internal class SessionIdentityState(private val container: AppContainer) : Branc
         return saved
     }
 
-    /**
-     * 回到父对话（W123，分支单向门收口）：恢复分支前暂存的父身份。与 [rotate] / [branch]
-     * 同一 TOCTOU 纪律（落盘成功才切换内存态），失败保留当前身份并留痕 —— 调用方
-     * （`BranchReturnOps`）据返回值决定是否切断父链接。父身份沿分支链沙箱 ⇒ 拨指针幂等。
-     */
+    /** 回到父对话（分支单向门收口）：恢复分支前暂存的父身份。与 [rotate] / [branch] 同一 TOCTOU 纪律（落盘成功才切换内存态），失败保留当前身份并留痕——调用方（`BranchReturnOps`）据返回值决定是否切断父链接。父身份沿分支链沙箱 ⇒ 拨指针幂等。 */
     override suspend fun restoreParent(parent: ConversationIdentity, onSaveFailed: () -> Unit): Boolean {
         val previous = identity
         val saved = container.sessionStore.save(parent)

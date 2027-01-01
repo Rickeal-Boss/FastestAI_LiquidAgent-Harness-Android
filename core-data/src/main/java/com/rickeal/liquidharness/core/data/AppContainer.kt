@@ -24,15 +24,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * 手写 DI 的唯一装配点（禁 Hilt / Koin）。只做三件事：**持有**（repository / store 单例）、
- * **装配**（引擎与内核）、**生命周期**（`applicationContext` 一个引用）；任何业务判断都不许进来
- * （旧仓 861 行「什么都装」上帝对象是反例）。引擎按端点造、runner 按 endpointId 缓存的理由：
- * 端点可编辑，引擎单例会让 `stop()` 定位到旧流 ⇒ 停不掉；runner **不能每次 new** —— `runMutex`
- * 是实例字段，每次 new 等于每次换锁（旧实现正是如此，单测复用同实例一直绿 = 判据空转）。
- * 缓存键带配置指纹（[RunnerKey]）：端点或窗口档位变即重建；失效走 `removeIfIdle`（无条件 remove
- * 会在旧实例正忙时换掉 `runMutex` ⇒ 双 runner 并发窗口）。
- */
+/** 手写 DI 的唯一装配点（禁 Hilt / Koin）。只做三件事：持有（repository / store 单例）、装配（引擎与内核）、生命周期（`applicationContext` 一个引用）；任何业务判断都不许进来（旧仓 861 行「什么都装」上帝对象是反例）。
+ *  引擎按端点造、runner 按 endpointId 缓存的理由：端点可编辑，引擎单例会让 `stop()` 定位到旧流 ⇒ 停不掉；runner 不能每次 new——`runMutex` 是实例字段，每次 new 等于每次换锁（旧实现正是如此，单测复用同实例一直绿 = 判据空转）。
+ *  缓存键带配置指纹（[RunnerKey]）：端点或窗口档位变即重建；失效走 `removeIfIdle`（无条件 remove 会在旧实例正忙时换掉 `runMutex` ⇒ 双 runner 并发窗口）。 */
 class AppContainer(context: Context) {
 
     private val appContext: Context = context.applicationContext
@@ -64,8 +58,7 @@ class AppContainer(context: Context) {
 
     val logs: AgentLogFileStore = AgentLogFileStore(File(dataDir, "logs"))
 
-    /** W99 诊断产物目录（`filesDir/harness/diagnostics/`），与 `harness/logs/` **分开两棵子树**：
-     *  前者是脱敏导出件（进 `file_paths.xml` 白名单），后者是原始账行（不进白名单）；路径只在这里拼一次。 */
+    /** 诊断产物目录（`filesDir/harness/diagnostics/`），与 `harness/logs/` 分开两棵子树：前者是脱敏导出件（进 `file_paths.xml` 白名单），后者是原始账行（不进白名单）；路径只在这里拼一次。 */
     fun diagnosticsDir(): File = File(dataDir, "diagnostics")
 
     /** run journal（R5/W61）：run 边界事件溯源，单一实例跨 runner 共享；落盘失败被吞。 */
@@ -95,13 +88,8 @@ class AppContainer(context: Context) {
     /** 附件导入（W3 多模态）。解码在 IO 线程内，构造期零工作。 */
     val attachments: AttachmentImporter = AttachmentImporter(appContext)
 
-    /**
-     * 长期记忆（`memory.json`，与端点清单同一 `dataDir`）。正文**每 run 开始快照一次**进 system
-     * （见 `ChatViewModel.runOnce`），run 内不变 —— prompt cache 前缀稳定的前提。[memoryMutex] 同时
-     * 给全局与 per-session 实例：同一文件被设置页与 memory_write 两条路径写，锁不共享会丢更新。
-     * W201 · P2-2：md 工作副本收敛为**单一全局视图**（[memoryMarkdownFile]），两条写路径刷同一份、
-     * 全量重渲染无漂移（此前 per-session 各一份，视图与真值源必然漂移）。
-     */
+    /** 长期记忆（`memory.json`，与端点清单同一 `dataDir`）。正文每 run 开始快照一次进 system（见 `ChatViewModel.runOnce`），run 内不变——prompt cache 前缀稳定的前提。[memoryMutex] 同时给全局与 per-session 实例：同一文件被设置页与 memory_write 两条路径写，锁不共享会丢更新。
+     *  md 工作副本收敛为单一全局视图（[memoryMarkdownFile]），两条写路径刷同一份、全量重渲染无漂移（此前 per-session 各一份，视图与真值源必然漂移）。 */
     private val memoryMutex = kotlinx.coroutines.sync.Mutex()
 
     /** 全局记忆 md 镜像（诊断视图；真值源是 `memory.json`，备份排除同族）。 */
@@ -140,8 +128,7 @@ class AppContainer(context: Context) {
     /** MCP 工具装配器（传输层复用 `:core-net` 的连接池与代理配置）。 */
     val mcpTools: McpToolSources by lazy { McpToolSources(NetMcpTransport(transport), mcpServers) }
 
-    /** 按端点造引擎。W1 只有 OpenAI 兼容族 —— 另外两族的 adapter 是 W2，现在放行会得到
-     *  一个「能建端点但发不出请求」的假象，故 fail-fast。 */
+    /** 按端点造引擎。现役只有 OpenAI 兼容族——另外两族的 adapter 未落地，现在放行会得到一个「能建端点但发不出请求」的假象，故 fail-fast。 */
     fun engineFor(endpoint: RemoteEndpoint): RemoteLlmEngine {
         require(endpoint.kind == ProviderKind.OPENAI_COMPATIBLE) {
             "provider not supported in this build: " + endpoint.kind.name
@@ -156,20 +143,14 @@ class AppContainer(context: Context) {
         )
     }
 
-    /**
-     * B8：「当前会话」指针 + 严格解析（见 [ActiveSessionRegistry]）；工具页 / 文件页 / run 侧都经它解析。
-     * 会话层在身份切换的同一单线程时刻经 [activateSession] 拨指针；拨动零 IO，建表推迟到真正取用
-     * ⇒ 「切完会话先开工具页」读不到旧会话的表。
-     */
+    /** B8：「当前会话」指针 + 严格解析（见 [ActiveSessionRegistry]）；工具页 / 文件页 / run 侧都经它解析。会话层在身份切换的同一单线程时刻经 [activateSession] 拨指针；拨动零 IO，建表推迟到真正取用 ⇒ 「切完会话先开工具页」读不到旧会话的表。 */
     private val activeSession: ActiveSessionRegistry<ToolRegistry> =
         ActiveSessionRegistry(resolve = { sandboxId -> sessionRegistry.forSession(sandboxId) })
 
     /** 会话层拨指针的唯一写口（同步、非阻塞；白名单在解析侧 fail-closed）。 */
     fun activateSession(sandboxId: String) = activeSession.activate(sandboxId)
 
-/** 已为哪个沙箱下发过 MCP 工具（W101/D7）：LRU 逐出后 `forSession(sid)` 得到只有内置工具的新表，
- *  [buildTools] 建表时把 sid 移出本集合 ⇒ 下一 run 前 `needsMcpSync` 为真、重放 `syncMcpTools`；
- *  没有它逐出是**静默**的（模型「突然不会用那个 MCP 工具」）。 */
+/** 已为哪个沙箱下发过 MCP 工具：LRU 逐出后 `forSession(sid)` 得到只有内置工具的新表，[buildTools] 建表时把 sid 移出本集合 ⇒ 下一 run 前 `needsMcpSync` 为真、重放 `syncMcpTools`；没有它逐出是静默的（模型「突然不会用那个 MCP 工具」）。 */
     private val mcpSyncedSandboxes: MutableSet<String> =
         java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
@@ -181,20 +162,14 @@ class AppContainer(context: Context) {
     /** true = 该沙箱的工具表是新建的（或从未同步），MCP 工具需要重放。 */
     fun needsMcpSync(sandboxId: String): Boolean = sandboxId !in mcpSyncedSandboxes
 
-    /** 当前会话的沙箱文件根（`sandboxes/<sid>/workspace`）—— 文件页与分享的**唯一**根，与
-     *  [buildTools] 同一装配点（W101/P1-1：两处指不同根会让新沙箱写的文件在文件页看不到）。 */
+    /** 当前会话的沙箱文件根（`sandboxes/<sid>/workspace`）——文件页与分享的唯一根，与 [buildTools] 同一装配点（两处指不同根会让新沙箱写的文件在文件页看不到）。 */
     fun activeSandboxRoot(): File = sandboxFiles(activeSession.activeSandboxId).file("workspace")
 
     /** per-session 工具根缓存：同 sid 复用、异 sid 隔离、sid 白名单 fail-closed。 */
     private val sessionRegistry = SessionRegistry(builder = { sandboxId -> buildTools(sandboxId) })
 
-    /**
-     * 按 sandboxId 装配工具面（内置 6 个 + 记忆 / 技能 / 计划）。沙箱根 = `sandboxes/<sid>/workspace`；
-     * 记忆 md 工作副本为**全局单一视图**（真值源是全局 `memory.json`，W202 订正）；**计划状态每沙箱一份、
-     * 随沙箱目录落盘**（W110 批1）：LRU 逐出重建 / 进程重启均从 `plan.json` 恢复。
-     * 🔴 `getSystemService()` 绝不能出现在字段初始化期（W78 P0：构造期抛 NPE ⇒ 启动即崩，三层闸门
-     * 全绿也发现不了），故装配推迟到「第一次真要用某会话的工具」。
-     */
+    /** 按 sandboxId 装配工具面（内置 6 个 + 记忆 / 技能 / 计划）。沙箱根 = `sandboxes/<sid>/workspace`；记忆 md 工作副本为全局单一视图（真值源是全局 `memory.json`）；计划状态每沙箱一份、随沙箱目录落盘（LRU 逐出重建 / 进程重启均从 `plan.json` 恢复）。
+     *  🔴 `getSystemService()` 绝不能出现在字段初始化期（构造期抛 NPE ⇒ 启动即崩，三层闸门全绿也发现不了），故装配推迟到「第一次真要用某会话的工具」。 */
     private fun buildTools(sandboxId: String): ToolRegistry {
         // 新表 = MCP 面还没下发（D7 判据，见 mcpSyncedSandboxes）。
         mcpSyncedSandboxes.remove(sandboxId)
@@ -247,17 +222,10 @@ class AppContainer(context: Context) {
         }
     }
 
-/** 一次 run 的提示词上下文（记忆 + 技能一级披露）。W37 拆分：实现迁至 `PromptContextAssembler.kt`
- *  （G10 单文件上限），本方法保留为一行门面；语义、降级与取消纪律零变更。 */
+/** 一次 run 的提示词上下文（记忆 + 技能一级披露）。实现迁至 `PromptContextAssembler.kt`（G10 单文件上限），本方法保留为一行门面；语义、降级与取消纪律零变更。 */
     suspend fun promptContext(): PromptContext = assemblePromptContext()
 
-    /**
-     * 取 [sandboxId] 的工具注册表（**切会话即换根**，canonical #4）。返回「当前会话身份层拨定的根」
-     * （B8 严格 per-session：拨指针与身份切换同刻、零 IO，见 [ActiveSessionRegistry]），会话层首次
-     * 拨指针前是 `sandboxes/default`。首次求值某 sid 会做 `mkdirs()` + `getSystemService()`（阻塞），
-     * 调用方应在 IO 线程（会话层 MCP 同步解析已在 W156 包进 IO，工具页 / 设置页取表也各自在 IO 段；
-     * 历史抖动点登记见 `docs/notes/w3-provider-matrix.md`）。
-     */
+    /** 取 [sandboxId] 的工具注册表（切会话即换根，canonical #4）。返回「当前会话身份层拨定的根」（B8 严格 per-session：拨指针与身份切换同刻、零 IO，见 [ActiveSessionRegistry]），会话层首次拨指针前是 `sandboxes/default`。首次求值某 sid 会做 `mkdirs()` + `getSystemService()`（阻塞），调用方应在 IO 线程。 */
     fun toolRegistry(sandboxId: String): ToolRegistry = activeSession.forSession(sandboxId)
 
     /** 见上一条：无参 = 「当前会话」的那个根（工具页 / 设置页用）。 */
@@ -267,39 +235,22 @@ class AppContainer(context: Context) {
  *  W119 经 [ActiveSessionRegistry.readWhenSettled] 单一实现（先等门闩，再取）。 */
     suspend fun toolRegistryWhenReady(): ToolRegistry = activeSession.readWhenSettled { toolRegistry() }
 
-    /**
-     * W118 冷启窗口（外审 P1 收口）：沙箱文件页专用 —— 先等会话指针拨定或引导收口，再读当前会话的
-     * 沙箱根。与 [toolRegistryWhenReady] 同一门闩（W117 只修了工具页，文件页 `init { refresh() }` 在
-     * bootstrap 挂起期间仍读 `sandboxes/default/workspace` 并把错误根固化整个 VM 生命周期）。
-     * W119：经 [ActiveSessionRegistry.readWhenSettled] 单一实现。
-     */
+/** 冷启窗口（文件页专用）：先等会话指针拨定或引导收口，再读当前会话的沙箱根。与 [toolRegistryWhenReady] 同一门闩（只修工具页时，文件页 `init { refresh() }` 在 bootstrap 挂起期间仍读 `sandboxes/default/workspace` 并把错误根固化整个 VM 生命周期）；经 [ActiveSessionRegistry.readWhenSettled] 单一实现。 */
     suspend fun activeSandboxRootWhenReady(): File = activeSession.readWhenSettled { activeSandboxRoot() }
 
     /** W117：引导收口开闸（由 ConversationOps.bootstrap 的 finally 调用；activate 成功路径已开，此处兜失败）。 */
     fun settleSessionBootstrap() = activeSession.settle()
 
-    /**
-     * 内核门面：按 endpointId + sandboxId 缓存，配置指纹变了就重建（[RunnerCache]）。缓存是互斥语义
-     * 的前提（`runMutex` 在实例里，每次 new 等于每次换锁）。`supportsTools=false` 的端点给**空注册表**
-     * 而非 null：否则模型调一个协议层发不出去的工具，用户看到「反复说要用工具但什么都没发生」；
-     * 空注册表 = 工具面不存在。`suspend`（W2 外审 §四.1）：首次装配 [buildTools] 会 `mkdirs()` +
-     * `getSystemService()`（阻塞），旧普通函数在首帧主线程做磁盘 IO ⇒ 掉帧，整段包进 `withContext(IO)`；
-     * 构造期仍不碰系统服务（W78 纪律不变），变的只是首帧落在哪个线程。
-     */
+    /** 内核门面：按 endpointId + sandboxId 缓存，配置指纹变了就重建（[RunnerCache]）。缓存是互斥语义的前提（`runMutex` 在实例里，每次 new 等于每次换锁）。`supportsTools=false` 的端点给空注册表而非 null：否则模型调一个协议层发不出去的工具，用户看到「反复说要用工具但什么都没发生」；空注册表 = 工具面不存在。
+     *  `suspend`：首次装配 [buildTools] 会 `mkdirs()` + `getSystemService()`（阻塞），旧普通函数在首帧主线程做磁盘 IO ⇒ 掉帧，整段包进 `withContext(IO)`；构造期仍不碰系统服务，变的只是首帧落在哪个线程。 */
     private val runners = RunnerCache<AgentRunner>(isBusy = { it.isBusy })
 
-    /**
-     * 取本端点可用的 runner。**每次调用都现读一次窗口档位**并算进缓存键：用户改「上下文窗口」后，
-     * 下一次 run 就拿到新预算（W4-07 的缺陷正是「不换端点不重启就永远不生效」）。⚠️ 不是热更新：
-     * policy 依旧是 run 级快照，在途 run 手里的 [AgentPolicy] 不会被改写；只保证「下一次 run 用新值」。
-     */
+    /** 取本端点可用的 runner。每次调用都现读一次窗口档位并算进缓存键：用户改「上下文窗口」后，下一次 run 就拿到新预算（旧缺陷正是「不换端点不重启就永远不生效」）。不是热更新：policy 依旧是 run 级快照，在途 run 手里的 [AgentPolicy] 不会被改写；只保证「下一次 run 用新值」。 */
     suspend fun agentRunnerFor(endpoint: RemoteEndpoint, sandboxId: String): AgentRunner = withContext(Dispatchers.IO) {
         val windowCap = settings.maxContextTokens.first()
-        // 自动压缩开关（W6 调试项）：此前是 `AgentPolicy.compressContext` 的**零写入点**声明 —— 一旦有人接进
-        // 设置页并默认关，全部压缩会静默消失且无任何日志。现在有真实写入点，且必须进 `RunnerKey`（否则改了不生效，与 W4-07 同型）。
+        // 自动压缩开关：此前是 `AgentPolicy.compressContext` 的零写入点声明——一旦有人接进设置页并默认关，全部压缩会静默消失且无任何日志。现在有真实写入点，且必须进 `RunnerKey`（否则改了不生效）。
         val compress = settings.compressContext.first()
-        // keepWhile：**在途 run 未结束就绝不换实例**。换掉等于换掉 `runMutex` —— 新实例的锁是空闲的，
-        // 此时再发一次就是两条并发 run 写同一份历史。新配置不会丢，只是推迟到这一轮跑完后的下一次取用才生效。
+        // keepWhile：在途 run 未结束就绝不换实例。换掉等于换掉 `runMutex`——新实例的锁是空闲的，此时再发一次就是两条并发 run 写同一份历史。新配置不会丢，只是推迟到这一轮跑完后的下一次取用才生效。
         runners.getOrBuild(
             // sandboxId 进键（C2a）：切会话必须换 runner，否则工具面还指着旧沙箱根。
             RunnerKey(endpoint, windowCap, compress, sandboxId),

@@ -193,10 +193,7 @@ class ChatViewModel(
     /** 身份落盘失败账码（唯一写点：w55 按首个字面量认领。两个身份切换路径共用）。 */
     private fun onIdentitySaveFailed() = AgentLogStore.warn("conversation_identity_save_failed")
 
-    /**
-     * 新上下文（新对话 / 分支）的**唯一清理段**：代次失效 → 拆刷新循环与缓冲 → 取消审批句柄 →
-     * 换审批缓存 → 取消在途 runner → 重置 state。顺序有意：反过来会留「空白会话 + 有残段」窗口。
-     */
+    /** 新上下文（新对话 / 分支）的唯一清理段：代次失效 → 拆刷新循环与缓冲 → 取消审批句柄 → 换审批缓存 → 取消在途 runner → 重置 state。顺序有意，反过来会留「空白会话 + 有残段」窗口。 */
     private fun resetForNewContext() {
         runGate.newConversation()
         flushJob?.cancel()
@@ -221,10 +218,7 @@ class ChatViewModel(
         }
     }
 
-    /**
-     * 发送。身份切换在途直接拒绝（返回 false 保留草稿）；canSend + isStreaming 用 CAS 一次
-     * 原子迁移防连点双跑。@return true = 已接受；false = 被拒（W152 输入栏只在 true 时清本地草稿）
-     */
+    /** 发送。身份切换在途直接拒绝（返回 false 保留草稿）；canSend + isStreaming 用 CAS 一次原子迁移防连点双跑。@return true = 已接受；false = 被拒（输入栏只在 true 时清本地草稿） */
     fun send(): Boolean {
         val snapshot = _state.value
         if (!snapshot.canSend) return false
@@ -234,12 +228,10 @@ class ChatViewModel(
         val attachments = snapshot.attachments
         if (text.isEmpty() && attachments.isEmpty()) return false
 
-        // 历史取**发送前**的气泡（不含本条输入：本次输入走 AgentRequest.userInput，内核自己追加到工作副本尾部，
-        // 见 AgentRequest.userInput 的 KDoc）。手动压缩的压缩区在这里生效：压缩区气泡不再进 history（头部头锚保序 ⇒ 前缀缓存命中延续）。
+        // 历史取发送前的气泡（不含本条输入，见 AgentRequest.userInput 的 KDoc）；压缩区气泡不进 history（头锚保序 ⇒ 前缀缓存命中延续）。
         val history = snapshot.bubbles.toHistoryMessages(snapshot.compression)
 
-        // 发送侧装饰（/name 行首归一 + 白名单过滤，见 ChatSkillInput）：气泡与 wire 用**同一份**装饰后文本
-        // ⇒ 跨轮请求体逐字节稳定（外审 N1），显示侧由 ChatBubble 剥引导还原原文。
+        // 发送侧装饰（见 ChatSkillInput）：气泡与 wire 用同一份装饰后文本 ⇒ 请求体逐字节稳定；显示侧由 ChatBubble 剥引导还原原文。
         val decorated = ChatSkillInput.decorateInput(text, _skillNames.value)
 
         val claimed = _state.compareAndSet(
@@ -254,10 +246,7 @@ class ChatViewModel(
         return true
     }
 
-    /**
-     * 停止。先断连接（`engine.stop()`），再让协程自然收敛（`AGENTS.md` §五.5）。审批句柄先取消：
-     * 内核可能正挂在 `await()` 上，异步 cancel 前必须让回调 `finally` 立刻抹卡。
-     */
+    /** 停止。先断连接（`engine.stop()`）再让协程自然收敛（`AGENTS.md` §五.5）；审批句柄先取消——内核可能正挂在 `await()` 上，异步 cancel 前必须让回调 `finally` 立刻抹卡。 */
     fun stop() {
         pendingApprovalDeferred?.cancel()
         pendingApprovalDeferred = null
@@ -267,10 +256,7 @@ class ChatViewModel(
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { runnerToCancel?.cancel() }
     }
 
-    /**
-     * 手动压缩（W6）。实现与全部理由见 [ConversationOps.compressContext] —— 外提是 G10 的处置，
-     * 不是分层：它与本类时序逻辑零耦合。
-     */
+    /** 手动压缩。实现与全部理由见 [ConversationOps.compressContext]——外提是 G10 处置，不是分层：与本类时序逻辑零耦合。 */
     fun compressContext(focus: String = "") = ops.compressContext(focus)
 
     /** W100/批D：保存下一段对话的提示词模板（空串 = 恢复默认）。只写设置，不动本段快照。 */
@@ -278,10 +264,7 @@ class ChatViewModel(
         viewModelScope.launch { session.saveTemplate(template) }
     }
 
-    /**
-     * W101/P1-2：设置页改「默认模式」的写口。必须同时刷新缓存与写盘 —— 只写 DataStore 时
-     * `newConversation()` 读的仍是 init 时的旧值。本段会话 `state.mode` 不动（默认值管下一段）。
-     */
+    /** 设置页改「默认模式」的写口：必须同时刷新缓存与写盘——只写 DataStore 时 `newConversation()` 读的仍是 init 旧值。本段 `state.mode` 不动（默认值管下一段）。 */
     fun setDefaultMode(mode: com.rickeal.liquidharness.core.model.AgentMode) {
         session.setDefaultMode(mode)
         viewModelScope.launch { container.settings.setAgentMode(mode) }
@@ -301,8 +284,7 @@ class ChatViewModel(
         generation: Int,
     ) {
         try {
-            // 等首启引导（否则首帧用构造期随机 sid）。await 在 try 内 —— 等待中被 stop / 换新对话作废时
-            // 下一行失效退出仍走 finally 清 streaming（stop 不改代次 ⇒ isCurrent 仍通过）。
+            // 等首启引导（否则首帧用构造期随机 sid）。await 在 try 内：等待中被 stop / 换新对话作废时仍走 finally 清 streaming。
             session.awaitReady()
             if (!switchGate.awaitCurrent()) {
                 // W176：超时不再静默——发送已被接受（气泡已 append），留可见错误提示可重试。
@@ -333,8 +315,7 @@ class ChatViewModel(
             // 记忆与技能段在 run 开始时**快照一次**：run 内 system 字节必须稳定（00-brief A8），否则每轮都要整段重算 prompt cache。
             val promptContext = container.promptContext()
             if (!runGate.isActive(generation)) return
-            // W110 批2：宿主核验 —— 工具侧是计划真值源（重启/分支后镜像可能为空），分家时以真值刷新镜像并落账。
-            // 挂起点恢复后必须复检代次（窗口内换会话会串台）。
+            // 宿主核验：工具侧是计划真值源（重启/分支后镜像可能为空），分家时以真值刷新镜像并落账；挂起点恢复后必须复检代次（窗口内换会话会串台）。
             val planTruth = ops.syncPlanMirror(runIdentity.sandboxId) { runGate.isActive(generation) }
             if (!runGate.isActive(generation)) return
             runner.run(
@@ -345,8 +326,7 @@ class ChatViewModel(
                     endpoint = endpoint,
                     memoryText = promptContext.memoryText.ifBlank { null },
                     skillsSection = promptContext.skillsSection,
-                    // W110 批2：注入源 = 工具侧真值（不可无损回读 ⇒ 空串，不注入）。W111：truth=null ⇔ 沙箱无计划工具
-                    // ⇒ 段门控必 false，镜像兜底不生效（防空值保留）。
+                    // 注入源 = 工具侧真值（不可无损回读 ⇒ 空串，不注入）；truth=null ⇔ 沙箱无计划工具 ⇒ 段门控必 false，镜像兜底不生效（防空值保留）。
                     planSection = renderPlanSection(planTruth ?: _state.value.plan).orEmpty(),
                     mode = _state.value.mode,
                     // 模板用**建会话时的快照**：system 段在 run 内必须字节稳定（中途改模板会让整段前缀按全价重算）。
@@ -359,13 +339,11 @@ class ChatViewModel(
                 approvalCache = runCache,
             ).collect { event ->
                 if (runGate.isCurrent(generation)) {
-                    // 400 学到的真实窗口必须落盘，否则下一轮仍按超报值算预算（同一 400 每轮重演）。放这里而不是
-                    // onEvent：`onEvent` 是普通函数，而写回是 suspend；且 `endpoint` 只是 runOnce 的局部变量，onEvent 拿不到。
+                    // 400 学到的真实窗口必须落盘，否则下一轮仍按超报值算预算（同一 400 每轮重演）。放这里而不是 onEvent：写回是 suspend，且 `endpoint` 只是局部变量 onEvent 拿不到。
                     if (event is AgentEvent.Failed) {
                         ops.offerContextLimit(endpoint.id, event.contextLimitHint)
                     }
-                    // W9-01 命题②（W40）：autoCompact 必须在 onEvent **之后** —— 旧序先取快照会让评估少最终回答那一轮
-                    // （committedChars 偏小，临界档位漏触发）；G23 只钉唯一调用点（`.autoCompactOnSettled(` 唯一调用点）对本序仍成立。
+                    // autoCompact 必须在 onEvent 之后：旧序先取快照会让评估少最终回答那一轮（committedChars 偏小，临界档位漏触发）。
                     onEvent(event, generation)
                     if (shouldEvaluate(event)) ops.autoCompactOnSettled()
                 }
@@ -389,10 +367,7 @@ class ChatViewModel(
         }
     }
 
-    /**
-     * 审批回调（W101 从 [runOnce] 外提 —— G11 处置，逻辑逐字未改）。代次门 + 归属登记：
-     * 旧 run 迟到的回调必须直接取消（不写新 state、不写已清空的缓存）。一次审批 = 一个句柄。
-     */
+    /** 审批回调（自 [runOnce] 外提，G11 处置）。代次门 + 归属登记：旧 run 迟到的回调直接取消（不写新 state、不写已清空的缓存）；一次审批 = 一个句柄。 */
     private fun approvalHandler(generation: Int): ToolApprovalHandler =
         ToolApprovalHandler { call, _ ->
             if (!runGate.beginApproval(generation, call.id)) {
@@ -458,11 +433,7 @@ class ChatViewModel(
         }
     }
 
-    /**
-     * 把缓冲刷进 state。@return 本次是否真刷出内容（false = 缓冲空或代次失效，循环可退出）。
-     * 代次守卫：`cancel()` 异步，被取消的协程可能已越过 `delay` 落到已重置的 state 上（幽灵气泡 +
-     * isStreaming 永久 true）——代次不一致直接丢缓冲。
-     */
+    /** 把缓冲刷进 state。@return 是否真刷出内容（false = 缓冲空或代次失效，循环可退出）。代次守卫：`cancel()` 异步，被取消的协程可能已越过 `delay` 落到已重置的 state 上（幽灵气泡），代次不一致直接丢缓冲。 */
     private fun flushNow(generation: Int): Boolean {
         if (!runGate.isCurrent(generation)) {
             flushBuffer.clear()

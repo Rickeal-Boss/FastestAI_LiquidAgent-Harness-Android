@@ -13,21 +13,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
 
-/**
- * 端点清单的 CRUD。持久化是一份 JSON 数组（`endpoints.json`），**不含密钥** ——
- * 密钥在 [EndpointSecretStore]，清单里只有 `hasSecret: Boolean`。
+/** 端点清单的 CRUD。持久化是一份 JSON 数组（`endpoints.json`），不含密钥——密钥在 [EndpointSecretStore]，清单里只有 `hasSecret: Boolean`。
  *
- * ## 预置策略（为什么「只种一次」）
+ *  ## 预置策略（为什么「只种一次」）
+ *  首次启动（文件不存在）写入三组预置端点，方便用户开箱即用。但文件一旦存在就绝不补种：用户删掉 Ollama 是因为他不想要，不是因为他没配置好。「每次启动补齐预置」会让删除操作永远无效，这是最容易被写成 bug 的一条。
  *
- * 首次启动（文件不存在）写入三组预置端点，方便用户开箱即用。但**文件一旦存在就
- * 绝不补种**：用户删掉 Ollama 是因为他不想要，不是因为他没配置好。
- * 「每次启动补齐预置」会让删除操作永远无效，这是最容易被写成 bug 的一条。
- *
- * ## 为什么用固定 id 而不是 `newId()`
- *
- * 预置端点的 id 参与密钥文件名（`secrets/<id>.bin`）与「当前活跃端点」的持久化。
- * 随机 id 每次首启都不同，等于把「活跃端点」指向一个已经不存在的 id。
- */
+ *  ## 为什么用固定 id 而不是 `newId()`
+ *  预置端点的 id 参与密钥文件名（`secrets/<id>.bin`）与「当前活跃端点」的持久化。随机 id 每次首启都不同，等于把「活跃端点」指向一个已经不存在的 id。 */
 class EndpointStore(
     private val files: JsonFileStore,
     private val seeds: List<RemoteEndpoint> = defaultSeeds(),
@@ -43,15 +35,7 @@ class EndpointStore(
 
     suspend fun get(id: String): RemoteEndpoint? = list().firstOrNull { it.id == id }
 
-    /**
-     * W187（外审 P3-1）：**盘上真值**查询（不经 [loadOrSeed] 的 cache 回退、不补种、不动文件）。
-     *
-     * [get] 在清单存在但解析失败时会回退到内存镜像（取消窗口的旧镜像仍含已删端点 ⇒ 误报「仍在」）；
-     * 真值复核必须直接问盘：可读可解析 ⇒ PRESENT / ABSENT；读/解析失败（含文件缺失）⇒ UNKNOWN
-     * （真值不明）。W188（外审 P3-1 p3）：缺失与解析失败在 [JsonFileStore.read] 同为 null，单次读盘
-     * 即兜住两态（旧形态先 exists 再 read 多一次 IO 且「文件缺失」分支无判据承重）。
-     * 只读不动文件：UNKNOWN 不像 [loadOrSeed] 那样另存 `.corrupt` 备份 ⇒ 坏清单现场不保全（W189 注，诊断仅 warn 账）。
-     */
+    /** 盘上真值查询（不经 [loadOrSeed] 的 cache 回退、不补种、不动文件）。[get] 在清单存在但解析失败时会回退到内存镜像（取消窗口的旧镜像仍含已删端点 ⇒ 误报「仍在」）；真值复核必须直接问盘：可读可解析 ⇒ PRESENT / ABSENT；读/解析失败（含文件缺失）⇒ UNKNOWN。缺失与解析失败在 [JsonFileStore.read] 同为 null，单次读盘即兜住两态。只读不动文件：UNKNOWN 不另存 `.corrupt` 备份 ⇒ 坏清单现场不保全（诊断仅 warn 账）。 */
     internal suspend fun diskPresence(id: String): DiskPresence {
         val stored = files.read(FILE_NAME, ListSerializer(RemoteEndpoint.serializer()))
             ?: return DiskPresence.UNKNOWN
@@ -76,20 +60,8 @@ class EndpointStore(
         next
     }
 
-    /**
-     * 写回**实测**窗口（W5-02 的学习式写回，唯一数据来源是真实运行的 400）。
-     *
-     * ## 三条约束
-     *
-     * 1. **只接受正数**：`maximum context length is 0` 之类的报文是网关噪声，
-     *    写进去会让预算算式变成 0 ⇒ 下一次 run 必然误熔断。
-     * 2. **端点不存在就什么都不做**（返回 null）：调用方可能是在「删端点」之后收到
-     *    迟到的失败事件，这里不许把已删的端点复活（不 `upsert`，只 `map`）。
-     * 3. **值没变就不落盘**：这个写回会在每次超窗失败后发生，无脑重写文件是白 IO，
-     *    而且会让 `endpoints.json` 的 mtime 抖动（诊断时看不出「配置到底改过没有」）。
-     *
-     * @return 写后的完整清单；`null` = 参数非法 / 端点不存在（**未写盘**）。
-     */
+    /** 写回实测窗口（学习式写回，唯一数据来源是真实运行的 400）。三条约束：1. 只接受正数——`maximum context length is 0` 之类的报文是网关噪声，写进去会让预算算式变成 0 ⇒ 下一次 run 必然误熔断；2. 端点不存在就什么都不做（返回 null）——调用方可能是在「删端点」之后收到迟到的失败事件，这里不许把已删的端点复活（不 `upsert`，只 `map`）；3. 值没变就不落盘——这个写回会在每次超窗失败后发生，无脑重写文件是白 IO，且会让 `endpoints.json` 的 mtime 抖动（诊断时看不出「配置到底改过没有」）。
+     *  @return 写后的完整清单；`null` = 参数非法 / 端点不存在（未写盘）。 */
     suspend fun recordVerifiedContextLength(id: String, verified: Int): List<RemoteEndpoint>? =
         mutex.withLock {
             if (verified <= 0) return@withLock null
@@ -103,19 +75,9 @@ class EndpointStore(
             next
         }
 
-    /**
-     * 读文件；**只有文件不存在**才写入预置并返回预置（只发生一次）。
-     *
-     * ## 为什么必须 `exists()` 分开判（W54 · P0-1）
-     *
-     * [JsonFileStore.read] 对「文件不存在」与「文件在但解析失败」（坏 JSON / schema 升级 /
-     * 写入半截）**都返回 null**。只判 `read != null` 会把后一种当成首次启动，走
-     * `persist(seeds)` 把用户已有的 `endpoints.json` 覆盖成三组预置 —— 端点、活跃端点 id、
-     * 密钥关联一次全丢，而类头明写「文件一旦存在就绝不补种」。
-     *
-     * 解析失败时的动作是**只读不种**：原文件一字节不动（另存一份 `.corrupt` 备份），
-     * 返回内存镜像或空清单。宁可让用户看到「没有可用端点」，也不替他决定丢掉配置。
-     */
+    /** 读文件；只有文件不存在才写入预置并返回预置（只发生一次）。
+     *  为什么必须 `exists()` 分开判：[JsonFileStore.read] 对「文件不存在」与「文件在但解析失败」（坏 JSON / schema 升级 / 写入半截）都返回 null。只判 `read != null` 会把后一种当成首次启动，走 `persist(seeds)` 把用户已有的 `endpoints.json` 覆盖成三组预置——端点、活跃端点 id、密钥关联一次全丢，而类头明写「文件一旦存在就绝不补种」。
+     *  解析失败时的动作是只读不种：原文件一字节不动（另存一份 `.corrupt` 备份），返回内存镜像或空清单。宁可让用户看到「没有可用端点」，也不替他决定丢掉配置。 */
     private suspend fun loadOrSeed(): List<RemoteEndpoint> {
         val stored = files.read(FILE_NAME, ListSerializer(RemoteEndpoint.serializer()))
         if (stored != null) {
@@ -140,14 +102,7 @@ class EndpointStore(
         return seeds
     }
 
-    /**
-     * 写盘并把内存镜像推进到新值。
-     *
-     * **写失败必须抛**（W54 · P0-1 第二条）：[JsonFileStore.write] 用返回值表达失败，
-     * 旧实现丢弃返回值 ⇒ UI 显示「保存成功」、重启后配置消失。
-     * [EndpointSaveException] 继承 `IOException`，`SettingsViewModel` 的既有
-     * `catch (EndpointSaveException)` / `catch (IOException)` 两条分支都能接住。
-     */
+    /** 写盘并把内存镜像推进到新值。写失败必须抛：[JsonFileStore.write] 用返回值表达失败，旧实现丢弃返回值 ⇒ UI 显示「保存成功」、重启后配置消失。[EndpointSaveException] 继承 `IOException`，`SettingsViewModel` 的既有 `catch (EndpointSaveException)` / `catch (IOException)` 两条分支都能接住。 */
     private suspend fun persist(endpoints: List<RemoteEndpoint>) {
         if (!files.write(FILE_NAME, ListSerializer(RemoteEndpoint.serializer()), endpoints)) {
             throw EndpointSaveException(
@@ -158,12 +113,7 @@ class EndpointStore(
         cache.value = endpoints
     }
 
-    /**
-     * 响应式观察端点清单（W9-01 P1-3）。冷流：订阅即读盘并持续转发后续落盘。
-     * 落盘点（[persist]）同步更新 [cache]，故同一进程内任何 upsert / remove /
-     * recordVerifiedContextLength 都会让订阅者立即拿到新清单 —— 活跃端点能力位
-     * （supportsVision 等）变化不再依赖页面重入才被读到（修复 P1-3 的根因）。
-     */
+    /** 响应式观察端点清单。冷流：订阅即读盘并持续转发后续落盘。落盘点（[persist]）同步更新 [cache]，故同一进程内任何 upsert / remove / recordVerifiedContextLength 都会让订阅者立即拿到新清单——活跃端点能力位（supportsVision 等）变化不再依赖页面重入才被读到。 */
     fun observe(): Flow<List<RemoteEndpoint>> = flow {
         loadOrSeed() // 预热 cache
         emitAll(cache.filterNotNull())
@@ -177,11 +127,7 @@ class EndpointStore(
         const val SEED_DEEPSEEK: String = "seed-deepseek"
         const val SEED_OLLAMA: String = "seed-ollama"
 
-        /**
-         * 三组预置。`allowPrivateNetwork` 只对 Ollama 打开 ——
-         * 它是本机 / 局域网地址（模拟器访问宿主机是 `10.0.2.2`），
-         * 其余两家是公网 https，保持 fail-closed。
-         */
+        /** 三组预置。`allowPrivateNetwork` 只对 Ollama 打开——它是本机 / 局域网地址（模拟器访问宿主机是 `10.0.2.2`），其余两家是公网 https，保持 fail-closed。 */
         fun defaultSeeds(): List<RemoteEndpoint> = listOf(
             RemoteEndpoint(
                 id = SEED_OPENAI,
