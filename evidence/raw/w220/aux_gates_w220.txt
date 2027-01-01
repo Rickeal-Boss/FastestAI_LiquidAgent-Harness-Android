@@ -50,3 +50,13 @@ verify-manifests rc=0
 
 ===== verify-manifests（finalize 220 后终值） =====
 summary: manifests=70 rows=557 ok=557 bad=0 selfref=0 faults=0 backslash=0  rc=0
+
+===== verify-wave-anchors --latest（W221 首笔终值复跑） =====
+summary: rc=0 notes=1 faults=0 mismatches=0
+verify-wave-anchors latest rc=0
+注：上方 15:30Z 时点段为 g2 纸补齐 restored_ok 字段前的快照（rc=2 / 2 条 MISMATCH）；
+  g2 纸终态两条 [c1]/[c2] 均含 restored_ok=True，本段为补齐后一手复跑终值（W220 外审 P2-1 收口）。
+===== verify-manifests（W221 首笔终值复跑） =====
+summary: manifests=70 rows=558 ok=558 bad=0 selfref=0 faults=0 backslash=0  rc=0
+注：上方 finalize 220 后终值段为收尾批补 ci_runs_w220.txt 前的 557 行快照；收尾批后终态 558 行，
+  本段为一手复跑终值（W220 外审 P3-2 收口）。
