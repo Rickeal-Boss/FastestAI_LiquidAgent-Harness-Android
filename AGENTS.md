@@ -82,7 +82,9 @@ bash scripts/check-row-annotations.sh <N>   # 台账行注记核对（参数是�
   paths-ignore 0 run，不算绿也不算红）。
 - 🔴 **证据链**：每波产物进 `evidence/raw/w<N>/`（`g1_guard` / `g2_mutations` / `g3_fulltest` / `g4_apk` /
   `g5_device` / `aux_gates` / `ci_runs_w<N>` / `index.md` / `MANIFEST_w<N>.txt`），一律 `.txt`（`.gitignore`
-  静默排除 `*.log`）。顺序固定「最后一改 → `gen-manifest` → `verify-manifests` → 3b-ext 复扫（W220 起 `finalize-evidence.sh` 三步一体，缺脚本/命中即红）」
+  静默排除 `*.log`）。顺序固定「最后一改 → `gen-manifest` → `verify-manifests` → 3b-ext 复扫 → 锚句对账
+  （W222 起 `finalize-evidence.sh` 四步一体，缺脚本/命中即红；第 4 步 = `verify-wave-anchors --latest`，
+  ⓓ-② 收口，与 CI 同口径）」
   （或一条命令：`bash scripts/finalize-evidence.sh <N>`）；CI 的
   `Verify evidence manifests` 差集非空即红。
 - 🔴 **契约㉒（tip 补登）**：每次推送后，为**上一次 tip** 在 `ci_runs` 补登 Build 与 Secret scan 两个 run 的
