@@ -111,13 +111,16 @@ USR_RE='/(?:home|Users)/[A-Za-z0-9_.-]+/'
 #   目录段」形态；既有五段（盘符单/双分隔符、UNC、/mnt、/home|Users）都不覆盖。W220
 #   受控回改脱敏的 E: 盘工作区 / 环境目录即此形（当时只脱敏未扩门禁，同型可再犯）。
 #   设计（W221 三方案对比探针定谳）：值位置 [=:] + 可选引号 + 单字母盘符 + 目录段
-#   ≥2 字符 + 先行 [/[:space:]]|$（不吃引号）；左上下文并集另含边界 lookbehind，
-#   使值位置 / 行尾 / 引号形 / 散文形四类正控全 HIT，而 A/B/C 列举、i/j/k、
-#   相对路径片段、URL 单字母段、脚本自身 P2 拼装行全 MISS。
+#   ≥2 字符 + 先行 [/[:space:]]|$；左上下文并集另含边界 lookbehind。
+#   W222（外审 P3-1 订正）：先行扩 `["']([^"']|$)` —— 引号**闭合**形（path= 引号包
+#   单字母盘符路径后止于右引号）此前漏检（W221 本行注释曾称「引号形正控全 HIT」，实为
+#   引号后随内容形才 HIT，此处勘误）；闭合判定 = 引号后非引号或行尾，故脚本自身
+#   P2 拼装行（"" 双引号续接）仍 MISS 不误伤。值位置 / 行尾 / 引号闭合形 / 散文形
+#   四类正控全 HIT，A/B/C 列举、i/j/k、相对路径片段、URL 单字母段、P2 拼装行全 MISS。
 #   W221 首笔前探针实测：tracked 树 0 命中；正控 4/4 HIT；负控 6/6 MISS。
 #   已知残留（W221 审查席观察，同族盲区）：正斜杠 UNC 形与 URL 双斜杠同形，入正则
 #   必误伤 https://host/path 类内容，故不收；登记为边界（四份外审均未提及）。
-POSIX_RE="(?:[=:]\\s*[\"']?|(?<![A-Za-z0-9_]))/[A-Za-z]/[A-Za-z0-9_.-]{2,}(?=[/[:space:]]|$)"
+POSIX_RE="(?:[=:]\\s*[\"']?|(?<![A-Za-z0-9_]))/[A-Za-z]/[A-Za-z0-9_.-]{2,}(?=[/[:space:]]|$|[\"']([^\"']|$))"
 GEN_RE="(?:${PATH_RE})|(?:${DBLSEP_RE})|(?:${UNC_RE})|(?:${MNT_RE})|(?:${USR_RE})|(?:${POSIX_RE})"
 # 形态段编译自检：PCRE 组编译失败(rc≥2)必须**故障红**，绝不能让三路静默空过。
 # 覆盖面（如实写，不夸大）：本检查只挡「模式编不过」。
@@ -440,21 +443,28 @@ selftest() {
   if [ "$en_rc" -ne 0 ]; then echo "SELF_FAULT STATE10: endpoint-name selftest RED (rc=$en_rc)"; st_fail=$((st_fail+1)); fi
 
   # W221 第十二态（外审 P3-A）：POSIX 盘符挂载形 —— 正控必 HIT、负控必 MISS、门禁子调用必红/移除回绿。
-  #   正控 = 值位置 + 散文形两类（W220 受控回改脱敏的同型，探针字面拼装避免自命中）；
-  #   负控 = URL 路径单字母段形态（必须不命中，防误伤）。
+  #   正控 = 值位置 + 散文形 + 引号闭合形三类（W220 受控回改脱敏的同型，探针字面拼装避免自命中）；
+  #   负控 = URL 路径单字母段形态 + P2 拼装（"" 续接）形（必须不命中，防误伤；W222 补引号两组）。
   local pp1="_w81/p2_4_posix_probe.txt" pp2="_w81/p2_4_posix_guard.txt"
+  local pp3="_w81/p2_4_posix_quote_probe.txt" pp4="_w81/p2_4_posix_quote_guard.txt"
   printf 'apk %s %se%s_newrepo_work%sfoo\nsee %se%s_newrepo_work%sbar\n' "=" "/" "/" "/" "/" "/" "/" > "$pp1"
   printf 'api %sv1%schat%scompletions\n' "/" "/" "/" > "$pp2"
+  printf 'path=%s%se%s_newrepo_work%s\n' '"' "/" "/" '"' > "$pp3"
+  printf 'P2=%s/d/WB%s%sfil%s\n' '"' '"' '"' '"' > "$pp4"
   if grep -qIP "$GEN_RE" -- "$pp1"; then echo "RED p2-4 posix drive-mount probe (grep rc=0): $pp1"; else echo "SELF_FAULT STATE12a: posix probe not seen"; st_fail=$((st_fail+1)); fi
   if grep -qIP "$GEN_RE" -- "$pp2" 2>/dev/null; then
     echo "SELF_FAULT STATE12b: URL single-letter guard regressed (must NOT hit)"; st_fail=$((st_fail+1))
   fi
+  if grep -qIP "$GEN_RE" -- "$pp3"; then echo "RED p2-4 posix quoted probe (grep rc=0): $pp3"; else echo "SELF_FAULT STATE12f: quoted probe not seen"; st_fail=$((st_fail+1)); fi
+  if grep -qIP "$GEN_RE" -- "$pp4" 2>/dev/null; then
+    echo "SELF_FAULT STATE12g: P2 spliced-guard regressed (must NOT hit)"; st_fail=$((st_fail+1))
+  fi
   gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
   local red12; red12=$(printf '%s\n' "$gate_out" | grep -c '^RED' || true)
-  echo "gate(scope=_w81) with p2-4 probe rc=$gate_rc (expect 1); RED lines=$red12 (expect 1)"
+  echo "gate(scope=_w81) with p2-4 probes rc=$gate_rc (expect 1); RED lines=$red12 (expect 2)"
   if [ "$gate_rc" -ne 1 ]; then echo "SELF_FAULT STATE12c: expected rc=1, got $gate_rc"; st_fail=$((st_fail+1)); fi
-  if [ "$red12" -ne 1 ]; then echo "SELF_FAULT STATE12d: expected 1 RED line, got $red12"; st_fail=$((st_fail+1)); fi
-  rm -f "$pp1" "$pp2"
+  if [ "$red12" -ne 2 ]; then echo "SELF_FAULT STATE12d: expected 2 RED lines, got $red12"; st_fail=$((st_fail+1)); fi
+  rm -f "$pp1" "$pp2" "$pp3" "$pp4"
   gate_out=$(GATE_SELFTEST_INTERNAL=1 GATE_SELFTEST_PATHS="_w81" bash "$0" 2>&1); gate_rc=$?
   echo "gate(scope=_w81) after p2-4 removal rc=$gate_rc (expect 0)"
   if [ "$gate_rc" -ne 0 ]; then echo "SELF_FAULT STATE12e: expected rc=0, got $gate_rc"; st_fail=$((st_fail+1)); fi
