@@ -244,6 +244,7 @@ private fun LiquidBottomTabsLayout(
                     tabsCount = tabsCount,
                     isLtr = isLtr,
                     tabWidthState = tabWidthState,
+                    containerWidthState = containerWidthState,
                     dampedDragAnimation = dampedDragAnimation,
                     wallpaperBackdrop = wallpaperBackdrop,
                     tabsBackdrop = tabsBackdrop,

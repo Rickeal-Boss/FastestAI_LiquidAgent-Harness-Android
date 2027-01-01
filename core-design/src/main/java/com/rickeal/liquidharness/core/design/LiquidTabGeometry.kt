@@ -36,6 +36,71 @@ internal val TabContentNaturalHeight = 40.dp
 internal fun tabContentPressScale(springScale: Float, registered: Boolean): Float =
     if (registered) springScale.coerceIn(1f, TabContentPressScaleMax) else 1f
 
+/**
+ * W218：按压时胶囊**外壳**的弹簧缩放目标（内容仍恒 1f，见 [TabContentPressScale]）。
+ * 外壳缩放是几何**预算**而非自由值：纵向 56dp × 1.08 = 60.5dp ≤ 坞条 64dp；横向由
+ * [tabCapsuleScaleX] 按端格余量封顶，任何格数都不会越过 TabPad 撞出面板。
+ * 真机依据：W217 只关掉了内容放大，面板按压外扩 16dp / 胶囊无约束 ±20% 速度拉伸才是越界源。
+ */
+internal const val TabCapsulePressScale = 1.08f
+
+/** W218：胶囊纵向缩放离坞条上下缘的保留量（比例），弹簧过冲也不贴边。 */
+internal const val TabCapsuleEdgeMargin = 0.01f
+
+/** W218：速度各向异性拉伸的钳制幅度（原 ±0.2：横向 1.25、纵向 1.2 ⇒ 56→67dp 越出 64dp 坞条）。 */
+internal const val TabCapsuleStretchMax = 0.2f
+
+/**
+ * 胶囊横向位移（px）：渲染值钳回页签区间后换算；RTL 沿用「层宽 − (v+1)×格宽」原式。
+ * 布局 [LiquidTabLayers] 的 translationX 与回显行对位共用，杜绝两处漂移。
+ */
+internal fun tabCapsuleTranslationX(renderValue: Float, tabWidthPx: Float, isLtr: Boolean, layerWidthPx: Float): Float =
+    if (isLtr) renderValue * tabWidthPx else layerWidthPx - (renderValue + 1f) * tabWidthPx
+
+/** 胶囊外壳按压横向缩放：弹簧增量换算成像素后钳到 TabPad（端格外缘刚好贴面板内缘，不越过）。 */
+internal fun tabCapsulePressScaleX(springScale: Float, tabWidthPx: Float, padPx: Float): Float {
+    if (tabWidthPx <= 0f) return 1f
+    val growth = ((springScale - 1f) * tabWidthPx).coerceIn(0f, padPx)
+    return 1f + growth / tabWidthPx
+}
+
+/** 胶囊外壳按压纵向缩放：钳到「56dp × 值 ≤ 64dp − 保留量」。 */
+internal fun tabCapsulePressScaleY(springScale: Float): Float =
+    springScale.coerceIn(1f, tabCapsuleHeightRatio() - TabCapsuleEdgeMargin)
+
+/** 坞条高 / 胶囊高（64/56 ≈ 1.143）= 胶囊纵向缩放的硬上限来源。 */
+internal fun tabCapsuleHeightRatio(): Float = TabBarHeight / TabCapsuleHeight
+
+/**
+ * 胶囊横向总缩放（按压 × 速度拉伸），**以面板内缘为硬边界**：
+ * 胶囊两端到面板内缘的余量 free = TabPad + min(v, n−1−v)×格宽 ⇒ 总缩放 ≤ 1 + 2·free/格宽。
+ * 端格 ⇒ ≤ 1 + 2·TabPad/格宽；中段放开到上游的 1.25 上限。速度量纲沿用旧式 `/10f`（手感不变）。
+ */
+internal fun tabCapsuleScaleX(
+    springScale: Float,
+    velocity: Float,
+    renderValue: Float,
+    tabsCount: Int,
+    tabWidthPx: Float,
+    padPx: Float,
+): Float {
+    if (tabWidthPx <= 0f) return 1f
+    val last = (tabsCount - 1).coerceAtLeast(0).toFloat()
+    val v = velocity / 10f
+    val raw = 1f / (1f - (v * 0.75f).coerceIn(-TabCapsuleStretchMax, TabCapsuleStretchMax))
+    val press = tabCapsulePressScaleX(springScale, tabWidthPx, padPx)
+    val free = padPx + minOf(renderValue, last - renderValue).coerceAtLeast(0f) * tabWidthPx
+    val ceiling = 1f + 2f * free / tabWidthPx
+    return (press * raw).coerceAtMost(ceiling)
+}
+
+/** 胶囊纵向总缩放（按压 × 速度拉伸）钳到坞条高度预算：任何速度/弹簧过冲都不越出 64dp 坞条。 */
+internal fun tabCapsuleScaleY(springScale: Float, velocity: Float): Float {
+    val v = velocity / 10f
+    val raw = 1f - (v * 0.25f).coerceIn(-TabCapsuleStretchMax, TabCapsuleStretchMax)
+    return (tabCapsulePressScaleY(springScale) * raw).coerceAtMost(tabCapsuleHeightRatio() - TabCapsuleEdgeMargin)
+}
+
 /** 单个页签描述（core-design 不依赖导航库，由调用方映射）。 */
 @Immutable
 data class TabSpec(

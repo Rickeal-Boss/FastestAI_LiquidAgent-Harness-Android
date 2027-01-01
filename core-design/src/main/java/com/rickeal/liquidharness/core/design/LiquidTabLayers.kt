@@ -23,16 +23,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import com.rickeal.liquidharness.core.design.liquid.Backdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.LayerBackdrop
 import com.rickeal.liquidharness.core.design.liquid.backdrops.layerBackdrop
-import com.rickeal.liquidharness.core.design.liquid.backdrops.rememberCombinedBackdrop
 import com.rickeal.liquidharness.core.design.liquid.drawBackdrop
 import com.rickeal.liquidharness.core.design.liquid.effects.blur
 import com.rickeal.liquidharness.core.design.liquid.effects.lens
@@ -172,13 +173,8 @@ internal fun LiquidTabPanelLayer(
                             )
                         }
                     },
-                    layerBlock = {
-                        // 按压时整条面板微微放大（相对宽度归一化，避免宽屏拉过头）。
-                        val progress = dampedDragAnimation.pressProgress
-                        val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
-                        scaleX = scale
-                        scaleY = scale
-                    },
+                    // W218：面板不再按压放大（旧 1 + 16dp/宽 两侧各外扩 8dp，与拖动平移叠加后越过
+                    // 屏边距、贴到屏幕边缘 = 按压越界源）。按压反馈由胶囊层承担（有几何预算）。
                     // W132 柔光波：底栏面板补显式双层影（PANEL 档，accent 蓝低 α halo）——
                     // 此前本层无 shadow 参数，靠默认缺席（无影）。
                     shadow = { glassPanelShadow(colors, 1f) },
@@ -324,14 +320,20 @@ internal fun LiquidTabEchoLayer(
 
 /**
  * 第 3 层：滑动指示胶囊 —— 只挂按压高光手势（拖动在静态宿主）；背景 = 壁纸 + 回显行，
- * 唯一开色散层；layerBlock 按压缩放（速度各向异性）；正常路径不叠 THICK 底色，
- * 退化路径走常驻底色 + accent 描边。
+ * 唯一开色散层；外壳缩放走几何预算（按压弹簧 × 速度各向异性，以面板内缘 / 坞条高度为硬边界）；
+ * 正常路径不叠 THICK 底色，退化路径走常驻底色 + accent 描边。
+ *
+ * W218 折射内容静态：回显行**不再**经 `LayerBackdrop` 采样 —— 其坐标只在布局回调刷新，而胶囊靠
+ * `graphicsLayer.translationX` 位移（纯绘制期、无布局）⇒ 采样坐标陈旧，回显内容被胶囊带着走、
+ * 盖住邻格（真机：拖到「设置」格仍显示「对话」）。改由 [drawTabEchoUnderCapsule] 按实时位移手工
+ * 对位；`effects` 读 [DampedDragAnimation.value] 让每帧位移都触发背景重录。
  */
 @Composable
 internal fun LiquidTabCapsuleLayer(
     tabsCount: Int,
     isLtr: Boolean,
     tabWidthState: MutableFloatState,
+    containerWidthState: MutableFloatState,
     dampedDragAnimation: DampedDragAnimation,
     wallpaperBackdrop: Backdrop,
     tabsBackdrop: LayerBackdrop,
@@ -340,6 +342,7 @@ internal fun LiquidTabCapsuleLayer(
     colors: GlassColorScheme,
     interactiveHighlight: InteractiveHighlight,
 ) {
+    val blurEnabled = config.enableBackdropBlur
     Box(
         Modifier
             .padding(horizontal = TabPad)
@@ -349,27 +352,28 @@ internal fun LiquidTabCapsuleLayer(
                 // 规格改回欠阻尼，钳制保证胶囊永不画出玻璃条两端。正常路径恒等变换，零开销。
                 val renderValue = dampedDragAnimation.value
                     .coerceIn(0f, (tabsCount - 1).toFloat())
-                translationX =
-                    if (isLtr) {
-                        renderValue * tabWidthState.floatValue
-                    } else {
-                        size.width - (renderValue + 1f) * tabWidthState.floatValue
-                    }
+                translationX = tabCapsuleTranslationX(
+                    renderValue, tabWidthState.floatValue, isLtr, size.width,
+                )
             }
             // ⚠️ 这里**只保留** interactiveHighlight.gestureModifier（按压高光）——拖动手势
             // 已迁到静态宿主。高光手势留在胶囊上是**有意的**：胶囊当前所在格 = 旧实现的
             // 抓取区域，保证"按当前页签才出高光"与旧行为一致。
             .then(interactiveHighlight.gestureModifier)
             .drawBackdrop(
-                backdrop = rememberCombinedBackdrop(wallpaperBackdrop, tabsBackdrop),
+                backdrop = wallpaperBackdrop,
                 shape = { Capsule },
                 effects = {
+                    // 折射内容静态的前置：value 进 observed 面 ⇒ 胶囊每帧位移都 bump 戳、重录背景。
+                    dampedDragAnimation.value
                     val progress = dampedDragAnimation.pressProgress
-                    if (config.enableBackdropBlur) {
+                    if (blurEnabled) {
                         val refractionK = GlassPresetOverride.preset.refractionK
                         lens(
                             refractionHeight = 10f.dp.toPx() * progress * refractionK,
-                            refractionAmount = 14f.dp.toPx() * progress * refractionK,
+                            // W218：位移量 14dp → 6dp。内容柱距胶囊缘 8dp，位移 ≥ 8dp 会把图标
+                            // 顶行抽到胶囊边缘（顶/底缘蓝色细线、色散把图标顶出胶囊）。
+                            refractionAmount = 6f.dp.toPx() * progress * refractionK,
                             chromaticAberration = true,
                         )
                     }
@@ -393,37 +397,104 @@ internal fun LiquidTabCapsuleLayer(
                     InnerShadow(radius = 8f.dp * progress, alpha = progress)
                 },
                 layerBlock = {
-                    // W217：按压不再放大胶囊外壳（旧 1.2×1.393≈1.67 越出坞带被裁）；
-                    // 只保留速度各向异性：拖得快沿运动方向拉长、垂直方向压扁。
-                    val velocity = dampedDragAnimation.velocity / 10f
-                    scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
-                    scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)
+                    // W218：外壳缩放 = 有预算的按压反馈（纵向钳到坞条高度、横向以面板内缘为硬边界）。
+                    // 旧版无约束 ±20%：56→67dp 越出坞条、端格越出槽宽。
+                    val v = dampedDragAnimation.value.coerceIn(0f, (tabsCount - 1).toFloat())
+                    scaleX = tabCapsuleScaleX(
+                        dampedDragAnimation.scaleX, dampedDragAnimation.velocity, v,
+                        tabsCount, size.width, TabPad.toPx(),
+                    )
+                    scaleY = tabCapsuleScaleY(dampedDragAnimation.scaleY, dampedDragAnimation.velocity)
                 },
-                onDrawSurface = {
-                    val progress = dampedDragAnimation.pressProgress
-                    if (config.enableBackdropBlur) {
-                        drawRect(
-                            if (colors.isDark) {
-                                Color.White.copy(alpha = 0.10f)
-                            } else {
-                                Color.Black.copy(alpha = 0.10f)
-                            },
-                            alpha = 1f - progress,
-                        )
-                        drawRect(Color.Black.copy(alpha = 0.03f * progress))
-                    } else {
-                        // 退化路径：常驻底色 + accent 描边（不依赖折射链，不读 pressProgress）。
-                        drawRect(colors.glassTint.copy(alpha = thick.backgroundAlpha * 0.8f))
-                        val capsuleRadius = minOf(size.width, size.height) / 2f
-                        drawRoundRect(
-                            color = colors.accent.copy(alpha = 0.35f),
-                            cornerRadius = CornerRadius(capsuleRadius, capsuleRadius),
-                            style = Stroke(width = 1.dp.toPx()),
+                onDrawBackdrop = { drawBackdrop ->
+                    drawBackdrop()
+                    if (blurEnabled) {
+                        val v = dampedDragAnimation.value.coerceIn(0f, (tabsCount - 1).toFloat())
+                        drawTabEchoUnderCapsule(
+                            echo = tabsBackdrop,
+                            springScaleX = dampedDragAnimation.scaleX,
+                            springScaleY = dampedDragAnimation.scaleY,
+                            velocity = dampedDragAnimation.velocity,
+                            renderValue = v,
+                            tabsCount = tabsCount,
+                            tabWidthPx = tabWidthState.floatValue,
+                            containerWidthPx = containerWidthState.floatValue,
+                            isLtr = isLtr,
                         )
                     }
                 },
+                onDrawSurface = {
+                    drawTabCapsuleSurface(config, thick, colors, dampedDragAnimation.pressProgress)
+                },
+                // W218：胶囊在静态内容上方滑动，W159/W160 滚动冻结窗的前提（玻璃随内容一起滚）
+                // 不成立 —— 不关闭则拖动全程贴旧层，回显内容被胶囊带着走。
+                freezeBackdrop = false,
             )
             .height(TabCapsuleHeight)
             .fillMaxWidth(1f / tabsCount),
     )
+}
+
+/** 胶囊本体（G11 自 [LiquidTabCapsuleLayer] 外提）：正常路径按压变实，退化路径常驻底色 + accent 描边。 */
+private fun DrawScope.drawTabCapsuleSurface(
+    config: GlassConfig,
+    thick: GlassMaterialSpec,
+    colors: GlassColorScheme,
+    progress: Float,
+) {
+    if (config.enableBackdropBlur) {
+        drawRect(
+            if (colors.isDark) {
+                Color.White.copy(alpha = 0.10f)
+            } else {
+                Color.Black.copy(alpha = 0.10f)
+            },
+            alpha = 1f - progress,
+        )
+        drawRect(Color.Black.copy(alpha = 0.03f * progress))
+    } else {
+        // 退化路径：常驻底色 + accent 描边（不依赖折射链，不读 pressProgress）。
+        drawRect(colors.glassTint.copy(alpha = thick.backgroundAlpha * 0.8f))
+        val capsuleRadius = minOf(size.width, size.height) / 2f
+        drawRoundRect(
+            color = colors.accent.copy(alpha = 0.35f),
+            cornerRadius = CornerRadius(capsuleRadius, capsuleRadius),
+            style = Stroke(width = 1.dp.toPx()),
+        )
+    }
+}
+
+/**
+ * W218：把回显录制层画进胶囊背景，并对位到胶囊**当前视觉位置**正下方的回显内容。
+ * - 中心轴反向缩放（与外壳 layerBlock 同值）：内容不随玻璃的按压/速度形变而拉伸；
+ * - 平移 −(布局起点 + 实时位移)：布局起点 = TabPad（LTR）/ 容器宽 − TabPad − 格宽（RTL）；
+ *   回显层原点与内层 wrapper 左缘对齐、纵向与胶囊同顶（二者都是 56dp 在 64dp 内居中）。
+ * 录制画布已含 padding 预平移，与 `LayerBackdrop` 的采样绘制处于同一坐标空间。
+ */
+private fun DrawScope.drawTabEchoUnderCapsule(
+    echo: LayerBackdrop,
+    springScaleX: Float,
+    springScaleY: Float,
+    velocity: Float,
+    renderValue: Float,
+    tabsCount: Int,
+    tabWidthPx: Float,
+    containerWidthPx: Float,
+    isLtr: Boolean,
+) {
+    val layer = echo.graphicsLayer
+    if (layer.size.width <= 0 || layer.size.height <= 0 || tabWidthPx <= 0f) return
+    val padPx = TabPad.toPx()
+    val width = tabWidthPx
+    val height = TabCapsuleHeight.toPx()
+    val sx = tabCapsuleScaleX(springScaleX, velocity, renderValue, tabsCount, width, padPx)
+    val sy = tabCapsuleScaleY(springScaleY, velocity)
+    val layoutX = if (isLtr) padPx else containerWidthPx - padPx - width
+    val tx = tabCapsuleTranslationX(renderValue, width, isLtr, width)
+    withTransform({
+        scale(1f / sx, 1f / sy, pivot = Offset(width / 2f, height / 2f))
+        translate(left = -(layoutX + tx))
+    }) {
+        drawLayer(layer)
+    }
 }

@@ -11,8 +11,9 @@ import org.junit.Test
  * W217：底栏页签按压放大的纯逻辑与结构判据。
  *
  * 真机复现：按压时内容被放大 ~1.67×（1.2 × 78/56）越出坞带被裁；
- * 裁决采用「只放大内容、不放大胶囊外壳」——内容缩放钳到 [TabContentPressScaleMax]，
- * 胶囊层不再乘弹簧 scale，几何预算保证内容柱不超过胶囊高。
+ * 内容缩放钳到 [TabContentPressScaleMax]（现值 1.0 = 内容不放大），几何预算保证内容柱不超过胶囊高。
+ * W218 改向：按压反馈改由**胶囊外壳**承担（有几何预算的弹簧缩放，见 [TabCapsulePressScale] 与
+ * LiquidTabCapsuleGeometryTest）；内容侧判据逐字不变。
  */
 class LiquidTabPressScaleTest {
 
@@ -65,31 +66,42 @@ class LiquidTabPressScaleTest {
     }
 
     /**
-     * 源码钉：宿主按压缩放取常量；面板/回显行走 tabContentPressScale；胶囊层不再乘弹簧 scale。
-     * 变异自证：改回 pressedScale = TabPressedHeight.value / ... 或加回 scaleX = dampedDragAnimation.scaleX ⇒ 本条红。
+     * 源码钉：宿主弹簧驱动胶囊**外壳**（W218：必须取有预算的 [TabCapsulePressScale]）；
+     * 面板/回显行内容仍走 tabContentPressScale（恒 1f）；胶囊层外壳缩放必须经几何预算函数，
+     * 不得回到无约束字面式，也不得把弹簧 scale 直通给外壳。
+     * 变异自证：pressedScale 改回 TabContentPressScale / 胶囊层加回 `scaleX /= 1f - (velocity` ⇒ 本条红。
      */
     @Test
-    fun pressScaleWiringUsesContentScaleNotCapsuleScale() {
+    fun pressScaleWiringUsesBoundedCapsuleScale() {
         val host = readSource(
             "src/main/java/com/rickeal/liquidharness/core/design/LiquidTabDragHost.kt",
         )
         assertTrue(
-            "宿主 pressedScale 必须取 TabContentPressScale",
-            host.contains("pressedScale = TabContentPressScale"),
+            "宿主 pressedScale 必须取 TabCapsulePressScale（外壳按压预算）",
+            host.contains("pressedScale = TabCapsulePressScale"),
         )
         assertFalse("TabPressedHeight 已删，不得再出现", host.contains("TabPressedHeight"))
 
         val layers = readSource(
             "src/main/java/com/rickeal/liquidharness/core/design/LiquidTabLayers.kt",
         )
-        assertTrue("面板/回显行必须走 tabContentPressScale", layers.contains("tabContentPressScale("))
-        assertFalse(
-            "胶囊层不得再乘弹簧 scaleX",
-            layers.contains("scaleX = dampedDragAnimation.scaleX"),
+        assertTrue("面板/回显行内容必须走 tabContentPressScale", layers.contains("tabContentPressScale("))
+        assertTrue(
+            "胶囊外壳横向缩放必须经 tabCapsuleScaleX 预算",
+            layers.contains("scaleX = tabCapsuleScaleX("),
+        )
+        assertTrue(
+            "胶囊外壳纵向缩放必须经 tabCapsuleScaleY 预算",
+            layers.contains("scaleY = tabCapsuleScaleY("),
         )
         assertFalse(
-            "胶囊层不得再乘弹簧 scaleY",
-            layers.contains("scaleY = dampedDragAnimation.scaleY"),
+            "胶囊层不得回到无约束速度拉伸字面式",
+            layers.contains("scaleX /= 1f - (velocity"),
+        )
+        assertFalse(
+            "弹簧 scale 不得直通外壳（须经预算函数）",
+            layers.contains("scaleX = dampedDragAnimation.scaleX") ||
+                layers.contains("scaleY = dampedDragAnimation.scaleY"),
         )
     }
 

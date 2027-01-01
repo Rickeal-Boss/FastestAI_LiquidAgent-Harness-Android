@@ -91,7 +91,14 @@ fun Modifier.drawBackdrop(
     onDrawBackdrop: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit = DefaultOnDrawBackdrop,
     onDrawSurface: (DrawScope.() -> Unit)? = null,
     onDrawFront: (DrawScope.() -> Unit)? = null,
-    effectsKey: Any? = null
+    effectsKey: Any? = null,
+    /**
+     * W218：是否启用 W159/W160 的滚动冻结窗（默认启用，既有调用点零变化）。
+     * 冻结的前提是「玻璃随被滚内容一起动」——贴旧层不可辨。**玻璃在静态内容上方滑动**的节点
+     * （底栏选中胶囊）必须传 false：否则拖动全程每帧都是「布局位移」，冻结窗把每帧重录请求
+     * 全部压掉，胶囊背景停留在拖动前录的旧层 = 回显内容被胶囊带着走（W218 真机复现）。
+     */
+    freezeBackdrop: Boolean = true,
 ): Modifier {
     val shapeProvider = ShapeProvider(shape)
     return this
@@ -102,7 +109,7 @@ fun Modifier.drawBackdrop(
         .then(
             DrawBackdropElement(
                 backdrop, shapeProvider, effects, layerBlock, exportedBackdrop,
-                onDrawBehind, onDrawBackdrop, onDrawSurface, onDrawFront, effectsKey
+                onDrawBehind, onDrawBackdrop, onDrawSurface, onDrawFront, effectsKey, freezeBackdrop,
             )
         )
 }
@@ -117,7 +124,8 @@ private class DrawBackdropElement(
     val onDrawBackdrop: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit,
     val onDrawSurface: (DrawScope.() -> Unit)?,
     val onDrawFront: (DrawScope.() -> Unit)?,
-    val effectsKey: Any? = null
+    val effectsKey: Any? = null,
+    val freezeBackdrop: Boolean = true,
 ) : ModifierNodeElement<DrawBackdropNode>() {
 
     override fun create(): DrawBackdropNode = DrawBackdropNode(
@@ -130,7 +138,8 @@ private class DrawBackdropElement(
         onDrawBackdrop = onDrawBackdrop,
         onDrawSurface = onDrawSurface,
         onDrawFront = onDrawFront,
-        effectsKey = effectsKey
+        effectsKey = effectsKey,
+        freezeBackdrop = freezeBackdrop,
     )
 
     override fun update(node: DrawBackdropNode) {
@@ -138,6 +147,7 @@ private class DrawBackdropElement(
         node.shapeProvider = shapeProvider
         node.effects = effects
         node.layerBlock = layerBlock
+        node.freezeBackdrop = freezeBackdrop
         if (node.exportedBackdrop != exportedBackdrop) {
             node.exportedBackdrop?.layerCoordinates = null
             node.exportedBackdrop = exportedBackdrop
@@ -195,7 +205,8 @@ private class DrawBackdropNode(
     var onDrawBackdrop: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit,
     var onDrawSurface: (DrawScope.() -> Unit)?,
     var onDrawFront: (DrawScope.() -> Unit)?,
-    var effectsKey: Any? = null
+    var effectsKey: Any? = null,
+    var freezeBackdrop: Boolean = true,
 ) : LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode,
     ObserverModifierNode, Modifier.Node() {
 
@@ -277,7 +288,8 @@ private class DrawBackdropNode(
             )
             val mustRecord = needsBackdropRecord(backdropStamp, target, recordedStamp, layer.size)
             // W159/W160：冻结窗内布局驱动的 stamp bump 暂不重录（贴旧层；滚动贴原图、小增量拉伸）；首帧/超容差/超窗不冻，超时由 Handler 调度解冻。
-            val frozen = mustRecord && shouldFreezeBackdropRecord(
+            // W218：freezeBackdrop=false 的节点（滑过静态内容的玻璃）不进冻结。
+            val frozen = freezeBackdrop && mustRecord && shouldFreezeBackdropRecord(
                 hasRecordedLayer = recordedStamp != -1,
                 sizeDeltaWithinTolerance = withinFreezeSizeTolerance(
                     target, layer.size, BACKDROP_FREEZE_SIZE_TOLERANCE_DP.dp.toPx()

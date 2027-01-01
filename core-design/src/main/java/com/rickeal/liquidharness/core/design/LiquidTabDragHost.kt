@@ -102,7 +102,9 @@ internal fun rememberTabDragAnimation(
             valueRange = 0f..(tabsCount - 1).toFloat(),
             visibilityThreshold = 0.001f,
             initialScale = 1f,
-            pressedScale = TabContentPressScale,
+            // W218：弹簧按压缩放驱动胶囊**外壳**（几何预算见 TabCapsulePressScale）；内容侧仍经
+            // tabContentPressScale 钳到 1f，不受本值影响。
+            pressedScale = TabCapsulePressScale,
             consumeSlopPx = consumeSlopPx,
             canYieldToParent = false,
             canStartDrag = { pos ->

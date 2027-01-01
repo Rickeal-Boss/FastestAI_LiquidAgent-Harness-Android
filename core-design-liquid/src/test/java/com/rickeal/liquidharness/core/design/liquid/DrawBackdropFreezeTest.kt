@@ -127,9 +127,11 @@ class DrawBackdropFreezeTest {
     fun drawPathHonorsFreezeBeforeRecord() {
         val source = readSource()
         // 结构钉：draw 路径先算 mustRecord 再算 frozen，且 record 被冻结拦截（不是仅打日志）。
+        // W218：frozen 判定前置 freezeBackdrop 逐节点开关（滑过静态内容的玻璃不冻结），字面随之更新；
+        // 删掉 freezeBackdrop 与门 = 回到「所有节点一律冻结」⇒ 底栏胶囊拖动贴旧层（W218 真机复现）。
         val drawIdx = source.indexOf("val mustRecord = needsBackdropRecord(backdropStamp")
         assertTrue(drawIdx > 0, "draw 路径找不到 mustRecord 判定——录制缓存被移走？")
-        val frozenIdx = source.indexOf("val frozen = mustRecord && shouldFreezeBackdropRecord", drawIdx)
+        val frozenIdx = source.indexOf("val frozen = freezeBackdrop && mustRecord && shouldFreezeBackdropRecord", drawIdx)
         assertTrue(frozenIdx > drawIdx, "mustRecord 之后必须紧跟 frozen 判定（删冻结 = 变异必红）")
         val recordIdx = source.indexOf("if (mustRecord && !frozen) {", frozenIdx)
         assertTrue(
