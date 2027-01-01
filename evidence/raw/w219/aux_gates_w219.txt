@@ -80,7 +80,7 @@ rc=0
 === python3 -m unittest discover -s scripts/tests -p test_*.py ===
 ...............................................................................................warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
 warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
-E:\_newrepo_work\scripts\tests\test_register_late_anchor.py:120: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\16896\\AppData\\Local\\Temp\\rla-src-w89-uqrkzehc\\evidence\\raw\\w99\\a.txt'>
+<workspace>\scripts\tests\test_register_late_anchor.py:120: ResourceWarning: unclosed file <_io.BufferedReader name='<tmp>\\...\\evidence\\raw\\w99\\a.txt'>
   wt = open(self.f, "rb").read().replace(b"\r\n", b"\n")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ............warning: in the working copy of 'evidence/raw/w99/a.txt', LF will be replaced by CRLF the next time Git touches it
@@ -116,7 +116,7 @@ OK
 FAULT spec-truth --emit：--code-tree 必须是 40 位完整 hex（收到 12 位：f167ba35c995…）
 FAULT: 行级白名单缺失或为空 —— 判据未行使即放行视为故障：scripts\tests\__no_such_book__.txt
 FAULT：--allow-new 1 与实算新增 0 不符 —— 拒绝写册（先人工审 diff 再改声明）
-wrote C:\Users\16896\AppData\Local\Temp\tmp8oqmgdz2\book.txt (0 unique line-path keys / 0 hit lines / +0 new keys)
+wrote <tmp>\book.txt (0 unique line-path keys / 0 hit lines / +0 new keys)
 FAULT：重建必须显式声明新增键数 —— 加 --allow-new N（N = 新增双键数）。实算新增 0 个。
 FAULT: 实际可扫描文件为 0（判据未行使），拒绝放行
 summary: run_ids=1 unregistered=0 rc=0
