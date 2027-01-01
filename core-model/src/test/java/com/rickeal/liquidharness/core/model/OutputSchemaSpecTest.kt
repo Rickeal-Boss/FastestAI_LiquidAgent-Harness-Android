@@ -66,6 +66,39 @@ class OutputSchemaSpecTest {
         )
     }
 
+    /**
+     * 字段名凭据词判红（W219）：形态合法但含 `apikey` / `secret` / `password` / `token` 词根的
+     * 字段名判 [OutputSchemaViolation.FIELD_NAME_CREDENTIALISH] —— 字段名随 schema 上行，
+     * 模型按 schema 回的 JSON 经 displayOutput 上屏时会被 `SecretRedactor` 按键名语义打码。
+     * `token_count` 含 `token` **会**判红，这是有意的保守面：宁可让用户改名 `usage_count`，
+     * 也不让脱敏器把上屏 JSON 打成 `***`。
+     * 判序：形态先于凭据词 —— `1abc` 仍判 FIELD_NAME_INVALID；`1api_key` 两条都犯，判 INVALID。
+     */
+    @Test
+    fun credentialishFieldNamesAreRejected() {
+        for (name in listOf("api_key", "secret", "user_password", "authToken", "token_count")) {
+            assertEquals(
+                OutputSchemaViolation.FIELD_NAME_CREDENTIALISH,
+                validateOutputSchemaSpec(OutputSchemaSpec(fields = listOf(field(name)))),
+                "name=$name 必须判 FIELD_NAME_CREDENTIALISH",
+            )
+        }
+        for (name in listOf("answer", "total_count")) {
+            assertNull(
+                validateOutputSchemaSpec(OutputSchemaSpec(fields = listOf(field(name)))),
+                "name=$name 不含凭据词根，必须放行",
+            )
+        }
+        assertEquals(
+            OutputSchemaViolation.FIELD_NAME_INVALID,
+            validateOutputSchemaSpec(OutputSchemaSpec(fields = listOf(field("1abc")))),
+        )
+        assertEquals(
+            OutputSchemaViolation.FIELD_NAME_INVALID,
+            validateOutputSchemaSpec(OutputSchemaSpec(fields = listOf(field("1api_key")))),
+        )
+    }
+
     /** 字段数上限 64：恰好 64 合法，65 判红。 */
     @Test
     fun tooManyFieldsIsRejected() {

@@ -1,6 +1,7 @@
 package com.rickeal.liquidharness.core.design
 
 import java.io.File
+import java.util.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -72,7 +73,9 @@ class LiquidTabCapsuleGeometryTest {
     /**
      * 结构钉（LiquidTabLayers.kt）：回显层按实时位移手工对位（静态折射）；面板按压外扩已删；
      * 胶囊位移进 observed 面（effects 内首个读）；胶囊 lens 位移量不再 ≥ 内容边距 8dp。
-     * 变异自证：删 translate 行 / 加回 16dp 面板放大 / 删 effects 内 value 读 / 位移量改回 14dp ⇒ 红。
+     * W219：对位起点纯函数化（生产必调 tabEchoLayoutX）+ 中心枢轴字面 + scale→translate 顺序钉。
+     * 变异自证：删 translate 行 / pivot 改 Offset.Zero / 交换 scale-translate 顺序 / layoutX 改回
+     * 内联分支 / 加回 16dp 面板放大 / 删 effects 内 value 读 / 位移量改回 14dp ⇒ 红。
      */
     @Test
     fun staticEchoAndPanelContainmentSourcePins() {
@@ -88,12 +91,99 @@ class LiquidTabCapsuleGeometryTest {
         assertFalse("胶囊 lens 位移量不得回到 14dp", layers.contains("refractionAmount = 14f.dp.toPx()"))
         // 冻结窗：胶囊必须逐帧重录（拖动全程每帧都是布局位移，不关冻结 = 全程贴拖动前的旧层）。
         assertTrue("胶囊必须关闭滚动冻结窗", layers.contains("freezeBackdrop = false"))
+        // W219：对位链纯函数化 —— 生产必须真调 tabEchoLayoutX（改回内联分支 = 钉红）。
+        assertTrue("回显布局起点必须走 tabEchoLayoutX 纯函数", layers.contains("val layoutX = tabEchoLayoutX("))
+        assertTrue(
+            "中心枢轴字面不得改（改 Offset.Zero = 逆变换失配）",
+            layers.contains("pivot = Offset(width / 2f, height / 2f)"),
+        )
+        assertTrue(
+            "变换顺序必须先 scale 后 translate（交换 = 恒等式破）",
+            layers.indexOf("scale(") in 0 until layers.indexOf("translate("),
+        )
         val modifier = readSource(
             "../core-design-liquid/src/main/java/com/rickeal/liquidharness/core/design/liquid/DrawBackdropModifier.kt",
         )
         assertTrue(
             "DrawBackdropNode 必须把 freezeBackdrop 并入冻结判定",
-            modifier.contains("val frozen = freezeBackdrop && mustRecord && shouldFreezeBackdropRecord("),
+            modifier.contains("val frozen = mustRecord && shouldFreezeBackdropRecord(") &&
+                modifier.contains("freezeEnabled = freezeBackdrop,"),
+        )
+    }
+
+    /**
+     * W219：回显对位恒等式 —— `tabShellForwardX(tabEchoInverseX(x)) == x`（纵向同断言）。
+     * 绘制侧的「scale 中心枢轴 + translate」与外壳正向变换互逆：回显内容落在与录制时相同的
+     * wrapper 坐标上（不被胶囊带着走）。样本域取生产域：回显层坐标 ∈ [0, T]、tx 走真实换算式。
+     * 变异自证：tabEchoInverseX 去掉 /sx ⇒ 红。
+     */
+    @Test
+    fun echoInverseCancelsShellForwardTransform() {
+        val density = 3f
+        fun px(dpV: Float) = dpV * density
+        val containerW = px(360f)
+        val capsuleH = px(56f)
+        val layoutY = px(4f) // 坞条内胶囊纵向起点：(64 − 56)/2
+        val rng = Random(2190219L)
+        var samples = 0
+        for (tabDp in floatArrayOf(64.8f, 108f, 162f, 360f)) {
+            val t = px(tabDp)
+            for (isLtr in booleanArrayOf(true, false)) {
+                val layoutX = tabEchoLayoutX(isLtr, containerW, t, pad)
+                repeat(25) {
+                    val sx = 0.8f + rng.nextFloat() * 0.45f // [0.8, 1.25]
+                    val sy = 0.8f + rng.nextFloat() * 0.45f
+                    val tx = tabCapsuleTranslationX(rng.nextFloat(), t, isLtr, t)
+                    val x = rng.nextFloat() * t
+                    assertEquals(
+                        "横向恒等式破 sx=$sx tx=$tx layoutX=$layoutX T=$t",
+                        x,
+                        tabShellForwardX(tabEchoInverseX(x, sx, layoutX, tx, t), sx, layoutX, tx, t),
+                        1e-3f,
+                    )
+                    val y = rng.nextFloat() * capsuleH
+                    assertEquals(
+                        "纵向恒等式破 sy=$sy layoutY=$layoutY",
+                        y,
+                        tabShellForwardY(tabEchoInverseY(y, sy, layoutY, capsuleH), sy, layoutY, capsuleH),
+                        1e-3f,
+                    )
+                    samples += 2
+                }
+            }
+        }
+        assertTrue("随机样本不得缩水（≥200）", samples >= 200)
+    }
+
+    /** W219：回显布局起点分支（内联实现搬进纯函数后的行为钉）。变异：RTL 分支返回 padPx ⇒ 红。 */
+    @Test
+    fun echoLayoutXFollowsRtl() {
+        val containerW = 3f * 360f
+        assertEquals(
+            "LTR 起点就是 TabPad",
+            pad,
+            tabEchoLayoutX(isLtr = true, containerWidthPx = containerW, tabWidthPx = tabW, padPx = pad),
+            1e-4f,
+        )
+        assertEquals(
+            "RTL 起点 = 容器宽 − TabPad − 格宽",
+            containerW - pad - tabW,
+            tabEchoLayoutX(isLtr = false, containerWidthPx = containerW, tabWidthPx = tabW, padPx = pad),
+            1e-4f,
+        )
+        // 端点：容器刚好容纳单格（pad + 格宽 + pad）时 RTL 起点回到 pad，与 LTR 对称。
+        assertEquals(
+            "单格满容 RTL 起点应回到 TabPad",
+            pad,
+            tabEchoLayoutX(isLtr = false, containerWidthPx = 2 * pad + tabW, tabWidthPx = tabW, padPx = pad),
+            1e-4f,
+        )
+        // 端点：格宽占满容器（无 pad 余量）时 RTL 起点为 −pad（贴外缘）。
+        assertEquals(
+            "格宽占满容器时 RTL 起点应为 −TabPad",
+            -pad,
+            tabEchoLayoutX(isLtr = false, containerWidthPx = tabW, tabWidthPx = tabW, padPx = pad),
+            1e-4f,
         )
     }
 

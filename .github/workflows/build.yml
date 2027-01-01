@@ -505,7 +505,9 @@ env:
   # W218 批1：1736 + 4 = 1740（Tab 坞硬边界几何纯函数 3 + 静态折射/冻结窗/面板外扩源码钉 1）
   # W218 批3：1740 + 22 = 1762（结构化输出：OutputSchemaSpec 校验真值表 + 持久化兼容 9；OpenAiCompatibleAdapter json_schema 形态 6；SettingsContractTest 源码钉 1；OutputSchemaEditorTest 纯逻辑 6）
   # W218 批5：1762 + 3 = 1765（外审零裁决判据补齐：页签点击路由守卫纯函数+源码钉 1；launchSingleTop/坞展开调用点/twoStageBack Unit 钉 1；ShellCallbacks 三回调接线钉 1）
-  EXPECTED_TESTS: '1765'
+  # W219 批B：1765 + 3 = 1768（Tab 坞回显对位恒等式纯函数 1 + RTL layoutX 分支 1 + 冻结判定 freezeEnabled 真值表 1；W218 深审 P2-1/P3-4/P3-1 判据）
+  # W219 批C：1768 + 1 = 1769（OutputSchema 字段名凭据词判红 1；W218 外审 P2-1）
+  EXPECTED_TESTS: '1769'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若
@@ -513,7 +515,7 @@ env:
   #  一起 bump，忘 bump ⇒ 新证据目录被判「未登记未来波」。
   #  （W152 起 CI 不再通过 env 引用它：--expect-wave / --selftest-paper-latest /
   #   number-reconcile 全链随开荒简化下线，旧注释的 --wave $CURRENT_WAVE 已不适用。）
-  CURRENT_WAVE: '218'
+  CURRENT_WAVE: '219'
   # 【已退役·W152 开荒简化】RECONCILE_CHECKS / RECONCILE_TARGETS / RECONCILE_SPEC_SHA
   #  原为 number-reconcile / verify_spec_truth 的覆盖锚；旧仓 40 位 SHA-1 交付链在新仓
   #  不适用，两脚本已不在 CI 调用（脚本内注明退役），CI 对它们的引用为零。
@@ -1273,8 +1275,10 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p "$HOME/.local/bin"
-          curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh \
-            | sh -s -- -b "$HOME/.local/bin"
+          # W219：同 secret-scan.yml 固定 tag v3.100.2（原拉 main 未 pin，上游一改即静默换判据）；
+          # 同一 tag 作为位置参数传给 install.sh（不传则脚本自取 latest 二进制 ⇒ 版本仍漂）。
+          curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/v3.100.2/scripts/install.sh \
+            | sh -s -- -b "$HOME/.local/bin" v3.100.2
           "$HOME/.local/bin/trufflehog" --version
 
       - name: trufflehog（live verification；慢、只报真需要轮换的）

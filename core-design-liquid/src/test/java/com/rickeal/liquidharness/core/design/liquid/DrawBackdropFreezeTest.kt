@@ -73,6 +73,49 @@ class DrawBackdropFreezeTest {
         )
     }
 
+    /**
+     * W219：逐节点开关短路真值表 —— `freezeEnabled = false` 配任何其余输入恒 false；
+     * `freezeEnabled = true` 时既有冻结语义不变（默认参数，既有调用零改动）。
+     * 变异自证：纯函数忽略 freezeEnabled（删短路行）⇒ 红。
+     */
+    @Test
+    fun freezeEnabledGateShortCircuitsTruthTable() {
+        for (hasRecorded in booleanArrayOf(true, false)) {
+            for (withinTolerance in booleanArrayOf(true, false)) {
+                for (ms in longArrayOf(0, 16, 601)) {
+                    for (window in longArrayOf(0, 600)) {
+                        assertFalse(
+                            shouldFreezeBackdropRecord(
+                                freezeEnabled = false,
+                                hasRecordedLayer = hasRecorded,
+                                sizeDeltaWithinTolerance = withinTolerance,
+                                msSinceLastLayoutChange = ms,
+                                freezeWindowMs = window,
+                            ),
+                            "freezeEnabled=false 必须恒不冻（hasRecorded=$hasRecorded " +
+                                "withinTol=$withinTolerance ms=$ms window=$window）",
+                        )
+                    }
+                }
+            }
+        }
+        // 开关打开 = 既有真值表（freezeTruthTable 的代表行）。
+        assertTrue(
+            shouldFreezeBackdropRecord(
+                freezeEnabled = true, hasRecordedLayer = true, sizeDeltaWithinTolerance = true,
+                msSinceLastLayoutChange = 16, freezeWindowMs = 600,
+            ),
+            "开关打开时窗内冻结语义不变",
+        )
+        assertFalse(
+            shouldFreezeBackdropRecord(
+                freezeEnabled = true, hasRecordedLayer = false, sizeDeltaWithinTolerance = true,
+                msSinceLastLayoutChange = 16, freezeWindowMs = 600,
+            ),
+            "开关打开时首帧仍必须录",
+        )
+    }
+
     @Test
     fun windowConstantMatchesCriteria() {
         assertTrue(
@@ -131,8 +174,21 @@ class DrawBackdropFreezeTest {
         // 删掉 freezeBackdrop 与门 = 回到「所有节点一律冻结」⇒ 底栏胶囊拖动贴旧层（W218 真机复现）。
         val drawIdx = source.indexOf("val mustRecord = needsBackdropRecord(backdropStamp")
         assertTrue(drawIdx > 0, "draw 路径找不到 mustRecord 判定——录制缓存被移走？")
-        val frozenIdx = source.indexOf("val frozen = freezeBackdrop && mustRecord && shouldFreezeBackdropRecord", drawIdx)
+        val frozenIdx = source.indexOf("val frozen = mustRecord && shouldFreezeBackdropRecord", drawIdx)
         assertTrue(frozenIdx > drawIdx, "mustRecord 之后必须紧跟 frozen 判定（删冻结 = 变异必红）")
+        assertTrue(
+            source.contains("freezeEnabled = freezeBackdrop,"),
+            "节点开关 freezeBackdrop 必须作为 freezeEnabled 首参并入纯函数（删接线 = 所有节点一律冻结）",
+        )
+        // W219（W218 深审 P3-1）：update 必须把 freezeBackdrop 传导进节点（删该行 = 开关只在首帧生效仍绿）。
+        val updateIdx = source.indexOf("override fun update(node: DrawBackdropNode)")
+        assertTrue(updateIdx > 0, "找不到 update(node)")
+        val updateEnd = source.indexOf("override fun", updateIdx + 10)
+        assertTrue(
+            source.substring(updateIdx, if (updateEnd > updateIdx) updateEnd else source.length)
+                .contains("node.freezeBackdrop = freezeBackdrop"),
+            "update(node) 体内必须传导 freezeBackdrop —— 删掉后逐节点开关失效而测试仍绿 = 假绿",
+        )
         val recordIdx = source.indexOf("if (mustRecord && !frozen) {", frozenIdx)
         assertTrue(
             recordIdx > frozenIdx,

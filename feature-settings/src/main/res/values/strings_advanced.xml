@@ -69,6 +69,7 @@
     <string name="adv_schema_err_spec_name">Schema 名不合法</string>
     <string name="adv_schema_err_too_many">字段数超过上限（64）</string>
     <string name="adv_schema_err_name">字段名不合法：仅 ASCII 字母、数字、下划线，字母或下划线开头，最长 64</string>
+    <string name="adv_schema_err_credentialish">字段名含凭据语义（api_key / secret / token / password 等），上屏会被脱敏器打码，请改名</string>
     <string name="adv_schema_err_duplicate">字段名重复</string>
     <string name="adv_schema_err_type">类型不支持：仅 string / integer / number / boolean</string>
     <string name="adv_schema_err_enum">枚举值仅字符串型可用，且须非空、不重复</string>

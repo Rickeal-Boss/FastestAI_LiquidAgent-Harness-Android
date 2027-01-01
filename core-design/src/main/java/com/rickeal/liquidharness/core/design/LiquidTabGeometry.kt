@@ -57,6 +57,26 @@ internal const val TabCapsuleStretchMax = 0.2f
 internal fun tabCapsuleTranslationX(renderValue: Float, tabWidthPx: Float, isLtr: Boolean, layerWidthPx: Float): Float =
     if (isLtr) renderValue * tabWidthPx else layerWidthPx - (renderValue + 1f) * tabWidthPx
 
+/** 回显层布局起点（px）：LTR = TabPad；RTL = 容器宽 − TabPad − 格宽（绘制与判据共用，防两处漂移）。 */
+internal fun tabEchoLayoutX(isLtr: Boolean, containerWidthPx: Float, tabWidthPx: Float, padPx: Float): Float =
+    if (isLtr) padPx else containerWidthPx - padPx - tabWidthPx
+
+/** 回显层坐标 → 胶囊局部（中心枢轴逆缩放 + 撤平移）：`drawTabEchoUnderCapsule` 手工对位的纯函数形。 */
+internal fun tabEchoInverseX(xEcho: Float, sx: Float, layoutX: Float, tx: Float, tabWidthPx: Float): Float =
+    tabWidthPx / 2f + (xEcho - layoutX - tx - tabWidthPx / 2f) / sx
+
+/** 胶囊局部 → wrapper（外壳中心枢轴缩放 + 平移的正向合成）；与 [tabEchoInverseX] 复合 = 恒等。 */
+internal fun tabShellForwardX(q: Float, sx: Float, layoutX: Float, tx: Float, tabWidthPx: Float): Float =
+    layoutX + tx + (tabWidthPx / 2f) * (1f - sx) + q * sx
+
+/** 纵向同 [tabEchoInverseX]（高度 H，无平移）。 */
+internal fun tabEchoInverseY(yEcho: Float, sy: Float, layoutY: Float, heightPx: Float): Float =
+    heightPx / 2f + (yEcho - layoutY - heightPx / 2f) / sy
+
+/** 纵向同 [tabShellForwardX]；与 [tabEchoInverseY] 复合 = 恒等。 */
+internal fun tabShellForwardY(q: Float, sy: Float, layoutY: Float, heightPx: Float): Float =
+    layoutY + (heightPx / 2f) * (1f - sy) + q * sy
+
 /** 胶囊外壳按压横向缩放：弹簧增量换算成像素后钳到 TabPad（端格外缘刚好贴面板内缘，不越过）。 */
 internal fun tabCapsulePressScaleX(springScale: Float, tabWidthPx: Float, padPx: Float): Float {
     if (tabWidthPx <= 0f) return 1f

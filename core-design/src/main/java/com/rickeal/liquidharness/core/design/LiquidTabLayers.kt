@@ -488,8 +488,10 @@ private fun DrawScope.drawTabEchoUnderCapsule(
     val height = TabCapsuleHeight.toPx()
     val sx = tabCapsuleScaleX(springScaleX, velocity, renderValue, tabsCount, width, padPx)
     val sy = tabCapsuleScaleY(springScaleY, velocity)
-    val layoutX = if (isLtr) padPx else containerWidthPx - padPx - width
+    if (sx <= 0f || sy <= 0f) return // 防除零：逆变换 1/sx、1/sy 需要正缩放
+    val layoutX = tabEchoLayoutX(isLtr, containerWidthPx, width, padPx)
     val tx = tabCapsuleTranslationX(renderValue, width, isLtr, width)
+    // 与 tabEchoInverseX/Y 同式；改此处必须同步改纯函数。
     withTransform({
         scale(1f / sx, 1f / sy, pivot = Offset(width / 2f, height / 2f))
         translate(left = -(layoutX + tx))

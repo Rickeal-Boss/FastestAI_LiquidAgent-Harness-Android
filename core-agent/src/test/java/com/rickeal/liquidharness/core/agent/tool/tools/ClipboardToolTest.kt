@@ -83,10 +83,10 @@ class ClipboardToolTest {
         assertEquals("clipboard read disabled by policy", reason)
     }
 
-    /** 默认策略（`allowClipboardRead = true`）= 保持 W2 行为：`get` 不被策略拦。 */
+    /** W219：默认策略 `allowClipboardRead = false`（fail-closed）⇒ `get` 被拦；显式 `true` 才放行（W2 行为恢复）。 */
     @Test
-    fun getIsAllowedWhenPolicyAllowsClipboardRead() {
-        assertNull(tool.blockedBy(AgentPolicy(), getJson))
+    fun getIsBlockedByDefaultAndAllowedOnlyWhenExplicitlyEnabled() {
+        assertEquals("clipboard read disabled by policy", tool.blockedBy(AgentPolicy(), getJson))
         assertNull(tool.blockedBy(AgentPolicy(allowClipboardRead = true), getJson))
     }
 

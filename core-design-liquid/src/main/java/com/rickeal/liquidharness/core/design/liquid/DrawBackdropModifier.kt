@@ -94,9 +94,10 @@ fun Modifier.drawBackdrop(
     effectsKey: Any? = null,
     /**
      * W218：是否启用 W159/W160 的滚动冻结窗（默认启用，既有调用点零变化）。
-     * 冻结的前提是「玻璃随被滚内容一起动」——贴旧层不可辨。**玻璃在静态内容上方滑动**的节点
-     * （底栏选中胶囊）必须传 false：否则拖动全程每帧都是「布局位移」，冻结窗把每帧重录请求
-     * 全部压掉，胶囊背景停留在拖动前录的旧层 = 回显内容被胶囊带着走（W218 真机复现）。
+     * 冻结只拦「布局变化后 600ms 窗内」的纯布局驱动重录（贴旧层的前提是玻璃随被滚内容一起动）。
+     * W218 真机复现的回显漂移真因是胶囊位移值未进 observed 面（无 stamp 来源、背景不重录），
+     * 已修（effects 内读 value）；对**玻璃在静态内容上方滑动**的节点（底栏胶囊）传 false，
+     * 是「窗内也不贴旧层」的防御纵深，并非该缺陷的根因修复。
      */
     freezeBackdrop: Boolean = true,
 ): Modifier {
@@ -288,8 +289,9 @@ private class DrawBackdropNode(
             )
             val mustRecord = needsBackdropRecord(backdropStamp, target, recordedStamp, layer.size)
             // W159/W160：冻结窗内布局驱动的 stamp bump 暂不重录（贴旧层；滚动贴原图、小增量拉伸）；首帧/超容差/超窗不冻，超时由 Handler 调度解冻。
-            // W218：freezeBackdrop=false 的节点（滑过静态内容的玻璃）不进冻结。
-            val frozen = freezeBackdrop && mustRecord && shouldFreezeBackdropRecord(
+            // W219：freezeBackdrop 并入纯函数首参（逐节点短路；false = 布局变化后窗内也不贴旧层的防御纵深）。
+            val frozen = mustRecord && shouldFreezeBackdropRecord(
+                freezeEnabled = freezeBackdrop,
                 hasRecordedLayer = recordedStamp != -1,
                 sizeDeltaWithinTolerance = withinFreezeSizeTolerance(
                     target, layer.size, BACKDROP_FREEZE_SIZE_TOLERANCE_DP.dp.toPx()

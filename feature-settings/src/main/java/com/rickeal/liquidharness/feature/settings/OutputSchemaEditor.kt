@@ -76,6 +76,7 @@ internal fun violationRes(violation: OutputSchemaViolation): Int = when (violati
     OutputSchemaViolation.SPEC_NAME_INVALID -> R.string.adv_schema_err_spec_name
     OutputSchemaViolation.TOO_MANY_FIELDS -> R.string.adv_schema_err_too_many
     OutputSchemaViolation.FIELD_NAME_INVALID -> R.string.adv_schema_err_name
+    OutputSchemaViolation.FIELD_NAME_CREDENTIALISH -> R.string.adv_schema_err_credentialish
     OutputSchemaViolation.FIELD_DUPLICATE -> R.string.adv_schema_err_duplicate
     OutputSchemaViolation.FIELD_TYPE_UNSUPPORTED -> R.string.adv_schema_err_type
     OutputSchemaViolation.ENUM_INVALID -> R.string.adv_schema_err_enum
@@ -124,6 +125,8 @@ internal fun OutputSchemaEditorDialog(
         rowErrors = rowViolations
         // v1 不开放 name 编辑：原值合法则保留，否则回落默认 —— 避免手改坏 name 的
         // endpoints.json 在编辑器里永远存不了（name 不是本对话框可修的字段）。
+        // 静默回落为有意行为（W219 评估）：回落本身已把坏 name 修好；而上屏通道撑不过
+        // dismiss —— topErrorRes 随对话框关闭消失，模块内无 Snackbar，提示无落点。
         val name = initial?.name
             ?.takeIf { validateOutputSchemaSpec(OutputSchemaSpec(name = it)) == null }
             ?: OutputSchemaSpec().name

@@ -25,7 +25,7 @@ val RESERVED_BODY_KEYS: Set<String> = setOf(
 )
 
 /** 键名含凭据语义的词表（与守卫 G17 同款词，但这是运行时校验 —— G17 只查 `@Serializable` 属性名，查不到 Map 的内容）。 */
-private val CREDENTIALISH_KEY_FRAGMENTS: List<String> = listOf(
+internal val CREDENTIALISH_KEY_FRAGMENTS: List<String> = listOf(
     "apikey",
     "api-key",
     "api_key",

@@ -5,6 +5,9 @@ package com.rickeal.liquidharness.core.model
  * - **adapter fail-closed**（`OutputSchemaBody.kt`）：非法 ⇒ 当作未设置，不发 `response_format`；
  * - **feature-settings 编辑器**（`OutputSchemaEditor.kt`）：保存前逐行跑，非法项就地报错不落盘。
  * 错误码是英文常量（`core-model` 不落中文，G16）；文案映射在 feature-settings 侧。
+ * 字段名凭据词判红（`FIELD_NAME_CREDENTIALISH`，W219）：形态合法但带 `api_key` / `token` 等
+ * 凭据词根的字段名会随 schema 上行、模型按 schema 回的 JSON 又经 displayOutput 上屏 ——
+ * `SecretRedactor` 按键名语义脱敏，语义相撞会把上屏 JSON 打成 `***`，宁可让用户改名。
  * 独立成文件：`core-model` 单文件上限 300（G10），不与数据类挤一个文件。
  */
 
@@ -13,6 +16,7 @@ enum class OutputSchemaViolation {
     SPEC_NAME_INVALID,
     TOO_MANY_FIELDS,
     FIELD_NAME_INVALID,
+    FIELD_NAME_CREDENTIALISH,
     FIELD_DUPLICATE,
     FIELD_TYPE_UNSUPPORTED,
     ENUM_INVALID,
@@ -41,6 +45,8 @@ fun outputSchemaFieldViolation(
     allFields: List<OutputSchemaField>,
 ): OutputSchemaViolation? {
     if (!SCHEMA_IDENT_REGEX.matches(field.name)) return OutputSchemaViolation.FIELD_NAME_INVALID
+    // 判序：形态先于凭据词（空名 / 非法名仍走 FIELD_NAME_INVALID）；只管字段名，不管 spec.name。
+    if (CREDENTIALISH_KEY_FRAGMENTS.any { field.name.lowercase().contains(it) }) return OutputSchemaViolation.FIELD_NAME_CREDENTIALISH
     if (allFields.count { it.name == field.name } > 1) return OutputSchemaViolation.FIELD_DUPLICATE
     if (field.type !in OUTPUT_SCHEMA_SUPPORTED_TYPES) return OutputSchemaViolation.FIELD_TYPE_UNSUPPORTED
     if (field.enumValues.isNotEmpty()) {

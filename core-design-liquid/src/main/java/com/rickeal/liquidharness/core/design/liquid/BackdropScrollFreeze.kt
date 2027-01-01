@@ -13,13 +13,15 @@ import kotlin.math.abs
 internal const val BACKDROP_FREEZE_WINDOW_MS = 600L
 /** 尺寸增量容差（dp）：按距上次**录制**的累计增量判（`layer.size`），超容差才重录重置基线。 */
 internal const val BACKDROP_FREEZE_SIZE_TOLERANCE_DP = 32f
-/** 冻结判定（纯函数，JVM 真值表判据 [DrawBackdropFreezeTest]）；`freezeWindowMs <= 0` = 关闭。 */
+/** 冻结判定（纯函数，JVM 真值表判据 [DrawBackdropFreezeTest]）；`freezeWindowMs <= 0` = 关闭；`freezeEnabled = false` = 逐节点短路（W219：任意其余输入恒不冻）。 */
 internal fun shouldFreezeBackdropRecord(
+    freezeEnabled: Boolean = true,
     hasRecordedLayer: Boolean,
     sizeDeltaWithinTolerance: Boolean,
     msSinceLastLayoutChange: Long,
     freezeWindowMs: Long,
 ): Boolean {
+    if (!freezeEnabled) return false
     if (!hasRecordedLayer || !sizeDeltaWithinTolerance) return false
     if (freezeWindowMs <= 0L) return false
     return msSinceLastLayoutChange in 0 until freezeWindowMs

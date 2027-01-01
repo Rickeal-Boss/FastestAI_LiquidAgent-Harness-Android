@@ -140,7 +140,7 @@ interface EndpointSecretStore {
 `tools` 在场时一律让路（本轮不发 `response_format`，`tools` / `tool_choice` 照发，W11-04 同款）。无 tools 轮次两形态：
 
 - `jsonMode=true` → `{"type":"json_object"}`（现役字节，不变）；
-- `outputSchema` 合法且字段非空 → `{"type":"json_schema","json_schema":{"name","strict":true,"schema":{"type":"object","properties":{…},"required":[全部字段名],"additionalProperties":false}}}`，优先于 `jsonMode`；校验失败 fail-closed 当作未设置（回落 `jsonMode` 或不发）。
+- `outputSchema` 合法且字段非空 → `{"type":"json_schema","json_schema":{"name","strict":true,"schema":{"type":"object","properties":{…},"required":[全部字段名],"additionalProperties":false}}}`，优先于 `jsonMode`；校验失败 fail-closed 当作未设置（回落 `jsonMode` 或不发）。字段名形态合法但含凭据词根（`api_key` / `secret` / `token` / `password` 等，词表与 `EndpointAdvancedValidation` 同源）判 `FIELD_NAME_CREDENTIALISH`（W219）：该类字段名随 schema 上行、模型回的 JSON 上屏时会被脱敏器按键名语义打码。
 
 v1 边界：`refusal` 未解析；部分端点 200 但静默不约束；首次带新 schema 的请求有额外处理延迟；`strict` 只约束「完成的、非拒绝的」输出。本节不触 §五 矩阵与四条冻结基线。
 

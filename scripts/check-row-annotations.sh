@@ -5,7 +5,8 @@
 # 实际该行内没有本波波次号（W24-01 四次复现）。人工列举不可靠 ⇒ 收尾契约工具化。
 #
 # 用法：bash scripts/check-row-annotations.sh <波次号>   # 例：70
-#       bash scripts/check-row-annotations.sh --latest   # 从台账最后一个「### W<n> 段」取波次
+#       bash scripts/check-row-annotations.sh --latest   # 从台账取**最大波号**（### W<n> 段 的 n 取最大）
+#       可选：末尾加 --ledger <path> 指定台账（默认 docs/06-deferred-ledger.md；单测用）
 # 判定：
 #   解析 docs/06-deferred-ledger.md 的「### W<n> 段」正文，抽出全部 W<数字>-<数字> ID，
 #   逐个查台账表格行（^| W<id> |）内是否含「W<n>」注记字样。
@@ -25,20 +26,48 @@
 # 注：本脚本是收尾契约工具、不是 arch-guard 的 G 编号守卫（M3 冻结净 0，不新增 G）。
 set -u
 
-WAVE="${1:-}"
+WAVE=""
+LEDGER="docs/06-deferred-ledger.md"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --ledger)
+      if [ $# -lt 2 ]; then
+        echo "usage: bash scripts/check-row-annotations.sh <wave-number>|--latest [--ledger <path>]" >&2
+        exit 2
+      fi
+      LEDGER="$2"
+      shift 2
+      ;;
+    --ledger=*)
+      LEDGER="${1#--ledger=}"
+      shift
+      ;;
+    *)
+      if [ -z "$WAVE" ]; then
+        WAVE="$1"
+        shift
+      else
+        echo "usage: bash scripts/check-row-annotations.sh <wave-number>|--latest [--ledger <path>]" >&2
+        exit 2
+      fi
+      ;;
+  esac
+done
 if [ -z "$WAVE" ]; then
-  echo "usage: bash scripts/check-row-annotations.sh <wave-number>|--latest" >&2
+  echo "usage: bash scripts/check-row-annotations.sh <wave-number>|--latest [--ledger <path>]" >&2
   exit 2
 fi
-LEDGER="docs/06-deferred-ledger.md"
 if [ ! -f "$LEDGER" ]; then
   echo "FAULT: $LEDGER not found (run from repo root)" >&2
   exit 2
 fi
-# W95（P2-1）：`--latest` 从台账最后一个「### W<n> 段」取波次 —— 杜绝「收尾写错波次号
+# W95（P2-1）：`--latest` 从台账「### W<n> 段」取波次 —— 杜绝「收尾写错波次号
 # 把唯一自检关掉」（W94 实摔：段写 94、契约写 93）。
+# W219 修向（W218 终态复审 P3-A）：原取物理最后一段；但本台账段序 = 「W21→W147
+# 升序块 + W218→W148 降序前插块」⇒ 物理末段 = W148 ≠ 最新 W218（语义反转）。
+# 改为取最大波号（数值排序，不依赖段在文件里的物理次序）。
 if [ "$WAVE" = "--latest" ]; then
-  WAVE="$(grep -oE '^### W[0-9]+ 段' "$LEDGER" | tail -1 | grep -oE '[0-9]+' | head -1)"
+  WAVE="$(grep -oE '^### W[0-9]+ 段' "$LEDGER" | grep -oE '[0-9]+' | sort -n | tail -1)"
   if [ -z "$WAVE" ]; then
     echo "FAULT: 台账里找不到任何「### W<n> 段」，--latest 无法取值" >&2
     exit 2

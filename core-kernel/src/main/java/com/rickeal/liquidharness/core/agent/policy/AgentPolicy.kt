@@ -81,15 +81,16 @@ data class AgentPolicy(
     val autoApproveDangerous: Boolean = false,
 
     /**
-     * 是否允许工具读系统剪贴板（`clipboard get`）。**默认 true = 保持 W2 既有行为**。
-     * 关掉后 `clipboard get` **一律失败**（`ToolCallExecutor` 经 `PolicyGatedTool` 拦下，
-     * 工具体根本不会被调用），理由：`get` 不弹卡、不进审批卡，是**提示注入的外带通道** ——
-     * 「模型读一眼剪贴板再拼进下一次请求」可以在用户完全看不见的情况下把密码 / 验证码
-     * 带出设备（写侧 `set` 本来就弹卡，读侧此前是静默放行的）。
-     * **W7 设置页开关落点**：`feature-settings` 读本字段必须**保存后重启 run 才生效**
-     * （policy 是 run 级快照，不是热更新；在途 run 用开跑时那份 `AgentPolicy`，改字段不回灌）。
+     * 是否允许工具读系统剪贴板（`clipboard get`）。**默认 false = fail-closed（W219 收紧；
+     * W2 既有行为需显式 `true` 恢复）**。关掉后 `clipboard get` **一律失败**
+     * （`ToolCallExecutor` 经 `PolicyGatedTool` 拦下，工具体根本不会被调用），理由：`get`
+     * 不弹卡、不进审批卡，是**提示注入的外带通道** —— 「模型读一眼剪贴板再拼进下一次请求」
+     * 可以在用户完全看不见的情况下把密码 / 验证码带出设备（写侧 `set` 本来就弹卡，
+     * 读侧此前是静默放行的）。
+     * **W219 起设置页开关未落地**（W6-05 封版冻结）：恢复读须改默认值或新开号加 setter；
+     * policy 是 run 级快照，不是热更新（在途 run 用开跑时那份 `AgentPolicy`，改字段不回灌）。
      */
-    val allowClipboardRead: Boolean = true,
+    val allowClipboardRead: Boolean = false,
 
     /** 是否启用每轮前的上下文压缩（旧仓同）。 */
     val compressContext: Boolean = true,

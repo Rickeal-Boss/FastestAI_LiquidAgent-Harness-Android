@@ -36,7 +36,9 @@ data class OutputSchemaField(
  * - 部分兼容端点可能 200 但**静默不约束**（不校验 schema 也不报错）—— v1 不做探测，
  *   该失效只能靠上游 JSON 校验发现。
  * - 带 schema 的请求**不属零留存**：schema 会随请求被服务端按普通请求留存。
- * - 字段名不含 `token` / `key` / `secret` / `password`，守卫 G17 不受影响。
+ * - 字段名可含 `token` / `key` 等词：守卫 G17 查的是 `@Serializable` 属性名、不受影响；
+ *   用户输入面由 `FIELD_NAME_CREDENTIALISH` 判红（W219，见 `OutputSchemaSpecValidator` ——
+ *   凭据语义字段名上屏会被脱敏器按键名语义打码）。
  */
 @Serializable
 data class OutputSchemaSpec(
