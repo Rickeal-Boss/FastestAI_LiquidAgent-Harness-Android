@@ -1,0 +1,16 @@
+W225 g2 变异记录（ⓓ-① _WORDS 扩表词条必红验证）
+wave = w225
+head = a65aa2d5652dfe3db9a7211c4208f05c4eab47268a28ee76f17b5eea6d67458c
+at = 2027-01-02T08:12Z
+dirty = no（变异期间工作树临时脏，终态已还原）
+============
+
+[c1] check_endpoint_names.py：删除 _WORDS 第 11 条（W225 扩表厂商词面）→ 正向控制探针 + 条数对账双红
+  file=scripts/check_endpoint_names.py
+  sha_before=4c4fe8fc1718b9e5258d54d404fa6b2740f7a7f90bf57b4ac482d312c34d2d15 sha_mutated=5a2f1044768e5084fbf94c20addbd2955cd822147afdc1b0fcf71381d7f994a3 sha_restored=4c4fe8fc1718b9e5258d54d404fa6b2740f7a7f90bf57b4ac482d312c34d2d15
+  cmd=python3 scripts/check_endpoint_names.py --selftest rc=1
+  RESULT=RED
+  note: 变异后 SELF_FAULT: word_probes=11 与 _WORDS=10 不等 + SELF_FAULT: 词条正向控制 11 未命中 → SELFTEST_FAILS=2 → SELFTEST RESULT: RED；还原后 sha == before；restored_ok=True；还原后重跑 SELFTEST_FAILS=0 → SELFTEST RESULT: GREEN（rc=0）。
+
+  〔W225 g2 新纸（代码批终态 a65aa2d 干净树；sha_before 与 git cat-file -p head:file 的 sha256 逐字相等（LF 归一 blob 口径；工作树 CRLF 系 core.autocrlf=true））；
+  变异证明 W225 扩表词条与「词条↔正控探针条数对账」钉非空转（用户 2027-01-02 字面裁决 ⓓ-① 行使之判据）。〕

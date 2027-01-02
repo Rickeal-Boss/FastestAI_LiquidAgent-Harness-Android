@@ -1,0 +1,25 @@
+W225 g5 真机行使（无新功能面的回归冒烟：冷启 + 设置页剪贴板行可见 / 开关双态 + 稳定性；简化治理不回灌截图、端点标识/密钥/机型序列号不进仓）
+wave = w225
+head = a65aa2d5652dfe3db9a7211c4208f05c4eab47268a28ee76f17b5eea6d67458c
+at = 2027-01-02T08:24Z
+dirty = no
+============
+
+== A. 构建与装机身份 ==
+  APK 71183013 B，sha256 f6410196…（与 W224 终态 APK 逐字节一致——W225 零 Kotlin 行为变更）；
+  adb 唤醒 → install-create / install-write / install-commit 三步 Success；
+  pm path 拉回 base.apk sha256 与本地 APK 逐字节一致；
+  冷启：am start -W Status ok / COLD / TotalTime 1295ms（WaitTime 1301ms）。
+
+== B. 设置页回归（W224 新功能面「允许读取剪贴板」）==
+  uiautomator dump：设置 → 诊断卡片「允许读取剪贴板」行可见，副标题「关闭时 clipboard get 被策略拦截（默认关）；开启后模型可读取系统剪贴板，存在提示注入外带风险」；
+  开关 checked=false（默认关 fail-closed）→ 点按 → checked=true → 再点按 → checked=false（双态往返，原位复原默认态）。 ✅
+  同卡片相邻行（运行诊断采集 / 自动压缩上下文（调试）/ 气泡 Markdown 渲染 / 导入会话（调试））文案与顺序不变，无回归。 ✅
+
+== C. 稳定性 ==
+  logcat -d 13744 行：FATAL EXCEPTION=0、ANR in=0。 ✅
+
+== D. 未行使（沿用 W224 → W225 清单）==
+  RTL / 退化路径 / 1M 满窗 / 外部 https MCP / 真机 400 自愈 / speak TTS（沿 W223/W224 清单，简化治理沿用）；
+  端点会话行为双态（clipboard get 执行 vs 策略拦截）为 W224 已行使项，W225 无代码行为变更未重跑（沿用 W224 g5 §D D1/D2）。
+  设备侧遗留：w225 测试产物与日志文件未清（本波遗留，沿用简化治理不回灌截图 / 不清理口径）。

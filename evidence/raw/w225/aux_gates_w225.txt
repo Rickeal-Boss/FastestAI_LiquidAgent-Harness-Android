@@ -1,0 +1,44 @@
+W225 辅助闸门与收口（干净树 a65aa2d 终态实跑；证据纸落地后 w46 复扫）
+wave = w225
+head = a65aa2d5652dfe3db9a7211c4208f05c4eab47268a28ee76f17b5eea6d67458c
+at = 2027-01-02T08:35Z
+dirty = no
+============
+
+== 1. arch-guard ==
+PASS ok=28 vacuous=1 violation=0 fault=0（G10 48158/49999，27 模块；见 g1_guard_w225.txt）
+（G19 为既有空转项，VACUOUS=1 ≤ 基线 1）
+
+== 2. w55-probe-form-sync ==
+OK 14 条锚点现场渲染样本命中，23 条全库认领写点命中，11 条反向哨兵全拦下
+
+== 3. check_endpoint_names ==
+summary: scanned=1892 legacy_exempt=795 unregistered=0 rc=0
+
+== 4. verify_contract_status ==
+rows=32 ok=29 checked_symbols=42 zero_ref_symbols=11 bad=0
+summary: rc=0
+
+== 5. verify_ledger_stats ==
+ledger-stats: §一 编号行 = 46（CLOSED=45 CARRIED=0 OPEN=1）
+ledger-stats: §二 表值 = CLOSED 45 / CARRIED 0 / OPEN 1 / 合计 46
+summary: rc=0 rows=46（表值 == 实数）
+
+== 6. scripts 单测 ==
+Ran 278 tests in 33.948s
+OK（276→278：+2 条 = W225 变体正控用例 + 词条数钉）
+
+== 7. check-row-annotations 225 ==
+OK standing: 常驻载体 W9-08 W5-02（carrier=docs/w95-dispatch.md，锚=在）
+OK NO_IDS: W225 段未宣称行级留痕 ID（纯裁决段，合法；常驻载体已单独校验）
+
+== 8. verify-wave-anchors --latest ==
+note: wave 取 evidence/raw 最大现存波号 = 225
+summary: rc=0 notes=1 faults=0 mismatches=0
+
+== 9. 终值复跑段（finalize-evidence.sh 225 四步一体）==
+step 1/4 gen-manifest: MANIFEST_w225.txt 8 rows
+step 2/4 verify-manifests: manifests=75 rows=598 ok=598 bad=0 selfref=0 faults=0 backslash=0 rc=0
+step 3/4 w46-local-secret-gate: summary: scanned=1902 legacy_exempt=795 unregistered=0 rc=0（dirty=yes 系纸落盘时点；终态以段 1–8 干净树实跑为准）
+step 4/4 verify-wave-anchors --latest: summary: rc=0 notes=1 faults=0 mismatches=0
+finalize-evidence: wave=225 OK

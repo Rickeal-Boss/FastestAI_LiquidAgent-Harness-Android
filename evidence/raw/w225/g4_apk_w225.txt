@@ -1,0 +1,14 @@
+W225 g4 APK 身份（净态构建 + 装机比对）
+wave = w225
+head = a65aa2d5652dfe3db9a7211c4208f05c4eab47268a28ee76f17b5eea6d67458c（W225 代码批终态 = 批B2）
+at = 2027-01-02T08:20Z
+dirty = no
+============
+
+  APK 71183013 B，sha256 f64101964dfe8fab0c45c9ece250f5b6b36f49e0ed0957c6e401686eed72f55b；
+  构建：bash scripts/localbuild.sh（:app:assembleDebug，BUILD SUCCESSFUL / localbuild rc=0；
+  W225 改动面 = scripts/check_endpoint_names.py 扩表 + 单测 + 文档 / AGENTS / KDoc 措辞，零编译面行为变更
+  ⇒ 与 W224 终态 APK 逐字节一致（同一 sha256）。
+  装机：adb 唤醒后 pm install-create/-write/-commit 三步 Success；
+  pm path 拉回已装 base.apk sha256 与本地 APK 逐字节一致（71183013 B 同哈希）。
+  冷启：am start -W Status ok / COLD / TotalTime 1295ms（WaitTime 1301ms）。
