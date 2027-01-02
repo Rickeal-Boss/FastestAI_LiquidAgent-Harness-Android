@@ -63,9 +63,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOOK = os.path.join(ROOT, "scripts", "fixtures", "w91-endpoint-name-legacy-lines.txt")
 
 # 词面表：运行时拼装（脚本是 tracked 文件；连续字面会被自己的扫描判红）。
-# 覆盖：三个对话模型名 / 一个视觉长窗模型名 / 一个厂商名 / 一个 provider 缩写 /
+# 覆盖：三个对话模型名 / 一个视觉长窗模型名 / 两个厂商名 / 一个 provider 缩写 /
 # 一个非对话模型名 + 端点 4 的 provider 缩写。`bolt` 前后排除 `-`/`_`：
 # 探针哨兵（PROBE-XXX / TOOL-XXX）里的该子串不是端点标识，不得误报。
+# W225 增第二个厂商名（W220/W221 实证泄漏，用户字面批准扩表）：`[ _]?` 吸收
+# 大小写 / 下划线变体；型号后缀 `-6.8-…` 里 `-` 不在 _E 排除集，直接命中。
 _B = r"(?<![A-Za-z0-9])"   # 词边界（前）
 _E = r"(?![A-Za-z0-9])"    # 词边界（后）
 _WORDS = [
@@ -81,6 +83,8 @@ _WORDS = [
     r"(?-i:(?<![A-Za-z0-9_-])NV(?![A-Za-z0-9_-]))",
     _B + "dots[- ]?3" + _E,
     _B + "open[ -]?router" + _E,
+    # W225 增：厂商词面，分段拼装同款（词边界内联 _B/_E）。
+    _B + "sense" + "[ _]?" + "nova" + _E,
 ]
 # 词边界在词条内联（bolt / 裸 provider 缩写另有 `-`/`_` 排除：探针哨兵不是端点标识）。
 PATTERN = re.compile(r"(?i:" + "|".join(_WORDS) + r")")
@@ -289,6 +293,7 @@ def cmd_selftest():
         "endpoint NV only",
         "endpoint dots" + "-3 note",
         "endpoint open" + "router",
+        "endpoint " + "sense" + "nova" + "-6.8",
     ]
     for i, probe in enumerate(word_probes, 1):
         if not PATTERN.search(probe):
@@ -296,7 +301,7 @@ def cmd_selftest():
             fails += 1
 
     # 词边界/哨兵负控：探针哨兵与普通单词不得命中。
-    for neg in ("PROBE-" + "BOLT" + "-8R1T", "TOOL-" + "BOLT", "thunder" + "bo" + "lt", "unlight" + "ning"):
+    for neg in ("PROBE-" + "BOLT" + "-8R1T", "TOOL-" + "BOLT", "thunder" + "bo" + "lt", "unlight" + "ning", "sens" + "ing"):
         if PATTERN.search(neg):
             print("SELF_FAULT: 负控被误命中（%s）" % neg[:12])
             fails += 1

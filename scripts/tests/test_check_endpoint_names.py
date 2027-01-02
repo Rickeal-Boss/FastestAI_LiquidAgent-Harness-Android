@@ -34,10 +34,17 @@ class WordBoundaryTests(unittest.TestCase):
     def test_vendor_name_line_is_detected(self):
         self.assertTrue(CEN.PATTERN.search("provider " + PROBE_VENDOR + " endpoint"))
 
+    def test_w225_vendor_variants_are_detected(self):
+        # W225 扩表正控：厂商词面 + 型号后缀（拼装，脚本/测试文件均不得出现连续字面）。
+        self.assertTrue(CEN.PATTERN.search("endpoint " + "sense" + "nova" + "-6.8-flash-lite"))
+        self.assertTrue(CEN.PATTERN.search("endpoint SENSE" + "_NOVA" + " 6.8"))
+        self.assertTrue(CEN.PATTERN.search("endpoint Sense" + "Nova 6.8 Flash Lite"))
+
     def test_plain_word_containing_substring_is_not_detected(self):
         # 词边界：普通单词里包含子串不得命中（防误报面）。
         self.assertFalse(CEN.PATTERN.search("thunder" + "bo" + "lt device"))
         self.assertFalse(CEN.PATTERN.search("unlight" + "ning state"))
+        self.assertFalse(CEN.PATTERN.search("sens" + "ing state"))
 
     def test_probe_sentinel_is_not_detected(self):
         # 探针哨兵（PROBE-/TOOL-）里的短名不是端点标识；`-`/`_` 排除必须生效。
@@ -174,6 +181,9 @@ class SelfScanTests(unittest.TestCase):
             "nano" + " omni", "nano" + "-omni", "light" + "ning",
             "nemo" + "tron", "nvi" + "dia", "super" + "vl", "super" + "-vl",
             "dots" + "3", "dots" + "-3", "open" + "router", "open" + " router",
+            "sense" + "nova", "sense" + "_nova", "sense" + "nova-6.8",
+            "sense" + "nova 6.8", "sense" + "nova-6.8-flash-lite",
+            "sense" + "nova 6.8 flash lite",
         ]
         src = os.path.join(os.path.dirname(__file__), "..", "check_endpoint_names.py")
         with open(src, encoding="utf-8") as f:
