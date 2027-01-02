@@ -2830,7 +2830,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48158/49999（27 模块）**；`fulltest` **1785/0/0/0**；APK **71183013** B sha256 `f6410196…`；`verify_contract_status` rc=0；scripts 单测 276 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w224.txt。
 > **挂账**：OPEN 2（常驻载体两行，按双键白名单维持，1M 真机面永久不得写成通过）；其余 214 行状态列 CLOSED（风险未随之清零，见 writeoff §四）。本波不新增台账 ID 行。
 > **ⓓ 待字面（维持挂账，不代裁）**：① _WORDS 扩表 ② finalize 第 4 步（执行面已完成，销账待字面）③ verify_ledger_stats 射程扩到全台账 216 行 ④ 段级 canonical 数 / ci_runs 三字段纳入机读对账 ⑥ CI 3b-ext 同步 POSIX（执行面已完成，销账待字面）⑦ parse_g2 绊线放宽 / 波号门槛（现役仅无空格 `sha_before=` 字面走 FAULT，带空白形走 NOTE）＋ ⓓ「执行面/销账」分层授权层级待用户字面确认。⑤ 剪贴板读取开关已按用户裁决于本波行使（W6-05 解冻，行内注记见 W6-05 行）。
-> **CI 实况**：待证据批推送后回填。
+> **CI 实况**：本波证据批 `ab757ba`（push head）**双绿**：Build `53263056740` / Secret `53263059208`（均 success 2027-01-02T06:56:32Z / 06:56:34Z attempt 1，公开 API 四字段实查 total_count=2；**首推即绿**）；W223 收尾批 `37e9f4c` 双绿（Build `53251557529` / Secret `53251557495`，2027-01-02T05:01:58Z attempt 1）已由本波首笔 `0440cb2` 补登；本波收尾批 tip 双 run 由 W225 首笔按契约㉒补登。
 
 ### W223 段（2027-01-02）— W222 外审修复收口 + 正则同步单测 + 真机补测（视觉链路/审批拒绝转 ✅）+ 复核席新发现收口（收官质量波；后期阶段第 81 波）
 
