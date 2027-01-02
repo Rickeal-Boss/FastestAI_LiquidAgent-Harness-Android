@@ -144,6 +144,14 @@ class CiLocalRegexSyncTests(unittest.TestCase):
         cls.ci_text = CI_WORKFLOW.read_text(encoding="utf-8")
         cls.local_text = LOCAL_GATE.read_text(encoding="utf-8")
 
+    def test_required_vars_count_is_pinned_to_21(self):
+        """W224：条数钉——REQUIRED_VARS 实算 21 条（8 正则 + 3 拼装 + 9 个 -F 字面 + W1）。
+
+        W223 三处文档/提交信息宣称「24 条」而实算 21 条（外审 P2-1）。清单增删必须同步改这里，
+        让条数宣称有机器对账、不再靠手算。
+        """
+        self.assertEqual(21, len(REQUIRED_VARS))
+
     def test_ci_local_assignments_verbatim_identical(self):
         """全量逐变量对账：两侧对应赋值行去缩进/去行尾注释后必须逐字相等。"""
         report = compare_assignments(self.ci_text, self.local_text)

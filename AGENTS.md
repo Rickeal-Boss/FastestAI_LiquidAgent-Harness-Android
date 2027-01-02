@@ -67,12 +67,14 @@ bash scripts/check-row-annotations.sh <N>   # 台账行注记核对（参数是�
 - **裸 `./gradlew` 会失败**（JAVA_HOME 缺失）。必须走 `scripts/localbuild.sh` 或显式注入环境。
 - 🔴 **凡 prose / commit message 出现的闸门数字，必须有对应证据件可寻**（W96/W97 两次外审点名）：写了
   「verify-manifests N 份 M 行」就要有 `verify_manifests_w*_final.txt` 入仓；写了「arch-guard PASS」就要有
-  `g*_guard_w*.txt`。数字无件 = 欠账。
+  `g*_guard_w*.txt`。数字无件 = 欠账。**条数宣称必须有机器对账**（W224 补注，W223「24 条 vs 实算 21 条」）：
+  「N 条 / N 份 / N 项」这类计数须有清单常量或测试钉（如 `assertEqual(21, len(REQUIRED_VARS))`），不得手算后写进文档。
 - 🔴 **证据件必须带身份句**：`wave = w<N>` / `head = <完整 sha>`（本仓 SHA-256，64 位）/ `at = <UTC>` /
   `dirty = yes|no`（W78 起）。代码批提交后要在**干净树**重跑另存纸，不得拿提交前的 dirty 工作树纸冒充终态。
-- **head 口径（W215 补注）**：证据基线件（g1/g2/g3/g4/g5/aux/index）的 `head` = 本波代码批终态 tip；
+- **head 口径（W215 补注；W224 补第三语义）**：证据基线件（g1/g2/g3/g4/g5/aux/index）的 `head` = 本波代码批终态 tip；
   `ci_runs_w<N>.txt` 抬头的 `head` = 本波首笔按契约㉒补登的对象（上一波终态 tip = BASE）—— 两种口径并存，
-  前者指「证据取自哪棵树」，后者指「补登哪一 tip 的双 run」。
+  前者指「证据取自哪棵树」，后者指「补登哪一 tip 的双 run」。W223 纸起出现第三种历史语义：`ci_runs` 抬头
+  `head` = 本波代码批终态 tip（W223 实测）；三字段 `registered_head / push_head / closing_head` 齐全时以三字段为准。
 - **ci_runs 三字段（W220 补注，W219 外审 P2-4）**：`ci_runs_w<N>.txt` 纸头写全 `registered_head`（契约㉒ 补登对象 =
   上一波收尾批 tip）/ `push_head`（本波推送 head）/ `closing_head`（本波收尾批 tip，双 run 由下一波首笔补登）
   三字段；`head` 行保留历史原值不回改（W218 纸 = 补登对象、W219 纸 = 推送 head，两种历史语义并存，以三字段为准）。
@@ -89,12 +91,15 @@ bash scripts/check-row-annotations.sh <N>   # 台账行注记核对（参数是�
   `Verify evidence manifests` 差集非空即红。
 - 🔴 **契约㉒（tip 补登）**：每次推送后，为**上一次 tip** 在 `ci_runs` 补登 Build 与 Secret scan 两个 run 的
   id / 结论 / head / 时间；本波 tip 由下一波首笔补。漏登即上述差集判红。
-- 🔴 **handoff §4 披露惯例（W223 补注）**：每波 handoff §4「披露与勘误」的复核范围须含**收尾批**
+- 🔴 **handoff §4 披露惯例（W223 补注；W224 补结构性约束句）**：每波 handoff §4「披露与勘误」的复核范围须含**收尾批**
   （以当波最终 tip 的完整提交链为准）；本波对上一波载体的**受控回改**须逐件登记（文件 + 改动性质 +
   原件 git 历史指路，W74 准入③）；不得只列到代码批或漏登受控回改（W221→W222 同型复发）。
-- **g2 纸形态（W223 补注，W222 外审 P2-1）**：当波 g2 变异纸必须用可解析块形态——`[cN]` 行首 +
+  证据批写纸时收尾批 sha 尚不可知 ⇒ 范围可先写至代码批并括注证据批/收尾批，由**下一波首笔**补全为完整链并补齐
+  漏登件（与 closing_head 同型结构性约束，W224 补注）。
+- **g2 纸形态（W223 补注，W222 外审 P2-1；W224 口径订正）**：当波 g2 变异纸必须用可解析块形态——`[cN]` 行首 +
   `file=` + `sha_before=`（等号前无空格）+ `RESULT=RED` + `restored_ok=True`，参照 w220/w221 纸；
-  `verify-wave-anchors.py::parse_g2` 对当波纸解析 0 条即格式漂移（有 `sha_before=` 而解析 0 条直接 FAULT）。
+  `verify-wave-anchors.py::parse_g2` 对当波纸解析 0 条即格式漂移（现役对无空格 `sha_before=` 字面解析 0 条走
+  FAULT；带空白形 `sha_before =` 的绊线放宽与波号门槛仍挂 ⓓ-⑦ 待用户字面）。
 - 🔴 **测试基线同提交对账**：`.github/workflows/build.yml` 的 `EXPECTED_TESTS` 必须与严格行首 `@Test` 实数相等
   —— 新增 / 删除测试必须在**同一次提交**里改常量（现值以 `build.yml` 为准，不抄进文档）。
 - **`CURRENT_WAVE`**（`build.yml`）：须 ≥ `evidence/raw/` 下最大波号，否则 fail-closed。
