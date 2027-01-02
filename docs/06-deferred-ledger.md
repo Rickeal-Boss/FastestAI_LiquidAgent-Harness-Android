@@ -2831,7 +2831,7 @@ row-annotation-exempt: W9-08 W5-02 | carrier=docs/w95-dispatch.md
 > **机器对账锚句**：`arch-guard` PASS ok=28 vacuous=1 violation=0 fault=0；**48158/49999（27 模块）**；`fulltest` **1785/0/0/0**；APK **71183013** B sha256 `f6410196…`；`verify_contract_status` rc=0；scripts 单测 278 OK；`w55` OK 认领 23；`w46` unregistered=0；`verify-manifests` 终值见 aux_gates_w226.txt。
 > **挂账**：OPEN 2（常驻载体两行，按双键白名单维持，1M 真机面永久不得写成通过）；其余 214 行状态列 CLOSED（风险未随之清零，见 writeoff §四）。本波不新增台账 ID 行。
 > **ⓓ 待字面（维持挂账，不代裁）**：③ verify_ledger_stats 射程扩到全台账 216 行 ④ 段级 canonical 数 / ci_runs 三字段纳入机读对账 ⑦ parse_g2 绊线放宽 / 波号门槛（现役仅无空格 `sha_before=` 字面走 FAULT，带空白形走 NOTE）＋ ⓓ「执行面/销账」分层授权层级待用户字面确认（含 W218「须新开号承接」覆盖问题）＋ ⓓ-① 扩表射程边界（第 11 词条 + 预置品牌不入表 + 无分隔字母数字后缀不在射程）待用户字面追认。① `_WORDS` 扩表已行使（销账待字面）；⑤ 剪贴板读取开关已行使（销账待字面；状态列 CLOSED 不变）；② finalize 第 4 步、⑥ CI 3b-ext 同步 POSIX 已按用户 2027-01-02 字面裁决销账（执行面完成；见上）。
-> **CI 实况**：待推送后回填（收尾批按契约㉒回填并注明 closing_head 留空说明）。
+> **CI 实况**：本波证据批 `43dddce`（push head）**双绿**：Build `53288523147` / Secret `53288523088`（均 success 2027-01-02T11:05:20Z attempt 1，公开 API 四字段实查 total_count=2；**首推即绿**）；本波收尾批 tip 双 run 由 W227 首笔按契约㉒补登。
 
 ### W225 段（2027-01-02）— W224 外审收口 + ⓓ-① _WORDS 扩表（用户 2027-01-02 字面裁决）+ 扩表收尾（收官质量波；新仓第七十四波 / 后期阶段第 83 波）
 
