@@ -3,7 +3,7 @@ wave = w225
 head = a65aa2d5652dfe3db9a7211c4208f05c4eab47268a28ee76f17b5eea6d67458c（本波代码批终态 tip = 批B2）
 registered_head = 7f9fe62282babd3461874467015d209ed2df43591b43db5370f687996f463da6（补登对象：W224 收尾批 tip；本波首笔 a5f69b3 已补登其双 run）
 push_head = 71ca7cb952acd7e8e5c18eebcdd6f4cc3f7ef1cf0bec0b47515612534118bfb3（本波证据批 push head，双绿见下）
-closing_head = （本波收尾批 tip；双 run 由 W226 首笔按契约㉒补登）
+closing_head = bb21225ac099c6c9559d4b835abc8dc1fe42c96fe40b144b77455d1ec8cc954d（本波收尾批 tip；双 run 由 W226 首笔按契约㉒补登）
 at = 2027-01-02T08:36Z（公开 API 实查）
 dirty = 0
 ============
@@ -20,3 +20,9 @@ W225 证据批 71ca7cb952acd7e8e5c18eebcdd6f4cc3f7ef1cf0bec0b47515612534118bfb3�
   **双绿**（公开 API 四字段实查 2027-01-02 W225，head_sha=71ca7cb952ac…8bfb3 全长精确匹配，
   total_count=2；**首推即绿**）
   （收尾批 tip 双 run 由 W226 首笔按契约㉒补登）
+
+W226 首笔契约㉒补登（公开 API 四字段实查 2027-01-02，head_sha 全长精确匹配 total_count=2）：
+  W225 收尾批 tip bb21225ac099c6c9559d4b835abc8dc1fe42c96fe40b144b77455d1ec8cc954d：
+    Build       53273693912  completed  success  push  2027-01-02T08:42:03Z  attempt 1
+    Secret      53273693985  completed  success  push  2027-01-02T08:42:03Z  attempt 1
+    **双绿**
