@@ -1,0 +1,16 @@
+W223 g2 变异记录（CI 内联正则 ↔ 本地 w46 正则同步单测必红验证）
+wave = w223
+head = 7b3372ae088f562dd3b733305205712c9ec2ecb4a36792a562fe606404af9ce1
+at = 2027-01-02T04:35Z
+dirty = no（变异期间工作树临时脏，终态已还原）
+============
+
+[c1] CI 侧 POSIX_RE 目录段量词 {2,}→{3,}（.github/workflows/secret-scan.yml）
+  file=.github/workflows/secret-scan.yml
+  sha_before=c646cc05b5b2415e5e71c0bbe0c1d987c8b0e1a451fc2ca9a2f4974889484b3b sha_mutated=4fccb8efc8a19fb5bde3e43f72ad4cfea2db03361396f0b3310d9479bbd2760c sha_restored=c646cc05b5b2415e5e71c0bbe0c1d987c8b0e1a451fc2ca9a2f4974889484b3b
+  cmd=python3 -m unittest discover -s scripts/tests -p 'test_ci_local_regex_sync.py' rc=1
+  RESULT=RED
+  note: 变异后 FAILED (failures=1)——test_ci_local_assignments_verbatim_identical 报 mismatch for POSIX_RE（CI L185 vs local L123）；还原后 sha == before；restored_ok=True。
+
+  〔W223 g2 新纸（代码批 7b3372a 干净树；变异时点 34a9c5a 树同文件同 blob）；变异证明
+  新增的 CI/本地正则同步单测非空转（该测试 7 用例，scripts 单测 268→275）。〕

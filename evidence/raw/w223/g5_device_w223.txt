@@ -1,0 +1,53 @@
+W223 g5 真机行使（结构化回归 + 视觉链路复测 + 审批拒绝路径 + 逐页 UI 视觉巡检；简化治理不回灌截图、端点标识/密钥/机型序列号不进仓）
+wave = w223
+head = 7b3372ae088f562dd3b733305205712c9ec2ecb4a36792a562fe606404af9ce1
+at = 2027-01-02T04:20Z
+dirty = no
+============
+
+== A. 构建与装机身份 ==
+  APK 71183013 B，sha256 d629d41fe27a5a8c…（与 W222 同哈希——W223 零 Kotlin 逻辑改动）。
+  adb 唤醒（KEYCODE_WAKEUP + screencap 非全黑）→ install-create / install-write / install-commit
+  三步 Success；pm path 拉回 base.apk sha256 与本地 APK 逐字节一致。
+  冷启：force-stop + pidof 空 → am start -W Status ok / COLD / TotalTime 1320ms（WaitTime 1323ms）。
+
+== B. W222 两个 ⛔vacuous 项复测（本波已行使并转 ✅）==
+  1 视觉链路（图片附件）：设备端点 inputModalities=[IMAGE,TEXT]、supportsTools=true、
+    hasSecret=true；附件入口启用；480×240 纯红 PNG（721 B）经 SAF 选取 → chip 显示
+    w223_red.png → 提问（颜色）→ 回答「Red」（思考块 The image is solid red），语义一致；
+    run settled cancelled=false。 ✅
+  2 工具审批拒绝路径：触发 file_write → 审批卡弹出（允许一次 / 拒绝 / 本会话允许相同调用 /
+    停止运行）→ 点「拒绝」→ 工具轨迹卡 file_write + 参数 + denied by user；模型复述
+    「... was denied by the user」；沙箱 find 无该文件；run settled cancelled=false。 ✅
+
+== C. 逐页 UI 视觉巡检（11 页；uiautomator dump bounds + 截图肉眼确认）==
+  会话页      抽屉 [24,137][168,281]；发送 [858,2166][1002,2245]；页签 [42,2154][210,2245]；空态/会话态正常。 ✅
+  设置页      端点管理行 y≈520-585；能力区 6 入口齐全。 ✅
+  端点列表    4 卡片；当前徽标 [875,1827][960,1872]；FAB +；预置端点 URL 两行换行自然无截断。 ✅
+  端点编辑    名称/Base URL/模型 ID/API Key（占位「已保存；留空则沿用现有密钥」）/上下文窗口
+              262144/开关/高级配置/保存/测试连接/删除齐全。 ✅
+  技能页      2 个资产技能，开关 ON；描述省略号属 maxLines 设计。 ✅
+  用量页      总用量 129.7k（118.6k in / 11.0k out，30 次）；长模型名 3 行换行无截断。 ✅
+  工具页      14 个工具全启用；副作用徽标（只读/写入）清晰。 ✅
+  记忆页      3 条记忆，编辑/删除钮齐全。 ✅
+  MCP 列表    空态文案完整。 ✅
+  沙箱文件    仅 note.txt（3 B），无 w223_denied.txt（旁证拒绝未落盘）。 ✅
+  诊断页      「逐行预览：产物 105 行，被拒 0 行」；报告头 schema=1 / app_version=1.0.14-debug /
+              total_lines=105。 ✅
+
+== D. 结构化回归 ==
+  流式：中途截图见部分文本 + 光标 + 停止键（■）；停止键 → journal run_settled cancelled=true
+  （runId=2961c515）。 ✅
+  诊断页：产物 105 行、被拒 0 行；报告头 schema=1 / app_version=1.0.14-debug / total_lines=105。 ✅
+  稳定性：logcat 全程落盘（w223_verify.log），FATAL EXCEPTION=0、ANR=0；E 级行均为系统侧噪声。 ✅
+
+== E. 观察项（非缺陷，不改码）==
+  1 「检查 JSON」对纯文本回复报「非法 JSON（第 1 行，第 6 列）」——JsonFormatCheck 设计行为
+    （校验回复文本是否合法 JSON）。
+  2 journal run_settled tools=0（被拒 run）——tools = 已执行工具数，被拒工具未执行，计数正确。
+  3 系统 DocumentsUI 搜索图标点按无响应——系统 app 侧行为，经侧栏「下载」导航绕过。
+
+== F. 未行使（沿用）==
+  RTL / 退化路径 / 1M 满窗 / 外部 https MCP / 真机 400 自愈 / speak TTS（沿 W222 清单）。
+  设备侧遗留：/sdcard/Download/w223_red.png 测试图与 /data/local/tmp/w223_verify.log 未清
+  （非本波范围，沿用历波处置口径）。

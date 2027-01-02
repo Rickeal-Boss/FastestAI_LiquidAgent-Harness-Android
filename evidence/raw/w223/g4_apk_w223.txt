@@ -1,0 +1,13 @@
+W223 g4 APK 身份（净态构建 + 装机比对）
+wave = w223
+head = 7b3372ae088f562dd3b733305205712c9ec2ecb4a36792a562fe606404af9ce1（W223 代码批终态 = 批B）
+at = 2027-01-02T04:20Z
+dirty = no
+============
+
+  APK 71183013 B，sha256 d629d41fe27a5a8c5b9aa173c1d2e127681cc457337f0e88338ea081f60eec42；
+  构建：bash scripts/localbuild.sh（:app:assembleDebug，代码面与 W222 同——W223 零 Kotlin 逻辑改动，
+  批B 仅 KDoc 措辞，不改变字节码）。
+  装机：adb 唤醒 + pm install-create/-write/-commit 三步 Success（屏亮态一次成功）；
+  pm path 拉回已装 base.apk sha256 逐字节一致（71183013 B 同哈希）。
+  冷启：am start -W Status ok / COLD / TotalTime 1320ms（WaitTime 1323ms）。
