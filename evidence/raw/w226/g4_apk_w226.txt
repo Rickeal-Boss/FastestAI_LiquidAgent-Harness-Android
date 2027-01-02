@@ -1,0 +1,13 @@
+W226 g4 APK 身份（净态构建 + 装机比对；零 Kotlin 行为变更，与 W225 同哈希）
+wave = w226
+head = 28e825a67bf86b9da942454b9249bbcbc85d8bcc09b92867d68a9ef84caf299f（W226 代码/文档批终态 = 批A）
+at = 2027-01-02T10:44Z
+dirty = no
+============
+
+  APK 71183013 B，sha256 f64101964dfe8fab0c45c9ece250f5b6b36f49e0ed0957c6e401686eed72f55b；
+  构建：bash scripts/localbuild.sh（:app:assembleDebug，BUILD SUCCESSFUL / localbuild rc=0；W226 无 Kotlin 行为变更
+  ⇒ 与 W225 终态 APK 逐字节一致（同一 sha256）。
+  装机：pm install-create/-write/-commit 三步 Success（W225 已装同包）；本波 pm path 拉回 base.apk sha256
+  与本地 APK 逐字节一致（71183013 B 同哈希）。
+  冷启：am start -W Status ok / COLD / TotalTime 1047ms（WaitTime 1051ms）。

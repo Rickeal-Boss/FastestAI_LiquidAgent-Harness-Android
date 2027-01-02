@@ -1,0 +1,36 @@
+W226 g5 真机实测（自主深度审查 + 功能 adb 调试 + UI 视觉巡检；简化治理不回灌截图、端点标识/密钥/机型序列号不进仓）
+wave = w226
+head = 28e825a67bf86b9da942454b9249bbcbc85d8bcc09b92867d68a9ef84caf299f
+at = 2027-01-02T10:30Z
+dirty = no
+============
+
+== A. 构建与装机身份 ==
+  APK 71183013 B，sha256 f6410196…（与 W225 终态 APK 逐字节一致——W226 零 Kotlin 行为变更）；
+  pm path 拉回已装 base.apk sha256 与本地 APK 逐字节一致；
+  冷启：am start -W Status ok / COLD / TotalTime 1047ms（WaitTime 1051ms）。
+
+== B. 会话主路径 ==
+  新对话发送短消息 → 模型流式回复成功；用量行可见（2.3k in / 17 out，87.2% cached，2048 cached）；
+  上下文基线显示 2.3K / 27.9K。 ✅
+
+== C. 剪贴板开关行为双态（W224 功能面全链回归）==
+  OFF（默认）：新对话要求模型调用 clipboard get → 工具结果 `clipboard read disabled by policy`（策略拦截）✅；
+  设置页「允许读取剪贴板」开关打开 → 新对话重试 → 工具结果 `(clipboard is empty)`（放行、读回空剪贴板）✅；
+  验后恢复开关 OFF（默认 fail-closed）。
+
+== D. 工具审批流 ==
+  新对话要求 file_write 写 `w226_probe.txt`（content=hello）→ 审批卡出现（允许一次 / 拒绝 / 本会话允许相同调用 / 停止运行）；
+  点「允许一次」→ 返回成功；run-as 设备侧确认 `files/harness/sandboxes/<id>/workspace/w226_probe.txt` 已落盘。✅
+
+== E. UI 视觉逐页巡检（截图本地判读，不回灌）==
+  主界面 / 会话抽屉 / 顶栏菜单 / 底部 Tab 坞（收起态齿轮 + 展开态双页签）/ 设置（端点能力卡）/ 端点列表 / 技能 / 长期记忆 / Agent 工具 / 沙箱文件：
+  版面、文字截断、对比度、遮挡均正常；未发现新缺陷。 ✅
+
+== F. 稳定性 ==
+  logcat -d 17088 行：FATAL EXCEPTION=0、ANR in=0。 ✅
+
+== G. 未行使（沿用清单）==
+  RTL / 退化路径 / 1M 满窗 / 外部 https MCP / 真机 400 自愈 / speak TTS（沿 W223/W224/W225 清单，简化治理沿用）；
+  视觉链路真图复测本波未行使（⛔vacuous 如实登记）。
+  设备侧遗留：w226 测试产物与日志文件未清（本波遗留，沿用简化治理口径）。

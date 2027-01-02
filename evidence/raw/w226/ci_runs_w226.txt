@@ -1,0 +1,15 @@
+W226 CI run 登记（GitHub Actions 公开 API 实查四字段）
+wave = w226
+head = 28e825a67bf86b9da942454b9249bbcbc85d8bcc09b92867d68a9ef84caf299f（本波代码/文档批终态 tip = 批A）
+registered_head = bb21225ac099c6c9559d4b835abc8dc1fe42c96fe40b144b77455d1ec8cc954d（补登对象：W225 收尾批 tip；本波首笔 81f5c9e 已补登其双 run）
+push_head = （本波证据批 push head，推送后回填）
+closing_head = （本波收尾批 tip；双 run 由 W227 首笔按契约㉒补登）
+at = 2027-01-02T10:44Z（公开 API 实查）
+dirty = 0
+============
+
+W226 首笔 81f5c9e 按契约㉒补登（公开 API 四字段实查 2027-01-02，head_sha 全长精确匹配）：
+  W225 收尾批 tip bb21225ac099c6c9559d4b835abc8dc1fe42c96fe40b144b77455d1ec8cc954d（total_count=2）：
+    Build       53273693912  completed  success  push  2027-01-02T08:42:03Z  attempt 1
+    Secret      53273693985  completed  success  push  2027-01-02T08:42:03Z  attempt 1
+    **双绿**

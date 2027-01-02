@@ -1,0 +1,16 @@
+W226 g2 变异记录（ⓓ-② finalize 第 4 步 fail-closed 必红验证；W226 销账项复核）
+wave = w226
+head = 28e825a67bf86b9da942454b9249bbcbc85d8bcc09b92867d68a9ef84caf299f
+at = 2027-01-02T10:37Z
+dirty = no（变异期间工作树临时脏，终态已还原）
+============
+
+[c1] finalize-evidence.sh：第 4 步 `python3 "$ANCHORS" --latest || exit $?` → `|| true`（吞锚句失败）
+  file=scripts/finalize-evidence.sh
+  sha_before=603b25f061d4487105284d296f86cbd39a3737d8721f56d81f7719be66bd2f85 sha_mutated=78594c3aea4141d9fbeb245df02760f009a716f814091daf9fafa5804fc0ad2e sha_restored=603b25f061d4487105284d296f86cbd39a3737d8721f56d81f7719be66bd2f85
+  cmd=python3 -m unittest scripts.tests.test_finalize_evidence -v rc=1
+  RESULT=RED
+  note: 变异后 test_anchors_failure_propagates_without_ok_line FAILED (failures=1)（期望 rc=1 实得 0）；还原后 sha == before；restored_ok=True；还原后重跑 Ran 10 tests OK。
+
+  〔W226 g2 新纸（代码/文档批终态 28e825a 干净树；sha_before 与 git cat-file -p head:file 的 sha256 同口径（LF 归一 blob））；
+  变异证明 W226 销账项 ⓓ-② finalize 第 4 步 fail-closed 仍被行使（`|| exit $?` 非装饰）。〕
