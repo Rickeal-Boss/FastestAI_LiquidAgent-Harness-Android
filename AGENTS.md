@@ -89,6 +89,12 @@ bash scripts/check-row-annotations.sh <N>   # 台账行注记核对（参数是�
   `Verify evidence manifests` 差集非空即红。
 - 🔴 **契约㉒（tip 补登）**：每次推送后，为**上一次 tip** 在 `ci_runs` 补登 Build 与 Secret scan 两个 run 的
   id / 结论 / head / 时间；本波 tip 由下一波首笔补。漏登即上述差集判红。
+- 🔴 **handoff §4 披露惯例（W223 补注）**：每波 handoff §4「披露与勘误」的复核范围须含**收尾批**
+  （以当波最终 tip 的完整提交链为准）；本波对上一波载体的**受控回改**须逐件登记（文件 + 改动性质 +
+  原件 git 历史指路，W74 准入③）；不得只列到代码批或漏登受控回改（W221→W222 同型复发）。
+- **g2 纸形态（W223 补注，W222 外审 P2-1）**：当波 g2 变异纸必须用可解析块形态——`[cN]` 行首 +
+  `file=` + `sha_before=`（等号前无空格）+ `RESULT=RED` + `restored_ok=True`，参照 w220/w221 纸；
+  `verify-wave-anchors.py::parse_g2` 对当波纸解析 0 条即格式漂移（有 `sha_before=` 而解析 0 条直接 FAULT）。
 - 🔴 **测试基线同提交对账**：`.github/workflows/build.yml` 的 `EXPECTED_TESTS` 必须与严格行首 `@Test` 实数相等
   —— 新增 / 删除测试必须在**同一次提交**里改常量（现值以 `build.yml` 为准，不抄进文档）。
 - **`CURRENT_WAVE`**（`build.yml`）：须 ≥ `evidence/raw/` 下最大波号，否则 fail-closed。

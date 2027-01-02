@@ -11,6 +11,6 @@ dirty = 0
 | g2_mutations_w222.txt | 变异必红（GEN_RE 引号闭合分支：c1 删引号分支 → STATE12f 必红，1/1 RED，三态 sha 留痕） |
 | g3_fulltest_w222.txt | fulltest 终值（1781/0/0/0，24 模块出 XML；head 锚 e7bf34f；EXPECTED_TESTS 1781 对账） |
 | g4_apk_w222.txt | 终态 APK（71183013 B，sha256 d629d41f…；装机逐字节一致；三步法装机 Success；冷启 1377ms） |
-| g5_device_w222.txt | 真机行使（十页收起态遮挡 + 展开态玻璃带 + 结构化回归全 ✅；端点两页 bounds 与 W221 逐字节一致） |
+| g5_device_w222.txt | 真机行使（十页收起态遮挡 + 展开态玻璃带 + 结构化回归全 ✅；端点两页 bounds 一致：列表页逐字一致 / 编辑页补全写法、位置不变） |
 | aux_gates_w222.txt | w55 / w46 / w46 selftest / check_endpoint_names / verify_contract_status / verify_ledger_stats / verify-wave-anchors / check-row-annotations 222 / scripts 单测 / verify-manifests 终值 |
 | ci_runs_w222.txt | W222 CI run 登记（首笔补登 5b36220 双绿 + e34e577 Secret；本波 push head 双 run 由 W223 首笔回填） |

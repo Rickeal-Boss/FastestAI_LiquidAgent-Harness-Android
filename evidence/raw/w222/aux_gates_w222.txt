@@ -56,3 +56,8 @@ ut_rc=0
 [finalize-evidence] step 4/4: verify-wave-anchors --latest：summary: rc=0 notes=2 faults=0 mismatches=0
 finalize-evidence: wave=222 OK
 （NOTE g2 非结构化旧形态提示：本波 g2 纸无 sha_before= 字段，sha 链跳过——三态 sha 已在纸内文本留痕）
+
+=== W223 受控回改后终值复跑（g2 纸格式回标准块形态后；W222 外审 P2-1 订正）===
+（g2_mutations_w222.txt 回标准 [cN] 块形态 + index/g5 措辞订正 + MANIFEST_w222 重算）
+verify-wave-anchors --wave 222：summary: rc=0 notes=0 faults=0 mismatches=0（parse_g2 muts=1；sha 链逐字核过：460519b1… == e7bf34f:scripts/w46-local-secret-gate.sh blob sha256；NOTE g2 不再出现）
+verify-manifests --expect-wave 222：manifests=72 rows=574 ok=574 bad=0 selfref=0 faults=0 rc=0

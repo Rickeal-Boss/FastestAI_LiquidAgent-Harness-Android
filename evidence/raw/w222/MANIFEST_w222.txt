@@ -2,11 +2,11 @@
 
 > 口径：每行 = `sha256  bytes  path`；文本类按 LF 归一实算；二进制类按原始字节实算。
 > 生成器 `scripts/gen-manifest.py`（W83 固化；路径恒 POSIX `/`）。
-c955f2e0c0d81702faf730b14754ec8111080824c7e036a1c3643eef9c0dd053  3301  evidence/raw/w222/aux_gates_w222.txt
+fbc14957f09d5b00e9dd4afc77e3a897dc5538cb8b4312570dc9ec0ef6ad1f73  3816  evidence/raw/w222/aux_gates_w222.txt
 4527d591a909182152ab9947f80732e88cfe7f5ecd8b61b5925ea8f7c2382219  2309  evidence/raw/w222/ci_runs_w222.txt
 6c3d3b0fba3779bd2165f9fc40d907a4a41b978ec3cf6f85c1af69a3d1c037e7  5300  evidence/raw/w222/g1_guard_w222.txt
-243d4d33ec7849094aa47afea7d8213ae3440703c50c109ccdcf407cb076a785  1495  evidence/raw/w222/g2_mutations_w222.txt
+98724fb1d5b84fb6cc6a3f5381d12cd9a36739c7aae7a3efdd5f814da887686d  1763  evidence/raw/w222/g2_mutations_w222.txt
 f0b2c08cdc79793d6cf0c0fefed9d223763ff5a63f48dfe82314825f8dacd9ff  2110  evidence/raw/w222/g3_fulltest_w222.txt
 d5acae214835ef2dd667881e44cb6d668aefe51ef09d4f3b4676d05b522e7a70  667  evidence/raw/w222/g4_apk_w222.txt
-d77905df83816a55a5cb81ea493e8816fef0f9e877895989b1ed48150bd726f1  4508  evidence/raw/w222/g5_device_w222.txt
-4396820866da351bc87b8a1d4d432798fcc15835ba812ab79b105411123575aa  1364  evidence/raw/w222/index.md
+1d4b5ddaf732885f4320c87a6f18ad2f565cd171a6cbcc556cb8d1eb23e32013  4880  evidence/raw/w222/g5_device_w222.txt
+2178d469f4fb26db0d1eef86bd265ece101cbe0349ee8ba81333f764aace6b7c  1409  evidence/raw/w222/index.md
