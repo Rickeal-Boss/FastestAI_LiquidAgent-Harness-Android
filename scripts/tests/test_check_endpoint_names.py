@@ -39,6 +39,11 @@ class WordBoundaryTests(unittest.TestCase):
         self.assertTrue(CEN.PATTERN.search("endpoint " + "sense" + "nova" + "-6.8-flash-lite"))
         self.assertTrue(CEN.PATTERN.search("endpoint SENSE" + "_NOVA" + " 6.8"))
         self.assertTrue(CEN.PATTERN.search("endpoint Sense" + "Nova 6.8 Flash Lite"))
+        self.assertTrue(CEN.PATTERN.search("endpoint " + "sense" + "-nova" + " 6.8"))
+
+    def test_w225_word_table_size_is_pinned(self):
+        """W225 条数钉：_WORDS 11 条，与 cmd_selftest 正控探针一一对应（selftest 内有 len 对账）。"""
+        self.assertEqual(11, len(CEN._WORDS))
 
     def test_plain_word_containing_substring_is_not_detected(self):
         # 词边界：普通单词里包含子串不得命中（防误报面）。
