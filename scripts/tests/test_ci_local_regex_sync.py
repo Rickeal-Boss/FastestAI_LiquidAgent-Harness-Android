@@ -6,6 +6,10 @@
 H1 / HV1 / HV2），本地 `scripts/w46-local-secret-gate.sh` 另有同一组定义。
 W221→W222 曾漂移一次（CI 侧缺 POSIX_RE 段），单靠注释「同口径」挡不住再犯。
 
+W223 审查补面：同一份双拷贝还包括 -F 字面族（S1 / P1 / P2 / BS / U1 / U2 / U3 / U4 /
+M1）与反斜杠工作区字面 W1（w46:54-65 ↔ secret-scan.yml:99-107/188），一并纳管；
+「同步」的射程以本清单为准（其余注释/说明文字不在比对面）。
+
 判据：按**行首赋值形态**（允许缩进）`VAR=...` 抽取目标变量，去掉缩进与行尾
 shell 注释后整行（含变量名与引号风格）逐字相等；任一侧缺失 / 重复 / 差一个字符 ⇒ 红。
 本文件不依赖 Gradle，EXPECTED_TESTS 只统计 Kotlin @Test，故本条不改变 Kotlin 基线。
@@ -18,7 +22,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "secret-scan.yml"
 LOCAL_GATE = REPO_ROOT / "scripts" / "w46-local-secret-gate.sh"
 
-# 八条路径形态正则（六段 + 两个拼装体）+ hostname 分段拼装三件套。
+# 八条路径形态正则（六段 + 两个拼装体）+ hostname 分段拼装三件套 +
+# -F 字面族 9 件（S1/P1/P2/BS/U1/U2/U3/U4/M1）+ 反斜杠工作区字面 W1。
 REQUIRED_VARS = (
     "PATH_RE",
     "DBLSEP_RE",
@@ -31,6 +36,16 @@ REQUIRED_VARS = (
     "H1",
     "HV1",
     "HV2",
+    "S1",
+    "P1",
+    "P2",
+    "BS",
+    "U1",
+    "U2",
+    "U3",
+    "U4",
+    "M1",
+    "W1",
 )
 
 _ASSIGN_PREFIX_RE = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)=")

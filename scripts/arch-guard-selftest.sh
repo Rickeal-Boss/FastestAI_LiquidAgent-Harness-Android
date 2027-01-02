@@ -1302,11 +1302,11 @@ run_g10_exc_control() {
     return
   fi
   run_guard "$T" "$OUT" > /dev/null
-  # ⚠️ 本控制**不走 assert_case / pass_case**（W117 计数口径）：CASES 51 与循环外控制 4
-  # 是 ⑨ 独立锚（EXPECTED_SELFTEST_TOTAL=55；W205：+3 = G6 core-agent-run 禁边 /
-  # G5b 注释化 / G15b 注释化）的冻结参照系，任何新增计数控件都会把
-  # 输出总数顶到 56 ⇒ 纸面「= 55」与历史纸 ⑧⑨ 全部判红。故成功只打印 OK 行（可见、
-  # 不计数），**失败仍走 fail_case（计数、必红）** —— 判据行使不受影响，只是簿记不进 55。
+  # ⚠️ 本控制**不走 assert_case / pass_case**（W117 计数口径）：CASES（现为 53 条）与
+  # 循环外控制 4 条的簿记不进总数（W117 时点口径 51+4=55，后随 STATE 增补递增，
+  # 现值以实跑为准）。任何新增计数控件都会把输出总数顶高 ⇒ 纸面总数与历史纸 ⑧⑨
+  # 全部判红。故成功只打印 OK 行（可见、不计数），**失败仍走 fail_case（计数、必红）**
+  # —— 判据行使不受影响，只是簿记不进总数。
   local state sec
   state="$(guard_state "G10" "$OUT")"
   sec="$(guard_section "G10" "$OUT")"

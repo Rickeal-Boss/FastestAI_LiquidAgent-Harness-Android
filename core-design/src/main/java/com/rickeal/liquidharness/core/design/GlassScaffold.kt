@@ -65,13 +65,13 @@ val LocalWallpaperDecoding: ProvidableCompositionLocal<Boolean> =
  * 实际组成，改那边必须同步 app 层提供点）；宽屏（GlassNavRail）/ 顶部条形态无底栏坞，
  * provide 默认 0.dp；[GlassScaffold] 内部也用它抬升 FAB / snackbar 槽位。
  *
- * 两种合法消费形态（按页面需求二选一，同一页不得混用叠加）：
- *  ① **滚动内边距**（contentPadding / 尾部 padding，在滚动容器**之内**）：末尾条目能滚出
- *     玻璃条，玻璃底下透出滚过的内容与壁纸（refraction 实时跟随，叠层保留）——
+ * 两种合法消费槽位（按槽位分工，**同槽不得混用叠加 / 双算**；两槽可同页并存）：
+ *  ① **滚动内边距槽**（contentPadding / 尾部 padding，在滚动容器**之内**，读本值 84dp）：
+ *     末尾条目能滚出玻璃条，玻璃底下透出滚过的内容与壁纸（refraction 实时跟随，叠层保留）——
  *     现役各列表页的 contentPadding 尾留白用这个；
- *  ② **视口内缩**（挂在滚动容器自身的 padding 上，W222 统一口径）：收起态玻璃单钮是
- *     实心、不透内容，末卡行内控件（删除钮 / 开关）不许渲染在它后面 —— 列表页视口
- *     统一读 [TabDockCollapsedOverlay]（收起态专用，与本案 84dp 面板带分态分工）。
+ *  ② **视口内缩槽**（挂在滚动容器自身的 padding 上，W222 统一口径，读 [TabDockCollapsedOverlay] 66dp）：
+ *     收起态玻璃单钮是实心、不透内容，末卡行内控件（删除钮 / 开关）不许渲染在它后面 ——
+ *     列表页视口统一读 [TabDockCollapsedOverlay]（收起态专用，与本案 84dp 面板带分态分工）。
  */
 val LocalBottomBarOverlay: ProvidableCompositionLocal<Dp> =
     staticCompositionLocalOf { 0.dp }

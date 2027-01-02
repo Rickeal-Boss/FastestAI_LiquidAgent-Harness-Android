@@ -853,7 +853,7 @@ jobs:
         #   ② 全量在仓证据 MANIFEST 的哈希/字节复算（verify-manifests 默认模式）。
         # 主门禁不降级：全量 JVM 单测（EXPECTED_TESTS 精确对账）、arch-guard 29 条判据
         # （28 OK + 1 VACUOUS）+
-        # 57 例变异自证、lint、密钥扫描（gitleaks + trufflehog + 3b-ext 三路）保持不变。
+        # 57 例变异自证、lint、密钥扫描（gitleaks + trufflehog；3b-ext 在 secret-scan.yml）保持不变。
         run: |
           set -uo pipefail
           python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
