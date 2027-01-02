@@ -74,6 +74,8 @@ fun SettingsScreen(
     /** W99：诊断采集开关（单一真值源 = DataStore）。默认 ON。 */
     diagnosticsCapture: Boolean = true,
     onSetDiagnosticsCapture: ((Boolean) -> Unit)? = null,
+    /** W224：剪贴板读取开关（用户功能，恒显示；默认关 = fail-closed，见 `AgentPolicy.allowClipboardRead`）。 */
+    onSetAllowClipboardRead: ((Boolean) -> Unit)? = null,
     /** W126 批D：玻璃质感三预设档（通透/均衡/浓郁）。null = 宿主不提供，不渲染外观组。 */
     glassPreset: String = "",
     onSetGlassPreset: ((String) -> Unit)? = null,
@@ -144,6 +146,8 @@ fun SettingsScreen(
                     onOpenDiagnostics = onOpenDiagnostics,
                     diagnosticsCapture = diagnosticsCapture,
                     onSetDiagnosticsCapture = onSetDiagnosticsCapture,
+                    allowClipboardRead = state.allowClipboardRead,
+                    onSetAllowClipboardRead = onSetAllowClipboardRead,
                 )
             }
         }
@@ -323,9 +327,9 @@ private fun AboutCard(appVersion: String) {
 }
 
 /**
- * 诊断分组：导出入口 + 采集开关（W99）+ 自动压缩（调试）+ Markdown 渲染（用户功能）
- * + 会话导入（调试）。抽方法只为守 G11；两条调试项的可见性仍按「回调非 null」判定，
- * 用户功能恒显示、不挂 debugTools。采集开关默认开。
+ * 诊断分组：导出入口 + 采集开关（W99）+ 剪贴板读取（W224，用户功能）+ 自动压缩（调试）
+ * + Markdown 渲染（用户功能）+ 会话导入（调试）。抽方法只为守 G11；两条调试项的可见性
+ * 仍按「回调非 null」判定，用户功能恒显示、不挂 debugTools。采集开关默认开。
  */
 @Composable
 private fun DiagnosticsCard(
@@ -337,6 +341,8 @@ private fun DiagnosticsCard(
     onOpenDiagnostics: (() -> Unit)?,
     diagnosticsCapture: Boolean,
     onSetDiagnosticsCapture: ((Boolean) -> Unit)?,
+    allowClipboardRead: Boolean,
+    onSetAllowClipboardRead: ((Boolean) -> Unit)?,
 ) {
     Column {
         GroupTitle(stringResource(R.string.settings_section_diagnostics))
@@ -356,6 +362,20 @@ private fun DiagnosticsCard(
                 CyberJoystickSwitch(
                     checked = diagnosticsCapture,
                     onCheckedChange = onSetDiagnosticsCapture ?: {},
+                )
+            },
+        )
+        // W224：剪贴板读取开关（用户功能，恒显示，不挂 debugTools）。开关 checked 语义与标题**同向**：
+        // checked = 允许读取。默认关 = fail-closed：`clipboard get` 不弹审批卡，是提示注入的外带通道
+        // （见 AgentPolicy.allowClipboardRead KDoc）；开 = 模型可读系统剪贴板，风险由用户显式承担。
+        GlassSettingRow(
+            title = stringResource(R.string.settings_allow_clipboard_read),
+            subtitle = stringResource(R.string.settings_allow_clipboard_read_hint),
+            modifier = Modifier.padding(top = 8.dp),
+            trailing = {
+                CyberJoystickSwitch(
+                    checked = allowClipboardRead,
+                    onCheckedChange = onSetAllowClipboardRead ?: {},
                 )
             },
         )

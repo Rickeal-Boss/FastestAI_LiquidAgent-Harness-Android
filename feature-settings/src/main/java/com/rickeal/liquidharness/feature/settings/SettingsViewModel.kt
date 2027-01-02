@@ -41,6 +41,8 @@ data class SettingsUiState(
     val activeId: String? = null,
     val maxContextTokens: Int = SettingsRepository.DEFAULT_MAX_CONTEXT_TOKENS,
     val compressContext: Boolean = SettingsRepository.DEFAULT_COMPRESS_CONTEXT,
+    /** W224：剪贴板读取放行（默认 false = fail-closed，与 `AgentPolicy.allowClipboardRead` 同源）。 */
+    val allowClipboardRead: Boolean = SettingsRepository.DEFAULT_ALLOW_CLIPBOARD_READ,
     val probing: Boolean = false,
     val probeTarget: String? = null,
     val probeResult: ProbeOutcome? = null,
@@ -235,12 +237,14 @@ class SettingsViewModel(
         }
         val window = container.settings.maxContextTokens.first()
         val compress = container.settings.compressContext.first()
+        val clipboard = container.settings.allowClipboardRead.first()
         _state.update {
             it.copy(
                 endpoints = list,
                 activeId = active,
                 maxContextTokens = window,
                 compressContext = compress,
+                allowClipboardRead = clipboard,
                 blockedIds = blockedEndpointIds(list, container.sessionFootprint.current(), window),
                 loaded = true,
             )
@@ -268,6 +272,14 @@ class SettingsViewModel(
         viewModelScope.launch {
             container.settings.setCompressContext(enabled)
             _state.update { it.copy(compressContext = enabled) }
+        }
+    }
+
+    /** 开关剪贴板读取（W224 用户功能）：写盘 + 立刻回写 state（否则开关弹回去）；下一次建 runner 生效。默认关 = fail-closed（见 `AgentPolicy.allowClipboardRead`）。 */
+    fun setAllowClipboardRead(enabled: Boolean) {
+        viewModelScope.launch {
+            container.settings.setAllowClipboardRead(enabled)
+            _state.update { it.copy(allowClipboardRead = enabled) }
         }
     }
 

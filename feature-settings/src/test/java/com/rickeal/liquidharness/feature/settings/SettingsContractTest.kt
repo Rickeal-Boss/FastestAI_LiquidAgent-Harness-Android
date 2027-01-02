@@ -1,5 +1,6 @@
 package com.rickeal.liquidharness.feature.settings
 
+import com.rickeal.liquidharness.core.agent.policy.AgentPolicy
 import com.rickeal.liquidharness.core.data.EndpointSaveError
 import com.rickeal.liquidharness.core.data.EndpointStore
 import com.rickeal.liquidharness.core.data.JsonFileStore
@@ -147,6 +148,50 @@ class SettingsContractTest {
     fun settingsStateDefaultsToThirtyTwoKWindow() {
         assertEquals(SettingsRepository.DEFAULT_MAX_CONTEXT_TOKENS, SettingsUiState().maxContextTokens)
         assertEquals(32_000, SettingsUiState().maxContextTokens)
+    }
+
+    /**
+     * W224：剪贴板读取开关三处默认同源且恒为 **false**（fail-closed）：
+     * `SettingsUiState` == `SettingsRepository.DEFAULT_ALLOW_CLIPBOARD_READ` == `AgentPolicy()` 默认。
+     * 默认值是安全姿态（`clipboard get` 不弹审批卡，是提示注入的外带通道）——
+     * 任何一处单独放开都会让「默认关」变成谎话，本条在只改一处时立刻红。
+     */
+    @Test
+    fun clipboardReadDefaultsAlignAcrossUiStateRepositoryAndPolicy() {
+        assertEquals(SettingsRepository.DEFAULT_ALLOW_CLIPBOARD_READ, SettingsUiState().allowClipboardRead)
+        assertFalse(SettingsUiState().allowClipboardRead)
+        assertEquals(AgentPolicy().allowClipboardRead, SettingsUiState().allowClipboardRead)
+    }
+
+    /**
+     * W224：装配钉 —— `AppContainer.agentRunnerFor` 必须把剪贴板开关「读盘 → 进 RunnerKey →
+     * 传 AgentPolicy」三件全做。只加 Flow/setter 不接线 = W6 compressContext 的「零写入点」
+     * 同型缺陷（开关看起来点了没反应，且无任何报错）。源码双候选（仓根 / 模块目录）与
+     * `core-data` 的 `W191AssemblyContractTest.readSource` 同款。
+     */
+    @Test
+    fun appContainerWiresClipboardReadIntoRunnerKeyAndPolicy() {
+        val rel = "core-data/src/main/java/com/rickeal/liquidharness/core/data/AppContainer.kt"
+        val file = listOf(File(rel), File("../$rel")).firstOrNull { it.isFile }
+        val source = requireNotNull(file) { "源码不可达：$rel" }.readText()
+        val body = source.substringAfter("suspend fun agentRunnerFor")
+            .substringBefore("private val endpointOps")
+        assertTrue(
+            body.contains("settings.allowClipboardRead.first()"),
+            "必须读盘取剪贴板开关（不读 = 开关永不生效）",
+        )
+        assertTrue(
+            body.indexOf("settings.allowClipboardRead.first()") < body.indexOf("runners.getOrBuild"),
+            "读盘必须发生在建 runner 之前（否则键用的是旧值）",
+        )
+        assertTrue(
+            body.contains("RunnerKey(endpoint, windowCap, compress, allowClipboard, sandboxId)"),
+            "开关必须进 RunnerKey（不进键 = 改了被缓存吃掉）",
+        )
+        assertTrue(
+            body.contains("allowClipboardRead = allowClipboard"),
+            "开关必须传进 AgentPolicy（不传 = policy 恒默认 false）",
+        )
     }
 
     /** 初始态必须「未加载 + 无错误 + 无端点」：UI 靠 `loaded` 区分空态与骨架。 */

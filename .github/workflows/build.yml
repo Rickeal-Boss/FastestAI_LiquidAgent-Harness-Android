@@ -510,7 +510,9 @@ env:
   # W222：1769 + 12 = 1781（坞收起态视口让位单源 TabDockCollapsedOverlay 源码钉 12：
   # 常量几何 1 + 提供点单值语义 1 + 十页接线 10（设置/技能/用量/MCP两页/记忆/工具/沙箱 8 +
   # 端点两页改引单源 2）；W221 外审 P3-2，W223 订正接线计数措辞）
-  EXPECTED_TESTS: '1781'
+  # W224：1781 + 4 = 1785（剪贴板读取设置页开关：RunnerKey 进键 1 + SettingsUiState/Repository/Policy
+  # 三处默认同源 1 + AppContainer 三链装配源码钉 1 + SettingsRepository 默认 false 往返 1）
+  EXPECTED_TESTS: '1785'
   # ---------------------------------------------------------------------------
   # 【波次常量】W117 起（外审 E-117-05，M13 堵口）+ W152 开荒简化后的现役语义：
   #  `verify-manifests.py` 无 flag 全仓模式（判据 ⑫ 全仓钉波）读本常量，若

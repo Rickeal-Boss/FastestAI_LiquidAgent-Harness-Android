@@ -87,8 +87,10 @@ data class AgentPolicy(
      * 不弹卡、不进审批卡，是**提示注入的外带通道** —— 「模型读一眼剪贴板再拼进下一次请求」
      * 可以在用户完全看不见的情况下把密码 / 验证码带出设备（写侧 `set` 本来就弹卡，
      * 读侧此前是静默放行的）。
-     * **W219 起设置页开关未落地**（W6-05 封版冻结）：恢复读须改默认值或新开号加 setter；
-     * policy 是 run 级快照，不是热更新（在途 run 用开跑时那份 `AgentPolicy`，改字段不回灌）。
+     * **W224 设置页开关已落地**（W6-05 解冻 / ⓓ-⑤ 销账）：用户可在设置页开，默认仍 `false`
+     * （fail-closed 不变）；`AppContainer.agentRunnerFor` 读盘后把它进 `RunnerKey` 缓存键并传入本字段。
+     * policy 是 run 级快照，不是热更新（在途 run 用开跑时那份 `AgentPolicy`，改字段不回灌；
+     * 设置页改动只保证**下一次**建 runner 生效）。
      */
     val allowClipboardRead: Boolean = false,
 

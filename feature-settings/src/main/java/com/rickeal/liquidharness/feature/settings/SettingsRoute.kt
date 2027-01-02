@@ -106,6 +106,8 @@ fun NavGraphBuilder.settingsGraph(
             onImportSession = onImportSession,
             // W6 调试项：只在 debuggable 包注入回调，非 debug 不渲染该行（「回调 null = 不摆假入口」）。
             onSetCompressContext = if (debugTools) viewModel::setCompressContext else null,
+            // W224：剪贴板读取开关。**用户功能**（默认关 = fail-closed）⇒ 恒注入，不挂 debugTools。
+            onSetAllowClipboardRead = viewModel::setAllowClipboardRead,
             // W8：Markdown 渲染开关。**单一真值源 = DataStore**，直接 collect（不绕 SettingsUiState）。
             markdownRender = container.settings.markdownRender.collectAsStateWithLifecycle(
                 com.rickeal.liquidharness.core.data.SettingsRepository.DEFAULT_MARKDOWN_RENDER,

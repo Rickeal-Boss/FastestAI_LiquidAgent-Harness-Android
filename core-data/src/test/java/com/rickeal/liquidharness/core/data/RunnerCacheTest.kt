@@ -85,6 +85,26 @@ class RunnerCacheTest {
     }
 
     /**
+     * W224：剪贴板读取开关变了 ⇒ 必须重建。
+     *
+     * 与 [compressToggleRebuildsOnNextCall] 同型：开关是「用户在设置页能改、改了必须生效」
+     * 的 policy 字段（`AgentPolicy.allowClipboardRead`），不进键 = 用户点了没反应。
+     * 默认 false = fail-closed（与 policy 默认同源）。反向断言同样必要：
+     * 开关没变时必须复用（否则每轮都换锁）。
+     */
+    @Test
+    fun clipboardReadToggleRebuildsOnNextCall() {
+        val cache = RunnerCache<String>()
+        val denied = cache.getOrBuild(RunnerKey(endpoint, 32_000, allowClipboardRead = false)) { "clipboard-denied" }
+        val allowed = cache.getOrBuild(RunnerKey(endpoint, 32_000, allowClipboardRead = true)) { "clipboard-allowed" }
+        val allowedAgain = cache.getOrBuild(RunnerKey(endpoint, 32_000, allowClipboardRead = true)) { "unused" }
+
+        assertTrue(denied !== allowed)
+        assertEquals("clipboard-allowed", allowed)
+        assertTrue(allowed === allowedAgain)
+    }
+
+    /**
      * 在途 run 不受影响：旧实例正忙时不换（换掉等于换掉 `runMutex`），
      * 跑完之后的下一次取用才换 —— 新配置不丢，只是晚一轮生效。
      */

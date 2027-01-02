@@ -250,16 +250,22 @@ class AppContainer(context: Context) {
         val windowCap = settings.maxContextTokens.first()
         // 自动压缩开关：此前是 `AgentPolicy.compressContext` 的零写入点声明——一旦有人接进设置页并默认关，全部压缩会静默消失且无任何日志。现在有真实写入点，且必须进 `RunnerKey`（否则改了不生效）。
         val compress = settings.compressContext.first()
+        // W224：剪贴板读取开关——与 compressContext 同一条纪律（设置页能改、改了必须生效）：读盘、进 `RunnerKey`、传 `AgentPolicy` 三件缺一不可；默认 false = fail-closed（见 AgentPolicy.allowClipboardRead）。
+        val allowClipboard = settings.allowClipboardRead.first()
         // keepWhile：在途 run 未结束就绝不换实例。换掉等于换掉 `runMutex`——新实例的锁是空闲的，此时再发一次就是两条并发 run 写同一份历史。新配置不会丢，只是推迟到这一轮跑完后的下一次取用才生效。
         runners.getOrBuild(
             // sandboxId 进键（C2a）：切会话必须换 runner，否则工具面还指着旧沙箱根。
-            RunnerKey(endpoint, windowCap, compress, sandboxId),
+            RunnerKey(endpoint, windowCap, compress, allowClipboard, sandboxId),
             keepWhile = { it.isBusy },
         ) {
             AgentRunner(
                 engine = RemoteEngineBridge(engineFor(endpoint)),
                 tools = if (endpoint.supportsTools) toolRegistry(sandboxId) else ToolRegistry(),
-                policy = AgentPolicy(maxContextTokens = windowCap, compressContext = compress),
+                policy = AgentPolicy(
+                    maxContextTokens = windowCap,
+                    compressContext = compress,
+                    allowClipboardRead = allowClipboard,
+                ),
                 journal = runJournal,
                 newFreezeClock = { FreezeClock(frozenNanos = frozenNanos) },
                 usageSink = { usage.record(it) },

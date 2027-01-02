@@ -131,6 +131,15 @@ class SettingsRepository(
         dataStore.edit { prefs -> prefs[KEY_WORKSPACE_FULL] = enabled }
     }
 
+    /** 是否允许工具读系统剪贴板（`clipboard get`）。默认 `false`（fail-closed，与 `AgentPolicy.allowClipboardRead` 默认同源）。为什么默认关：`get` 不弹审批卡，是**提示注入的外带通道**——「模型读一眼剪贴板再拼进下一次请求」可以在用户完全看不见的情况下把密码 / 验证码带出设备（写侧 `set` 本来就弹卡，读侧静默放行正是 W219 收紧前的形态）。开关只影响**下一次建 runner**：`AppContainer.agentRunnerFor` 把它读进 `RunnerKey` 与 `AgentPolicy`，在途 run 手里仍是开跑时那份 policy 快照。 */
+    val allowClipboardRead: Flow<Boolean> = safeData().map { prefs ->
+        prefs[KEY_ALLOW_CLIPBOARD_READ] ?: DEFAULT_ALLOW_CLIPBOARD_READ
+    }
+
+    suspend fun setAllowClipboardRead(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_ALLOW_CLIPBOARD_READ] = enabled }
+    }
+
     suspend fun setSkillEnabled(name: String, enabled: Boolean) {
         if (name.isBlank()) return
         dataStore.edit { prefs ->
@@ -169,6 +178,7 @@ class SettingsRepository(
         private val KEY_GLASS_PRESET = stringPreferencesKey("glass_preset")
         private val KEY_WALLPAPER_URI = stringPreferencesKey("wallpaper_uri")
         private val KEY_ENABLE_BACKDROP_BLUR = booleanPreferencesKey("enable_backdrop_blur")
+        private val KEY_ALLOW_CLIPBOARD_READ = booleanPreferencesKey("allow_clipboard_read")
 
         /** 与 `AgentPolicy.compressContext` 的默认值同源（true），改一处必须改两处并加断言。 */
         const val DEFAULT_COMPRESS_CONTEXT: Boolean = true
@@ -180,6 +190,9 @@ class SettingsRepository(
 
         /** W99：工作区完全读写放行，默认 **false**（fail-closed，见 [workspaceFullAccess]）。 */
         const val DEFAULT_WORKSPACE_FULL: Boolean = false
+
+        /** W224：剪贴板读取放行，默认 **false**（fail-closed，见 [allowClipboardRead]）。与 `AgentPolicy.allowClipboardRead` 默认同源，改一处必须改两处并加断言（SettingsContractTest 已钉）。 */
+        const val DEFAULT_ALLOW_CLIPBOARD_READ: Boolean = false
 
 /** W100/批D：提示词模板默认值 = **空串**（不出现该段，与 W1 基线逐字节一致）。「恢复默认 == 本常量」是判据：UI 恢复按钮写回它，不另存任何默认文案副本。 */
         const val DEFAULT_PROMPT_TEMPLATE: String = ""

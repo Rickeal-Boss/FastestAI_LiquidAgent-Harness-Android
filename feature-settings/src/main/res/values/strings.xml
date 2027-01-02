@@ -84,6 +84,12 @@
     <string name="settings_diagnostics_capture">运行诊断采集</string>
     <string name="settings_diagnostics_capture_hint">关闭后不再写入本机日志；已写入的内容不受影响</string>
 
+    <!-- W224：剪贴板读取开关（用户功能，恒显示；默认关 = fail-closed）。
+         开关 checked 语义与标题同向：checked = 允许读取。
+         副标题必须写明两侧：关 = clipboard get 被策略拦截；开 = 提示注入外带风险（读侧不弹审批卡）。 -->
+    <string name="settings_allow_clipboard_read">允许读取剪贴板</string>
+    <string name="settings_allow_clipboard_read_hint">关闭时 clipboard get 被策略拦截（默认关）；开启后模型可读取系统剪贴板，存在提示注入外带风险</string>
+
     <!-- 自动压缩开关（W6 调试项；仅 debuggable 安装包可见）。
          开关 checked 语义与标题同向：checked = 自动压缩开着。
          W7：这个开关同时控制内核每轮压缩与正常结束后的会话级压缩（两处），

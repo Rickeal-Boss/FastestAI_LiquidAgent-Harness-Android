@@ -223,6 +223,20 @@ class SettingsRepositoryPersistenceTest {
     }
 
     /**
+     * W224：剪贴板读取开关默认 **false**（fail-closed，与 `AgentPolicy.allowClipboardRead` 同源），
+     * 写 true 读回 true。默认值被悄悄放开 = 所有用户的剪贴板对模型静默可读，必须红。
+     */
+    @Test
+    fun allowClipboardReadDefaultsToFalseAndRoundTrips() {
+        val repository = repo()
+
+        assertFalse(runBlocking { repository.allowClipboardRead.first() })
+
+        runBlocking { repository.setAllowClipboardRead(true) }
+        assertTrue(runBlocking { repository.allowClipboardRead.first() })
+    }
+
+    /**
      * 读盘失败（文件损坏 / 磁盘 IO 错）必须**降级成默认值**而不是把异常抛给 UI。
      *
      * 理由：设置页在 `init` 里就读它，一次 IO 抖动不该让整个设置页打不开。

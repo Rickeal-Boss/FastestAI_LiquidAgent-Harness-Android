@@ -12,6 +12,8 @@ internal data class RunnerKey(
     val maxContextTokens: Int,
     /** 自动压缩开关（W6 调试项）。它必须进键，理由与 [maxContextTokens] **完全相同**：这是「用户在设置页能改、且改了必须生效」的字段。不进键 ⇒ 用户关掉压缩后，缓存的旧 runner 仍带着 `compressContext = true`，开关看起来点了没反应（正是 W4-07 的缺陷形态）。 */
     val compressContext: Boolean = true,
+    /** 剪贴板读取放行（W224，`AgentPolicy.allowClipboardRead`）。必须进键，理由与 [compressContext] **完全相同**：设置页能改、改了必须生效；不进键 ⇒ 缓存的旧 runner 仍带着旧值，开关点了没反应。默认 false = fail-closed（与 policy 默认同源）。 */
+    val allowClipboardRead: Boolean = false,
     /** 会话沙箱（W99 批 C2a）。**必须进键**：runner 手里握着建它时那个 [ToolRegistry]，切会话后若命中同一 endpoint 的旧实例，工具就会继续写上一个会话的沙箱根 —— 这正是 canonical #4 要堵的「换了会话，文件却写到老地方」。默认值只服务于既有单测的构造（生产路径一律显式传）。 */
     val sandboxId: String = "default",
 )
