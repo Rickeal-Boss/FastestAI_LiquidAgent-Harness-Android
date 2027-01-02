@@ -1,0 +1,34 @@
+W224 g5 真机行使（剪贴板读取设置页开关双态 + 持久化 + 结构化回归；简化治理不回灌截图、端点标识/密钥/机型序列号不进仓）
+wave = w224
+head = 3a59a2ef7e3b69c7bc9e8890fa4ffda5ad3fd263ca184bfc89ec5d1ca8066d5c
+at = 2027-01-02T06:50Z
+dirty = no
+============
+
+== A. 构建与装机身份 ==
+  APK 71183013 B，sha256 f64101964dfe8fab0c45c9ece250f5b6b36f49e0ed0957c6e401686eed72f55b；
+  adb 唤醒（KEYCODE_WAKEUP + screencap 非全黑）→ install-create / install-write / install-commit 三步 Success；
+  pm path 拉回 base.apk sha256 与本地 APK 逐字节一致；冷启：am start -W Status ok / COLD / TotalTime 1305ms（WaitTime 1308ms）。
+
+== B. 新行可见性（设置 → 诊断卡片）==
+  uiautomator dump：「允许读取剪贴板」+ 副标题「关闭时 clipboard get 被策略拦截（默认关）；开启后模型可读取系统剪贴板，存在提示注入外带风险」；
+  位于「运行诊断采集」之后、「自动压缩上下文（调试）」之前；截图目检渲染正常（玻璃行、开关与说明对齐）。 ✅
+
+== C. 开关双态 + 持久化 ==
+  默认：开关 checked=false（fail-closed）。 ✅
+  点按开启 → checked=true。 ✅
+  强杀 + 重启（am force-stop → am start）→ 进设置 → 开关仍 checked=true（DataStore 持久化）。 ✅
+  点按关闭 → checked=false。 ✅
+
+== D. 行为双态（真机会话）==
+  D1 开关 ON（新对话）：提示「Please call clipboard tool with action get and tell me what you read」
+     → 工具轨迹 clipboard {action:get} → 结果「(clipboard is empty)」（未被策略拦截、工具体执行）→ 模型复述读回为空。 ✅
+  D2 开关 OFF（新对话）：同题面 → 工具轨迹 clipboard {action:get} → 结果「clipboard read disabled by policy」
+     → 模型复述被策略拦截。 ✅
+
+== E. 稳定性 ==
+  logcat 落盘 47327 行（6828032 B）：FATAL EXCEPTION=0、ANR in=0；run-journal 348 行。 ✅
+
+== F. 未行使（沿用）==
+  RTL / 退化路径 / 1M 满窗 / 外部 https MCP / 真机 400 自愈 / speak TTS（沿 W223 清单）。
+  设备侧遗留：w224 测试产物与 logcat 文件未清（本波遗留，沿用简化治理不回灌截图/不清理口径）。

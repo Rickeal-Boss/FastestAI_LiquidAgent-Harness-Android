@@ -1,0 +1,16 @@
+W224 g2 变异记录（剪贴板开关装配钉必红验证）
+wave = w224
+head = 3a59a2ef7e3b69c7bc9e8890fa4ffda5ad3fd263ca184bfc89ec5d1ca8066d5c
+at = 2027-01-02T06:55Z
+dirty = no（变异期间工作树临时脏，终态已还原）
+============
+
+[c1] AppContainer.agentRunnerFor：RunnerKey 第 4 参 allowClipboard → false（剪贴板开关不进键）
+  file=core-data/src/main/java/com/rickeal/liquidharness/core/data/AppContainer.kt
+  sha_before=5fbd226c33ddb69468c35267b8aab009703caff3be9050aa3a6b1ebf969cbdd7 sha_mutated=9f8aa8e4a3d797a8c18919a4ff4e80d0ac795e063f5740c3c11decd27fe01b25 sha_restored=5fbd226c33ddb69468c35267b8aab009703caff3be9050aa3a6b1ebf969cbdd7
+  cmd=bash scripts/localbuild.sh :feature-settings:testDebugUnitTest --tests "com.rickeal.liquidharness.feature.settings.SettingsContractTest" rc=1
+  RESULT=RED
+  note: 变异后 FAILED (failures=1)——SettingsContractTest > appContainerWiresClipboardReadIntoRunnerKeyAndPolicy FAILED（19 tests completed, 1 failed）；还原后 sha == before；restored_ok=True；还原后重跑 BUILD SUCCESSFUL（rc=0）。
+
+  〔W224 g2 新纸（代码批 3a59a2e 干净树；sha_before 与 git cat-file -p head:file 的 sha256 逐字相等）；
+  变异证明新增装配钉非空转（本波新增 4 条 @Test 之 1）。〕

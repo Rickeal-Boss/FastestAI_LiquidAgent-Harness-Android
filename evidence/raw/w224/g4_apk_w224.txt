@@ -1,0 +1,13 @@
+W224 g4 APK 身份（净态构建 + 装机比对）
+wave = w224
+head = 3a59a2ef7e3b69c7bc9e8890fa4ffda5ad3fd263ca184bfc89ec5d1ca8066d5c（W224 代码批终态 = 批B）
+at = 2027-01-02T06:40Z
+dirty = no
+============
+
+  APK 71183013 B，sha256 f64101964dfe8fab0c45c9ece250f5b6b36f49e0ed0957c6e401686eed72f55b；
+  构建：bash scripts/localbuild.sh（:app:assembleDebug，BUILD SUCCESSFUL in 45s；
+  W224 批B 改动 = 剪贴板读取设置页开关 + policy/runner 接线 + 测试）。
+  装机：adb 唤醒后 pm install-create/-write/-commit 三步 Success；
+  pm path 拉回已装 base.apk sha256 与本地 APK 逐字节一致（71183013 B 同哈希）。
+  冷启：am start -W Status ok / COLD / TotalTime 1305ms（WaitTime 1308ms）。
