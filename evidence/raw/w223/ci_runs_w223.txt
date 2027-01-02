@@ -2,7 +2,7 @@ W223 CI run 登记（GitHub Actions 公开 API 实查四字段）
 wave = w223
 head = 7b3372ae088f562dd3b733305205712c9ec2ecb4a36792a562fe606404af9ce1（本波代码批终态 tip = 批B）
 registered_head = 6d5b523462e5bf2f749927a9e6e8b7f193f408cfd8b49490c98ef6c8557d57e4（补登对象：W222 收尾批 tip；本波首笔 7ac48a9 已补登其双 run）
-push_head = （本波证据批 push head；待推送后回填）
+push_head = 68a5adfdc7b3bc72f50d882a3754a84c2d1b4ae569d05a6639ba30ae82504b4f（本波证据批 push head，双绿见下）
 closing_head = （本波收尾批 tip；双 run 由 W224 首笔按契约㉒补登）
 at = 2027-01-02T05:10Z（公开 API 实查；head_sha 列表 total_count=2）
 dirty = 0
@@ -13,3 +13,10 @@ W223 首笔 7ac48a9 按契约㉒补登（公开 API 四字段实查 2027-01-02�
     Build       53195781711  completed  success  push  2027-01-01T20:33:39Z  attempt 1
     Secret      53195781698  completed  success  push  2027-01-01T20:33:39Z  attempt 1
     **双绿**
+
+W223 证据批 68a5adf（push head）：
+  Build       53251023615  completed  success  push  2027-01-02T04:56:36Z  attempt 1
+  Secret      53251023671  completed  success  push  2027-01-02T04:56:36Z  attempt 1
+  **双绿**（公开 API 四字段实查 2027-01-02 W223，head_sha=68a5adfdc7b3…4b4f 全长精确匹配，
+  total_count=2；**首推即绿**）
+  （收尾批 tip 双 run 由 W224 首笔按契约㉒补登）
